@@ -119,6 +119,10 @@ Steps:
 | `settingsTab:<id>` | Opens the settings window on `formats`, `git`, `language` or `bookmarks`. |
 | `git:` | Prints the git state of the active panel: the branch line of the header, then mark, name and description of every row that has one (`git: -` outside a repository). |
 | `gitStatus=on` / `gitStatus=off` | Turns the git state on or off, as the Git section of the settings does. |
+| `mark:<name>\|<name>` | Marks exactly those rows of the active panel. |
+| `menu:<title>` | Prints the items of a menu of the menu bar and whether each is available now (`menu:Git`). |
+| `gitDiffText:` | Prints what the differences window shows. While open, the window is also saved as `out-diff.png`. |
+| `gitCommitDialog:` | Saves the commit dialog, as it would open, as `out-commit.png`. The dialog itself is answered from `BIFORA_ANSWERS` (the message; empty cancels). |
 | `format:<key>=<value>` | Changes a format (`format:dateStyle=iso`). |
 | `wait:<seconds>` / `terminate:` | Pauses / quits through the normal quit path. |
 
@@ -173,7 +177,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Localisation and formats | Language choice, every text has an English translation with the same arguments, date styles, thousands separators, sizes abbreviated and in bytes. |
 | Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
 | Bookmarks | Naming, no duplicates, move, rename, change path, remove, saving and loading. |
-| Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), states of the rows of a folder, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. |
+| Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. |
 
 ## Manual test cases
 
@@ -415,7 +419,7 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-03 | Look at the ignored files and folders. | Their names are dimmed like hidden files; no mark. | scripted |
 | G-04 | Look at the path header. | At its right end: the branch, `↑n` commits to push, `↓n` to pull, `●n` changed files. Its tooltip says the same in words. | scripted (not the tooltip) |
 | G-05 | Enter a subfolder; an untracked folder; an ignored folder. | Only the files inside are marked; in an untracked folder every row is `?`; in an ignored one every row is dimmed. | scripted (subfolder) |
-| G-06 | Go to a folder outside any repository; into an archive; show search results in the panel. | The Git column and the branch disappear and the name column takes the room. | scripted (outside a repository) |
+| G-06 | Go to a folder outside any repository; into an archive. | The Git column and the branch disappear and the name column takes the room. | scripted (outside a repository) |
 | G-07 | From a terminal, modify a file and run `git add` on another. | Within a couple of seconds the marks and the count in the header follow, without touching the panel. | scripted |
 | G-08 | Run `git commit`, `git switch` and `git init` from the command line of Bifora. | The header and the marks follow when the command ends; after `git init` in a plain folder the column appears. | never |
 | G-09 | Open the same repository in both panels and in several tabs. | All of them show the same state and change together. | scripted (two panels) |
@@ -424,6 +428,18 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-12 | Open a linked working tree (`git worktree add`) and a submodule. | Each shows its own branch and state. | auto (working tree, core only) |
 | G-13 | Hover over a mark. | A tooltip says what it means ("Staged: modified · Not staged: modified"). | scripted (texts only) |
 | G-14 | Work in a repository while a build writes into an ignored folder. | The panels stay responsive; git is not run for those changes. | never |
+| G-15 | Open the Git menu inside a repository, with the cursor on `..` and on a file; then in a folder outside any repository. | Inside: every item is available, Stage and Unstage only with a file chosen. Outside: every item is dimmed, and so are the Git buttons of the toolbar. | scripted (menu) |
+| G-16 | Mark a modified file, an untracked one, a folder with changes and an ignored file; Git → Stage (Ctrl+S). | The files turn green (`M`, `A`), the dot of the folder turns green, the ignored file is left alone without a message; the marks are cleared. | scripted |
+| G-17 | Mark a staged file, a folder with staged changes and a clean file; Git → Unstage (Ctrl+U). | The staged ones go back to orange; the files on disk are untouched; the clean file is left alone. | scripted |
+| G-18 | Delete a tracked file in a subfolder, then stage the subfolder; or Git → Stage All. | The deletion is staged too: the dot of the folder is green and `git status` shows `D`. | auto (core only) |
+| G-19 | On a file with staged and unstaged changes: Git → Show Diff (Option+F3). Also with several files marked, on an untracked file, on `..`. | A window with the patch in sections Staged / Not staged / Untracked: added lines green, removed red. On `..` it covers the folder shown. Cmd+F searches, Esc closes. | scripted (text and picture; not Cmd+F, Esc) |
+| G-20 | Git → Show Changed Files (Ctrl+G). | The active panel lists every changed file of the repository with its path, tab named Changes, header ending with "changed files". `..` goes back to the root of the repository. | scripted |
+| G-21 | In that list: stage a file, unstage another, commit; change a file from a terminal. | The list follows the repository: committed files leave it, newly changed ones enter it. | scripted (stage, unstage, commit) |
+| G-22 | Git → Commit… (Shift+Cmd+K) with some files staged; write a message of several lines. | A dialog says the branch and how many files are staged and not; Return starts a new line, Cmd+Return commits, and Commit is dimmed while the message is empty. Only the staged files are committed; the header shows one more commit to push. | scripted (commit and picture of the dialog; not the keys) |
+| G-23 | Git → Commit… with nothing staged. | "Include every change" is ticked and cannot be unticked: the commit takes every change, new files included. | never |
+| G-24 | Git → Commit… and tick "Include every change" with some files staged. | Everything is committed, not only what was staged. | never |
+| G-25 | Commit in a repository whose hook refuses it, or without `user.name`. | The message of git or of the hook is shown; nothing is committed. | auto (core only) |
+| G-26 | Show search results from inside a repository in the panel. | The Git column stays, with the state of each result. | never |
 
 ## Known limitations
 
@@ -442,11 +458,13 @@ These are choices or gaps, not failures.
 - The Finder's own sidebar favourites are protected by macOS and are not read;
   the Favourites section lists the standard folders.
 - Bookmarks have no submenus and no paired folder for the other panel.
-- Git is shown, not driven: there are no commands yet to stage, commit or
-  push; use the command line.
-- The Git column cannot be sorted by, and a result list shows no git state.
-- A deleted file has no row: it only counts in the dot of its folder and in
-  the number in the header.
+- Git has no commands yet for remotes, branches, history, or to discard
+  changes or amend a commit; use the command line.
+- The Git column cannot be sorted by.
+- A deleted file has no row, not even in the list of changed files: it
+  counts in the dot of its folder and in the number in the header, and is
+  staged with its folder or with Stage All.
+- The differences of an untracked folder are not shown, only its name.
 - A folder reached under a name that differs in case from the one git knows
   shows no marks.
 - In a very large repository the marks arrive some time after the list.

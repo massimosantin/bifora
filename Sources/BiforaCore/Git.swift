@@ -72,20 +72,39 @@ public enum GitRowState: Hashable, Sendable {
     case folder(GitFolderChanges)
 }
 
-/// The git state of the rows of one directory, by name.
-public struct GitDirectoryStates: Equatable, Sendable {
-    /// Set when the directory itself is inside an untracked or ignored
-    /// one: every row then has that state.
-    public var whole: GitEntry.State?
-    public var rows: [String: GitRowState]
+/// A status arranged for looking up the state of any path of the
+/// repository: a file, or a folder with changes inside.
+public struct GitStateIndex: Sendable {
+    private var entries: [String: GitEntry] = [:]
+    private var folders: [String: GitFolderChanges] = [:]
 
-    public init(whole: GitEntry.State? = nil, rows: [String: GitRowState] = [:]) {
-        self.whole = whole
-        self.rows = rows
+    public init(_ status: GitStatus) {
+        for entry in status.entries {
+            entries[entry.path] = entry
+            // Ignored files do not make a folder "changed".
+            if entry.state != .ignored { note(GitFolderChanges(entry.state), above: entry.path) }
+            // Where a renamed file was there is nothing to show, but the
+            // folders above it have lost a file.
+            if let original = entry.originalPath { note(.staged, above: original) }
+        }
     }
 
-    public subscript(name: String) -> GitRowState? {
-        whole.map { .entry($0) } ?? rows[name]
+    private mutating func note(_ changes: GitFolderChanges, above path: String) {
+        for slash in path.indices where path[slash] == "/" {
+            folders[String(path[..<slash]), default: []].formUnion(changes)
+        }
+    }
+
+    /// The state of `path` (from the root of the repository, no trailing
+    /// slash); nil for a path git has nothing to say about.
+    public func state(of path: String) -> GitRowState? {
+        if let entry = entries[path] { return .entry(entry.state) }
+        // Inside an untracked or ignored folder everything is like it.
+        for slash in path.indices where path[slash] == "/" {
+            if let above = entries[String(path[..<slash])], above.isDirectory { return .entry(above.state) }
+        }
+        if let changes = folders[path], !changes.isEmpty { return .folder(changes) }
+        return nil
     }
 }
 
@@ -108,42 +127,6 @@ public struct GitStatus: Equatable, Sendable {
     public var changeCount: Int {
         entries.reduce(0) { $0 + ($1.state == .ignored ? 0 : 1) }
     }
-
-    /// The states of the rows of a directory. `prefix` is its path from the
-    /// root of the repository, ending with a slash; empty for the root.
-    public func states(inDirectory prefix: String) -> GitDirectoryStates {
-        var result = GitDirectoryStates()
-        var folders: [String: GitFolderChanges] = [:]
-        let prefixLength = prefix.count
-
-        /// `own` is false for a path that has no row to show (where a
-        /// renamed file was): it only counts for the folders above it.
-        func note(_ path: String, _ state: GitEntry.State, own: Bool) {
-            guard path.hasPrefix(prefix) else { return }
-            let rest = path.dropFirst(prefixLength)
-            if let slash = rest.firstIndex(of: "/") {
-                // Ignored files do not make a folder "changed".
-                guard state != .ignored else { return }
-                folders[String(rest[..<slash]), default: []].formUnion(GitFolderChanges(state))
-            } else if own, !rest.isEmpty {
-                result.rows[String(rest)] = .entry(state)
-            }
-        }
-
-        for entry in entries {
-            if entry.isDirectory, prefix.hasPrefix(entry.path + "/") {
-                return GitDirectoryStates(whole: entry.state)
-            }
-            note(entry.path, entry.state, own: true)
-            if let original = entry.originalPath {
-                note(original, .changed(staged: .deleted, unstaged: nil), own: false)
-            }
-        }
-        for (name, changes) in folders where result.rows[name] == nil && !changes.isEmpty {
-            result.rows[name] = .folder(changes)
-        }
-        return result
-    }
 }
 
 /// A directory seen as part of a git working tree.
@@ -157,11 +140,18 @@ public struct GitLocation: Equatable, Sendable {
     public let gitDirectory: URL
 }
 
-public enum GitError: Error, Equatable {
+public enum GitError: Error, Equatable, LocalizedError {
     /// No git on this Mac.
     case unavailable
     /// git ended with an error; the text is what it said.
     case failed(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .unavailable: return L("Su questo Mac git non è installato.")
+        case .failed(let message): return message.isEmpty ? L("git ha segnalato un errore.") : message
+        }
+    }
 }
 
 /// Reading the state of git repositories with the `git` command.
@@ -272,12 +262,17 @@ public enum Git {
         let errors: String
     }
 
-    /// Longest a git command may take before it is given up.
+    /// Longest a git command that only reads may take before it is given up.
     static let timeout: TimeInterval = 60
+    /// The same for a commit, whose hooks may run tests.
+    static let commitTimeout: TimeInterval = 900
 
-    /// Runs git in `directory` and waits for it to end.
+    /// Runs git in `directory` and waits for it to end. `input` is what
+    /// git reads from its standard input.
     @discardableResult
-    static func run(_ arguments: [String], in directory: URL) throws -> ToolResult {
+    static func run(
+        _ arguments: [String], in directory: URL, input: Data? = nil, timeout: TimeInterval = Git.timeout
+    ) throws -> ToolResult {
         guard let executable else { throw GitError.unavailable }
         let process = Process()
         process.executableURL = executable
@@ -291,12 +286,20 @@ public enum Git {
         environment["GIT_OPTIONAL_LOCKS"] = "0"
         for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] { environment.removeValue(forKey: name) }
         process.environment = environment
-        process.standardInput = FileHandle.nullDevice
+        let feed = input.map { _ in Pipe() }
+        process.standardInput = feed ?? FileHandle.nullDevice
         let output = Pipe()
         let errors = Pipe()
         process.standardOutput = output
         process.standardError = errors
         try process.run()
+        if let feed, let input {
+            DispatchQueue.global(qos: .userInitiated).async {
+                // Fails only if git ended without reading: its error says why.
+                try? feed.fileHandleForWriting.write(contentsOf: input)
+                try? feed.fileHandleForWriting.close()
+            }
+        }
 
         // A repository on a disk that stopped answering must not hold a
         // thread for ever.
@@ -318,6 +321,81 @@ public enum Git {
         return ToolResult(
             status: process.terminationStatus, output: outputData,
             errors: String(decoding: errorData, as: UTF8.self))
+    }
+
+    /// Runs a git command that must succeed; returns what it wrote.
+    private static func succeed(
+        _ arguments: [String], in root: URL, input: Data? = nil, timeout: TimeInterval = Git.timeout
+    ) throws -> String {
+        let result = try run(arguments, in: root, input: input, timeout: timeout)
+        guard result.status == 0 else {
+            let said = result.errors.isEmpty ? String(decoding: result.output, as: UTF8.self) : result.errors
+            throw GitError.failed(said.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        return String(decoding: result.output, as: UTF8.self)
+    }
+
+    /// Paths handed to git on its standard input: as many as needed, and
+    /// taken as they are, with no meaning given to `*` or `[`.
+    private static func withPaths(_ command: [String], _ paths: [String], in root: URL) throws {
+        _ = try succeed(
+            ["--literal-pathspecs"] + command + ["--pathspec-from-file=-", "--pathspec-file-nul"],
+            in: root, input: Data(paths.map { $0 + "\0" }.joined().utf8))
+    }
+
+    // MARK: - Changing the index
+
+    /// Adds to the index what has changed in `paths` (from the root; a
+    /// folder stands for everything inside): new files, modifications and
+    /// deletions. Git refuses paths it ignores.
+    public static func stage(_ paths: [String], in root: URL) throws {
+        guard !paths.isEmpty else { return }
+        try withPaths(["add", "-A"], paths, in: root)
+    }
+
+    /// Adds every change of the working tree to the index.
+    public static func stageAll(in root: URL) throws {
+        _ = try succeed(["add", "-A"], in: root)
+    }
+
+    /// Takes the changes of `paths` back out of the index; the files stay
+    /// as they are. Git refuses paths it does not know.
+    public static func unstage(_ paths: [String], in root: URL) throws {
+        guard !paths.isEmpty else { return }
+        // Before the first commit there is no HEAD to restore from.
+        let hasCommits = try run(["rev-parse", "--verify", "-q", "HEAD"], in: root).status == 0
+        try withPaths(hasCommits ? ["restore", "--staged"] : ["rm", "--cached", "-r", "-q"], paths, in: root)
+    }
+
+    /// Commits what is in the index. Returns the short name of the new
+    /// commit. Hooks run as from the command line, and what they print is
+    /// the error when one of them refuses the commit.
+    @discardableResult
+    public static func commit(message: String, in root: URL) throws -> String {
+        _ = try succeed(["commit", "-q", "-m", message], in: root, timeout: commitTimeout)
+        return try succeed(["rev-parse", "--short", "HEAD"], in: root)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // MARK: - Differences
+
+    /// The changes of `paths` (all of them when empty) as a patch: those
+    /// in the index when `staged`, otherwise those not yet added to it.
+    public static func diff(_ paths: [String], staged: Bool, in root: URL) throws -> String {
+        var arguments = ["--literal-pathspecs", "diff", "--no-color", "--no-ext-diff"]
+        if staged { arguments.append("--cached") }
+        return try succeed(arguments + ["--"] + paths, in: root)
+    }
+
+    /// An untracked file as a patch that adds it.
+    public static func diffOfUntracked(_ path: String, in root: URL) throws -> String {
+        // Comparing with nothing "fails" with 1, as diff does when files differ.
+        let result = try run(
+            ["diff", "--no-color", "--no-ext-diff", "--no-index", "--", "/dev/null", path], in: root)
+        guard result.status == 0 || result.status == 1 else {
+            throw GitError.failed(result.errors.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        return String(decoding: result.output, as: UTF8.self)
     }
 
     /// Reads the output of `git status --porcelain=v2 -z --branch`.

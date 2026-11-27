@@ -44,11 +44,12 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     private var computedSizes: [String: Int64] = [:]
     private var watcher: DirectoryWatcher?
     /// Where the directory is in a git repository, and who reads the state
-    /// of that repository; nil outside one, in archives and result lists.
+    /// of that repository; nil outside one and in archives.
     private var gitLocation: GitLocation?
     private var gitMonitor: GitRepositoryMonitor?
-    /// What git says about the rows, by name.
-    private var gitStates = GitDirectoryStates()
+    /// True while the result list is the one of the files git sees
+    /// changed, which follows the repository.
+    private(set) var showsGitChanges = false
     private static let gitColumn = NSUserInterfaceItemIdentifier("git")
     private var backStack: [URL] = []
     private var forwardStack: [URL] = []
@@ -166,7 +167,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     /// Short name shown on the tab of this panel.
     var tabTitle: String {
-        if results != nil { return L("Risultati") }
+        if results != nil { return showsGitChanges ? L("Modifiche") : L("Risultati") }
         return currentURL.path == "/" ? "/" : currentURL.lastPathComponent
     }
 
@@ -224,6 +225,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         currentURL = target
         archive = Archive.locate(target)
         results = nil
+        showsGitChanges = false
         items = list
         marked.removeAll()
         computedSizes.removeAll()
@@ -242,29 +244,40 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// panel. Every command then works on them as on the files of a
     /// directory; ".." goes back to `root`.
     func showResults(_ found: [FileItem], in root: URL) {
-        let base = root.standardizedFileURL
+        showList(found, in: root, gitChanges: false)
+    }
+
+    /// Names the files of a list by their path from `base`.
+    private func listed(_ found: [FileItem], under base: URL) -> [FileItem] {
         let prefix = base.path == "/" ? "/" : base.path + "/"
-        let listed = found.map { item -> FileItem in
+        return found.map { item -> FileItem in
             let path = item.url.standardizedFileURL.path
             return FileItem(
                 url: item.url, name: path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path,
                 isDirectory: item.isDirectory, isPackage: item.isPackage, isSymlink: item.isSymlink,
                 isHidden: item.isHidden, size: item.size, modified: item.modified)
         }
+    }
+
+    private func showList(_ found: [FileItem], in root: URL, gitChanges: Bool) {
+        let base = root.standardizedFileURL
+        let rows = listed(found, under: base)
         backStack.append(currentURL)
         forwardStack.removeAll()
         currentURL = base
         archive = nil
-        results = listed
+        results = rows
+        showsGitChanges = gitChanges
         marked.removeAll()
         computedSizes.removeAll()
         watcher = nil
-        items = resultRows(listed)
+        items = resultRows(rows)
         trackGit(readAgain: false)
         table.reloadData()
         restoreCursor(name: nil, fallbackRow: items.count > 1 ? 1 : 0)
         // The note goes last: a long path is cut at its start.
-        header.path = L("%@ — risultati della ricerca", (base.path as NSString).abbreviatingWithTildeInPath)
+        let shown = (base.path as NSString).abbreviatingWithTildeInPath
+        header.path = gitChanges ? L("%@ — file modificati", shown) : L("%@ — risultati della ricerca", shown)
         updateFooter()
         delegate?.panelDidNavigate(self)
         delegate?.panelCursorDidChange(self)
@@ -321,13 +334,13 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             navigate(to: url, recordHistory: false, presentErrors: false)
             return
         }
+        // A command may have changed the repository, or made one.
+        trackGit(readAgain: true)
         if let results {
-            reloadResults(results, cursorOn: name)
+            reloadResults(gitChangeItems() ?? results, cursorOn: name)
             return
         }
         guard let list = try? loadItems(url) else { return }
-        // A command may have changed the repository, or made one.
-        trackGit(readAgain: true)
         show(list, cursorOn: name)
     }
 
@@ -340,7 +353,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Finds the repository of the directory shown and takes its state
     /// from the monitor of that repository. The caller reloads the rows.
     private func trackGit(readAgain: Bool) {
-        let wanted = results == nil && archive == nil && Preferences.shared.showsGitStatus && Git.executable != nil
+        let wanted = archive == nil && Preferences.shared.showsGitStatus && Git.executable != nil
         let location = wanted ? Git.locate(currentURL) : nil
         gitLocation = location
         if location?.root != gitMonitor?.root {
@@ -357,12 +370,11 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         } else if readAgain {
             gitMonitor?.refresh()
         }
-        _ = applyGitStatus()
+        showGitStatus()
     }
 
-    /// Takes the state the monitor has now. Returns true if what the rows
-    /// show has changed.
-    private func applyGitStatus() -> Bool {
+    /// Shows or hides the Git column and the branch in the header.
+    private func showGitStatus() {
         let status = gitStatus
         if let column = table.tableColumn(withIdentifier: Self.gitColumn), column.isHidden != (status == nil) {
             column.isHidden = status == nil
@@ -374,14 +386,22 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         } else {
             header.git = nil
         }
-        let states = gitLocation.flatMap { status?.states(inDirectory: $0.prefix) } ?? GitDirectoryStates()
-        guard states != gitStates else { return false }
-        gitStates = states
-        return true
+    }
+
+    /// What git says about a row. In a result list too: the name of a row
+    /// is its path from the directory shown.
+    func gitState(of item: FileItem) -> GitRowState? {
+        guard !item.isParentEntry, let location = gitLocation, let index = gitMonitor?.index else { return nil }
+        return index.state(of: location.prefix + item.name)
     }
 
     @objc private func gitStatusChanged(_ notification: Notification) {
-        guard applyGitStatus() else { return }
+        showGitStatus()
+        if showsGitChanges, let changed = gitChangeItems() {
+            // The list is the changes themselves: it follows them.
+            reloadResults(changed, cursorOn: nil)
+            return
+        }
         // Only the cells: cursor, marks and scroll position stay.
         table.reloadData(
             forRowIndexes: IndexSet(integersIn: 0..<items.count),
@@ -392,8 +412,64 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         refresh()
     }
 
+    /// Asks for the state of the repository again, after a command that changed it.
+    func refreshGit() {
+        gitMonitor?.refresh()
+    }
+
+    /// The root of the repository the panel is in, once its state is known.
+    var gitRoot: URL? {
+        gitStatus == nil ? nil : gitLocation?.root
+    }
+
+    /// The directory shown as a path of the repository: empty at the root.
+    var gitDirectoryPath: String {
+        String((gitLocation?.prefix ?? "").dropLast())
+    }
+
+    /// What a git command applies to: the marked rows, or else the one
+    /// under the cursor, as paths of the repository with their state.
+    func gitTargets() -> [(path: String, state: GitRowState?)] {
+        guard let location = gitLocation else { return [] }
+        var chosen = items.filter { marked.contains($0.name) }
+        if chosen.isEmpty, let item = cursorItem, !item.isParentEntry { chosen = [item] }
+        return chosen.map { (location.prefix + $0.name, gitState(of: $0)) }
+    }
+
+    /// The files git sees changed, as rows of a result list; nil when the
+    /// list shown is not that one. Deleted files have no row.
+    private func gitChangeItems() -> [FileItem]? {
+        guard showsGitChanges, let status = gitStatus, let root = gitLocation?.root else { return nil }
+        return listed(Self.changedItems(status, root: root), under: root.standardizedFileURL)
+    }
+
+    private static func changedItems(_ status: GitStatus, root: URL) -> [FileItem] {
+        let fm = FileManager.default
+        return status.entries.compactMap { entry -> FileItem? in
+            guard entry.state != .ignored else { return nil }
+            let url = root.appendingPathComponent(entry.path)
+            guard let attributes = try? fm.attributesOfItem(atPath: url.path) else { return nil }
+            let isDirectory = attributes[.type] as? FileAttributeType == .typeDirectory
+            return FileItem(
+                url: url, name: url.lastPathComponent, isDirectory: isDirectory,
+                isHidden: url.lastPathComponent.hasPrefix("."),
+                size: isDirectory ? 0 : (attributes[.size] as? NSNumber)?.int64Value ?? 0,
+                modified: attributes[.modificationDate] as? Date)
+        }
+    }
+
+    /// Shows every changed file of the repository as the list of this
+    /// panel, to mark, stage and compare them from one place. Returns
+    /// false outside a repository.
+    @discardableResult
+    func showGitChanges() -> Bool {
+        guard let status = gitStatus, let root = gitLocation?.root else { return false }
+        showList(Self.changedItems(status, root: root), in: root, gitChanges: true)
+        return true
+    }
+
     private func isIgnoredByGit(_ item: FileItem) -> Bool {
-        !item.isParentEntry && gitStates[item.name] == .entry(.ignored)
+        gitState(of: item) == .entry(.ignored)
     }
 
     #if DEBUG
@@ -401,9 +477,9 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// line per row that has a git mark.
     func debugGit() -> String {
         guard let status = gitStatus else { return "git: -" }
-        var lines = ["git: " + GitText.summary(status)]
+        var lines = ["git: " + GitText.summary(status) + (showsGitChanges ? " (changes)" : "")]
         for item in items where !item.isParentEntry {
-            guard let state = gitStates[item.name] else { continue }
+            guard let state = gitState(of: item) else { continue }
             let mark = state == .entry(.ignored) ? "(ignored)" : GitText.badge(state).string
             lines.append("  \(mark)\t\(item.name)\t\(GitText.description(state))")
         }
@@ -862,7 +938,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         if column.identifier == Self.gitColumn {
             let cell = tableView.makeView(withIdentifier: column.identifier, owner: nil) as? FileCellView
                 ?? FileCellView(identifier: column.identifier, showsIcon: false, alignment: .center)
-            let state = item.isParentEntry ? nil : gitStates[item.name]
+            let state = gitState(of: item)
             cell.textField?.attributedStringValue = GitText.badge(state)
             cell.toolTip = state.map { GitText.description($0) }
             return cell

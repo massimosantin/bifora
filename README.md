@@ -58,6 +58,10 @@ from, and the measure of the two lights.
   of every file: modified, staged, untracked, in conflict. Folders with
   changes inside are marked, ignored files are dimmed, and everything follows
   the repository as it changes.
+- **Stage, compare, commit.** A Git menu, available only inside a repository,
+  stages and unstages the marked files, shows what changed since the last
+  commit as a coloured patch, lists every changed file of the repository in a
+  panel, and commits.
 - **Drag and drop** between the panels and with other apps.
 - **Customisable toolbar**, and a clickable row of function keys.
 - **English and Italian**, chosen in the settings independently of the formats
@@ -96,6 +100,9 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Option+F5, Option+F9 | Pack, unpack |
 | Cmd+F or Option+F7 | Find files |
 | Ctrl+D, Cmd+D | Bookmarks, bookmark this folder |
+| Ctrl+S, Ctrl+U | Git: stage, unstage the marked files |
+| Ctrl+G, Option+F3 | Git: list the changed files, show the differences |
+| Shift+Cmd+K | Git: commit |
 | Cmd+T, Cmd+W, Ctrl+Tab | New tab, close tab, next tab |
 | Option+F1, Option+F2 | Locations of the left and right panel |
 | Cmd+L, Ctrl+Return | Command line, insert the file name into it |

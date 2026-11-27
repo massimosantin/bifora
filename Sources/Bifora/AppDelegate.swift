@@ -67,7 +67,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// all of them, `bookmarks:` prints the bookmarks menu and
     /// `bookmark:Title` picks one of its items, `git:` prints the git state
     /// of the active panel and `gitStatus=off` turns it off as the settings
-    /// do, `wait:2` pauses.
+    /// do, `menu:Git` prints the items of a menu and which are available,
+    /// `mark:a.txt|src` marks those rows, `gitDiffText:` prints what the
+    /// differences window shows (the window is also saved as `…-diff.png`),
+    /// `gitCommitDialog:` saves the commit dialog as `…-commit.png`,
+    /// `wait:2` pauses. The commit message comes from `BIFORA_ANSWERS`.
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["BIFORA_SNAPSHOT"] else { return }
@@ -165,6 +169,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action == "git:" {
                 // Prints the git state of the active panel.
                 FileHandle.standardError.write(Data("\(mainWindowController?.debugGit() ?? "")\n".utf8))
+            } else if action.hasPrefix("menu:") {
+                // menu:Git prints the items of that menu and whether each
+                // is available now.
+                let title = String(action.dropFirst(5))
+                if let menu = NSApp.mainMenu?.items.compactMap(\.submenu).first(where: { $0.title == title }) {
+                    menu.update()
+                    let lines = menu.items.filter { !$0.isSeparatorItem && !$0.isHidden }
+                        .map { "  \($0.isEnabled ? "on " : "off") \($0.title)" }
+                    FileHandle.standardError.write(Data("menu \(title):\n\(lines.joined(separator: "\n"))\n".utf8))
+                } else {
+                    FileHandle.standardError.write(Data("Menu assente: \(title)\n".utf8))
+                }
+            } else if action.hasPrefix("mark:") {
+                // mark:a.txt|src marks exactly those rows of the active panel.
+                mainWindowController?.debugMark(action.dropFirst(5).split(separator: "|").map(String.init))
+            } else if action == "gitCommitDialog:" {
+                // Saves the commit dialog, as it would open, as …-commit.png.
+                mainWindowController?.debugCommitDialog(
+                    to: (snapshotPath as NSString).deletingPathExtension + "-commit.png")
+            } else if action == "gitDiffText:" {
+                // Prints what the differences window shows.
+                FileHandle.standardError.write(Data("diff:\n\(DiffWindowController.shared.text)\n".utf8))
             } else if action.hasPrefix("gitStatus=") {
                 // gitStatus=on / gitStatus=off: the setting of the Git section.
                 Preferences.shared.showsGitStatus = action.hasSuffix("=on")
@@ -230,6 +256,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let path = (snapshotPath as NSString).deletingPathExtension + "-search.png"
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
                 FileHandle.standardError.write(Data("ricerca: \(SearchWindowController.shared.debugStatus)\n".utf8))
+            }
+            // The differences window too, when it is open.
+            if let diff = DiffWindowController.shared.window, diff.isVisible,
+               let frame = diff.contentView?.superview,
+               let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+                frame.cacheDisplay(in: frame.bounds, to: image)
+                let path = (snapshotPath as NSString).deletingPathExtension + "-diff.png"
+                try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
             // The settings window too, when it is open.
             if let settings = SettingsWindowController.shared.window, settings.isVisible,

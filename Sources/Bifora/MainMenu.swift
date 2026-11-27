@@ -8,7 +8,7 @@ import BiforaCore
 enum MainMenu {
     static func build() -> NSMenu {
         let main = NSMenu()
-        for menu in [appMenu(), fileMenu(), editMenu(), markMenu(), viewMenu(), tabsMenu(), commandsMenu(), goMenu(), windowMenu()] {
+        for menu in [appMenu(), fileMenu(), editMenu(), markMenu(), viewMenu(), tabsMenu(), commandsMenu(), gitMenu(), goMenu(), windowMenu()] {
             let holder = NSMenuItem()
             holder.submenu = menu
             main.addItem(holder)
@@ -140,6 +140,21 @@ enum MainMenu {
         menu.addItem(item(L("Apri il Terminale qui"), #selector(MainWindowController.openTerminalHere(_:)), "t", [.command, .option]))
         menu.addItem(.separator())
         menu.addItem(item(L("Scrivi nella riga di comando dai pannelli"), #selector(MainWindowController.toggleTypeToCommandLine(_:)), "", []))
+        return menu
+    }
+
+    /// Always in the menu bar; its items are available only while the
+    /// active panel is inside a repository.
+    private static func gitMenu() -> NSMenu {
+        let menu = NSMenu(title: "Git")
+        menu.addItem(item(L("Aggiungi allo stage"), #selector(MainWindowController.gitStage(_:)), "s", [.control]))
+        menu.addItem(item(L("Togli dallo stage"), #selector(MainWindowController.gitUnstage(_:)), "u", [.control]))
+        menu.addItem(item(L("Aggiungi tutto allo stage"), #selector(MainWindowController.gitStageAll(_:)), "", []))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Commit…"), #selector(MainWindowController.gitCommit(_:)), "k", [.command, .shift]))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:)), fkey(3), [.option]))
+        menu.addItem(item(L("Mostra file modificati"), #selector(MainWindowController.gitShowChanges(_:)), "g", [.control]))
         return menu
     }
 

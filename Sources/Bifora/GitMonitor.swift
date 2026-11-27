@@ -29,6 +29,8 @@ final class GitRepositoryMonitor {
     let root: URL
     /// The last state read; nil until the first answer, and when git fails.
     private(set) var status: GitStatus?
+    /// The same, arranged for looking up the state of a path.
+    private(set) var index: GitStateIndex?
 
     private var events: FileEventStream?
     private var running = false
@@ -107,6 +109,7 @@ final class GitRepositoryMonitor {
         if new != status || !answered {
             answered = true
             status = new
+            index = new.map(GitStateIndex.init)
             ignoredFolders = (new?.entries ?? [])
                 .filter { $0.state == .ignored && $0.isDirectory }
                 .map { realRoot + "/" + $0.path + "/" }
@@ -202,7 +205,10 @@ enum GitText {
         case .entry(.untracked): return L("Non tracciato")
         case .entry(.ignored): return L("Ignorato da git")
         case .folder(let changes):
-            return changes.contains(.conflicted) ? L("Contiene conflitti") : L("Contiene modifiche")
+            if changes.contains(.conflicted) { return L("Contiene conflitti") }
+            if changes == .staged { return L("Contiene modifiche in stage") }
+            if changes == .unstaged { return L("Contiene modifiche non in stage") }
+            return L("Contiene modifiche in stage e non in stage")
         }
     }
 

@@ -94,8 +94,8 @@ private let zeros = String(repeating: "0", count: 40)
     }
 }
 
-@Suite struct GitDirectoryStatesTests {
-    private var status: GitStatus {
+@Suite struct GitStateIndexTests {
+    private var index: GitStateIndex {
         var status = GitStatus()
         status.entries = [
             GitEntry(path: "a.txt", state: .changed(staged: nil, unstaged: .modified)),
@@ -113,57 +113,54 @@ private let zeros = String(repeating: "0", count: 40)
             GitEntry(path: "build", state: .ignored, isDirectory: true),
             GitEntry(path: "logs/today.log", state: .ignored),
         ]
-        return status
+        return GitStateIndex(status)
     }
 
-    @Test func rootShowsFilesAndFoldersWithChanges() {
-        let states = status.states(inDirectory: "")
-        #expect(states.whole == nil)
-        #expect(states["a.txt"] == .entry(.changed(staged: nil, unstaged: .modified)))
-        #expect(states["notes.txt"] == .entry(.untracked))
-        #expect(states["drafts"] == .entry(.untracked))
-        #expect(states["build"] == .entry(.ignored))
-        #expect(states["src"] == .folder(.staged))
-        #expect(states["docs"] == .folder([.staged, .unstaged]))
-        #expect(states["lib"] == .folder(.conflicted))
-        #expect(states["tools"] == .folder(.unstaged))
+    @Test func filesHaveTheirOwnState() {
+        #expect(index.state(of: "a.txt") == .entry(.changed(staged: nil, unstaged: .modified)))
+        #expect(index.state(of: "src/b.txt") == .entry(.changed(staged: .modified, unstaged: nil)))
+        #expect(index.state(of: "src/deep/c.txt") == .entry(.changed(staged: .added, unstaged: nil)))
+        #expect(index.state(of: "notes.txt") == .entry(.untracked))
+        #expect(index.state(of: "logs/today.log") == .entry(.ignored))
+        // A clean file has no state; where a renamed file was there is nothing.
+        #expect(index.state(of: "README.md") == nil)
+        #expect(index.state(of: "src/clean.txt") == nil)
+        #expect(index.state(of: "old/place.txt") == nil)
+    }
+
+    @Test func foldersSumUpTheChangesInside() {
+        #expect(index.state(of: "src") == .folder(.staged))
+        #expect(index.state(of: "src/deep") == .folder(.staged))
+        #expect(index.state(of: "docs") == .folder([.staged, .unstaged]))
+        #expect(index.state(of: "lib") == .folder(.conflicted))
+        #expect(index.state(of: "tools") == .folder(.unstaged))
         // A rename marks the folder it left and the one it went to.
-        #expect(states["new"] == .folder(.staged))
-        #expect(states["old"] == .folder(.staged))
-        // An ignored file does not mark its folder; a clean file has no state.
-        #expect(states["logs"] == nil)
-        #expect(states["README.md"] == nil)
-    }
-
-    @Test func subfolderShowsOnlyWhatIsInside() {
-        let src = status.states(inDirectory: "src/")
-        #expect(src.rows == [
-            "b.txt": .entry(.changed(staged: .modified, unstaged: nil)),
-            "deep": .folder(.staged),
-        ])
-        let deep = status.states(inDirectory: "src/deep/")
-        #expect(deep.rows == ["c.txt": .entry(.changed(staged: .added, unstaged: nil))])
-        #expect(status.states(inDirectory: "logs/")["today.log"] == .entry(.ignored))
-        // Where the renamed file was there is no row to mark.
-        #expect(status.states(inDirectory: "old/").rows.isEmpty)
-        // "src" is not a prefix of "srcs".
-        #expect(status.states(inDirectory: "sr/").rows.isEmpty)
+        #expect(index.state(of: "new") == .folder(.staged))
+        #expect(index.state(of: "old") == .folder(.staged))
+        // An ignored file does not mark its folder.
+        #expect(index.state(of: "logs") == nil)
+        // "src" is not "sr" nor "srcs".
+        #expect(index.state(of: "sr") == nil)
+        #expect(index.state(of: "srcs") == nil)
     }
 
     @Test func everythingInsideAnUntrackedOrIgnoredFolderHasItsState() {
-        #expect(status.states(inDirectory: "drafts/").whole == .untracked)
-        #expect(status.states(inDirectory: "drafts/2026/")["any.txt"] == .entry(.untracked))
-        #expect(status.states(inDirectory: "tools/scratch/")["x"] == .entry(.untracked))
-        #expect(status.states(inDirectory: "build/debug/")["bifora.o"] == .entry(.ignored))
-        #expect(status.states(inDirectory: "tools/").whole == nil)
+        #expect(index.state(of: "drafts") == .entry(.untracked))
+        #expect(index.state(of: "drafts/2026/any.txt") == .entry(.untracked))
+        #expect(index.state(of: "tools/scratch/x") == .entry(.untracked))
+        #expect(index.state(of: "build") == .entry(.ignored))
+        #expect(index.state(of: "build/debug/bifora.o") == .entry(.ignored))
+        // A changed file is not a folder: nothing is "inside" it.
+        #expect(index.state(of: "a.txt/x") == nil)
     }
 
     @Test func namesThatDifferOnlyInUnicodeFormAreTheSame() {
         var status = GitStatus()
         // Composed in git, decomposed as some volumes give names back.
         status.entries = [GitEntry(path: "caff\u{E8}/per\u{F2}.txt", state: .untracked)]
-        #expect(status.states(inDirectory: "")["caffe\u{300}"] == .folder(.unstaged))
-        #expect(status.states(inDirectory: "caffe\u{300}/")["pero\u{300}.txt"] == .entry(.untracked))
+        let index = GitStateIndex(status)
+        #expect(index.state(of: "caffe\u{300}") == .folder(.unstaged))
+        #expect(index.state(of: "caffe\u{300}/pero\u{300}.txt") == .entry(.untracked))
     }
 }
 
@@ -275,10 +272,11 @@ private let zeros = String(repeating: "0", count: 40)
         #expect(status.changeCount == 5)
 
         let location = try #require(Git.locate(box.url("src")))
-        let rows = status.states(inDirectory: location.prefix)
-        #expect(rows["renamed.txt"] == .entry(.changed(staged: .renamed, unstaged: nil)))
-        #expect(rows["trace.log"] == .entry(.ignored))
-        #expect(status.states(inDirectory: "")["src"] == .folder(.staged))
+        let index = GitStateIndex(status)
+        #expect(index.state(of: location.prefix + "renamed.txt") == .entry(.changed(staged: .renamed, unstaged: nil)))
+        #expect(index.state(of: location.prefix + "trace.log") == .entry(.ignored))
+        #expect(index.state(of: "src") == .folder(.staged))
+        #expect(index.state(of: "fresh/inside/x.txt") == .entry(.untracked))
     }
 
     @Test func reportsAheadAndBehindItsUpstream() throws {
@@ -334,5 +332,163 @@ private let zeros = String(repeating: "0", count: 40)
     @Test func failsOutsideARepository() throws {
         let box = try Sandbox()
         #expect(throws: GitError.self) { try Git.status(of: box.root) }
+    }
+
+    /// The entries of the status, as "XY path" with dots for "unchanged".
+    private func short(_ box: Sandbox) throws -> [String] {
+        try Git.status(of: box.root).entries.map { entry in
+            switch entry.state {
+            case .changed(let staged, let unstaged):
+                return "\(staged?.rawValue ?? ".")\(unstaged?.rawValue ?? ".") \(entry.path)"
+            case .conflicted: return "UU \(entry.path)"
+            case .untracked: return "?? \(entry.path)"
+            case .ignored: return "!! \(entry.path)"
+            }
+        }.sorted()
+    }
+
+    @Test func stagesFilesFoldersAndDeletions() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try box.file("a.txt", "changed")
+        try box.file("new.txt", "n")
+        try box.file("src/b.txt", "changed")
+        try box.file("src/more/x.txt", "x")
+        try FileManager.default.removeItem(at: box.url("src/però è così.txt"))
+        #expect(try short(box) == [".D src/però è così.txt", ".M a.txt", ".M src/b.txt", "?? new.txt", "?? src/more"])
+
+        try Git.stage(["a.txt", "new.txt"], in: box.root)
+        #expect(try short(box) == [".D src/però è così.txt", ".M src/b.txt", "?? src/more", "A. new.txt", "M. a.txt"])
+
+        // A folder stands for what is inside, deleted files included.
+        try Git.stage(["src"], in: box.root)
+        #expect(try short(box) == [
+            "A. new.txt", "A. src/more/x.txt", "D. src/però è così.txt", "M. a.txt", "M. src/b.txt",
+        ])
+        try Git.stage([], in: box.root)
+    }
+
+    @Test func takesNamesAsTheyAre() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        // As a pattern this name would match the other file too.
+        try box.file("we[i]rd*.txt", "x")
+        try box.file("weird-other.txt", "x")
+        try Git.stage(["we[i]rd*.txt"], in: box.root)
+        #expect(try short(box) == ["?? weird-other.txt", "A. we[i]rd*.txt"])
+        try Git.unstage(["we[i]rd*.txt"], in: box.root)
+        #expect(try short(box) == ["?? we[i]rd*.txt", "?? weird-other.txt"])
+    }
+
+    @Test func refusesToStageAnIgnoredFile() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try box.file("trace.log", "l")
+        #expect(throws: GitError.self) { try Git.stage(["trace.log"], in: box.root) }
+    }
+
+    @Test func stagesEverythingAndUnstages() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try box.file("a.txt", "changed")
+        try box.file("src/b.txt", "changed")
+        try box.file("new.txt", "n")
+        try FileManager.default.removeItem(at: box.url("src/però è così.txt"))
+        try Git.stageAll(in: box.root)
+        #expect(try short(box) == ["A. new.txt", "D. src/però è così.txt", "M. a.txt", "M. src/b.txt"])
+
+        try Git.unstage(["a.txt", "src"], in: box.root)
+        #expect(try short(box) == [".D src/però è così.txt", ".M a.txt", ".M src/b.txt", "A. new.txt"])
+        // The files themselves are untouched.
+        #expect(box.read("a.txt") == "changed")
+        // An untracked path is none of its business.
+        try box.file("other.txt", "o")
+        #expect(throws: GitError.self) { try Git.unstage(["other.txt"], in: box.root) }
+    }
+
+    @Test func unstagesBeforeTheFirstCommit() throws {
+        let box = try Sandbox()
+        try git(box, "init", "-q")
+        try box.file("a.txt", "a")
+        try box.file("dir/b.txt", "b")
+        try Git.stageAll(in: box.root)
+        #expect(try short(box) == ["A. a.txt", "A. dir/b.txt"])
+        try Git.unstage(["dir"], in: box.root)
+        #expect(try short(box) == ["?? dir", "A. a.txt"])
+        #expect(box.exists("dir/b.txt"))
+    }
+
+    /// Identity and signing for the commits made through `Git.commit`,
+    /// which reads them from the configuration of the repository.
+    private func configure(_ box: Sandbox) throws {
+        try git(box, "config", "user.name", "Test")
+        try git(box, "config", "user.email", "test@example.com")
+        try git(box, "config", "commit.gpgsign", "false")
+        try git(box, "config", "core.hooksPath", "/dev/null")
+    }
+
+    @Test func commitsWhatIsStaged() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try configure(box)
+        try box.file("a.txt", "changed")
+        try box.file("src/b.txt", "changed")
+        try Git.stage(["a.txt"], in: box.root)
+
+        let message = "Change a\n\n# not a comment\n-m is not an option here"
+        let name = try Git.commit(message: message, in: box.root)
+        #expect(name.count >= 7)
+        #expect(try git(box, "log", "-1", "--format=%B").trimmingCharacters(in: .whitespacesAndNewlines) == message)
+        #expect(try git(box, "log", "-1", "--format=%h").trimmingCharacters(in: .whitespacesAndNewlines) == name)
+        // What was not staged is still to commit.
+        #expect(try short(box) == [".M src/b.txt"])
+    }
+
+    @Test func refusesACommitWithNothingStaged() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try configure(box)
+        try box.file("a.txt", "changed")
+        #expect(throws: GitError.self) { try Git.commit(message: "nothing", in: box.root) }
+        #expect(try git(box, "log", "--format=%s") == "one\n")
+    }
+
+    @Test func reportsWhatAHookSaysWhenItRefuses() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try configure(box)
+        let hook = try box.file("hooks/pre-commit", "#!/bin/sh\necho 'the tests fail' >&2\nexit 1\n")
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
+        try git(box, "config", "core.hooksPath", box.url("hooks").path)
+        try box.file("a.txt", "changed")
+        try Git.stage(["a.txt"], in: box.root)
+        #expect(throws: GitError.failed("the tests fail")) { try Git.commit(message: "refused", in: box.root) }
+    }
+
+    @Test func showsDifferences() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try box.file("a.txt", "in the index")
+        try Git.stage(["a.txt"], in: box.root)
+        try box.file("a.txt", "in the working tree")
+        try box.file("src/b.txt", "changed")
+        try box.file("new.txt", "brand new\n")
+
+        let staged = try Git.diff(["a.txt"], staged: true, in: box.root)
+        #expect(staged.contains("+in the index"))
+        #expect(!staged.contains("working tree"))
+        let unstaged = try Git.diff(["a.txt"], staged: false, in: box.root)
+        #expect(unstaged.contains("-in the index"))
+        #expect(unstaged.contains("+in the working tree"))
+        #expect(!unstaged.contains("src/b.txt"))
+
+        // No path: every change. A folder: what is inside.
+        #expect(try Git.diff([], staged: false, in: box.root).contains("src/b.txt"))
+        #expect(try Git.diff(["src"], staged: false, in: box.root).contains("+changed"))
+        #expect(try Git.diff(["src"], staged: true, in: box.root).isEmpty)
+
+        let added = try Git.diffOfUntracked("new.txt", in: box.root)
+        #expect(added.contains("new file mode"))
+        #expect(added.contains("+brand new"))
     }
 }

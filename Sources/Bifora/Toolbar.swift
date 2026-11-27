@@ -86,6 +86,17 @@ enum MainToolbar {
         ToolbarCommand("revealInFinder", L("Finder"), L("Mostra nel Finder (⇧⌘R)"),
                        "macwindow", #selector(MainWindowController.revealInFinder(_:))),
 
+        ToolbarCommand("gitShowChanges", L("Modifiche"), L("Mostra i file modificati del repository (⌃G)"),
+                       "arrow.triangle.branch", #selector(MainWindowController.gitShowChanges(_:))),
+        ToolbarCommand("gitDiff", L("Differenze"), L("Mostra le differenze dall'ultimo commit (⌥F3)"),
+                       "plusminus", #selector(MainWindowController.gitDiff(_:))),
+        ToolbarCommand("gitStage", L("Stage"), L("Aggiunge i file allo stage (⌃S)"),
+                       "plus.circle", #selector(MainWindowController.gitStage(_:))),
+        ToolbarCommand("gitUnstage", L("Togli"), L("Toglie i file dallo stage (⌃U)"),
+                       "minus.circle", #selector(MainWindowController.gitUnstage(_:))),
+        ToolbarCommand("gitCommit", L("Commit"), L("Crea un commit (⇧⌘K)"),
+                       "checkmark.seal", #selector(MainWindowController.gitCommit(_:))),
+
         ToolbarCommand("openTerminalHere", L("Terminale"), L("Apre il Terminale in questa cartella (⌥⌘T)"),
                        "terminal", #selector(MainWindowController.openTerminalHere(_:))),
         ToolbarCommand("toggleConsole", L("Output"), L("Mostra o nasconde l'output dei comandi (⌃O)"),
@@ -98,7 +109,8 @@ enum MainToolbar {
         let names = [
             "goBack", "goForward", "goParent", "goHome", "refresh", "findFiles", "-",
             "newPanelTab", "swapPanels", "syncPanels", "toggleHidden", "-",
-            "viewFile", "editFile", "newFolder", "<->",
+            "viewFile", "editFile", "newFolder", "-",
+            "gitShowChanges", "gitDiff", "gitStage", "gitCommit", "<->",
             "openTerminalHere", "toggleConsole",
         ]
         return names.map { name -> NSToolbarItem.Identifier in

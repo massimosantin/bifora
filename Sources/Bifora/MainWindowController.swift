@@ -50,7 +50,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private var activePane: PaneController
     private var otherPane: PaneController { activePane === leftPane ? rightPane : leftPane }
     /// The panels of the selected tabs: every command acts on these.
-    private var active: PanelViewController { activePane.current }
+    var active: PanelViewController { activePane.current }
+    /// True while a git command started from the menus is running.
+    var gitBusy = false
     private var other: PanelViewController { otherPane.current }
     private let splitView = NSSplitView()
     private var showHidden: Bool
@@ -256,6 +258,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return !commandLine.isEmpty
         case #selector(stopCommand(_:)): return runningCommand != nil
         case #selector(clearConsole(_:)): return !console.isEmpty
+        case #selector(gitStage(_:)), #selector(gitUnstage(_:)), #selector(gitStageAll(_:)),
+             #selector(gitCommit(_:)), #selector(gitDiff(_:)), #selector(gitShowChanges(_:)):
+            return canPerformGit(action)
         // Archives are read-only.
         case #selector(moveFiles(_:)), #selector(renameFile(_:)), #selector(newFolder(_:)),
              #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)),
@@ -1195,6 +1200,15 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     func debugChooseBookmark(titled title: String) -> Bool { activePane.debugChooseBookmark(titled: title) }
     func debugChooseLocation(titled title: String) -> Bool { activePane.debugChooseLocation(titled: title) }
     func debugGit() -> String { active.debugGit() }
+    func debugCommitDialog(to path: String) {
+        if let status = active.gitStatus { CommitDialog.debugSnapshot(status: status, to: path) }
+    }
+    func debugMark(_ names: [String]) {
+        active.clearMarks()
+        for name in names {
+            if let row = active.items.firstIndex(where: { $0.name == name }) { active.toggleMark(at: row, advance: 0) }
+        }
+    }
 
     /// For the scripted checks: drops files on the active panel, on the row
     /// with the given name or on the list itself.
