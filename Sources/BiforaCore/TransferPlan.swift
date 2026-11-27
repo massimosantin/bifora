@@ -1,0 +1,62 @@
+import Foundation
+
+public struct TransferPair: Equatable, Sendable {
+    public let source: URL
+    public let destination: URL
+
+    public init(source: URL, destination: URL) {
+        self.source = source
+        self.destination = destination
+    }
+}
+
+public enum FileOperationError: LocalizedError, Equatable {
+    case emptyDestination
+    case sameFile(String)
+    case intoItself(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .emptyDestination:
+            return "Nessuna destinazione specificata."
+        case .sameFile(let name):
+            return "«\(name)»: origine e destinazione coincidono."
+        case .intoItself(let name):
+            return "Non è possibile copiare o spostare la cartella «\(name)» dentro se stessa."
+        }
+    }
+}
+
+public enum TransferPlan {
+    /// Turns what the user typed in the copy/move dialog into concrete
+    /// source → destination pairs.
+    ///
+    /// The typed path is a directory to copy *into* when it ends with `/`,
+    /// already exists as a directory, or there is more than one source.
+    /// Otherwise (single source) it is the new full name of the item.
+    /// Relative paths are resolved against `base`; `~` is expanded.
+    public static func resolve(sources: [URL], typed: String, relativeTo base: URL) throws -> [TransferPair] {
+        let trimmed = typed.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, !sources.isEmpty else { throw FileOperationError.emptyDestination }
+
+        let expanded = (trimmed as NSString).expandingTildeInPath
+        let target = (expanded.hasPrefix("/")
+            ? URL(fileURLWithPath: expanded)
+            : base.appendingPathComponent(expanded)).standardizedFileURL
+
+        var isDir: ObjCBool = false
+        let existingDirectory = FileManager.default.fileExists(atPath: target.path, isDirectory: &isDir) && isDir.boolValue
+        let intoDirectory = trimmed.hasSuffix("/") || existingDirectory || sources.count > 1
+
+        return try sources.map { source in
+            let destination = intoDirectory
+                ? target.appendingPathComponent(source.lastPathComponent)
+                : target
+            let from = source.standardizedFileURL.path
+            let to = destination.standardizedFileURL.path
+            if from == to { throw FileOperationError.sameFile(source.lastPathComponent) }
+            if to.hasPrefix(from + "/") { throw FileOperationError.intoItself(source.lastPathComponent) }
+            return TransferPair(source: source, destination: destination)
+        }
+    }
+}
