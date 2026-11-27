@@ -65,6 +65,7 @@ final class PaneController: NSViewController, PanelDelegate {
     }
 
     private let volumePopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let bookmarksButton = NSButton()
     private let tabBar = TabBarView()
     private let container = NSView()
     /// Last directory shown on each volume or cloud drive (by its path), so
@@ -107,6 +108,14 @@ final class PaneController: NSViewController, PanelDelegate {
         volumePopup.toolTip = L("Volumi, cloud, preferiti e rete")
         (volumePopup.cell as? NSPopUpButtonCell)?.lineBreakMode = .byTruncatingTail
 
+        bookmarksButton.translatesAutoresizingMaskIntoConstraints = false
+        bookmarksButton.image = NSImage(systemSymbolName: "star", accessibilityDescription: L("Segnalibri"))
+        bookmarksButton.isBordered = false
+        bookmarksButton.refusesFirstResponder = true
+        bookmarksButton.target = self
+        bookmarksButton.action = #selector(bookmarksClicked(_:))
+        bookmarksButton.toolTip = L("Segnalibri (⌃D)")
+
         tabBar.translatesAutoresizingMaskIntoConstraints = false
         tabBar.onSelect = { [weak self] index in self?.selectTab(index) }
         tabBar.onClose = { [weak self] index in self?.closeTab(index) }
@@ -116,6 +125,7 @@ final class PaneController: NSViewController, PanelDelegate {
         container.translatesAutoresizingMaskIntoConstraints = false
 
         bar.addSubview(volumePopup)
+        bar.addSubview(bookmarksButton)
         bar.addSubview(tabBar)
         root.addSubview(bar)
         root.addSubview(container)
@@ -129,7 +139,12 @@ final class PaneController: NSViewController, PanelDelegate {
             volumePopup.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             volumePopup.widthAnchor.constraint(equalToConstant: 150),
 
-            tabBar.leadingAnchor.constraint(equalTo: volumePopup.trailingAnchor, constant: 8),
+            bookmarksButton.leadingAnchor.constraint(equalTo: volumePopup.trailingAnchor, constant: 4),
+            bookmarksButton.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            bookmarksButton.widthAnchor.constraint(equalToConstant: 22),
+            bookmarksButton.heightAnchor.constraint(equalToConstant: 22),
+
+            tabBar.leadingAnchor.constraint(equalTo: bookmarksButton.trailingAnchor, constant: 4),
             tabBar.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -4),
             tabBar.topAnchor.constraint(equalTo: bar.topAnchor),
             tabBar.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
@@ -153,6 +168,8 @@ final class PaneController: NSViewController, PanelDelegate {
         NotificationCenter.default.addObserver(
             self, selector: #selector(volumesChanged(_:)),
             name: NetworkBrowser.didChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(updateBookmarksButton), name: BookmarkStore.didChangeNotification, object: nil)
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(
             self, selector: #selector(volumeMounted(_:)), name: NSWorkspace.didMountNotification, object: nil)
@@ -437,6 +454,14 @@ final class PaneController: NSViewController, PanelDelegate {
             return url.standardizedFileURL.path == currentRoot
         }
         volumePopup.select(match)
+        updateBookmarksButton()
+    }
+
+    /// A full star when the directory shown is one of the bookmarks.
+    @objc private func updateBookmarksButton() {
+        let bookmarked = BookmarkStore.shared.list.index(of: current.workingDirectory) != nil
+        bookmarksButton.image = NSImage(
+            systemSymbolName: bookmarked ? "star.fill" : "star", accessibilityDescription: L("Segnalibri"))
     }
 
     @objc private func volumeChosen(_ sender: NSPopUpButton) {
@@ -510,6 +535,113 @@ final class PaneController: NSViewController, PanelDelegate {
         if case .server = box.location { return false }  // would open a login window
         choose(box.location)
         return true
+    }
+    #endif
+
+    // MARK: - Bookmarks
+
+    private final class BookmarkBox: NSObject {
+        let bookmark: Bookmark
+        init(_ bookmark: Bookmark) { self.bookmark = bookmark }
+    }
+
+    @objc private func bookmarksClicked(_ sender: Any?) {
+        showBookmarksMenu()
+    }
+
+    /// Ctrl+D: the bookmarks, under the star.
+    func showBookmarksMenu() {
+        let menu = bookmarksMenu()
+        // The first bookmark starts highlighted, ready for the arrow keys.
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: bookmarksButton.bounds.height + 4), in: bookmarksButton)
+    }
+
+    /// The bookmarks, then what can be done with the directory shown: add
+    /// it, or remove it when it is already one of them.
+    private func bookmarksMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        let list = BookmarkStore.shared.list
+        let here = current.workingDirectory
+        let currentIndex = list.index(of: here)
+
+        for (index, bookmark) in list.items.enumerated() {
+            let item = NSMenuItem(title: bookmark.title, action: #selector(bookmarkChosen(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = BookmarkBox(bookmark)
+            item.toolTip = (bookmark.path as NSString).abbreviatingWithTildeInPath
+            item.state = index == currentIndex ? .on : .off
+            let icon = NSWorkspace.shared.icon(forFile: bookmark.path)
+            icon.size = NSSize(width: 16, height: 16)
+            item.image = icon
+            menu.addItem(item)
+        }
+        if list.items.isEmpty {
+            let empty = NSMenuItem(title: L("Nessun segnalibro"), action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+            menu.addItem(empty)
+        }
+        menu.addItem(.separator())
+
+        let name = here.path == "/" ? "/" : here.lastPathComponent
+        let toggle = currentIndex == nil
+            ? NSMenuItem(title: L("Aggiungi «%@»", name), action: #selector(addCurrentToBookmarks(_:)), keyEquivalent: "")
+            : NSMenuItem(title: L("Rimuovi «%@»", name), action: #selector(removeCurrentFromBookmarks(_:)), keyEquivalent: "")
+        toggle.target = self
+        menu.addItem(toggle)
+        let manage = NSMenuItem(title: L("Gestisci segnalibri…"), action: #selector(manageBookmarks(_:)), keyEquivalent: "")
+        manage.target = self
+        menu.addItem(manage)
+        return menu
+    }
+
+    @objc private func bookmarkChosen(_ sender: NSMenuItem) {
+        guard let bookmark = (sender.representedObject as? BookmarkBox)?.bookmark else { return }
+        go(to: bookmark)
+    }
+
+    private func go(to bookmark: Bookmark) {
+        current.navigate(to: bookmark.url)
+        current.focus()
+    }
+
+    /// Cmd+D: bookmarks the directory shown. False when it already is one.
+    @discardableResult
+    func bookmarkCurrentDirectory() -> Bool {
+        var added = false
+        BookmarkStore.shared.update { added = $0.add(current.workingDirectory) }
+        return added
+    }
+
+    @objc private func addCurrentToBookmarks(_ sender: Any?) {
+        bookmarkCurrentDirectory()
+    }
+
+    @objc private func removeCurrentFromBookmarks(_ sender: Any?) {
+        let here = current.workingDirectory
+        BookmarkStore.shared.update { list in
+            if let index = list.index(of: here) { list.remove(at: index) }
+        }
+    }
+
+    @objc private func manageBookmarks(_ sender: Any?) {
+        SettingsWindowController.shared.show()
+        SettingsWindowController.shared.select("bookmarks")
+    }
+
+    #if DEBUG
+    /// For the scripted checks: the bookmarks menu as text.
+    func debugBookmarks() -> String {
+        bookmarksMenu().items.map { item in
+            item.isSeparatorItem ? "---" : (item.state == .on ? "✓ " : "  ") + item.title
+        }.joined(separator: "\n")
+    }
+
+    func debugChooseBookmark(titled title: String) -> Bool {
+        guard let item = bookmarksMenu().items.first(where: { $0.title == title }), let action = item.action else {
+            return false
+        }
+        return NSApp.sendAction(action, to: item.target, from: item)
     }
     #endif
 

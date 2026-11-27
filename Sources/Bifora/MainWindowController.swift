@@ -643,6 +643,18 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
+    // MARK: - Bookmarks
+
+    /// Ctrl+D: the bookmarks menu of the active panel.
+    @objc func showBookmarks(_ sender: Any?) {
+        activePane.showBookmarksMenu()
+    }
+
+    /// Cmd+D: adds the directory of the active panel to the bookmarks.
+    @objc func addBookmark(_ sender: Any?) {
+        if !activePane.bookmarkCurrentDirectory() { NSSound.beep() }
+    }
+
     // MARK: - Search
 
     /// Cmd+F or Alt+F7: the "Find files" window,
@@ -1179,6 +1191,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     #if DEBUG
     func debugLocations() -> String { activePane.debugLocations() }
+    func debugBookmarks() -> String { activePane.debugBookmarks() }
+    func debugChooseBookmark(titled title: String) -> Bool { activePane.debugChooseBookmark(titled: title) }
     func debugChooseLocation(titled title: String) -> Bool { activePane.debugChooseLocation(titled: title) }
 
     /// For the scripted checks: drops files on the active panel, on the row

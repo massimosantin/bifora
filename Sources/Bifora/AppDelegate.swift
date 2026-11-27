@@ -64,7 +64,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// search in the Find files window (saved as `…-search.png`; two more
     /// fields set the size and date filters, see `debugSearch`),
     /// `searchGo:0` shows one of its results in the panel and `searchFeed:`
-    /// all of them, `wait:2` pauses.
+    /// all of them, `bookmarks:` prints the bookmarks menu and
+    /// `bookmark:Title` picks one of its items, `wait:2` pauses.
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["BIFORA_SNAPSHOT"] else { return }
@@ -142,6 +143,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let accepted = mainWindowController?.debugDrop(
                     urls, onItemNamed: fields[2].isEmpty ? nil : fields[2], move: fields[1] == "move") ?? false
                 FileHandle.standardError.write(Data("drop \(accepted ? "accettato" : "rifiutato")\n".utf8))
+            } else if action == "bookmarks:" {
+                // Prints the bookmarks menu of the active pane.
+                FileHandle.standardError.write(Data("\(mainWindowController?.debugBookmarks() ?? "")\n".utf8))
+            } else if action.hasPrefix("bookmark:") {
+                let title = String(action.dropFirst(9))
+                if mainWindowController?.debugChooseBookmark(titled: title) != true {
+                    FileHandle.standardError.write(Data("Segnalibro assente: \(title)\n".utf8))
+                }
             } else if action == "locations:" {
                 // Prints the locations dropdown of the active pane.
                 let listing = mainWindowController?.debugLocations() ?? ""

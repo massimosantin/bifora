@@ -27,6 +27,9 @@ final class SettingsWindowController: NSWindowController {
             SettingsSection(identifier: "language", title: L("Lingua"), symbol: "globe") {
                 LanguageSettingsViewController()
             },
+            SettingsSection(identifier: "bookmarks", title: L("Segnalibri"), symbol: "star") {
+                BookmarksSettingsViewController()
+            },
         ].sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 

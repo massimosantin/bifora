@@ -43,6 +43,8 @@ enum MainToolbar {
         ToolbarCommand("refresh", L("Aggiorna"), L("Rilegge le cartelle (F2)"),
                        "arrow.clockwise", #selector(MainWindowController.refresh(_:))),
 
+        ToolbarCommand("showBookmarks", L("Segnalibri"), L("Mostra i segnalibri (⌃D)"),
+                       "star", #selector(MainWindowController.showBookmarks(_:))),
         ToolbarCommand("findFiles", L("Cerca"), L("Cerca file (⌘F)"),
                        "magnifyingglass", #selector(MainWindowController.findFiles(_:))),
 

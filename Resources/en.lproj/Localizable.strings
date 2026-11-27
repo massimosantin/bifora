@@ -12,6 +12,10 @@
 "1 byte" = "1 byte";
 "Abbreviate (%@)" = "Abbreviated (%@)";
 "Aggiorna" = "Refresh";
+"Aggiungi ai segnalibri" = "Add to Bookmarks";
+"Aggiungi «%@»" = "Add “%@”";
+"Aggiungi" = "Add";
+"Aggiungi…" = "Add…";
 "Al massimo" = "At most";
 "Almeno" = "At least";
 "Annulla azione" = "Undo";
@@ -113,7 +117,9 @@
 "Finder" = "Finder";
 "Finestra" = "Window";
 "Formati" = "Formats";
+"Gestisci segnalibri…" = "Manage Bookmarks…";
 "Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo." = "Archives can only be read. To change what is in one, unpack it, edit it and pack it again.";
+"I segnalibri si aprono con la stella di ogni pannello o con ⌃D. ⌘D aggiunge la cartella del pannello attivo." = "Bookmarks open from the star of each panel or with ⌃D. ⌘D adds the folder of the active panel.";
 "Il nuovo archivio prende il posto di quello esistente." = "The new archive replaces the existing one.";
 "Impostazioni" = "Settings";
 "Impostazioni…" = "Settings…";
@@ -151,6 +157,7 @@
 "Mostra barra strumenti" = "Show Toolbar";
 "Mostra contenuto pacchetto" = "Show Package Contents";
 "Mostra file nascosti" = "Show Hidden Files";
+"Mostra i segnalibri (⌃D)" = "Shows the bookmarks (⌃D)";
 "Mostra nel Finder (⇧⌘R)" = "Shows in the Finder (⇧⌘R)";
 "Mostra nel Finder" = "Show in Finder";
 "Mostra nel pannello" = "Show in Panel";
@@ -163,6 +170,7 @@
 "Nascondi altre" = "Hide Others";
 "Nascondi Bifora" = "Hide Bifora";
 "Nel modello: d giorno, M mese, y anno, H ora (h con AM/PM, a), m minuti, s secondi." = "In the pattern: d day, M month, y year, H hour (h with AM/PM, a), m minutes, s seconds.";
+"Nessun segnalibro" = "No bookmarks";
 "Nessun server trovato" = "No servers found";
 "Nessuna destinazione specificata." = "No destination given.";
 "Nome della cartella da creare in %@:" = "Name of the folder to create in %@:";
@@ -186,6 +194,7 @@
 "Ordina per nome" = "Sort by Name";
 "Output" = "Output";
 "Percorso da aprire nel pannello attivo:" = "Path to open in the active panel:";
+"Percorso" = "Path";
 "Personalizza barra strumenti…" = "Customize Toolbar…";
 "Personalizzato" = "Custom";
 "Preferiti" = "Favourites";
@@ -199,6 +208,8 @@
 "Ridimensiona" = "Zoom";
 "Riga di comando" = "Command Line";
 "Rilegge le cartelle (F2)" = "Reads the folders again (F2)";
+"Rimuovi «%@»" = "Remove “%@”";
+"Rimuovi" = "Remove";
 "Rinomina il file (⇧F6)" = "Renames the file (⇧F6)";
 "Rinomina in corso" = "Renaming";
 "Rinomina" = "Rename";
@@ -215,6 +226,8 @@
 "Schede" = "Tabs";
 "Scrivania" = "Desktop";
 "Scrivi nella riga di comando dai pannelli" = "Type into the Command Line from the Panels";
+"Segnalibri (⌃D)" = "Bookmarks (⌃D)";
+"Segnalibri" = "Bookmarks";
 "Seleziona gruppo" = "Select Group";
 "Seleziona gruppo…" = "Select Group…";
 "Seleziona tutti i file (⌘A)" = "Selects every file (⌘A)";
@@ -226,9 +239,11 @@
 "Sottocartelle" = "Subfolders";
 "Sovrascrivi tutti" = "Overwrite All";
 "Sovrascrivi" = "Overwrite";
+"Sposta giù" = "Move Down";
 "Sposta nel Cestino (F8)" = "Moves to the Trash (F8)";
 "Sposta nel Cestino" = "Move to Trash";
 "Sposta o rinomina (F6)" = "Moves or renames (F6)";
+"Sposta su" = "Move Up";
 "Sposta" = "Move";
 "Sposta/Rinomina" = "Move/Rename";
 "Sposta/Rinomina…" = "Move/Rename…";
