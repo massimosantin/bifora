@@ -1,5 +1,6 @@
 import AppKit
 import BiforaCore
+import UniformTypeIdentifiers
 
 @MainActor
 protocol PanelDelegate: AnyObject {
@@ -9,6 +10,10 @@ protocol PanelDelegate: AnyObject {
     func panelDidNavigate(_ panel: PanelViewController)
     /// A key pressed in the file list, offered to the command line first.
     func panel(_ panel: PanelViewController, interceptKey event: NSEvent) -> Bool
+    /// Return on a file that is inside an archive.
+    func panel(_ panel: PanelViewController, openArchived item: FileItem)
+    /// Files were dropped on the panel, to be copied or moved into `directory`.
+    func panel(_ panel: PanelViewController, receivedDrop urls: [URL], into directory: URL, move: Bool)
 }
 
 /// One of the two file panels: path header, file list, status line.
@@ -20,7 +25,11 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     private let footer = ElasticLabel(labelWithString: "")
     private let scrollView = NSScrollView()
 
+    /// The directory shown. Inside an archive it is the URL of the archive
+    /// followed by the path within it, which does not exist on disk.
     private(set) var currentURL: URL
+    /// Set while the panel shows the contents of an archive.
+    private(set) var archive: ArchiveLocation?
     private(set) var items: [FileItem] = []
     private(set) var sortOrder: FileSortOrder
     /// Names of the marked (multi-selected) items of the current directory.
@@ -70,6 +79,10 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         table.target = self
         table.doubleAction = #selector(rowDoubleClicked(_:))
+        table.registerForDraggedTypes([.fileURL])
+        table.setDraggingSourceOperationMask([.copy, .move, .generic], forLocal: true)
+        table.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: false)
+        table.draggingDestinationFeedbackStyle = .regular
         addColumn(.name, title: "Nome", width: 280, minWidth: 120, resizes: true)
         addColumn(.ext, title: "Est.", width: 56, minWidth: 36)
         addColumn(.size, title: "Dimensione", width: 86, minWidth: 60, alignment: .right)
@@ -119,6 +132,12 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         }
     }
 
+    /// A real directory for whatever needs one (running commands, opening
+    /// a terminal): inside an archive, the directory the archive is in.
+    var workingDirectory: URL {
+        archive?.archive.deletingLastPathComponent() ?? currentURL
+    }
+
     /// Short name shown on the tab of this panel.
     var tabTitle: String {
         currentURL.path == "/" ? "/" : currentURL.lastPathComponent
@@ -149,8 +168,9 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     // MARK: - Navigation
 
     private func loadItems(_ url: URL) throws -> [FileItem] {
-        var list = DirectoryLoader.sort(
-            try DirectoryLoader.load(url, showHidden: showHidden), by: sortOrder)
+        let unsorted = try Archive.locate(url).map { try Archive.items(at: $0, showHidden: showHidden) }
+            ?? DirectoryLoader.load(url, showHidden: showHidden)
+        var list = DirectoryLoader.sort(unsorted, by: sortOrder)
         if url.path != "/" { list.insert(.parentEntry(of: url), at: 0) }
         return list
     }
@@ -175,6 +195,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             forwardStack.removeAll()
         }
         currentURL = target
+        archive = Archive.locate(target)
         items = list
         marked.removeAll()
         computedSizes.removeAll()
@@ -193,7 +214,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     func refresh(cursorOn name: String? = nil) {
         guard isViewLoaded else { return }
         var url = currentURL
-        while url.path != "/" && !Self.isDirectory(url) {
+        while url.path != "/" && !Self.isDirectory(url) && Archive.locate(url) == nil {
             url = url.deletingLastPathComponent()
         }
         if url.path != currentURL.path {
@@ -242,13 +263,22 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         }
     }
 
-    /// Enter on the cursor: enter a directory, or open a file with its default app.
+    /// Enter on the cursor: enter a directory or an archive, or open a file
+    /// with its default app. With `enterPackages` (Ctrl+PgDn) packages are
+    /// entered too, and any file is tried as an archive: many formats (docx,
+    /// epub, ipa…) are archives under another name.
     func openCursorItem(enterPackages: Bool = false) {
         guard let item = cursorItem else { return }
         if item.isParentEntry {
             goParent()
         } else if item.isNavigable || (enterPackages && item.isDirectory) {
             navigate(to: item.url)
+        } else if archive != nil {
+            delegate?.panel(self, openArchived: item)
+        } else if Archive.isArchiveName(item.name) {
+            navigate(to: item.url)
+        } else if enterPackages {
+            if !navigate(to: item.url, presentErrors: false) { NSSound.beep() }
         } else {
             NSWorkspace.shared.open(item.url)
         }
@@ -338,6 +368,16 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     private func computeSize(of item: FileItem) {
         let url = item.url
         let name = item.name
+        if let location = archive {
+            // Inside an archive the listing already has every size.
+            guard let listing = try? Archive.list(location.archive),
+                  let row = items.firstIndex(where: { $0.name == name }) else { return }
+            let path = location.innerPath.isEmpty ? name : location.innerPath + "/" + name
+            computedSizes[name] = listing.treeSize(of: path)
+            reloadRow(row)
+            updateFooter()
+            return
+        }
         let directory = currentURL.path
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let size = FileOperation.treeSize(url)
@@ -464,6 +504,18 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             }
             return true
         }
+
+        if modifiers == .option {
+            switch key {
+            case Key.f5:
+                send(#selector(MainWindowController.packFiles(_:)))
+            case Key.f9:
+                send(#selector(MainWindowController.unpackFiles(_:)))
+            default:
+                return false
+            }
+            return true
+        }
         return false
     }
 
@@ -489,6 +541,9 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             ("Rinomina…", #selector(MainWindowController.renameFile(_:))),
             ("Sposta nel Cestino", #selector(MainWindowController.trashFiles(_:))),
             nil,
+            ("Comprimi…", #selector(MainWindowController.packFiles(_:))),
+            ("Estrai…", #selector(MainWindowController.unpackFiles(_:))),
+            nil,
             ("Nuova cartella…", #selector(MainWindowController.newFolder(_:))),
             ("Mostra nel Finder", #selector(MainWindowController.revealInFinder(_:))),
             ("Copia percorso", #selector(MainWindowController.copyPath(_:))),
@@ -501,6 +556,98 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             }
         }
         return menu
+    }
+
+    // MARK: - Drag and drop
+
+    private static let fileURLsOnly: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
+
+    /// Rows can be dragged to the other panel or to other apps. Files in
+    /// an archive cannot: they are not on disk yet.
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
+        guard archive == nil, items.indices.contains(row), !items[row].isParentEntry else { return nil }
+        return items[row].url as NSURL
+    }
+
+    /// The list has a single cursor row, so the table drags one file.
+    /// Dragging a marked file takes all the marked ones along.
+    func tableView(
+        _ tableView: NSTableView, draggingSession session: NSDraggingSession,
+        willBeginAt screenPoint: NSPoint, forRowIndexes rowIndexes: IndexSet
+    ) {
+        guard let row = rowIndexes.first, items.indices.contains(row),
+              marked.contains(items[row].name), marked.count > 1 else { return }
+        session.draggingPasteboard.clearContents()
+        session.draggingPasteboard.writeObjects(targets() as [NSURL])
+    }
+
+    /// Where a drop on `row` would land: that row if it is a folder, else
+    /// the directory shown. Nil when the drop makes no sense there.
+    func dropDirectory(for urls: [URL], onRow row: Int?) -> URL? {
+        guard archive == nil, !urls.isEmpty else { return nil }
+        if let row, items.indices.contains(row), items[row].isNavigable {
+            let folder = items[row].url.standardizedFileURL
+            // Not onto itself, nor where it already is.
+            let pointless = urls.contains {
+                $0.standardizedFileURL.path == folder.path
+                    || $0.deletingLastPathComponent().standardizedFileURL.path == folder.path
+            }
+            return pointless ? nil : folder
+        }
+        let alreadyHere = urls.allSatisfy {
+            $0.deletingLastPathComponent().standardizedFileURL.path == currentURL.path
+        }
+        return alreadyHere ? nil : currentURL
+    }
+
+    /// Copy unless the user asks to move with Command, as in the Finder.
+    private func dropOperation(_ info: NSDraggingInfo) -> NSDragOperation {
+        let mask = info.draggingSourceOperationMask
+        if mask.contains(.copy) { return .copy }
+        if mask.contains(.move) || mask.contains(.generic) { return .move }
+        return []
+    }
+
+    private func droppedURLs(_ info: NSDraggingInfo) -> [URL] {
+        info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: Self.fileURLsOnly) as? [URL] ?? []
+    }
+
+    func tableView(
+        _ tableView: NSTableView, validateDrop info: NSDraggingInfo,
+        proposedRow row: Int, proposedDropOperation dropOperation: NSTableView.DropOperation
+    ) -> NSDragOperation {
+        let urls = droppedURLs(info)
+        let operation = self.dropOperation(info)
+        guard !operation.isEmpty else { return [] }
+        if dropOperation == .on, items.indices.contains(row), items[row].isNavigable {
+            if dropDirectory(for: urls, onRow: row) != nil { return operation }
+        }
+        // Anywhere else means "into this directory": light up the whole list.
+        guard dropDirectory(for: urls, onRow: nil) != nil else { return [] }
+        tableView.setDropRow(-1, dropOperation: .on)
+        return operation
+    }
+
+    func tableView(
+        _ tableView: NSTableView, acceptDrop info: NSDraggingInfo,
+        row: Int, dropOperation: NSTableView.DropOperation
+    ) -> Bool {
+        performDrop(
+            of: droppedURLs(info), onRow: dropOperation == .on && row >= 0 ? row : nil,
+            move: self.dropOperation(info) == .move)
+    }
+
+    /// Starts the copy or move of dropped files. It runs once the drag is
+    /// over, so that its dialogs do not appear in the middle of it.
+    @discardableResult
+    func performDrop(of urls: [URL], onRow row: Int?, move: Bool) -> Bool {
+        guard let directory = dropDirectory(for: urls, onRow: row) else { return false }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.focus()
+            self.delegate?.panel(self, receivedDrop: urls, into: directory, move: move)
+        }
+        return true
     }
 
     // MARK: - Table data
@@ -554,6 +701,11 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     private func icon(for item: FileItem) -> NSImage? {
         if item.isParentEntry { return NSImage(named: NSImage.folderName) }
+        if archive != nil {
+            // Nothing on disk to ask: go by the kind of name.
+            if item.isDirectory { return NSImage(named: NSImage.folderName) }
+            return NSWorkspace.shared.icon(for: UTType(filenameExtension: item.ext) ?? .data)
+        }
         return NSWorkspace.shared.icon(forFile: item.url.path)
     }
 

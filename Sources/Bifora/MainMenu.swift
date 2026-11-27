@@ -41,6 +41,9 @@ enum MainMenu {
         menu.addItem(item("Rinomina…", #selector(MainWindowController.renameFile(_:)), fkey(6), [.shift]))
         menu.addItem(item("Nuova cartella…", #selector(MainWindowController.newFolder(_:)), fkey(7), []))
         menu.addItem(.separator())
+        menu.addItem(item("Comprimi…", #selector(MainWindowController.packFiles(_:)), fkey(5), [.option]))
+        menu.addItem(item("Estrai…", #selector(MainWindowController.unpackFiles(_:)), fkey(9), [.option]))
+        menu.addItem(.separator())
         menu.addItem(item("Sposta nel Cestino", #selector(MainWindowController.trashFiles(_:)), fkey(8), []))
         let altTrash = item("Sposta nel Cestino", #selector(MainWindowController.trashFiles(_:)), "\u{8}")
         altTrash.isAlternate = false

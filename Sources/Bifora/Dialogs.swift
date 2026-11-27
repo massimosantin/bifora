@@ -190,6 +190,11 @@ final class ProgressSheet: NSObject {
         }
     }
 
+    /// For work whose amount is not known: just the item in hand.
+    func update(name: String) {
+        nameLabel.stringValue = name
+    }
+
     func close() {
         if let parent, panel.sheetParent === parent {
             parent.endSheet(panel)

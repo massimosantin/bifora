@@ -10,6 +10,8 @@ protocol PaneDelegate: AnyObject {
     func paneStateDidChange(_ pane: PaneController)
     /// A key pressed in the file list, offered to the command line first.
     func pane(_ pane: PaneController, interceptKey event: NSEvent) -> Bool
+    func pane(_ pane: PaneController, openArchived item: FileItem, in panel: PanelViewController)
+    func pane(_ pane: PaneController, receivedDrop urls: [URL], into directory: URL, move: Bool)
 }
 
 extension FileSortOrder {
@@ -332,7 +334,8 @@ final class PaneController: NSViewController, PanelDelegate {
     }
 
     private func updateVolumeSelection() {
-        let currentVolume = Self.volumePath(of: current.currentURL)
+        // Inside an archive, the volume the archive is on.
+        let currentVolume = Self.volumePath(of: current.workingDirectory)
         let match = volumePopup.itemArray.first {
             ($0.representedObject as? URL)?.standardizedFileURL.path == currentVolume
         }
@@ -372,8 +375,16 @@ final class PaneController: NSViewController, PanelDelegate {
         delegate?.pane(self, interceptKey: event) ?? false
     }
 
+    func panel(_ panel: PanelViewController, openArchived item: FileItem) {
+        delegate?.pane(self, openArchived: item, in: panel)
+    }
+
+    func panel(_ panel: PanelViewController, receivedDrop urls: [URL], into directory: URL, move: Bool) {
+        delegate?.pane(self, receivedDrop: urls, into: directory, move: move)
+    }
+
     func panelDidNavigate(_ panel: PanelViewController) {
-        if let volume = Self.volumePath(of: panel.currentURL) {
+        if let volume = Self.volumePath(of: panel.workingDirectory) {
             lastDirectoryByVolume[volume] = panel.currentURL
         }
         guard isViewLoaded else { return }

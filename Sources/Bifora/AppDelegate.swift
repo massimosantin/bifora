@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // A command still running would otherwise outlive the app.
         mainWindowController?.stopCommand(nil)
+        mainWindowController?.cleanUp()
         mainWindowController?.saveState()
     }
 
@@ -34,12 +35,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `type:some text` presses those characters, `key:36:control+shift`
     /// presses a key by code (a fourth field gives its character, as in
     /// `key:35:control:p`), `toolbar:goBack` presses a toolbar button,
-    /// `wait:2` pauses.
+    /// `drop:copy::/a/file|/a/other` drops files on the active list
+    /// (`drop:move:Folder:/a/file` on one of its rows), `wait:2` pauses.
+    @MainActor
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["BIFORA_SNAPSHOT"] else { return }
         let actions = (environment["BIFORA_ACTIONS"] ?? "")
             .split(separator: ",").map(String.init)
+        // Complains on stderr about toolbar symbols this system lacks.
+        for command in MainToolbar.commands {
+            _ = MainToolbar.image(command.symbol, description: command.label)
+        }
         waitUntilActive(attempts: 20) { [weak self] in
             self?.runScripted(actions[...], snapshotPath: path)
         }
@@ -101,6 +108,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 } else {
                     FileHandle.standardError.write(Data("Pulsante assente o disattivato: \(wanted)\n".utf8))
                 }
+            } else if action.hasPrefix("drop:") {
+                // drop:<copy|move>:<row name or empty>:<path>|<path>…
+                let fields = action.split(separator: ":", maxSplits: 3, omittingEmptySubsequences: false).map(String.init)
+                let urls = fields[3].split(separator: "|").map { URL(fileURLWithPath: String($0)) }
+                let accepted = mainWindowController?.debugDrop(
+                    urls, onItemNamed: fields[2].isEmpty ? nil : fields[2], move: fields[1] == "move") ?? false
+                FileHandle.standardError.write(Data("drop \(accepted ? "accettato" : "rifiutato")\n".utf8))
             } else if action.hasPrefix("wait:") {
                 pause = Double(action.dropFirst(5)) ?? 1
             } else if !NSApp.sendAction(Selector(action), to: nil, from: nil) {

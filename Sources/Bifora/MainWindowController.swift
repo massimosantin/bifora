@@ -55,6 +55,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private let splitView = NSSplitView()
     private var showHidden: Bool
     private var operationRunning = false
+    /// The sheet of the operation in progress: a delayed "show" must not
+    /// bring up the sheet of an operation that has already ended.
+    private var progressSheet: ProgressSheet?
+    /// Files taken out of archives to be opened or previewed; removed at quit.
+    private let archiveCache = FileManager.default.temporaryDirectory
+        .appendingPathComponent("Bifora-archivi-\(ProcessInfo.processInfo.processIdentifier)")
+    private var previewExtractions = Set<String>()
 
     private let commandLine = CommandLineView()
     private let console = ConsoleView()
@@ -226,7 +233,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private func updateTitle() {
         let path = (active.currentURL.path as NSString).abbreviatingWithTildeInPath
         window?.title = "Bifora — \(path)"
-        commandLine.directory = path
+        commandLine.directory = (active.workingDirectory.path as NSString).abbreviatingWithTildeInPath
     }
 
     // MARK: - Menu and toolbar validation
@@ -246,6 +253,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return !commandLine.isEmpty
         case #selector(stopCommand(_:)): return runningCommand != nil
         case #selector(clearConsole(_:)): return !console.isEmpty
+        // Archives are read-only.
+        case #selector(moveFiles(_:)), #selector(renameFile(_:)), #selector(newFolder(_:)),
+             #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)),
+             #selector(packFiles(_:)), #selector(paste(_:)):
+            return active.archive == nil
         default: return true
         }
     }
@@ -445,7 +457,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     /// Ctrl+P: the directory of the active panel.
     @objc func insertDirectoryIntoCommandLine(_ sender: Any?) {
-        var path = active.currentURL.path
+        var path = active.workingDirectory.path
         if !path.hasSuffix("/") { path += "/" }
         commandLine.insert(ShellQuote.quote(path))
     }
@@ -454,7 +466,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     @objc func runCommandLineInTerminal(_ sender: Any?) { runCommandLine(inTerminal: true) }
 
     @objc func openTerminalHere(_ sender: Any?) {
-        openInTerminal("", directory: active.currentURL)
+        openInTerminal("", directory: active.workingDirectory)
     }
 
     @objc func stopCommand(_ sender: Any?) {
@@ -489,7 +501,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let command = commandLine.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !command.isEmpty else { return }
         let panel = active
-        let directory = panel.currentURL
+        // Inside an archive there is no directory to run in: its folder is used.
+        let directory = panel.workingDirectory
         if inTerminal {
             guard openInTerminal(command, directory: directory) else { return }
             remember(command)
@@ -648,7 +661,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     @objc func editFile(_ sender: Any?) {
-        guard let item = active.cursorItem, !item.isParentEntry, !item.isDirectory else {
+        guard active.archive == nil, let item = active.cursorItem, !item.isParentEntry, !item.isDirectory else {
             NSSound.beep()
             return
         }
@@ -658,6 +671,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     @objc func revealInFinder(_ sender: Any?) {
+        if let location = active.archive {
+            NSWorkspace.shared.activateFileViewerSelecting([location.archive])
+            return
+        }
         let urls = active.targets()
         NSWorkspace.shared.activateFileViewerSelecting(urls.isEmpty ? [active.currentURL] : urls)
     }
@@ -673,7 +690,23 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     private var previewURL: URL? {
         guard let item = active.cursorItem, !item.isParentEntry else { return nil }
-        return item.url
+        guard let location = active.archive else { return item.url }
+        // A file in an archive is previewed from a copy taken out on the
+        // side; until that is ready there is nothing to show.
+        guard !item.isDirectory else { return nil }
+        let copy = cachedCopy(of: item, in: location)
+        if FileManager.default.fileExists(atPath: copy.url.path) { return copy.url }
+        guard previewExtractions.insert(copy.url.path).inserted else { return nil }
+        let job = ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            try? FileManager.default.createDirectory(at: copy.root, withIntermediateDirectories: true)
+            try? job.run()
+            DispatchQueue.main.async {
+                self?.previewExtractions.remove(copy.url.path)
+                self?.reloadPreview()
+            }
+        }
+        return nil
     }
 
     private func reloadPreview() {
@@ -718,23 +751,51 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     @objc func moveFiles(_ sender: Any?) { askAndTransfer(move: true) }
 
     private func askAndTransfer(move: Bool) {
-        let sources = active.targets()
+        let panel = active
+        let sources = panel.targets()
         guard !sources.isEmpty else {
             NSSound.beep()
             return
         }
-        var destination = other.currentURL.path
-        if !destination.hasSuffix("/") { destination += "/" }
-        let verb = move ? "Sposta" : "Copia"
+        if move, refusesChange(in: panel) { return }
+        // Copying out of an archive is extracting.
+        let verb = move ? "Sposta" : panel.archive == nil ? "Copia" : "Estrai"
         guard let typed = Prompt.text(
-            title: move ? "Sposta/Rinomina" : "Copia",
+            title: move ? "Sposta/Rinomina" : verb,
             message: "\(verb) \(describe(sources)) in:",
-            defaultValue: destination, okTitle: verb) else { return }
+            defaultValue: defaultDestination, okTitle: verb) else { return }
         do {
-            let pairs = try TransferPlan.resolve(sources: sources, typed: typed, relativeTo: active.currentURL)
-            run(move ? .move(pairs) : .copy(pairs), title: move ? "Spostamento in corso" : "Copia in corso")
+            let pairs = try TransferPlan.resolve(sources: sources, typed: typed, relativeTo: panel.workingDirectory)
+            try checkWritable(pairs.map(\.destination))
+            if let location = panel.archive {
+                extract(pairs, from: location, panel: panel)
+            } else {
+                run(move ? .move(pairs) : .copy(pairs), title: move ? "Spostamento in corso" : "Copia in corso")
+            }
         } catch {
             Prompt.error(error)
+        }
+    }
+
+    /// The directory of the other panel, as proposed by copy, move, extract.
+    private var defaultDestination: String {
+        var destination = other.workingDirectory.path
+        if !destination.hasSuffix("/") { destination += "/" }
+        return destination
+    }
+
+    /// True, after saying why, when `panel` shows an archive: its contents
+    /// cannot be renamed, deleted or added to.
+    private func refusesChange(in panel: PanelViewController) -> Bool {
+        guard panel.archive != nil else { return false }
+        Prompt.error(ArchiveError.readOnly)
+        return true
+    }
+
+    /// Throws when one of the files would be written inside an archive.
+    private func checkWritable(_ destinations: [URL]) throws {
+        if destinations.contains(where: { Archive.locate($0.deletingLastPathComponent()) != nil }) {
+            throw ArchiveError.readOnly
         }
     }
 
@@ -743,6 +804,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             NSSound.beep()
             return
         }
+        if refusesChange(in: active) { return }
         guard let newName = Prompt.text(
             title: "Rinomina", message: "Nuovo nome per «\(item.name)»:",
             defaultValue: item.name, okTitle: "Rinomina", selectBaseName: !item.isNavigable)?
@@ -754,12 +816,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         let panel = active
         let destination = panel.currentURL.appendingPathComponent(newName)
-        run(.move([TransferPair(source: item.url, destination: destination)]), title: "Rinomina in corso") {
+        run(.move([TransferPair(source: item.url, destination: destination)]), title: "Rinomina in corso") { _ in
             panel.refresh(cursorOn: newName)
         }
     }
 
     @objc func newFolder(_ sender: Any?) {
+        if refusesChange(in: active) { return }
         guard let typed = Prompt.text(
             title: "Nuova cartella", message: "Nome della cartella da creare in \(active.currentURL.lastPathComponent):",
             defaultValue: "", okTitle: "Crea")?
@@ -768,6 +831,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let absolute = expanded.hasPrefix("/")
         let url = absolute ? URL(fileURLWithPath: expanded) : active.currentURL.appendingPathComponent(expanded)
         do {
+            try checkWritable([url])
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
             let firstComponent = expanded.split(separator: "/").first.map(String.init)
             active.refresh(cursorOn: absolute ? nil : firstComponent)
@@ -786,6 +850,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             NSSound.beep()
             return
         }
+        if refusesChange(in: active) { return }
         let confirmed = toTrash
             ? Prompt.confirm(
                 title: "Spostare nel Cestino \(describe(urls))?",
@@ -801,7 +866,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// Cmd+C: puts the targeted files on the clipboard, as the Finder does.
     @objc func copy(_ sender: Any?) {
         let urls = active.targets()
-        guard !urls.isEmpty else { return }
+        guard !urls.isEmpty, active.archive == nil else {
+            NSSound.beep()
+            return
+        }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.writeObjects(urls as [NSURL])
     }
@@ -814,6 +882,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             NSSound.beep()
             return
         }
+        if refusesChange(in: active) { return }
         do {
             let pairs = try TransferPlan.resolve(
                 sources: urls, typed: active.currentURL.path + "/", relativeTo: active.currentURL)
@@ -821,6 +890,258 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         } catch {
             Prompt.error(error)
         }
+    }
+
+    // MARK: - Drag and drop
+
+    func pane(_ pane: PaneController, receivedDrop urls: [URL], into directory: URL, move: Bool) {
+        // Files already in that directory have nowhere to go.
+        let sources = urls.filter {
+            $0.deletingLastPathComponent().standardizedFileURL.path != directory.standardizedFileURL.path
+        }
+        guard !sources.isEmpty else { return }
+        do {
+            let pairs = try TransferPlan.resolve(sources: sources, typed: directory.path + "/", relativeTo: directory)
+            try checkWritable(pairs.map(\.destination))
+            run(move ? .move(pairs) : .copy(pairs), title: move ? "Spostamento in corso" : "Copia in corso")
+        } catch {
+            Prompt.error(error)
+        }
+    }
+
+    // MARK: - Archives
+
+    /// Alt+F5: packs the targeted files into a new archive, proposed in the
+    /// other panel. The extension typed chooses the format.
+    @objc func packFiles(_ sender: Any?) {
+        let panel = active
+        let sources = panel.targets()
+        guard !sources.isEmpty else {
+            NSSound.beep()
+            return
+        }
+        if refusesChange(in: panel) { return }
+        let folderName = panel.currentURL.path == "/" ? "Archivio" : panel.currentURL.lastPathComponent
+        let defaultName = (sources.count == 1 ? sources[0].deletingPathExtension().lastPathComponent : folderName) + ".zip"
+        guard let typed = Prompt.text(
+            title: "Comprimi",
+            message: "Comprimi \(describe(sources)) nell'archivio (.zip, .tar.gz, .7z…):",
+            defaultValue: defaultDestination + defaultName, okTitle: "Comprimi")?
+            .trimmingCharacters(in: .whitespaces), !typed.isEmpty else { return }
+
+        let expanded = (typed as NSString).expandingTildeInPath
+        var target = (expanded.hasPrefix("/")
+            ? URL(fileURLWithPath: expanded)
+            : panel.currentURL.appendingPathComponent(expanded)).standardizedFileURL
+        var isDirectory: ObjCBool = false
+        let exists = FileManager.default.fileExists(atPath: target.path, isDirectory: &isDirectory)
+        if typed.hasSuffix("/") || (exists && isDirectory.boolValue) {
+            target.appendPathComponent(defaultName)
+        }
+        do {
+            guard Archive.canCreate(named: target.lastPathComponent) else {
+                throw ArchiveError.unsupportedFormat(target.lastPathComponent)
+            }
+            try checkWritable([target])
+            if FileManager.default.fileExists(atPath: target.path) {
+                guard Prompt.confirm(
+                    title: "«\(target.lastPathComponent)» esiste già",
+                    message: "Il nuovo archivio prende il posto di quello esistente.",
+                    okTitle: "Sostituisci") else { return }
+            }
+            let folder = target.deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            // Written under a temporary name (with the same extension, which
+            // decides the format) and put in place only when complete.
+            let partial = folder.appendingPathComponent(
+                ".\(UUID().uuidString.prefix(8))-\(target.lastPathComponent)")
+            let job = ArchiveJob.create(partial, from: panel.currentURL, names: sources.map(\.lastPathComponent))
+            run(job, title: "Compressione in corso") { [weak self] error in
+                guard let self else { return }
+                do {
+                    if let error { throw error }
+                    if FileManager.default.fileExists(atPath: target.path) {
+                        try FileManager.default.removeItem(at: target)
+                    }
+                    try FileManager.default.moveItem(at: partial, to: target)
+                    panel.clearMarks()
+                } catch {
+                    try? FileManager.default.removeItem(at: partial)
+                    if error as? ArchiveError != .cancelled { Prompt.error(error) }
+                }
+                self.leftPane.refreshAll()
+                self.rightPane.refreshAll()
+                for shown in [self.leftPane.current, self.rightPane.current]
+                where shown !== panel && shown.currentURL.path == folder.path {
+                    shown.refresh(cursorOn: target.lastPathComponent)
+                }
+            }
+        } catch {
+            Prompt.error(error)
+        }
+    }
+
+    /// Alt+F9: unpacks the targeted archives into a directory, proposed in
+    /// the other panel. Inside an archive it extracts the targeted files.
+    @objc func unpackFiles(_ sender: Any?) {
+        let panel = active
+        if panel.archive != nil {
+            askAndTransfer(move: false)
+            return
+        }
+        let archives = panel.targets()
+        guard !archives.isEmpty, !archives.contains(where: \.hasDirectoryPath),
+              archives.allSatisfy({ Archive.locate($0)?.innerPath == "" }) else {
+            NSSound.beep()
+            return
+        }
+        guard let typed = Prompt.text(
+            title: "Estrai", message: "Estrai \(describe(archives)) in:",
+            defaultValue: defaultDestination, okTitle: "Estrai")?
+            .trimmingCharacters(in: .whitespaces), !typed.isEmpty else { return }
+        let expanded = (typed as NSString).expandingTildeInPath
+        let directory = (expanded.hasPrefix("/")
+            ? URL(fileURLWithPath: expanded)
+            : panel.currentURL.appendingPathComponent(expanded)).standardizedFileURL
+        do {
+            try checkWritable([directory.appendingPathComponent("x")])
+            unpack(archives[...], into: directory, panel: panel)
+        } catch {
+            Prompt.error(error)
+        }
+    }
+
+    /// Unpacks the archives one after the other, stopping at the first
+    /// failure or cancellation.
+    private func unpack(_ archives: ArraySlice<URL>, into directory: URL, panel: PanelViewController) {
+        guard let archive = archives.first else {
+            panel.clearMarks()
+            return
+        }
+        extract(nil, from: archive, into: directory) { [weak self] succeeded in
+            if succeeded { self?.unpack(archives.dropFirst(), into: directory, panel: panel) }
+        }
+    }
+
+    /// Extracts the files of an archive panel to the destinations of `pairs`.
+    private func extract(_ pairs: [TransferPair], from location: ArchiveLocation, panel: PanelViewController) {
+        let members = pairs.map { (member(of: $0.source, in: location.archive), $0.destination) }
+        guard let first = pairs.first else { return }
+        extract(members, from: location.archive, into: first.destination.deletingLastPathComponent()) { succeeded in
+            if succeeded { panel.clearMarks() }
+        }
+    }
+
+    /// The path inside the archive of an item of an archive panel.
+    private func member(of url: URL, in archive: URL) -> String {
+        String(url.standardizedFileURL.path.dropFirst(archive.path.count + 1))
+    }
+
+    /// Takes files out of an archive in two steps: tar extracts them into a
+    /// staging directory next to the destination, then they are moved into
+    /// place as any other files, with the usual questions when something
+    /// is already there. `members` nil means the whole archive, into `directory`.
+    private func extract(
+        _ members: [(member: String, destination: URL)]?, from archive: URL, into directory: URL,
+        completion: @escaping (_ succeeded: Bool) -> Void
+    ) {
+        guard !operationRunning else {
+            NSSound.beep()
+            return
+        }
+        let fm = FileManager.default
+        var existing = directory
+        while existing.path != "/", !fm.fileExists(atPath: existing.path) {
+            existing = existing.deletingLastPathComponent()
+        }
+        // On the same volume as the destination, so that the final move is a rename.
+        let staging = (try? fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: existing, create: true))
+            ?? fm.temporaryDirectory.appendingPathComponent("Bifora-\(UUID().uuidString)")
+        try? fm.createDirectory(at: staging, withIntermediateDirectories: true)
+
+        let job = ArchiveJob.extract(archive, paths: members?.map(\.member), to: staging)
+        run(job, title: "Estrazione in corso") { [weak self] error in
+            guard let self else { return }
+            if let error {
+                try? fm.removeItem(at: staging)
+                if error as? ArchiveError != .cancelled { Prompt.error(error) }
+                completion(false)
+                return
+            }
+            let pairs: [TransferPair]
+            if let members {
+                pairs = members.map {
+                    TransferPair(source: staging.appendingPathComponent($0.member), destination: $0.destination)
+                }
+            } else {
+                let extracted = (try? fm.contentsOfDirectory(at: staging, includingPropertiesForKeys: nil)) ?? []
+                pairs = extracted.map {
+                    TransferPair(source: $0, destination: directory.appendingPathComponent($0.lastPathComponent))
+                }
+            }
+            guard !pairs.isEmpty else {
+                try? fm.removeItem(at: staging)
+                completion(true)
+                return
+            }
+            self.run(.move(pairs), title: "Estrazione in corso", clearsMarks: false) { summary in
+                try? fm.removeItem(at: staging)
+                completion(!summary.cancelled)
+            }
+        }
+    }
+
+    /// Where the copy of an archived file kept for opening and previewing
+    /// goes. Each archive (and each version of it) has its own directory.
+    private func cachedCopy(of item: FileItem, in location: ArchiveLocation) -> (url: URL, root: URL, member: String) {
+        let modified = (try? FileManager.default.attributesOfItem(atPath: location.archive.path))?[.modificationDate] as? Date
+        let version = "\(location.archive.path)|\(modified?.timeIntervalSince1970 ?? 0)"
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        for byte in version.utf8 { hash = (hash ^ UInt64(byte)) &* 1_099_511_628_211 }
+        let root = archiveCache.appendingPathComponent(String(hash, radix: 36))
+        let member = self.member(of: item.url, in: location.archive)
+        return (root.appendingPathComponent(member), root, member)
+    }
+
+    /// Return on a file inside an archive: a copy is taken out and opened.
+    /// An archive in the archive is entered instead.
+    func pane(_ pane: PaneController, openArchived item: FileItem, in panel: PanelViewController) {
+        guard let location = panel.archive, !item.isDirectory else { return }
+        let copy = cachedCopy(of: item, in: location)
+        func open() {
+            if Archive.isArchiveName(item.name) {
+                panel.navigate(to: copy.url)
+            } else {
+                NSWorkspace.shared.open(copy.url)
+            }
+        }
+        if FileManager.default.fileExists(atPath: copy.url.path) {
+            open()
+            return
+        }
+        try? FileManager.default.createDirectory(at: copy.root, withIntermediateDirectories: true)
+        run(ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root), title: "Estrazione in corso") { error in
+            if let error {
+                if error as? ArchiveError != .cancelled { Prompt.error(error) }
+            } else {
+                open()
+            }
+        }
+    }
+
+    #if DEBUG
+    /// For the scripted checks: drops files on the active panel, on the row
+    /// with the given name or on the list itself.
+    func debugDrop(_ urls: [URL], onItemNamed name: String?, move: Bool) -> Bool {
+        let row = name.flatMap { wanted in active.items.firstIndex { $0.name == wanted } }
+        if name != nil, row == nil { return false }
+        return active.performDrop(of: urls, onRow: row, move: move)
+    }
+    #endif
+
+    /// Removes what was taken out of archives for opening and previewing.
+    func cleanUp() {
+        try? FileManager.default.removeItem(at: archiveCache)
     }
 
     private func describe(_ urls: [URL]) -> String {
@@ -835,14 +1156,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     /// Runs `operation` in the background. A progress sheet appears only if
     /// it takes more than a moment; both panels are refreshed at the end.
-    private func run(_ operation: FileOperation, title: String, completion: (() -> Void)? = nil) {
-        guard let window, !operationRunning else {
+    private func run(
+        _ operation: FileOperation, title: String, clearsMarks: Bool = true,
+        completion: ((FileOperation.Summary) -> Void)? = nil
+    ) {
+        guard !operationRunning else {
             NSSound.beep()
             return
         }
-        operationRunning = true
         let sourcePanel = active
-        let sheet = ProgressSheet(title: title) { operation.cancel() }
+        let sheet = beginOperation(title: title) { operation.cancel() }
 
         operation.onProgress = { progress in
             DispatchQueue.main.async { sheet.update(progress) }
@@ -854,20 +1177,62 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             DispatchQueue.main.sync { Prompt.operationError(url: url, error: error) }
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-            if self?.operationRunning == true { sheet.show(on: window) }
-        }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let summary = operation.run()
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                self.operationRunning = false
-                sheet.close()
-                if !summary.cancelled { sourcePanel.clearMarks() }
+                self.endOperation(sheet)
+                if clearsMarks, !summary.cancelled { sourcePanel.clearMarks() }
                 self.leftPane.refreshAll()
                 self.rightPane.refreshAll()
-                completion?()
+                completion?(summary)
             }
         }
+    }
+
+    /// Runs an archive job in the background with the same progress sheet.
+    /// `completion` gets the error that stopped it, if any.
+    private func run(_ job: ArchiveJob, title: String, completion: @escaping (Error?) -> Void) {
+        guard !operationRunning else {
+            NSSound.beep()
+            return
+        }
+        let sheet = beginOperation(title: title) { job.cancel() }
+        // Archives can hold many thousands of small files: the name on the
+        // sheet is refreshed a few times a second, not once per file.
+        var lastUpdate = Date.distantPast
+        job.onItem = { name in
+            guard Date().timeIntervalSince(lastUpdate) > 0.1 else { return }
+            lastUpdate = Date()
+            DispatchQueue.main.async { sheet.update(name: name) }
+        }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            var failure: Error?
+            do { try job.run() } catch { failure = error }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.endOperation(sheet)
+                completion(failure)
+                self.leftPane.refreshAll()
+                self.rightPane.refreshAll()
+            }
+        }
+    }
+
+    private func beginOperation(title: String, onCancel: @escaping () -> Void) -> ProgressSheet {
+        operationRunning = true
+        let sheet = ProgressSheet(title: title, onCancel: onCancel)
+        progressSheet = sheet
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let self, self.progressSheet === sheet, let window = self.window else { return }
+            sheet.show(on: window)
+        }
+        return sheet
+    }
+
+    private func endOperation(_ sheet: ProgressSheet) {
+        operationRunning = false
+        if progressSheet === sheet { progressSheet = nil }
+        sheet.close()
     }
 }

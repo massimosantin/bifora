@@ -66,6 +66,11 @@ enum MainToolbar {
         ToolbarCommand("trashFiles", "Elimina", "Sposta nel Cestino (F8)",
                        "trash", #selector(MainWindowController.trashFiles(_:))),
 
+        ToolbarCommand("packFiles", "Comprimi", "Comprime i file in un archivio (⌥F5)",
+                       "doc.zipper", #selector(MainWindowController.packFiles(_:))),
+        ToolbarCommand("unpackFiles", "Estrai", "Estrae l'archivio (⌥F9)",
+                       "archivebox", #selector(MainWindowController.unpackFiles(_:))),
+
         ToolbarCommand("markAll", "Seleziona tutto", "Seleziona tutti i file (⌘A)",
                        "checkmark.circle", #selector(MainWindowController.markAll(_:))),
         ToolbarCommand("invertMarks", "Inverti", "Inverte la selezione (⌘*)",

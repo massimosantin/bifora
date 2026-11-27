@@ -28,6 +28,7 @@ enum Key {
     static let f6: UInt16 = 97
     static let f7: UInt16 = 98
     static let f8: UInt16 = 100
+    static let f9: UInt16 = 101
 }
 
 enum Format {
