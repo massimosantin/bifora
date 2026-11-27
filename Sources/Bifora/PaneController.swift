@@ -1,0 +1,533 @@
+import AppKit
+import BiforaCore
+
+@MainActor
+protocol PaneDelegate: AnyObject {
+    func paneDidBecomeActive(_ pane: PaneController)
+    func paneCursorDidChange(_ pane: PaneController)
+    func paneWantsSwitch(_ pane: PaneController)
+    /// Tabs were opened, closed, selected, or one of them changed directory.
+    func paneStateDidChange(_ pane: PaneController)
+}
+
+extension FileSortOrder {
+    init(encoded: String?) {
+        guard let parts = encoded?.split(separator: ":"), parts.count == 2,
+              let key = SortKey(rawValue: String(parts[0])) else {
+            self.init()
+            return
+        }
+        self.init(key: key, ascending: parts[1] == "asc")
+    }
+
+    var encoded: String { "\(key.rawValue):\(ascending ? "asc" : "desc")" }
+}
+
+/// What is remembered about a tab between launches.
+struct TabState {
+    var url: URL
+    var sort = FileSortOrder()
+
+    var encoded: [String: String] { ["path": url.path, "sort": sort.encoded] }
+
+    static func decode(_ raw: Any?) -> [TabState] {
+        guard let list = raw as? [[String: Any]] else { return [] }
+        return list.compactMap { entry in
+            guard let path = entry["path"] as? String, !path.isEmpty else { return nil }
+            return TabState(
+                url: URL(fileURLWithPath: path),
+                sort: FileSortOrder(encoded: entry["sort"] as? String))
+        }
+    }
+}
+
+/// One side of the window: volume dropdown, tab strip and the file panel of
+/// the selected tab. Every tab is a `PanelViewController` that keeps its own
+/// directory, cursor, marks, sort order and history; a tab reads its
+/// directory only the first time it is shown.
+final class PaneController: NSViewController, PanelDelegate {
+    weak var delegate: PaneDelegate?
+
+    private(set) var tabs: [PanelViewController] = []
+    private(set) var selectedIndex: Int
+    var current: PanelViewController { tabs[selectedIndex] }
+
+    var showHidden: Bool {
+        didSet { tabs.forEach { $0.showHidden = showHidden } }
+    }
+
+    var isActive = false {
+        didSet { current.isActive = isActive }
+    }
+
+    private let volumePopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let tabBar = TabBarView()
+    private let container = NSView()
+    /// Last directory shown on each volume (by volume path), so that picking
+    /// a volume returns to where you were on it.
+    private var lastDirectoryByVolume: [String: URL] = [:]
+
+    init(tabs states: [TabState], selectedIndex: Int, showHidden: Bool) {
+        precondition(!states.isEmpty, "A pane needs at least one tab")
+        self.showHidden = showHidden
+        self.selectedIndex = max(0, min(selectedIndex, states.count - 1))
+        super.init(nibName: nil, bundle: nil)
+        tabs = states.map(makeTab)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    var encodedTabs: [[String: String]] {
+        tabs.map { TabState(url: $0.currentURL, sort: $0.sortOrder).encoded }
+    }
+
+    // MARK: - View setup
+
+    override func loadView() {
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 600, height: 640))
+        let bar = NSView()
+        bar.translatesAutoresizingMaskIntoConstraints = false
+
+        volumePopup.translatesAutoresizingMaskIntoConstraints = false
+        volumePopup.controlSize = .small
+        volumePopup.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        volumePopup.refusesFirstResponder = true
+        volumePopup.autoenablesItems = false
+        volumePopup.target = self
+        volumePopup.action = #selector(volumeChosen(_:))
+        volumePopup.toolTip = "Volumi"
+        (volumePopup.cell as? NSPopUpButtonCell)?.lineBreakMode = .byTruncatingTail
+
+        tabBar.translatesAutoresizingMaskIntoConstraints = false
+        tabBar.onSelect = { [weak self] index in self?.selectTab(index) }
+        tabBar.onClose = { [weak self] index in self?.closeTab(index) }
+        tabBar.onNew = { [weak self] in self?.duplicateTab(nil) }
+        tabBar.menuProvider = { [weak self] index in self?.tabMenu(for: index) }
+
+        container.translatesAutoresizingMaskIntoConstraints = false
+
+        bar.addSubview(volumePopup)
+        bar.addSubview(tabBar)
+        root.addSubview(bar)
+        root.addSubview(container)
+        NSLayoutConstraint.activate([
+            bar.topAnchor.constraint(equalTo: root.topAnchor),
+            bar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            bar.heightAnchor.constraint(equalToConstant: 30),
+
+            volumePopup.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 6),
+            volumePopup.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            volumePopup.widthAnchor.constraint(equalToConstant: 150),
+
+            tabBar.leadingAnchor.constraint(equalTo: volumePopup.trailingAnchor, constant: 8),
+            tabBar.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -4),
+            tabBar.topAnchor.constraint(equalTo: bar.topAnchor),
+            tabBar.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
+
+            container.topAnchor.constraint(equalTo: bar.bottomAnchor),
+            container.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            container.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            container.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+        ])
+        view = root
+
+        install(current)
+        reloadTabBar()
+        rebuildVolumes()
+
+        // Keep the list fresh: when it is about to open, and when disks come and go.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(volumesChanged(_:)),
+            name: NSPopUpButton.willPopUpNotification, object: volumePopup)
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification,
+                     NSWorkspace.didRenameVolumeNotification] {
+            workspace.addObserver(self, selector: #selector(volumesChanged(_:)), name: name, object: nil)
+        }
+    }
+
+    private func install(_ panel: PanelViewController) {
+        let panelView = panel.view
+        panelView.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(panelView)
+        NSLayoutConstraint.activate([
+            panelView.topAnchor.constraint(equalTo: container.topAnchor),
+            panelView.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            panelView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            panelView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+        ])
+    }
+
+    // MARK: - Tabs
+
+    private func makeTab(_ state: TabState) -> PanelViewController {
+        let panel = PanelViewController(startURL: state.url, sortOrder: state.sort, showHidden: showHidden)
+        panel.delegate = self
+        addChild(panel)
+        return panel
+    }
+
+    func selectTab(_ index: Int) {
+        guard tabs.indices.contains(index) else { return }
+        if index != selectedIndex {
+            let previous = current
+            previous.isActive = false
+            if previous.isViewLoaded { previous.view.removeFromSuperview() }
+            selectedIndex = index
+            install(current)
+            reloadTabBar()
+            updateVolumeSelection()
+            delegate?.paneStateDidChange(self)
+        }
+        current.isActive = isActive
+        current.focus()
+        delegate?.paneCursorDidChange(self)
+    }
+
+    func selectNextTab(offset: Int) {
+        guard tabs.count > 1 else { return }
+        selectTab((selectedIndex + offset + tabs.count) % tabs.count)
+    }
+
+    /// Opens a new tab right after the current one and switches to it.
+    func newTab(at url: URL) {
+        let panel = makeTab(TabState(url: url, sort: current.sortOrder))
+        tabs.insert(panel, at: selectedIndex + 1)
+        selectTab(selectedIndex + 1)
+    }
+
+    var canCloseTab: Bool { tabs.count > 1 }
+
+    func closeTab(_ index: Int) {
+        guard canCloseTab, tabs.indices.contains(index) else {
+            NSSound.beep()
+            return
+        }
+        let closing = tabs[index]
+        let wasCurrent = index == selectedIndex
+        if closing.isViewLoaded { closing.view.removeFromSuperview() }
+        closing.removeFromParent()
+        tabs.remove(at: index)
+
+        if index < selectedIndex {
+            selectedIndex -= 1
+        } else if wasCurrent {
+            selectedIndex = min(index, tabs.count - 1)
+            install(current)
+            current.isActive = isActive
+            current.focus()
+            updateVolumeSelection()
+            delegate?.paneCursorDidChange(self)
+        }
+        reloadTabBar()
+        delegate?.paneStateDidChange(self)
+    }
+
+    func closeOtherTabs(keeping index: Int? = nil) {
+        let keep = tabs[index ?? selectedIndex]
+        for panel in tabs where panel !== keep {
+            if panel.isViewLoaded { panel.view.removeFromSuperview() }
+            panel.removeFromParent()
+        }
+        let wasCurrent = keep === current
+        tabs = [keep]
+        selectedIndex = 0
+        if !wasCurrent { install(keep) }
+        keep.isActive = isActive
+        keep.focus()
+        reloadTabBar()
+        updateVolumeSelection()
+        delegate?.paneStateDidChange(self)
+        delegate?.paneCursorDidChange(self)
+    }
+
+    func refreshAll() {
+        tabs.forEach { $0.refresh() }
+    }
+
+    private func reloadTabBar() {
+        tabBar.reload(
+            tabs: tabs.map { ($0.tabTitle, ($0.currentURL.path as NSString).abbreviatingWithTildeInPath) },
+            selected: selectedIndex)
+    }
+
+    private func tabMenu(for index: Int) -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        func add(_ title: String, _ action: Selector, enabled: Bool = true) {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            item.tag = index
+            item.isEnabled = enabled
+            menu.addItem(item)
+        }
+        add("Duplica scheda", #selector(duplicateTab(_:)))
+        menu.addItem(.separator())
+        add("Chiudi scheda", #selector(closeTabFromMenu(_:)), enabled: canCloseTab)
+        add("Chiudi le altre schede", #selector(closeOthersFromMenu(_:)), enabled: canCloseTab)
+        return menu
+    }
+
+    @objc private func duplicateTab(_ sender: Any?) {
+        let index = (sender as? NSMenuItem)?.tag ?? selectedIndex
+        guard tabs.indices.contains(index) else { return }
+        let url = tabs[index].currentURL
+        selectTab(index)
+        newTab(at: url)
+    }
+
+    @objc private func closeTabFromMenu(_ sender: NSMenuItem) {
+        closeTab(sender.tag)
+    }
+
+    @objc private func closeOthersFromMenu(_ sender: NSMenuItem) {
+        closeOtherTabs(keeping: sender.tag)
+    }
+
+    // MARK: - Volumes
+
+    func showVolumeMenu() {
+        volumePopup.performClick(nil)
+    }
+
+    @objc private func volumesChanged(_ notification: Notification) {
+        rebuildVolumes()
+    }
+
+    private static let volumeKeys: [URLResourceKey] = [
+        .volumeLocalizedNameKey, .volumeNameKey, .volumeIsBrowsableKey,
+        .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey,
+    ]
+
+    private func rebuildVolumes() {
+        let urls = FileManager.default.mountedVolumeURLs(
+            includingResourceValuesForKeys: Self.volumeKeys, options: [.skipHiddenVolumes]) ?? []
+        volumePopup.removeAllItems()
+        for url in urls {
+            let values = try? url.resourceValues(forKeys: Set(Self.volumeKeys))
+            if values?.volumeIsBrowsable == false { continue }
+            let name = values?.volumeLocalizedName ?? values?.volumeName ?? url.lastPathComponent
+            let item = NSMenuItem(title: name, action: nil, keyEquivalent: "")
+            item.representedObject = url
+            let icon = NSWorkspace.shared.icon(forFile: url.path)
+            icon.size = NSSize(width: 16, height: 16)
+            item.image = icon
+            var free = values?.volumeAvailableCapacityForImportantUsage ?? 0
+            if free <= 0 { free = Int64(values?.volumeAvailableCapacity ?? 0) }
+            if free > 0 {
+                item.toolTip = "\(url.path) — \(Format.bytes(free)) liberi"
+                if #available(macOS 14.4, *) { item.subtitle = "\(Format.bytes(free)) liberi" }
+            }
+            volumePopup.menu?.addItem(item)
+        }
+        updateVolumeSelection()
+    }
+
+    private static func volumePath(of url: URL) -> String? {
+        (try? url.resourceValues(forKeys: [.volumeURLKey]))?.volume?.standardizedFileURL.path
+    }
+
+    private func updateVolumeSelection() {
+        let currentVolume = Self.volumePath(of: current.currentURL)
+        let match = volumePopup.itemArray.first {
+            ($0.representedObject as? URL)?.standardizedFileURL.path == currentVolume
+        }
+        volumePopup.select(match)
+    }
+
+    @objc private func volumeChosen(_ sender: NSPopUpButton) {
+        guard let volume = (sender.selectedItem?.representedObject as? URL)?.standardizedFileURL else { return }
+        var target = volume
+        // Coming from another volume: go back to the last directory seen on this one.
+        if Self.volumePath(of: current.currentURL) != volume.path,
+           let last = lastDirectoryByVolume[volume.path],
+           (try? last.checkResourceIsReachable()) == true {
+            target = last
+        }
+        if !current.navigate(to: target) { updateVolumeSelection() }
+        current.focus()
+    }
+
+    // MARK: - PanelDelegate
+
+    func panelDidBecomeActive(_ panel: PanelViewController) {
+        guard panel === current else { return }
+        delegate?.paneDidBecomeActive(self)
+    }
+
+    func panelCursorDidChange(_ panel: PanelViewController) {
+        guard panel === current else { return }
+        delegate?.paneCursorDidChange(self)
+    }
+
+    func panelWantsSwitch(_ panel: PanelViewController) {
+        delegate?.paneWantsSwitch(self)
+    }
+
+    func panelDidNavigate(_ panel: PanelViewController) {
+        if let volume = Self.volumePath(of: panel.currentURL) {
+            lastDirectoryByVolume[volume] = panel.currentURL
+        }
+        guard isViewLoaded else { return }
+        reloadTabBar()
+        if panel === current { updateVolumeSelection() }
+        delegate?.paneStateDidChange(self)
+    }
+}
+
+/// The strip of tabs of a pane, with a "+" button at the end.
+final class TabBarView: NSView {
+    var onSelect: ((Int) -> Void)?
+    var onClose: ((Int) -> Void)?
+    var onNew: (() -> Void)?
+    var menuProvider: ((Int) -> NSMenu?)?
+
+    private let stack = NSStackView()
+    private let addButton: NSButton
+
+    init() {
+        let plus = NSImage(systemSymbolName: "plus", accessibilityDescription: "Nuova scheda") ?? NSImage()
+        addButton = NSButton(image: plus, target: nil, action: nil)
+        super.init(frame: .zero)
+
+        stack.orientation = .horizontal
+        stack.distribution = .fillEqually
+        stack.spacing = 2
+        stack.translatesAutoresizingMaskIntoConstraints = false
+
+        addButton.translatesAutoresizingMaskIntoConstraints = false
+        addButton.isBordered = false
+        addButton.refusesFirstResponder = true
+        addButton.toolTip = "Nuova scheda (⌘T)"
+        addButton.target = self
+        addButton.action = #selector(addClicked(_:))
+        addButton.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium)
+        addButton.contentTintColor = .secondaryLabelColor
+
+        addSubview(stack)
+        addSubview(addButton)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+            stack.heightAnchor.constraint(equalToConstant: 22),
+            addButton.leadingAnchor.constraint(equalTo: stack.trailingAnchor, constant: 4),
+            addButton.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
+            addButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            addButton.widthAnchor.constraint(equalToConstant: 22),
+            addButton.heightAnchor.constraint(equalToConstant: 22),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func reload(tabs: [(title: String, tooltip: String)], selected: Int) {
+        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for (index, tab) in tabs.enumerated() {
+            let item = TabItemView(
+                index: index, title: tab.title, tooltip: tab.tooltip,
+                selected: index == selected, closable: tabs.count > 1, bar: self)
+            stack.addArrangedSubview(item)
+        }
+    }
+
+    @objc private func addClicked(_ sender: Any?) {
+        onNew?()
+    }
+}
+
+private final class TabItemView: NSView {
+    private static let preferredWidth: CGFloat = 170
+
+    private let index: Int
+    private let isSelected: Bool
+    private weak var bar: TabBarView?
+    private var closeButton: NSButton?
+
+    init(index: Int, title: String, tooltip: String, selected: Bool, closable: Bool, bar: TabBarView) {
+        self.index = index
+        self.isSelected = selected
+        self.bar = bar
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.cornerRadius = 5
+        toolTip = tooltip
+
+        let label = ElasticLabel(labelWithString: title)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.font = .systemFont(ofSize: 11.5, weight: selected ? .semibold : .regular)
+        label.textColor = selected ? .labelColor : .secondaryLabelColor
+        label.lineBreakMode = .byTruncatingTail
+        label.alignment = .center
+        addSubview(label)
+
+        // Tabs are as wide as `preferredWidth` when there is room and shrink
+        // together when there is not; the priority is below the split view's
+        // (250) so that many tabs do not move the divider.
+        let preferred = widthAnchor.constraint(equalToConstant: Self.preferredWidth)
+        preferred.priority = NSLayoutConstraint.Priority(40)
+        var constraints = [
+            preferred,
+            widthAnchor.constraint(lessThanOrEqualToConstant: Self.preferredWidth),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ]
+        if closable {
+            let image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Chiudi scheda") ?? NSImage()
+            let button = NSButton(image: image, target: self, action: #selector(closeClicked(_:)))
+            button.translatesAutoresizingMaskIntoConstraints = false
+            button.isBordered = false
+            button.refusesFirstResponder = true
+            button.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 8, weight: .bold)
+            button.contentTintColor = .secondaryLabelColor
+            button.toolTip = "Chiudi scheda (⌘W)"
+            addSubview(button)
+            closeButton = button
+            constraints += [
+                button.leadingAnchor.constraint(equalTo: label.trailingAnchor, constant: 2),
+                button.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+                button.centerYAnchor.constraint(equalTo: centerYAnchor),
+                button.widthAnchor.constraint(equalToConstant: 14),
+                button.heightAnchor.constraint(equalToConstant: 14),
+            ]
+        } else {
+            constraints.append(label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8))
+        }
+        NSLayoutConstraint.activate(constraints)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        let color: NSColor = isSelected ? .quaternaryLabelColor : .clear
+        layer?.backgroundColor = color.cgColor
+    }
+
+    /// The whole tab is one click target, except for its close button.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard let hit = super.hitTest(point) else { return nil }
+        if let closeButton, hit === closeButton || hit.isDescendant(of: closeButton) { return hit }
+        return self
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        bar?.onSelect?(index)
+    }
+
+    override func otherMouseDown(with event: NSEvent) {
+        bar?.onClose?(index)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        bar?.menuProvider?(index)
+    }
+
+    @objc private func closeClicked(_ sender: Any?) {
+        bar?.onClose?(index)
+    }
+}

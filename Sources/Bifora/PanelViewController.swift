@@ -6,6 +6,7 @@ protocol PanelDelegate: AnyObject {
     func panelDidBecomeActive(_ panel: PanelViewController)
     func panelCursorDidChange(_ panel: PanelViewController)
     func panelWantsSwitch(_ panel: PanelViewController)
+    func panelDidNavigate(_ panel: PanelViewController)
 }
 
 /// One of the two file panels: path header, file list, status line.
@@ -14,7 +15,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     let table = FileTableView()
 
     private let header = PathHeaderView()
-    private let footer = NSTextField(labelWithString: "")
+    private let footer = ElasticLabel(labelWithString: "")
     private let scrollView = NSScrollView()
 
     private(set) var currentURL: URL
@@ -82,7 +83,6 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         footer.font = .systemFont(ofSize: 11)
         footer.textColor = .secondaryLabelColor
         footer.lineBreakMode = .byTruncatingTail
-        footer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         root.addSubview(header)
         root.addSubview(scrollView)
@@ -109,9 +109,17 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     override func viewDidLoad() {
         super.viewDidLoad()
         table.sortDescriptors = [NSSortDescriptor(key: sortOrder.key.rawValue, ascending: sortOrder.ascending)]
-        if !navigate(to: currentURL, recordHistory: false, presentErrors: false) {
-            navigate(to: FileManager.default.homeDirectoryForCurrentUser, recordHistory: false, presentErrors: false)
+        // A remembered directory may be gone (deleted, disk not mounted):
+        // open the nearest ancestor that can still be read.
+        var url = currentURL
+        while !navigate(to: url, recordHistory: false, presentErrors: false), url.path != "/" {
+            url = url.deletingLastPathComponent()
         }
+    }
+
+    /// Short name shown on the tab of this panel.
+    var tabTitle: String {
+        currentURL.path == "/" ? "/" : currentURL.lastPathComponent
     }
 
     private func addColumn(
@@ -173,12 +181,15 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         header.path = (target.path as NSString).abbreviatingWithTildeInPath
         updateFooter()
         watcher = DirectoryWatcher(url: target) { [weak self] in self?.refresh() }
+        delegate?.panelDidNavigate(self)
         delegate?.panelCursorDidChange(self)
         return true
     }
 
     /// Reloads the current directory keeping cursor and marks where possible.
+    /// Does nothing for a tab that has never been shown.
     func refresh(cursorOn name: String? = nil) {
+        guard isViewLoaded else { return }
         var url = currentURL
         while url.path != "/" && !Self.isDirectory(url) {
             url = url.deletingLastPathComponent()
@@ -432,8 +443,15 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             return true
         }
 
+        if modifiers == [.control, .shift], key == Key.tab {
+            send(#selector(MainWindowController.previousPanelTab(_:)))
+            return true
+        }
+
         if modifiers == .control {
             switch key {
+            case Key.tab:
+                send(#selector(MainWindowController.nextPanelTab(_:)))
             case Key.pageUp:
                 goParent()
             case Key.pageDown:
@@ -459,6 +477,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         let menu = NSMenu()
         let entries: [(String, Selector)?] = [
             ("Apri", #selector(MainWindowController.openItem(_:))),
+            ("Apri in una nuova scheda", #selector(MainWindowController.openInNewTab(_:))),
             ("Visualizza", #selector(MainWindowController.viewFile(_:))),
             ("Modifica", #selector(MainWindowController.editFile(_:))),
             nil,

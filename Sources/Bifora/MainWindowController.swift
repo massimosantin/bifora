@@ -5,41 +5,56 @@ import UniformTypeIdentifiers
 
 /// Owns the window with the two panels and implements every command.
 final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation,
-    PanelDelegate, QLPreviewPanelDataSource, QLPreviewPanelDelegate
+    PaneDelegate, QLPreviewPanelDataSource, QLPreviewPanelDelegate
 {
     private enum Defaults {
-        static let leftPath = "leftPath"
-        static let rightPath = "rightPath"
-        static let leftSort = "leftSort"
-        static let rightSort = "rightSort"
+        static let leftTabs = "leftTabs"
+        static let rightTabs = "rightTabs"
+        static let leftSelectedTab = "leftSelectedTab"
+        static let rightSelectedTab = "rightSelectedTab"
         static let showHidden = "showHidden"
         static let activeIsRight = "activeIsRight"
         static let splitConfigured = "splitConfigured"
+        // Written by versions without tabs; read once to carry the folders over.
+        static let legacyLeftPath = "leftPath"
+        static let legacyRightPath = "rightPath"
+        static let legacyLeftSort = "leftSort"
+        static let legacyRightSort = "rightSort"
     }
 
-    private let left: PanelViewController
-    private let right: PanelViewController
-    private var active: PanelViewController
-    private var other: PanelViewController { active === left ? right : left }
+    private let leftPane: PaneController
+    private let rightPane: PaneController
+    private var activePane: PaneController
+    private var otherPane: PaneController { activePane === leftPane ? rightPane : leftPane }
+    /// The panels of the selected tabs: every command acts on these.
+    private var active: PanelViewController { activePane.current }
+    private var other: PanelViewController { otherPane.current }
     private let splitView = NSSplitView()
     private var showHidden: Bool
     private var operationRunning = false
 
     init() {
         let defaults = UserDefaults.standard
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        showHidden = defaults.bool(forKey: Defaults.showHidden)
+        let hidden = defaults.bool(forKey: Defaults.showHidden)
+        showHidden = hidden
 
-        func makePanel(pathKey: String, sortKey: String) -> PanelViewController {
-            let url = defaults.string(forKey: pathKey).map { URL(fileURLWithPath: $0) } ?? home
-            return PanelViewController(
-                startURL: url,
-                sortOrder: Self.decodeSort(defaults.string(forKey: sortKey)),
-                showHidden: defaults.bool(forKey: Defaults.showHidden))
+        func makePane(tabsKey: String, selectedKey: String, legacyPath: String, legacySort: String) -> PaneController {
+            var tabs = TabState.decode(defaults.array(forKey: tabsKey))
+            if tabs.isEmpty {
+                let url = defaults.string(forKey: legacyPath).map { URL(fileURLWithPath: $0) }
+                    ?? FileManager.default.homeDirectoryForCurrentUser
+                tabs = [TabState(url: url, sort: FileSortOrder(encoded: defaults.string(forKey: legacySort)))]
+            }
+            return PaneController(
+                tabs: tabs, selectedIndex: defaults.integer(forKey: selectedKey), showHidden: hidden)
         }
-        left = makePanel(pathKey: Defaults.leftPath, sortKey: Defaults.leftSort)
-        right = makePanel(pathKey: Defaults.rightPath, sortKey: Defaults.rightSort)
-        active = defaults.bool(forKey: Defaults.activeIsRight) ? right : left
+        leftPane = makePane(
+            tabsKey: Defaults.leftTabs, selectedKey: Defaults.leftSelectedTab,
+            legacyPath: Defaults.legacyLeftPath, legacySort: Defaults.legacyLeftSort)
+        rightPane = makePane(
+            tabsKey: Defaults.rightTabs, selectedKey: Defaults.rightSelectedTab,
+            legacyPath: Defaults.legacyRightPath, legacySort: Defaults.legacyRightSort)
+        activePane = defaults.bool(forKey: Defaults.activeIsRight) ? rightPane : leftPane
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1200, height: 720),
@@ -51,8 +66,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         super.init(window: window)
         window.delegate = self
 
-        left.delegate = self
-        right.delegate = self
+        leftPane.delegate = self
+        rightPane.delegate = self
         buildContent(in: window)
 
         if !window.setFrameUsingName("MainWindow") { window.center() }
@@ -64,7 +79,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         splitView.autosaveName = "MainSplit"
 
-        activate(active)
+        stateReady = true
+        activate(activePane)
         window.makeFirstResponder(active.table)
     }
 
@@ -78,8 +94,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         splitView.translatesAutoresizingMaskIntoConstraints = false
         splitView.isVertical = true
         splitView.dividerStyle = .thin
-        splitView.addArrangedSubview(left.view)
-        splitView.addArrangedSubview(right.view)
+        splitView.addArrangedSubview(leftPane.view)
+        splitView.addArrangedSubview(rightPane.view)
 
         let bar = FunctionKeyBar()
         bar.translatesAutoresizingMaskIntoConstraints = false
@@ -99,52 +115,54 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     // MARK: - State
 
-    private static func decodeSort(_ raw: String?) -> FileSortOrder {
-        guard let parts = raw?.split(separator: ":"), parts.count == 2,
-              let key = SortKey(rawValue: String(parts[0])) else { return FileSortOrder() }
-        return FileSortOrder(key: key, ascending: parts[1] == "asc")
-    }
+    /// False while the window is being built, so that the half-restored
+    /// panes do not overwrite the saved state.
+    private var stateReady = false
 
-    private static func encodeSort(_ order: FileSortOrder) -> String {
-        "\(order.key.rawValue):\(order.ascending ? "asc" : "desc")"
-    }
-
+    /// Remembers every open tab of both panes with its directory and sort
+    /// order, which tab is selected and which pane is active.
     func saveState() {
+        guard stateReady else { return }
         let defaults = UserDefaults.standard
-        defaults.set(left.currentURL.path, forKey: Defaults.leftPath)
-        defaults.set(right.currentURL.path, forKey: Defaults.rightPath)
-        defaults.set(Self.encodeSort(left.sortOrder), forKey: Defaults.leftSort)
-        defaults.set(Self.encodeSort(right.sortOrder), forKey: Defaults.rightSort)
+        defaults.set(leftPane.encodedTabs, forKey: Defaults.leftTabs)
+        defaults.set(rightPane.encodedTabs, forKey: Defaults.rightTabs)
+        defaults.set(leftPane.selectedIndex, forKey: Defaults.leftSelectedTab)
+        defaults.set(rightPane.selectedIndex, forKey: Defaults.rightSelectedTab)
         defaults.set(showHidden, forKey: Defaults.showHidden)
-        defaults.set(active === right, forKey: Defaults.activeIsRight)
+        defaults.set(activePane === rightPane, forKey: Defaults.activeIsRight)
     }
 
     func windowWillClose(_ notification: Notification) {
         saveState()
     }
 
-    // MARK: - PanelDelegate
+    // MARK: - PaneDelegate
 
-    private func activate(_ panel: PanelViewController) {
-        active = panel
-        left.isActive = panel === left
-        right.isActive = panel === right
+    private func activate(_ pane: PaneController) {
+        activePane = pane
+        leftPane.isActive = pane === leftPane
+        rightPane.isActive = pane === rightPane
         updateTitle()
         reloadPreview()
     }
 
-    func panelDidBecomeActive(_ panel: PanelViewController) {
-        activate(panel)
+    func paneDidBecomeActive(_ pane: PaneController) {
+        activate(pane)
     }
 
-    func panelCursorDidChange(_ panel: PanelViewController) {
-        guard panel === active else { return }
+    func paneCursorDidChange(_ pane: PaneController) {
+        guard pane === activePane else { return }
         updateTitle()
         reloadPreview()
     }
 
-    func panelWantsSwitch(_ panel: PanelViewController) {
+    func paneWantsSwitch(_ pane: PaneController) {
         switchPanel(nil)
+    }
+
+    func paneStateDidChange(_ pane: PaneController) {
+        // Saved at every change, so the tabs survive even a crash or a kill.
+        saveState()
     }
 
     private func updateTitle() {
@@ -165,6 +183,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(goBack(_:)): return active.canGoBack
         case #selector(goForward(_:)): return active.canGoForward
         case #selector(unmarkAll(_:)): return active.hasMarks
+        case #selector(closePanelTab(_:)), #selector(closeOtherPanelTabs(_:)),
+             #selector(nextPanelTab(_:)), #selector(previousPanelTab(_:)):
+            return activePane.canCloseTab
         default: break
         }
         return true
@@ -177,10 +198,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     @objc func swapPanels(_ sender: Any?) {
-        let leftURL = left.currentURL
-        let rightURL = right.currentURL
-        left.navigate(to: rightURL)
-        right.navigate(to: leftURL)
+        let leftURL = leftPane.current.currentURL
+        let rightURL = rightPane.current.currentURL
+        leftPane.current.navigate(to: rightURL)
+        rightPane.current.navigate(to: leftURL)
     }
 
     @objc func syncPanels(_ sender: Any?) {
@@ -188,14 +209,54 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     @objc func refresh(_ sender: Any?) {
-        left.refresh()
-        right.refresh()
+        leftPane.refreshAll()
+        rightPane.refreshAll()
     }
 
     @objc func toggleHidden(_ sender: Any?) {
         showHidden.toggle()
-        left.showHidden = showHidden
-        right.showHidden = showHidden
+        leftPane.showHidden = showHidden
+        rightPane.showHidden = showHidden
+        saveState()
+    }
+
+    // MARK: - Tabs and volumes
+
+    /// Cmd+T: a new tab on the same directory.
+    @objc func newPanelTab(_ sender: Any?) {
+        activePane.newTab(at: active.currentURL)
+    }
+
+    @objc func openInNewTab(_ sender: Any?) {
+        guard let item = active.cursorItem, item.isDirectory else {
+            NSSound.beep()
+            return
+        }
+        activePane.newTab(at: item.url)
+    }
+
+    @objc func closePanelTab(_ sender: Any?) {
+        activePane.closeTab(activePane.selectedIndex)
+    }
+
+    @objc func closeOtherPanelTabs(_ sender: Any?) {
+        activePane.closeOtherTabs()
+    }
+
+    @objc func nextPanelTab(_ sender: Any?) {
+        activePane.selectNextTab(offset: 1)
+    }
+
+    @objc func previousPanelTab(_ sender: Any?) {
+        activePane.selectNextTab(offset: -1)
+    }
+
+    @objc func showLeftVolumes(_ sender: Any?) {
+        leftPane.showVolumeMenu()
+    }
+
+    @objc func showRightVolumes(_ sender: Any?) {
+        rightPane.showVolumeMenu()
     }
 
     @objc func sortByName(_ sender: Any?) { active.setSort(.name) }
@@ -488,8 +549,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                 self.operationRunning = false
                 sheet.close()
                 if !summary.cancelled { sourcePanel.clearMarks() }
-                self.left.refresh()
-                self.right.refresh()
+                self.leftPane.refreshAll()
+                self.rightPane.refreshAll()
                 completion?()
             }
         }

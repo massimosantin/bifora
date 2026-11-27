@@ -7,7 +7,7 @@ import AppKit
 enum MainMenu {
     static func build() -> NSMenu {
         let main = NSMenu()
-        for menu in [appMenu(), fileMenu(), editMenu(), markMenu(), viewMenu(), goMenu(), windowMenu()] {
+        for menu in [appMenu(), fileMenu(), editMenu(), markMenu(), viewMenu(), tabsMenu(), goMenu(), windowMenu()] {
             let holder = NSMenuItem()
             holder.submenu = menu
             main.addItem(holder)
@@ -93,8 +93,24 @@ enum MainMenu {
         return menu
     }
 
+    private static func tabsMenu() -> NSMenu {
+        let menu = NSMenu(title: "Schede")
+        menu.addItem(item("Nuova scheda", #selector(MainWindowController.newPanelTab(_:)), "t"))
+        menu.addItem(item("Apri cartella in una nuova scheda", #selector(MainWindowController.openInNewTab(_:)), "\r"))
+        menu.addItem(.separator())
+        menu.addItem(item("Chiudi scheda", #selector(MainWindowController.closePanelTab(_:)), "w"))
+        menu.addItem(item("Chiudi le altre schede", #selector(MainWindowController.closeOtherPanelTabs(_:)), "w", [.command, .option]))
+        menu.addItem(.separator())
+        menu.addItem(item("Scheda successiva", #selector(MainWindowController.nextPanelTab(_:)), "\t", [.control]))
+        menu.addItem(item("Scheda precedente", #selector(MainWindowController.previousPanelTab(_:)), "\t", [.control, .shift]))
+        return menu
+    }
+
     private static func goMenu() -> NSMenu {
         let menu = NSMenu(title: "Vai")
+        menu.addItem(item("Volumi del pannello sinistro", #selector(MainWindowController.showLeftVolumes(_:)), fkey(1), [.option]))
+        menu.addItem(item("Volumi del pannello destro", #selector(MainWindowController.showRightVolumes(_:)), fkey(2), [.option]))
+        menu.addItem(.separator())
         menu.addItem(item("Indietro", #selector(MainWindowController.goBack(_:)), arrow(NSLeftArrowFunctionKey), [.option]))
         menu.addItem(item("Avanti", #selector(MainWindowController.goForward(_:)), arrow(NSRightArrowFunctionKey), [.option]))
         menu.addItem(item("Cartella superiore", #selector(MainWindowController.goParent(_:)), arrow(NSUpArrowFunctionKey)))

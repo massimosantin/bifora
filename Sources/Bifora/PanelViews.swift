@@ -151,9 +151,18 @@ final class FileCellView: NSTableCellView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 }
 
+/// A label that never asks for room: it takes the width its constraints give
+/// it and truncates. Used wherever the text can be long (paths, tab titles),
+/// so that the text cannot widen a pane and move the divider.
+final class ElasticLabel: NSTextField {
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: NSView.noIntrinsicMetric, height: super.intrinsicContentSize.height)
+    }
+}
+
 /// The bar above each list: shows the current path and which panel is active.
 final class PathHeaderView: NSView {
-    private let label = NSTextField(labelWithString: "")
+    private let label = ElasticLabel(labelWithString: "")
     var onClick: (() -> Void)?
 
     var path: String = "" {
@@ -177,7 +186,6 @@ final class PathHeaderView: NSView {
         label.font = .systemFont(ofSize: 12, weight: .semibold)
         label.lineBreakMode = .byTruncatingHead
         label.textColor = .secondaryLabelColor
-        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         addSubview(label)
         NSLayoutConstraint.activate([
             label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
@@ -195,6 +203,11 @@ final class PathHeaderView: NSView {
     override func updateLayer() {
         let color: NSColor = isActive ? .controlAccentColor : .unemphasizedSelectedContentBackgroundColor
         layer?.backgroundColor = color.cgColor
+    }
+
+    // The label must not swallow the click.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
     }
 
     override func mouseDown(with event: NSEvent) { onClick?() }
