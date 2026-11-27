@@ -118,6 +118,13 @@ enum MainMenu {
 
     private static func commandsMenu() -> NSMenu {
         let menu = NSMenu(title: L("Comandi"))
+        menu.addItem(item(L("Cerca file…"), #selector(MainWindowController.findFiles(_:)), "f"))
+        // Option+F7 opens it too.
+        let altFind = item(L("Cerca file…"), #selector(MainWindowController.findFiles(_:)), fkey(7), [.option])
+        altFind.isHidden = true
+        altFind.allowsKeyEquivalentWhenHidden = true
+        menu.addItem(altFind)
+        menu.addItem(.separator())
         menu.addItem(item(L("Riga di comando"), #selector(MainWindowController.focusCommandLine(_:)), "l"))
         menu.addItem(item(L("Inserisci nome del file"), #selector(MainWindowController.insertNameIntoCommandLine(_:)), "\r", [.control]))
         menu.addItem(item(L("Inserisci percorso del file"), #selector(MainWindowController.insertPathIntoCommandLine(_:)), "\r", [.control, .shift]))

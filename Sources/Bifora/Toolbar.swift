@@ -43,6 +43,9 @@ enum MainToolbar {
         ToolbarCommand("refresh", L("Aggiorna"), L("Rilegge le cartelle (F2)"),
                        "arrow.clockwise", #selector(MainWindowController.refresh(_:))),
 
+        ToolbarCommand("findFiles", L("Cerca"), L("Cerca file (⌘F)"),
+                       "magnifyingglass", #selector(MainWindowController.findFiles(_:))),
+
         ToolbarCommand("newPanelTab", L("Nuova scheda"), L("Nuova scheda sulla stessa cartella (⌘T)"),
                        "plus.rectangle.on.rectangle", #selector(MainWindowController.newPanelTab(_:))),
         ToolbarCommand("swapPanels", L("Scambia"), L("Scambia i due pannelli (⌘U)"),
@@ -91,7 +94,7 @@ enum MainToolbar {
     /// function key bar at the bottom, which is always visible.
     static let defaultItems: [NSToolbarItem.Identifier] = {
         let names = [
-            "goBack", "goForward", "goParent", "goHome", "refresh", "-",
+            "goBack", "goForward", "goParent", "goHome", "refresh", "findFiles", "-",
             "newPanelTab", "swapPanels", "syncPanels", "toggleHidden", "-",
             "viewFile", "editFile", "newFolder", "<->",
             "openTerminalHere", "toggleConsole",

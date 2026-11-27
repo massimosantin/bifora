@@ -60,7 +60,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// the locations dropdown and `location:Title` picks one of its items,
     /// `settingsTab:language` opens a section of the settings window (which
     /// is then saved next to the snapshot as `…-settings.png`),
-    /// `format:dateStyle=iso` changes a format, `wait:2` pauses.
+    /// `format:dateStyle=iso` changes a format, `search:*.txt|text` runs a
+    /// search in the Find files window (saved as `…-search.png`; two more
+    /// fields set the size and date filters, see `debugSearch`),
+    /// `searchGo:0` shows one of its results in the panel and `searchFeed:`
+    /// all of them, `wait:2` pauses.
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["BIFORA_SNAPSHOT"] else { return }
@@ -162,10 +166,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 default: break
                 }
                 Preferences.shared.formats = formats
+            } else if action.hasPrefix("search:") {
+                // search:<name>|<text> fills the Find files window and starts.
+                let fields = action.dropFirst(7).split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+                SearchWindowController.shared.debugSearch(
+                    name: fields[0], text: fields.count > 1 ? fields[1] : "",
+                    size: fields.count > 2 ? fields[2] : "", date: fields.count > 3 ? Int(fields[3]) ?? 0 : 0)
+            } else if action == "searchFeed:" {
+                SearchWindowController.shared.feedToPanel(nil)
+            } else if action.hasPrefix("searchGo:") {
+                SearchWindowController.shared.debugReveal(row: Int(action.dropFirst(9)) ?? 0)
             } else if action.hasPrefix("wait:") {
                 pause = Double(action.dropFirst(5)) ?? 1
-            } else if !NSApp.sendAction(Selector(action), to: nil, from: nil) {
-                FileHandle.standardError.write(Data("Nessun destinatario per \(action)\n".utf8))
+            } else {
+                // Down the responder chain as a menu would; when the app could
+                // not become active there is no chain, so straight to the
+                // window controller or to the delegate.
+                let selector = Selector(action)
+                let fallback: NSObject? = [mainWindowController, self].first { $0?.responds(to: selector) == true } ?? nil
+                let sent = NSApp.sendAction(selector, to: nil, from: nil)
+                    || (fallback.map { NSApp.sendAction(selector, to: $0, from: nil) } ?? false)
+                if !sent {
+                    FileHandle.standardError.write(Data("Nessun destinatario per \(action)\n".utf8))
+                }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + pause) { [weak self] in
                 self?.runScripted(actions.dropFirst(), snapshotPath: snapshotPath)
@@ -182,6 +205,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             view.cacheDisplay(in: view.bounds, to: bitmap)
             let png = bitmap.representation(using: .png, properties: [:])
             try? png?.write(to: URL(fileURLWithPath: snapshotPath))
+            // The Find files window too, when it is open, with its status line.
+            if let search = SearchWindowController.shared.window, search.isVisible,
+               let frame = search.contentView?.superview,
+               let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+                frame.cacheDisplay(in: frame.bounds, to: image)
+                let path = (snapshotPath as NSString).deletingPathExtension + "-search.png"
+                try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+                FileHandle.standardError.write(Data("ricerca: \(SearchWindowController.shared.debugStatus)\n".utf8))
+            }
             // The settings window too, when it is open.
             if let settings = SettingsWindowController.shared.window, settings.isVisible,
                let frame = settings.contentView?.superview,

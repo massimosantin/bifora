@@ -261,6 +261,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
              #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)),
              #selector(packFiles(_:)), #selector(paste(_:)):
             return active.archive == nil
+                && (action != #selector(paste(_:)) || !active.isShowingResults)
         default: return true
         }
     }
@@ -642,6 +643,33 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
+    // MARK: - Search
+
+    /// Cmd+F or Alt+F7: the "Find files" window,
+    /// starting from the directory of the active panel.
+    @objc func findFiles(_ sender: Any?) {
+        let search = SearchWindowController.shared
+        search.onReveal = { [weak self] url in self?.reveal(url) }
+        search.onFeed = { [weak self] items, root in self?.showResults(items, in: root) }
+        search.show(directory: active.workingDirectory, includeHidden: showHidden)
+    }
+
+    /// Shows a file in the active panel: its folder, the cursor on it.
+    private func reveal(_ url: URL) {
+        if url.lastPathComponent.hasPrefix("."), !showHidden { toggleHidden(nil) }
+        guard active.navigate(to: url.deletingLastPathComponent(), cursorOn: url.lastPathComponent) else { return }
+        window?.makeKeyAndOrderFront(nil)
+        active.focus()
+    }
+
+    /// The files found become the list of the active panel, where they can
+    /// be marked, copied, moved, deleted.
+    private func showResults(_ items: [FileItem], in root: URL) {
+        active.showResults(items, in: root)
+        window?.makeKeyAndOrderFront(nil)
+        active.focus()
+    }
+
     // MARK: - Marks
 
     @objc func markAll(_ sender: Any?) { active.markAll() }
@@ -814,19 +842,23 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         if refusesChange(in: active) { return }
+        // In a result list the name shown includes the folder: the name
+        // of the file itself is the last part of its path.
+        let oldName = item.url.lastPathComponent
         guard let newName = Prompt.text(
-            title: L("Rinomina"), message: L("Nuovo nome per «%@»:", item.name),
-            defaultValue: item.name, okTitle: L("Rinomina"), selectBaseName: !item.isNavigable)?
+            title: L("Rinomina"), message: L("Nuovo nome per «%@»:", oldName),
+            defaultValue: oldName, okTitle: L("Rinomina"), selectBaseName: !item.isNavigable)?
             .trimmingCharacters(in: .whitespaces),
-            !newName.isEmpty, newName != item.name else { return }
+            !newName.isEmpty, newName != oldName else { return }
         guard !newName.contains("/") else {
             Prompt.error(CocoaError(.fileWriteInvalidFileName))
             return
         }
         let panel = active
-        let destination = panel.currentURL.appendingPathComponent(newName)
+        let destination = item.url.deletingLastPathComponent().appendingPathComponent(newName)
         run(.move([TransferPair(source: item.url, destination: destination)]), title: L("Rinomina in corso")) { _ in
-            panel.refresh(cursorOn: newName)
+            guard FileManager.default.fileExists(atPath: destination.path) else { return }
+            panel.refresh(cursorOn: panel.noteRenamed(from: item.url, to: destination))
         }
     }
 
@@ -964,7 +996,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             // decides the format) and put in place only when complete.
             let partial = folder.appendingPathComponent(
                 ".\(UUID().uuidString.prefix(8))-\(target.lastPathComponent)")
-            let job = ArchiveJob.create(partial, from: panel.currentURL, names: sources.map(\.lastPathComponent))
+            // Paths from the directory shown: plain names in a directory,
+            // names with their folders in a result list.
+            let base = panel.currentURL.path == "/" ? "/" : panel.currentURL.path + "/"
+            let names = sources.map { source -> String in
+                let path = source.standardizedFileURL.path
+                return path.hasPrefix(base) ? String(path.dropFirst(base.count)) : source.lastPathComponent
+            }
+            let job = ArchiveJob.create(partial, from: panel.currentURL, names: names)
             run(job, title: L("Compressione in corso")) { [weak self] error in
                 guard let self else { return }
                 do {
@@ -1195,9 +1234,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                 guard let self else { return }
                 self.endOperation(sheet)
                 if clearsMarks, !summary.cancelled { sourcePanel.clearMarks() }
+                // First whoever started it: a rename has to tell a result
+                // list the new name before the list looks for its files.
+                completion?(summary)
                 self.leftPane.refreshAll()
                 self.rightPane.refreshAll()
-                completion?(summary)
             }
         }
     }

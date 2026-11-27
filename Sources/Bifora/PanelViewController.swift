@@ -30,6 +30,12 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     private(set) var currentURL: URL
     /// Set while the panel shows the contents of an archive.
     private(set) var archive: ArchiveLocation?
+    /// Set while the panel shows a list of files found by a search instead
+    /// of the content of a directory. The files are real, from anywhere
+    /// under `currentURL`; the name of each is its path from there, which
+    /// tells apart files of the same name in different folders.
+    private(set) var results: [FileItem]?
+    var isShowingResults: Bool { results != nil }
     private(set) var items: [FileItem] = []
     private(set) var sortOrder: FileSortOrder
     /// Names of the marked (multi-selected) items of the current directory.
@@ -140,7 +146,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     /// Short name shown on the tab of this panel.
     var tabTitle: String {
-        currentURL.path == "/" ? "/" : currentURL.lastPathComponent
+        if results != nil { return L("Risultati") }
+        return currentURL.path == "/" ? "/" : currentURL.lastPathComponent
     }
 
     private func addColumn(
@@ -196,6 +203,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         }
         currentURL = target
         archive = Archive.locate(target)
+        results = nil
         items = list
         marked.removeAll()
         computedSizes.removeAll()
@@ -207,6 +215,75 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         delegate?.panelDidNavigate(self)
         delegate?.panelCursorDidChange(self)
         return true
+    }
+
+    /// Shows the files found by a search under `root` as the list of this
+    /// panel. Every command then works on them as on the files of a
+    /// directory; ".." goes back to `root`.
+    func showResults(_ found: [FileItem], in root: URL) {
+        let base = root.standardizedFileURL
+        let prefix = base.path == "/" ? "/" : base.path + "/"
+        let listed = found.map { item -> FileItem in
+            let path = item.url.standardizedFileURL.path
+            return FileItem(
+                url: item.url, name: path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path,
+                isDirectory: item.isDirectory, isPackage: item.isPackage, isSymlink: item.isSymlink,
+                isHidden: item.isHidden, size: item.size, modified: item.modified)
+        }
+        backStack.append(currentURL)
+        forwardStack.removeAll()
+        currentURL = base
+        archive = nil
+        results = listed
+        marked.removeAll()
+        computedSizes.removeAll()
+        watcher = nil
+        items = resultRows(listed)
+        table.reloadData()
+        restoreCursor(name: nil, fallbackRow: items.count > 1 ? 1 : 0)
+        // The note goes last: a long path is cut at its start.
+        header.path = L("%@ — risultati della ricerca", (base.path as NSString).abbreviatingWithTildeInPath)
+        updateFooter()
+        delegate?.panelDidNavigate(self)
+        delegate?.panelCursorDidChange(self)
+    }
+
+    /// The rows of a result list: ".." (back to the directory), then the files.
+    private func resultRows(_ list: [FileItem]) -> [FileItem] {
+        [FileItem(url: currentURL, name: "..", isDirectory: true, isParentEntry: true)]
+            + DirectoryLoader.sort(list, by: sortOrder)
+    }
+
+    /// Looks again at the files of a result list: those gone are dropped,
+    /// sizes and dates brought up to date.
+    private func reloadResults(_ list: [FileItem], cursorOn name: String?) {
+        let fm = FileManager.default
+        let current = list.compactMap { item -> FileItem? in
+            guard let attributes = try? fm.attributesOfItem(atPath: item.url.path) else { return nil }
+            return FileItem(
+                url: item.url, name: item.name, isDirectory: item.isDirectory, isPackage: item.isPackage,
+                isSymlink: item.isSymlink, isHidden: item.isHidden,
+                size: item.isDirectory ? 0 : (attributes[.size] as? NSNumber)?.int64Value ?? item.size,
+                modified: attributes[.modificationDate] as? Date ?? item.modified)
+        }
+        results = current
+        show(resultRows(current), cursorOn: name)
+    }
+
+    /// The name to put the cursor on after `old` was renamed to `new`. In a
+    /// result list the entry is renamed too, or it would drop out as gone.
+    func noteRenamed(from old: URL, to new: URL) -> String {
+        guard let list = results, let index = list.firstIndex(where: { $0.url == old }) else {
+            return new.lastPathComponent
+        }
+        let item = list[index]
+        let folder = item.name.contains("/") ? (item.name as NSString).deletingLastPathComponent + "/" : ""
+        let renamed = FileItem(
+            url: new, name: folder + new.lastPathComponent, isDirectory: item.isDirectory,
+            isPackage: item.isPackage, isSymlink: item.isSymlink, isHidden: item.isHidden,
+            size: item.size, modified: item.modified)
+        results?[index] = renamed
+        return renamed.name
     }
 
     /// Reloads the current directory keeping cursor and marks where possible.
@@ -222,7 +299,16 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             navigate(to: url, recordHistory: false, presentErrors: false)
             return
         }
+        if let results {
+            reloadResults(results, cursorOn: name)
+            return
+        }
         guard let list = try? loadItems(url) else { return }
+        show(list, cursorOn: name)
+    }
+
+    /// Replaces the rows keeping cursor, marks and computed sizes where possible.
+    private func show(_ list: [FileItem], cursorOn name: String?) {
         let cursorName = name ?? cursorItem?.name
         let row = table.selectedRow
         items = list
@@ -240,6 +326,11 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     }
 
     func goParent() {
+        if results != nil {
+            // Out of the result list, into the directory that was searched.
+            navigate(to: currentURL)
+            return
+        }
         guard currentURL.path != "/" else { return }
         navigate(to: currentURL.deletingLastPathComponent(), cursorOn: currentURL.lastPathComponent)
     }
@@ -509,6 +600,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             switch key {
             case Key.f5:
                 send(#selector(MainWindowController.packFiles(_:)))
+            case Key.f7:
+                send(#selector(MainWindowController.findFiles(_:)))
             case Key.f9:
                 send(#selector(MainWindowController.unpackFiles(_:)))
             default:
@@ -584,7 +677,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Where a drop on `row` would land: that row if it is a folder, else
     /// the directory shown. Nil when the drop makes no sense there.
     func dropDirectory(for urls: [URL], onRow row: Int?) -> URL? {
-        guard archive == nil, !urls.isEmpty else { return nil }
+        // Neither an archive nor a result list is a place to put files in.
+        guard archive == nil, results == nil, !urls.isEmpty else { return nil }
         if let row, items.indices.contains(row), items[row].isNavigable {
             let folder = items[row].url.standardizedFileURL
             // Not onto itself, nor where it already is.
@@ -671,11 +765,11 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         let text: String
         switch key {
         case .name:
-            text = item.baseName
+            text = nameParts(of: item).base
             cell.imageView?.image = icon(for: item)
             cell.imageView?.alphaValue = item.isHidden ? 0.5 : 1
         case .ext:
-            text = item.ext
+            text = nameParts(of: item).ext
         case .size:
             text = sizeText(for: item)
         case .date:
@@ -688,6 +782,18 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             cell.textField?.textColor = item.isHidden ? .secondaryLabelColor : .labelColor
         }
         return cell
+    }
+
+    /// Name and extension as shown. In a result list the name carries the
+    /// folder: only its last part can have an extension.
+    private func nameParts(of item: FileItem) -> (base: String, ext: String) {
+        guard results != nil, !item.isParentEntry, let slash = item.name.lastIndex(of: "/") else {
+            return (item.baseName, item.ext)
+        }
+        let leaf = FileItem(
+            url: item.url, name: String(item.name[item.name.index(after: slash)...]),
+            isDirectory: item.isDirectory, isPackage: item.isPackage)
+        return (String(item.name[...slash]) + leaf.baseName, leaf.ext)
     }
 
     func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int) -> String? {
