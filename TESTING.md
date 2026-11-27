@@ -1,0 +1,436 @@
+# Bifora test plan
+
+This document lists the checks needed to validate Bifora. It is written
+to be followed by a person or by an LLM agent: every test has an identifier,
+the steps to perform and the result to expect.
+
+- [How to use this plan](#how-to-use-this-plan)
+- [Setup](#setup)
+- [Notes for LLM agents](#notes-for-llm-agents)
+- [Automated tests](#automated-tests)
+- [Manual test cases](#manual-test-cases)
+- [Known limitations](#known-limitations)
+- [Reporting a failure](#reporting-a-failure)
+
+## How to use this plan
+
+1. Do the [setup](#setup) once: build the app and create the test folders.
+2. Run the [automated tests](#automated-tests). They must all pass before
+   going on.
+3. Walk through the [manual test cases](#manual-test-cases) in order. Each
+   area is independent of the others, so areas can be skipped or shared out.
+4. Record the outcome of each test as **pass**, **fail** or **blocked** (could
+   not be performed), with a note for anything other than a pass.
+
+The **Checked** column says how far each test has been exercised so far:
+
+| Value | Meaning |
+|---|---|
+| `auto` | The logic is covered by the unit tests in `Tests/`. |
+| `scripted` | Exercised inside the running app through the debug hook (see below), with commands sent by code. |
+| `never` | Never exercised. Real mouse and keyboard input falls here for every area: all the scripted checks bypass it. |
+
+A test marked `scripted` still needs a person at the keyboard at least once:
+the scripted run proves the command works, not that the key or the click
+reaches it.
+
+### Safety rules
+
+- Work only inside the test folders created below. The app really copies,
+  moves and deletes.
+- Never test deletion on anything you care about. Prefer **Move to Trash**
+  (F8) to **Delete Permanently** (Shift+F8) unless the test asks for it.
+- The app keeps its state in the preferences domain `it.santin.Bifora`.
+  Back it up before testing and restore it afterwards (commands below).
+
+## Setup
+
+### Build
+
+Requires macOS 14 or later and a full Xcode (the Command Line Tools alone
+cannot build the package).
+
+```bash
+Scripts/build-app.sh            # release build in build/Bifora.app
+Scripts/build-app.sh debug      # debug build, needed for the scripted checks
+open build/Bifora.app
+```
+
+The script prints `Creato build/Bifora.app` on success. If the build
+fails the previous bundle is left in place: do not test it by mistake.
+
+### Preferences backup
+
+```bash
+defaults export it.santin.Bifora /tmp/bifora-prefs.plist   # before
+defaults delete it.santin.Bifora                           # after…
+defaults import it.santin.Bifora /tmp/bifora-prefs.plist   # …restore
+```
+
+### Test folders
+
+```bash
+T=/tmp/mc-test
+rm -rf "$T" && mkdir -p "$T/left/Docs/sub" "$T/left/Old reports" "$T/left/App.app/Contents" "$T/right/out"
+cd "$T/left"
+printf 'The budget is in order.\n' > 'final report.txt'
+printf 'nothing useful\n'          > Notes.TXT
+printf 'BUDGET draft\n'            > Docs/report-draft.md
+printf 'detailed budget\n'         > Docs/sub/notes.txt
+printf 'hidden budget\n'           > Docs/.secret.txt
+printf 'x\n'                       > 'name with [brackets] *star.txt'
+printf 'y\n'                       > 'però è così.txt'
+head -c 5000    /dev/zero > medium.bin
+head -c 2500000 /dev/zero > Docs/large.bin
+touch -t 202501010900 Docs/sub/notes.txt
+ln -s 'final report.txt' link-to-report
+(cd "$T/left" && zip -qr ../right/sample.zip Docs 'final report.txt' && tar -czf ../right/sample.tar.gz Docs)
+```
+
+Unless a test says otherwise, the left panel shows `/tmp/mc-test/left` and
+the right panel `/tmp/mc-test/right`. Use **Go → Go to Folder…** (Shift+Cmd+G)
+to get there.
+
+## Notes for LLM agents
+
+An agent that cannot see the screen or move the mouse can still exercise most
+commands through a hook compiled into **debug builds only**. Launch the binary
+inside the bundle with these environment variables:
+
+| Variable | Effect |
+|---|---|
+| `BIFORA_SNAPSHOT=/path/out.png` | After the steps, renders the main window to that PNG and exits. Required to enable the hook. An open settings window is saved as `out-settings.png`, an open Find files window as `out-search.png` (its status line is also printed on stderr). |
+| `BIFORA_ACTIONS=step,step,…` | Steps run in order, about half a second apart. Steps are comma-separated, so a step cannot contain a comma. |
+| `BIFORA_ANSWERS=a\|b\|c` | Answers, in order, to the text prompts the steps open. `@default` accepts the proposed value. |
+
+Steps:
+
+| Step | Effect |
+|---|---|
+| `name:` (any action, e.g. `markAll:`, `copyFiles:`, `findFiles:`, `goParent:`) | Sends that command as a menu would. The names are the `@objc` methods of `MainWindowController` and `AppDelegate`. |
+| `type:some text` | Presses those characters. |
+| `key:<keyCode>:<mods>:<char>` | Presses a key: `key:36` Return, `key:36:control+shift`, `key:35:control:p`. Add `function` to the modifiers for arrows and F-keys. |
+| `toolbar:<id>` | Presses a toolbar button if present and enabled (`toolbar:goBack`). |
+| `drop:<copy\|move>:<row name or empty>:<path>\|<path>` | Drops files on the active list or on one of its rows. |
+| `locations:` / `location:<title>` | Prints the locations dropdown / picks one of its items. |
+| `bookmarks:` / `bookmark:<title>` | Prints the bookmarks menu / picks one of its items. |
+| `search:<name>\|<text>\|<size>\|<date>` | Fills the Find files window and starts. Size is `mode:value:unit` by menu position (`1:1.5:1` = at least 1.5 KB); date is the position in the date menu. |
+| `searchGo:<row>` / `searchFeed:` | Shows one result in the panel / shows all of them in the panel. |
+| `settingsTab:<id>` | Opens the settings window on `formats`, `language` or `bookmarks`. |
+| `format:<key>=<value>` | Changes a format (`format:dateStyle=iso`). |
+| `wait:<seconds>` / `terminate:` | Pauses / quits through the normal quit path. |
+
+The starting state comes from the preferences, so set it before launching:
+
+```bash
+defaults write it.santin.Bifora leftTabs  -array '{path="/tmp/mc-test/left";sort="name:asc";}'
+defaults write it.santin.Bifora rightTabs -array '{path="/tmp/mc-test/right";sort="name:asc";}'
+defaults write it.santin.Bifora activeIsRight -bool false
+defaults write it.santin.Bifora language en      # it, en or system
+BIFORA_SNAPSHOT=/tmp/out.png BIFORA_ACTIONS='markAll:,wait:0.5' \
+  build/Bifora.app/Contents/MacOS/Bifora
+```
+
+Things an agent must know:
+
+- **Check the build is a debug one** (`strings` on the binary shows
+  `BIFORA_SNAPSHOT`). A release build ignores the variables, opens as a
+  normal app and never exits.
+- **`App non attiva` on stderr** means the app could not come to the front
+  (screen locked, user busy elsewhere). Commands sent by name still work;
+  simulated keys and menu shortcuts are not reliable in that run.
+- **A modal dialog freezes the run.** A conflict or error dialog raised by a
+  copy or move blocks the remaining steps and the final exit. Choose
+  destinations and names that cannot collide, and kill the process if it
+  happens.
+- **Do not script deletion.** A panel whose folder cannot be opened falls
+  back to an ancestor, possibly the home folder.
+- **Some folders are off limits** to a process started from a sandboxed or
+  unprivileged session: `~/Library/CloudStorage` (OneDrive, Proton Drive…)
+  and the Finder's sidebar lists return "Operation not permitted".
+- The interface texts are Italian in the source and translated at run time;
+  with `language=en` menus and messages are in English.
+
+## Automated tests
+
+```bash
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer   # if xcode-select points at the Command Line Tools
+swift test
+```
+
+Expected: every test passes. They cover the core module (no user interface):
+
+| Area | What is checked |
+|---|---|
+| File items and directory loading | Names and extensions, hidden files, sorting with folders first, wildcards. |
+| Transfer plan | Destination typed as folder, new name or relative path; refusing a copy onto itself or into itself. |
+| File operations | Copy, move, rename (also case-only), merge of folders, conflicts (skip, overwrite, all, cancel), errors, trash, permanent delete, cancellation, tree size. |
+| Shell | Quoting of names, plain text from terminal output, running a command, exit codes, `cd` tracking, syntax errors, empty standard input, large and non-ASCII output, stopping a command, background jobs, command history, the script for "run in Terminal". |
+| Archives | Recognising archives, parsing listings, missing folders, create/list/extract for zip, tar, tar.gz and 7z with awkward names, path inside an archive, cache refresh, failures and cancellation. |
+| Places | Names of cloud folders, finding them, which drive a folder is in, network server addresses, typed server addresses. |
+| Localisation and formats | Language choice, every text has an English translation with the same arguments, date styles, thousands separators, sizes abbreviated and in bytes. |
+| Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
+| Bookmarks | Naming, no duplicates, move, rename, change path, remove, saving and loading. |
+
+## Manual test cases
+
+### 1. Launch and layout
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| L-01 | Launch the app. | One window with two file panels side by side, a toolbar, a command line and a row of F-key buttons at the bottom. One panel has a highlighted path header: it is the active one. | scripted |
+| L-02 | Drag the divider between the panels; resize the window; quit and relaunch. | Window size and divider position are restored. | never |
+| L-03 | Open a folder with a very long path in one panel. | The path is cut at its start; the divider does not move. | scripted |
+| L-04 | Make the window as narrow as it goes. | Nothing overlaps; long names, tab titles and paths are truncated. | never |
+
+### 2. Navigation
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| N-01 | Move the cursor with ↑ ↓, Home, End, Page Up, Page Down. | The cursor moves accordingly and stays visible. | never |
+| N-02 | Press Return on `Docs`; then Backspace. | Enters the folder; Backspace returns to the parent with the cursor on `Docs`. | scripted |
+| N-03 | Press Return on `..`. | Goes to the parent folder. | scripted |
+| N-04 | Press Tab. | The other panel becomes active. | scripted |
+| N-05 | Enter two folders, then Option+← twice and Option+→ once. | Back and forward walk the history of that tab. Toolbar Back/Forward are enabled only when there is somewhere to go. | scripted |
+| N-06 | Press Return on `final report.txt`. | The file opens in its default app. | never |
+| N-07 | Press Return on `App.app`; then Ctrl+Page Down on it. | Return launches it as an app would (or does nothing harmful); Ctrl+Page Down enters it as a folder. | never |
+| N-08 | Go → Home, Desktop, Documents, Downloads, Applications, Volumes, Disk Root. | Each goes to that folder (macOS may ask permission the first time). | never |
+| N-09 | Go → Go to Folder…, type `~/Library` and a path to a file. | A folder is opened; a file opens its folder with the cursor on it. A wrong path shows an error and the panel stays where it was. | never |
+| N-10 | View → Swap Panels (Cmd+U); View → Target = Source (Cmd+E). | Folders are exchanged; the other panel shows the same folder as the active one. | never |
+| N-11 | Create a file in the shown folder from the Terminal. | The list updates by itself within a second. | never |
+| N-12 | Delete the shown folder from the Terminal. | The panel falls back to the nearest existing ancestor. | scripted |
+| N-13 | Press Return on `link-to-report`. | Opens the target of the link. | never |
+
+### 3. Marking files
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| M-01 | Press Space on a file, then on a folder. | The item turns red (marked). On a folder its total size is computed and shown. | scripted |
+| M-02 | Press Insert (or Shift+↓) repeatedly. | Each press marks the item and moves the cursor down. | never |
+| M-03 | Cmd+click some rows. | Each click toggles the mark of that row. | never |
+| M-04 | Cmd+A; then Shift+Cmd+A. | Everything is marked; then nothing is. The status line shows the count and size of the marked items. | scripted |
+| M-05 | Selection → Select Group…, type `*.txt`. | Only matching names are marked. Deselect Group… removes them. | scripted |
+| M-06 | Selection → Invert Selection. | Marked and unmarked items swap. | never |
+| M-07 | Mark some items and change folder. | Marks are cleared. | scripted |
+
+### 4. Sorting and hidden files
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| V-01 | Click each column header twice. | The list sorts by that column, ascending then descending; folders stay first; `..` stays at the top. | never |
+| V-02 | View → Sort by Name / Extension / Date / Size (Ctrl+F3–F6). | Same result as clicking the headers; the menu shows a check on the current key. | scripted |
+| V-03 | View → Show Hidden Files (Shift+Cmd+.). | `.secret.txt` appears in `Docs`, dimmed; toggling hides it again. The toolbar eye icon follows. | scripted |
+| V-04 | Quit and relaunch. | Sort order per tab and the hidden-files setting are restored. | scripted |
+
+### 5. File operations
+
+Unless stated, the destination is the folder of the other panel.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| F-01 | F5 on a file, accept the proposed destination. | The file is copied; both panels refresh. | scripted |
+| F-02 | Mark several files and a folder, F5. | All are copied, folders with their content. Marks are cleared. | scripted |
+| F-03 | F5, type a new file name instead of a folder. | The file is copied under the new name. | auto |
+| F-04 | F5 on a file that already exists at the destination. | A dialog offers Overwrite, Overwrite All, Skip, Skip All, Cancel, and shows size and date of both files. Each choice does what it says. | auto |
+| F-05 | F6 on a file. | The file is moved. | scripted |
+| F-06 | Shift+F6 on a file; change only the case of a letter. | The file is renamed; the base name is preselected in the prompt. | scripted |
+| F-07 | F7, type `a/b/c`. | The nested folders are created; the cursor goes to `a`. | scripted |
+| F-08 | F8 on a file, confirm. | The file goes to the Trash (check in the Finder). | never |
+| F-09 | Shift+F8 on a test file, confirm. | The file is deleted for good, after a warning that it cannot be undone. | never |
+| F-10 | Copy a folder into itself or a file onto itself. | Refused with a clear message; nothing is lost. | auto |
+| F-11 | Copy a large folder (hundreds of MB). | A progress sheet appears after a moment, shows the current file, and Cancel stops the copy. | never |
+| F-12 | Copy to a folder you cannot write to (e.g. `/System`). | An error dialog per file with Skip, Skip All, Cancel. | never |
+| F-13 | F3 on a file; move the cursor with the arrows. | A Quick Look preview opens and follows the cursor. F3 again closes it. | never |
+| F-14 | F4 on a text file. | It opens in the default text editor. | never |
+| F-15 | Cmd+C on files, then Cmd+V in the other panel. | The files are copied there. They can also be pasted in the Finder. | never |
+| F-16 | File → Show in Finder; File → Copy Path. | The Finder shows the item; the clipboard holds its full path. | never |
+| F-17 | Right-click a file. | A context menu with the same commands appears and works. | never |
+| F-18 | Click each F-key button at the bottom. | Same effect as the key. | never |
+
+### 6. Tabs and saved state
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| T-01 | Cmd+T. | A new tab on the same folder opens in the active panel. | scripted |
+| T-02 | Cmd+Return on a folder. | The folder opens in a new tab. | scripted |
+| T-03 | Ctrl+Tab, Ctrl+Shift+Tab; click a tab. | The selected tab changes; each tab keeps its own folder, cursor, marks, sort order and history. | scripted |
+| T-04 | Cmd+W; the × on a tab; middle-click a tab. | The tab closes. The last tab cannot be closed. | scripted |
+| T-05 | Option+Cmd+W; right-click a tab. | The other tabs close; the context menu offers Duplicate, Close, Close Others. | scripted |
+| T-06 | Open several tabs on both sides, quit, relaunch. | All tabs come back with their folders, sort orders, selected tab and active panel. | scripted |
+| T-07 | Remove a folder shown in a background tab, relaunch. | That tab opens the nearest existing ancestor. | scripted |
+| T-08 | Open nine tabs in one panel. | Tabs shrink and truncate; the panel does not widen. | scripted |
+
+### 7. Locations dropdown
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| D-01 | Open the dropdown at the left of the tabs (Option+F1 / Option+F2). | Sections: Volumes (with free space), Cloud, Favourites, Network. | scripted |
+| D-02 | Pick another volume, browse, pick the first volume again. | Each volume returns to the last folder visited on it. The dropdown shows the volume the panel is in. | scripted |
+| D-03 | Mount and unmount a disk or disk image. | The list updates. | never |
+| D-04 | Pick iCloud Drive, OneDrive, Proton Drive or another cloud entry. | The panel shows that folder (macOS may ask permission); the dropdown shows the cloud drive, not the disk. | scripted (iCloud only) |
+| D-05 | Pick each favourite. | The panel goes there. | scripted |
+| D-06 | Open the dropdown on a network with file servers. | Servers appear under Network a moment after opening (macOS asks permission for the local network the first time). This Mac is not listed. | scripted |
+| D-07 | Pick a server; log in. | macOS asks for credentials and share; once mounted, the panel shows the new volume. | never |
+| D-08 | Connect to Server…, type `smb://server/share`, `server/share`, `\\server\share`, and nonsense. | The first three connect; nonsense is refused with a beep. | auto |
+
+### 8. Command line
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| C-01 | With the focus in a panel, type `ls -la`. | The text appears in the command line; the panel keeps the focus. | scripted |
+| C-02 | Press Return. | The command runs in the folder of the active panel; its output appears in a pane above the command line. | scripted |
+| C-03 | Type `cd Docs` Return; `cd ..` Return; `cd /tmp && ls` Return. | The panel follows every change of folder. | scripted |
+| C-04 | Ctrl+Return on a file with spaces in its name. | The name is inserted, quoted. | scripted |
+| C-05 | Ctrl+Shift+Return; Ctrl+P. | The full path of the file; the folder of the panel. | scripted |
+| C-06 | Run `false`; run `nonexistent-command`. | The pane shows the exit code in red; the shell's own error message for the second. | scripted |
+| C-07 | Run `sleep 30; echo after`, then Ctrl+C or the Stop button. | The command stops at once; `after` is not printed; the pane says it was interrupted. | scripted |
+| C-08 | Cmd+L, run two commands, press ↑ twice, ↓ once. | The history is walked; the line being typed is not lost. History survives a relaunch. | scripted |
+| C-09 | Esc with text; Esc again; Backspace with text; Space with an empty line. | Clears the line; closes the output pane; deletes one character; marks the file. | scripted |
+| C-10 | Type a line longer than the field without giving it the focus. | The end of the line stays visible. | scripted |
+| C-11 | Shift+Return with a command; Commands → Open Terminal Here. | A Terminal window opens in the folder and runs the command; the window stays open. | never |
+| C-12 | Run a command that uses one of your shell aliases or tools installed with Homebrew. | It works as in the Terminal. | scripted |
+| C-13 | Uncheck Commands → Type into the Command Line from the Panels, type a letter in a panel. | The cursor jumps to the first file starting with it instead. | scripted |
+| C-14 | Quit while a command is running. | The command is stopped; no orphan process is left (`pgrep`). | scripted |
+| C-15 | Run `yes` and stop it after a few seconds. | The app stays responsive; the output pane does not grow without limit. | never |
+
+### 9. Toolbar
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| B-01 | Click every toolbar button. | Each does what its tooltip says. | scripted |
+| B-02 | Go to `/`; start in a fresh tab. | Up is dimmed at the root; Back and Forward are dimmed without history. | scripted |
+| B-03 | Right-click the toolbar → Customize Toolbar…; add and remove buttons; relaunch. | The sheet lists every available button; the arrangement is remembered. | never |
+| B-04 | View → Hide Toolbar / Show Toolbar. | The toolbar hides and comes back. | never |
+
+### 10. Archives
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| A-01 | Press Return on `sample.zip` and on `sample.tar.gz`. | The archive opens like a folder; the header shows the path inside it. | scripted |
+| A-02 | Enter `Docs` inside the archive; Backspace out to the real folder. | Navigation works as in folders, including back/forward and tabs. | scripted |
+| A-03 | Mark files inside the archive and press F5. | They are extracted to the other panel, with the usual conflict questions. | scripted |
+| A-04 | Option+F9 on an archive. | The whole archive is unpacked into the chosen folder. | scripted |
+| A-05 | Mark files and a folder, Option+F5; try `.zip`, `.tar.gz`, `.7z`; try `.rar`. | The archive is created with that format; `.rar` is refused as unsupported. | scripted (zip) |
+| A-06 | Option+F5 onto an archive that already exists. | Asks before replacing it. | never |
+| A-07 | Inside an archive try F6, Shift+F6, F7, F8, F4, Cmd+V. | All refused or dimmed: archives are read-only. | scripted |
+| A-08 | Press Return on a file inside an archive; F3 on it. | A temporary copy opens in its app; Quick Look shows it. | never |
+| A-09 | Press Return on an archive that is inside an archive. | It is entered in turn. | scripted |
+| A-10 | Ctrl+Page Down on a `.docx` or `.epub`. | It is entered as an archive. On an ordinary file, a beep. | never |
+| A-11 | Open a damaged or fake `.zip`. | A message says it cannot be read; the panel stays put. | auto |
+| A-12 | Open an archive with thousands of entries, and a password-protected one. | The first lists (after a pause on first open); the second lists but fails to extract with a message. | never |
+| A-13 | Quit with a tab inside an archive; relaunch. | The tab reopens inside the archive. | scripted |
+
+### 11. Drag and drop
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| G-01 | Drag a file from one panel to the empty area of the other. | The file is copied there; the whole list lights up while dragging. | scripted (drop only) |
+| G-02 | Drag a file onto a folder row. | It is copied into that folder; only that row lights up. | scripted (drop only) |
+| G-03 | Repeat G-01 holding Command. | The file is moved. | scripted (drop only) |
+| G-04 | Mark three files and drag one of them. | All three travel together. | never |
+| G-05 | Drag from the Finder into a panel, and from a panel to the Finder or the Desktop. | Files are copied in; the Finder accepts the files dragged out. | never |
+| G-06 | Drop a folder onto itself; a file into the folder it is already in; anything into an archive or a result list. | Refused: no highlight, nothing happens. | scripted |
+
+### 12. Find files
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| S-01 | Cmd+F (or Option+F7). | The Find files window opens with the folder of the active panel. | never |
+| S-02 | Search `*.txt`; then `report`. | Wildcards match whole names; a word without wildcards matches anywhere in the name; folders are found too. | scripted |
+| S-03 | Search with **Containing text** `budget`, with and without **Match case**. | Only files containing the text; case is respected when asked. | scripted |
+| S-04 | Toggle Subfolders, Hidden Files, Inside packages. | Results change accordingly (`.secret.txt`, content of `App.app`). | scripted |
+| S-05 | Size: At least 1 KB; At most 1.5 MB (also typed `1,5`); an invalid value. | Only files in range; folders are left out; the invalid value is refused with a message. | scripted |
+| S-06 | Modified: Today, Last 7 days, Last year, Between two dates. | Only files changed in that period (`Docs/sub/notes.txt` is dated 2025). | scripted (not the date pickers) |
+| S-07 | Search a large tree (your home folder) and press Esc or Stop. | Results appear while searching; the status line shows the folder in progress; the search stops at once. The panels stay usable meanwhile. | never |
+| S-08 | Double-click a result, or select it and press Go to File. | The active panel opens its folder with the cursor on the file. | scripted |
+| S-09 | Click the column headers of the results. | Results sort by name, folder, size, date. | never |
+| S-10 | Show in Panel. | The results become the list of the active panel: tab named Results, names shown with their folder, header ending with "search results". | scripted |
+| S-11 | In that list: mark all and F5; Shift+F6 on one; Option+F5 on all. | Copies the real files; renames the file in its own folder and keeps it in the list; the archive keeps the folders. | scripted |
+| S-12 | In that list: F8 on a test file; F6 on another. | The files are trashed / moved and leave the list. | never |
+| S-13 | Press Return on `..` in the list. | Back to the folder that was searched. | scripted |
+| S-14 | Search a folder that does not exist. | A message in the status line; nothing else happens. | never |
+
+### 13. Bookmarks
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| K-01 | Click the star next to the locations dropdown, or press Ctrl+D. | A menu with the bookmarks, then Add/Remove for the current folder and Manage Bookmarks…. Empty at first. | scripted (content only) |
+| K-02 | Cmd+D in two different folders; Cmd+D again in the same one. | Both are added; the repeat only beeps. The star is filled while the current folder is a bookmark. | scripted |
+| K-03 | Pick a bookmark from the menu in each panel. | That panel goes to the folder. The bookmark of the current folder has a check. | scripted |
+| K-04 | Remove the current folder from the menu. | It leaves the list; the star empties. | scripted |
+| K-05 | Manage Bookmarks…: rename one, change a path, reorder, remove, add with the folder chooser. | The Bookmarks section of the settings opens; every change shows at once in the menus. | never |
+| K-06 | Quit and relaunch. | Bookmarks are still there, in the same order. | scripted |
+| K-07 | Pick a bookmark whose folder no longer exists. | An error message; the panel stays put. | never |
+
+### 14. Settings
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| P-01 | Bifora → Settings… (Cmd+,). | A window with one tab per section, in alphabetical order of their titles in the current language. | scripted |
+| P-02 | Formats → Dates: try every style and a custom pattern such as `EEE d MMMM yyyy`. | Dates in the panels change at once; month names follow the language of the interface. | scripted |
+| P-03 | Formats → Numbers: try every separator style. | Sizes in the panels and the example line follow. | scripted |
+| P-04 | Formats → File sizes: Abbreviated / In bytes. | The Size column switches between `1.2 MB` and exact bytes; free disk space stays abbreviated. | scripted |
+| P-05 | Language: choose another language. | A note says it applies at the next launch; Restart Now becomes available. | scripted (not the click) |
+| P-06 | Press Restart Now. | The app quits and reopens in the chosen language. | never |
+| P-07 | Choose System language. | The app follows the first of macOS's preferred languages that it supports, English otherwise. | auto |
+| P-08 | Quit and relaunch. | Formats and language are remembered. | scripted |
+
+### 15. Localisation
+
+Run with the interface in Italian and again in English.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| I-01 | Open every menu of the menu bar. | Every item is in the chosen language; no stray text in the other one. | scripted (English: main window, dropdown, dialogs seen) |
+| I-02 | Trigger the prompts (F5, F6, F7, F8, Shift+F6, Option+F5, Go to Folder, Select Group). | Titles, messages and buttons are in the chosen language. | never |
+| I-03 | Provoke errors (copy onto itself, unreadable archive, write into an archive). | Messages are in the chosen language. | never |
+| I-04 | Open Customize Toolbar and a file chooser. | The parts provided by macOS follow the chosen language too. | never |
+| I-05 | Check the first-launch permission requests (Desktop, Documents, local network…). | Their explanations are in the chosen language. | never |
+
+### 16. Robustness
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| R-01 | Open a folder with tens of thousands of files (e.g. a large `node_modules`). | It lists in a reasonable time; scrolling and sorting stay fluid. | never |
+| R-02 | Work with `name with [brackets] *star.txt` and `però è così.txt`: copy, rename, pack, insert into the command line and run `cat` on it. | Every command handles the names correctly. | auto |
+| R-03 | Open a folder you have no permission to read. | An error message; the panel stays where it was. | never |
+| R-04 | Unplug an external disk shown in a panel. | The panel falls back to an existing folder; no crash. | never |
+| R-05 | Start a second operation while one is running. | Refused with a beep until the first ends. | never |
+| R-06 | Switch between light and dark appearance. | Every part of the window stays readable. | never |
+| R-07 | Leave the app open for a long session with tabs on changing folders. | Memory use stays stable; lists keep updating. | never |
+
+## Known limitations
+
+These are choices or gaps, not failures.
+
+- Archives are read-only; changing one means unpacking and packing again.
+- Files inside an archive cannot be dragged out, and edits to a file opened
+  from an archive stay in a temporary copy.
+- The first opening of a very large archive reads its whole index and blocks
+  the window meanwhile.
+- The command line has no terminal behind it: interactive programs (`vim`,
+  `ssh`, `top`) need Shift+Return. Only the folder carries over from one
+  command to the next, not shell variables.
+- A new language applies at the next launch.
+- A tab showing search results reopens on the searched folder after a relaunch.
+- The Finder's own sidebar favourites are protected by macOS and are not read;
+  the Favourites section lists the standard folders.
+- Bookmarks have no submenus and no paired folder for the other panel.
+- The app is signed ad hoc: after each rebuild macOS asks again for the
+  permissions it had granted.
+
+## Reporting a failure
+
+For each failed or blocked test record:
+
+```text
+ID:            F-04
+Outcome:       fail | blocked
+Build:         output of `git rev-parse --short HEAD`, release or debug
+macOS:         version
+Language:      it | en
+Steps taken:   only where they differ from the plan
+Observed:      what happened, with the exact text of any message
+Expected:      from the plan
+Attachments:   screenshot or snapshot PNG, console output
+```

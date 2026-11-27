@@ -1,0 +1,151 @@
+<p align="center">
+  <img src="Resources/AppIcon.svg" width="240" alt="A Venetian Gothic bifora drawn as an architect's elevation: two arched lights divided by a slender column, with construction lines and dimensions">
+</p>
+
+# Bifora
+
+Bifora is an [orthodox file manager](https://en.wikipedia.org/wiki/File_manager#Orthodox_file_managers)
+for macOS: two file panels side by side, a command line under them, and
+every operation within reach of the keyboard.
+
+It is inspired by the orthodox file managers that came before it — Norton
+Commander, File Commander, Total Commander, Midnight Commander, FAR Manager
+and others — and follows Total Commander most closely for keys and behaviour,
+adapted to the conventions of the Mac.
+
+It is a native app written in Swift with AppKit, with no third-party
+dependencies.
+
+## The name
+
+A *bifora* is a window divided in two by a slender column, each half closed
+by its own arch: one frame, two openings side by side. It is one of the
+signatures of Romanesque and Gothic architecture, and nowhere more than in
+Venice, where rows of pointed, inflected arches open the fronts of the
+palaces onto the canals.
+
+The image suits a program whose single window holds two panels. It also says
+where the program comes from: Bifora is written in Italy, in a land that for
+centuries belonged to the Republic of Venice, and where windows like this one
+still look onto the streets.
+
+The icon is a Venetian Gothic bifora drawn the way an architect would set it
+out on squared paper, with its axes, the round arch the pointed one grows
+from, and the measure of the two lights.
+
+## Features
+
+- **Two panels with tabs.** Each tab keeps its own folder, cursor, selection,
+  sort order and history. Tabs, folders and window layout are restored at the
+  next launch.
+- **Keyboard first.** F3 view, F4 edit, F5 copy, F6 move, F7 new folder, F8
+  trash; Insert and Space to mark files; `+`, `-`, `*` on the keypad to mark by
+  pattern.
+- **Command line.** Commands run in a real `zsh` with your own configuration,
+  in the folder of the active panel. `cd` moves the panel; Ctrl+Return inserts
+  the file under the cursor; output appears in a pane inside the window.
+- **Archives.** Zip, tar (with any compression), 7z and more open like
+  folders. Pack with Option+F5, unpack with Option+F9.
+- **Find files.** By name or wildcard, contained text, size and date. Results
+  can become the content of a panel, to copy, move or pack them together.
+- **Locations.** A dropdown per panel with volumes, cloud drives (iCloud
+  Drive, OneDrive, Proton Drive…), favourite folders and the file servers on
+  the local network.
+- **Bookmarks.** A list of folders one keystroke away (Ctrl+D), shared by both
+  panels.
+- **Drag and drop** between the panels and with other apps.
+- **Customisable toolbar**, and a clickable row of function keys.
+- **English and Italian**, chosen in the settings independently of the formats
+  of dates, numbers and file sizes.
+
+## Requirements
+
+- macOS 14 or later.
+- To build: a full Xcode installation. The Command Line Tools alone cannot
+  build the package; the build script switches to Xcode by itself when it
+  finds it in `/Applications`.
+
+## Building and running
+
+```bash
+Scripts/build-app.sh --run
+```
+
+This builds the release configuration, wraps it in `build/Bifora.app` with an
+ad hoc signature, and opens it. `Scripts/build-app.sh debug` builds the debug
+configuration instead.
+
+Because the signature is ad hoc, macOS asks again for the permissions it had
+granted (Desktop, Documents, local network…) after every rebuild.
+
+## Main keys
+
+| Key | Action |
+|---|---|
+| Tab | Switch panel |
+| Return / Backspace | Open / go to the parent folder |
+| Space, Insert | Mark the file under the cursor |
+| F3, F4 | View (Quick Look), edit |
+| F5, F6, Shift+F6 | Copy, move, rename |
+| F7, F8, Shift+F8 | New folder, move to Trash, delete permanently |
+| Option+F5, Option+F9 | Pack, unpack |
+| Cmd+F or Option+F7 | Find files |
+| Ctrl+D, Cmd+D | Bookmarks, bookmark this folder |
+| Cmd+T, Cmd+W, Ctrl+Tab | New tab, close tab, next tab |
+| Option+F1, Option+F2 | Locations of the left and right panel |
+| Cmd+L, Ctrl+Return | Command line, insert the file name into it |
+| Shift+Return | Run the command in Terminal |
+| Cmd+, | Settings |
+
+Every command is also in the menu bar, with its shortcut.
+
+## Project layout
+
+| Path | Content |
+|---|---|
+| `Sources/BiforaCore` | File operations, archives, search, shell, formats, bookmarks. No user interface; covered by unit tests. |
+| `Sources/Bifora` | The AppKit application. |
+| `Tests/BiforaCoreTests` | Unit tests of the core module. |
+| `Resources` | `Info.plist`, the translations (`en.lproj`, `it.lproj`) and the icon: `AppIcon.svg` is the drawing, `AppIcon.icns` is built from it. |
+| `Scripts/build-app.sh` | Builds the app bundle. |
+| `Scripts/make-icon.sh` | Rebuilds `AppIcon.icns` after a change to the drawing. |
+
+Interface texts are written in Italian in the code and looked up in
+`Resources/<language>.lproj/Localizable.strings`; a unit test fails when a
+text has no English translation.
+
+## Testing
+
+```bash
+swift test
+```
+
+runs the unit tests of the core module (set
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` first if
+`xcode-select` points at the Command Line Tools).
+
+[TESTING.md](TESTING.md) is the full test plan, usable by a person or by an
+LLM agent. It also says which behaviours have been exercised so far and
+which have not: in particular, most of the interaction with a real mouse and
+keyboard has still to be checked by hand.
+
+## How it was made
+
+Bifora was created with **Fable** — Claude Fable 5.2, a model by Anthropic —
+working through Claude Code. The code, the tests, the translations, the icon
+and this documentation were written by the model in conversation with the
+author, who chose what to build and how it should behave.
+
+## Status
+
+This is a young project at version 0.1.0. It is usable day to day, but see
+the known limitations in [TESTING.md](TESTING.md#known-limitations) before
+trusting it with files that matter.
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+Norton Commander, Total Commander and the other products named above are
+trademarks of their respective owners. They are cited only to describe the
+tradition this program belongs to; Bifora is not affiliated with any of them.

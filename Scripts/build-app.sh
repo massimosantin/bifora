@@ -28,6 +28,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Bifora"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 # Translations: one .lproj folder per language.
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
 codesign --force --sign - "$APP" >/dev/null 2>&1
