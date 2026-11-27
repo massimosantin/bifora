@@ -65,7 +65,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// fields set the size and date filters, see `debugSearch`),
     /// `searchGo:0` shows one of its results in the panel and `searchFeed:`
     /// all of them, `bookmarks:` prints the bookmarks menu and
-    /// `bookmark:Title` picks one of its items, `wait:2` pauses.
+    /// `bookmark:Title` picks one of its items, `git:` prints the git state
+    /// of the active panel and `gitStatus=off` turns it off as the settings
+    /// do, `wait:2` pauses.
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["BIFORA_SNAPSHOT"] else { return }
@@ -160,6 +162,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if mainWindowController?.debugChooseLocation(titled: title) != true {
                     FileHandle.standardError.write(Data("Posizione assente: \(title)\n".utf8))
                 }
+            } else if action == "git:" {
+                // Prints the git state of the active panel.
+                FileHandle.standardError.write(Data("\(mainWindowController?.debugGit() ?? "")\n".utf8))
+            } else if action.hasPrefix("gitStatus=") {
+                // gitStatus=on / gitStatus=off: the setting of the Git section.
+                Preferences.shared.showsGitStatus = action.hasSuffix("=on")
             } else if action.hasPrefix("settingsTab:") {
                 SettingsWindowController.shared.show()
                 SettingsWindowController.shared.select(String(action.dropFirst(12)))

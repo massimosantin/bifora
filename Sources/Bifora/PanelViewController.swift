@@ -43,6 +43,13 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Directory sizes computed on demand with Space, by name.
     private var computedSizes: [String: Int64] = [:]
     private var watcher: DirectoryWatcher?
+    /// Where the directory is in a git repository, and who reads the state
+    /// of that repository; nil outside one, in archives and result lists.
+    private var gitLocation: GitLocation?
+    private var gitMonitor: GitRepositoryMonitor?
+    /// What git says about the rows, by name.
+    private var gitStates = GitDirectoryStates()
+    private static let gitColumn = NSUserInterfaceItemIdentifier("git")
     private var backStack: [URL] = []
     private var forwardStack: [URL] = []
 
@@ -90,6 +97,17 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         table.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: false)
         table.draggingDestinationFeedbackStyle = .regular
         addColumn(.name, title: L("Nome"), width: 280, minWidth: 120, resizes: true)
+        // Shown only inside a git repository; it cannot be sorted by.
+        let gitColumn = NSTableColumn(identifier: Self.gitColumn)
+        gitColumn.title = "Git"
+        gitColumn.headerToolTip = L("Stato del file nel repository git")
+        gitColumn.width = 26
+        gitColumn.minWidth = 26
+        gitColumn.maxWidth = 40
+        gitColumn.headerCell.alignment = .center
+        gitColumn.resizingMask = [.userResizingMask]
+        gitColumn.isHidden = true
+        table.addTableColumn(gitColumn)
         addColumn(.ext, title: L("Est."), width: 56, minWidth: 36)
         addColumn(.size, title: L("Dimensione"), width: 86, minWidth: 60, alignment: .right)
         addColumn(.date, title: L("Data"), width: 126, minWidth: 80)
@@ -136,6 +154,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         while !navigate(to: url, recordHistory: false, presentErrors: false), url.path != "/" {
             url = url.deletingLastPathComponent()
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(gitPreferenceChanged(_:)), name: Preferences.gitDidChange, object: nil)
     }
 
     /// A real directory for whatever needs one (running commands, opening
@@ -207,6 +227,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         items = list
         marked.removeAll()
         computedSizes.removeAll()
+        trackGit(readAgain: false)
         table.reloadData()
         restoreCursor(name: name, fallbackRow: 0)
         header.path = (target.path as NSString).abbreviatingWithTildeInPath
@@ -239,6 +260,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         computedSizes.removeAll()
         watcher = nil
         items = resultRows(listed)
+        trackGit(readAgain: false)
         table.reloadData()
         restoreCursor(name: nil, fallbackRow: items.count > 1 ? 1 : 0)
         // The note goes last: a long path is cut at its start.
@@ -304,8 +326,90 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             return
         }
         guard let list = try? loadItems(url) else { return }
+        // A command may have changed the repository, or made one.
+        trackGit(readAgain: true)
         show(list, cursorOn: name)
     }
+
+    // MARK: - Git
+
+    /// The state of the repository the directory is in; nil outside one,
+    /// and until git has answered.
+    var gitStatus: GitStatus? { gitMonitor?.status }
+
+    /// Finds the repository of the directory shown and takes its state
+    /// from the monitor of that repository. The caller reloads the rows.
+    private func trackGit(readAgain: Bool) {
+        let wanted = results == nil && archive == nil && Preferences.shared.showsGitStatus && Git.executable != nil
+        let location = wanted ? Git.locate(currentURL) : nil
+        gitLocation = location
+        if location?.root != gitMonitor?.root {
+            let center = NotificationCenter.default
+            if let gitMonitor {
+                center.removeObserver(self, name: GitRepositoryMonitor.didChange, object: gitMonitor)
+            }
+            gitMonitor = location.map { GitRepositoryMonitor.monitor(for: $0) }
+            if let gitMonitor {
+                center.addObserver(
+                    self, selector: #selector(gitStatusChanged(_:)),
+                    name: GitRepositoryMonitor.didChange, object: gitMonitor)
+            }
+        } else if readAgain {
+            gitMonitor?.refresh()
+        }
+        _ = applyGitStatus()
+    }
+
+    /// Takes the state the monitor has now. Returns true if what the rows
+    /// show has changed.
+    private func applyGitStatus() -> Bool {
+        let status = gitStatus
+        if let column = table.tableColumn(withIdentifier: Self.gitColumn), column.isHidden != (status == nil) {
+            column.isHidden = status == nil
+            // The name column takes or gives back the room.
+            table.sizeToFit()
+        }
+        if let status, let root = gitLocation?.root {
+            header.git = (GitText.summary(status), GitText.details(status, root: root))
+        } else {
+            header.git = nil
+        }
+        let states = gitLocation.flatMap { status?.states(inDirectory: $0.prefix) } ?? GitDirectoryStates()
+        guard states != gitStates else { return false }
+        gitStates = states
+        return true
+    }
+
+    @objc private func gitStatusChanged(_ notification: Notification) {
+        guard applyGitStatus() else { return }
+        // Only the cells: cursor, marks and scroll position stay.
+        table.reloadData(
+            forRowIndexes: IndexSet(integersIn: 0..<items.count),
+            columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
+    }
+
+    @objc private func gitPreferenceChanged(_ notification: Notification) {
+        refresh()
+    }
+
+    private func isIgnoredByGit(_ item: FileItem) -> Bool {
+        !item.isParentEntry && gitStates[item.name] == .entry(.ignored)
+    }
+
+    #if DEBUG
+    /// For the scripted checks: the branch line of the header, then one
+    /// line per row that has a git mark.
+    func debugGit() -> String {
+        guard let status = gitStatus else { return "git: -" }
+        var lines = ["git: " + GitText.summary(status)]
+        for item in items where !item.isParentEntry {
+            guard let state = gitStates[item.name] else { continue }
+            let mark = state == .entry(.ignored) ? "(ignored)" : GitText.badge(state).string
+            lines.append("  \(mark)\t\(item.name)\t\(GitText.description(state))")
+        }
+        return lines.joined(separator: "\n")
+    }
+    #endif
 
     /// Replaces the rows keeping cursor, marks and computed sizes where possible.
     private func show(_ list: [FileItem], cursorOn name: String?) {
@@ -753,9 +857,19 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        guard let column = tableColumn, items.indices.contains(row),
-              let key = SortKey(rawValue: column.identifier.rawValue) else { return nil }
+        guard let column = tableColumn, items.indices.contains(row) else { return nil }
         let item = items[row]
+        if column.identifier == Self.gitColumn {
+            let cell = tableView.makeView(withIdentifier: column.identifier, owner: nil) as? FileCellView
+                ?? FileCellView(identifier: column.identifier, showsIcon: false, alignment: .center)
+            let state = item.isParentEntry ? nil : gitStates[item.name]
+            cell.textField?.attributedStringValue = GitText.badge(state)
+            cell.toolTip = state.map { GitText.description($0) }
+            return cell
+        }
+        guard let key = SortKey(rawValue: column.identifier.rawValue) else { return nil }
+        // Files git ignores are dimmed like the hidden ones.
+        let dimmed = item.isHidden || isIgnoredByGit(item)
         let cell = tableView.makeView(withIdentifier: column.identifier, owner: nil) as? FileCellView
             ?? FileCellView(
                 identifier: column.identifier,
@@ -767,7 +881,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         case .name:
             text = nameParts(of: item).base
             cell.imageView?.image = icon(for: item)
-            cell.imageView?.alphaValue = item.isHidden ? 0.5 : 1
+            cell.imageView?.alphaValue = dimmed ? 0.5 : 1
         case .ext:
             text = nameParts(of: item).ext
         case .size:
@@ -779,7 +893,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         if marked.contains(item.name) {
             cell.textField?.textColor = .systemRed
         } else {
-            cell.textField?.textColor = item.isHidden ? .secondaryLabelColor : .labelColor
+            cell.textField?.textColor = dimmed ? .secondaryLabelColor : .labelColor
         }
         return cell
     }

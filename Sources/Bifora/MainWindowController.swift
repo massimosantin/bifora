@@ -1194,6 +1194,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     func debugBookmarks() -> String { activePane.debugBookmarks() }
     func debugChooseBookmark(titled title: String) -> Bool { activePane.debugChooseBookmark(titled: title) }
     func debugChooseLocation(titled title: String) -> Bool { activePane.debugChooseLocation(titled: title) }
+    func debugGit() -> String { active.debugGit() }
 
     /// For the scripted checks: drops files on the active panel, on the row
     /// with the given name or on the list itself.

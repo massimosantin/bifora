@@ -53,6 +53,11 @@ from, and the measure of the two lights.
   the local network.
 - **Bookmarks.** A list of folders one keystroke away (Ctrl+D), shared by both
   panels.
+- **Git at a glance.** Inside a repository the panel shows the branch next to
+  the path, with the commits to push and to pull, and a column with the state
+  of every file: modified, staged, untracked, in conflict. Folders with
+  changes inside are marked, ignored files are dimmed, and everything follows
+  the repository as it changes.
 - **Drag and drop** between the panels and with other apps.
 - **Customisable toolbar**, and a clickable row of function keys.
 - **English and Italian**, chosen in the settings independently of the formats
@@ -103,7 +108,7 @@ Every command is also in the menu bar, with its shortcut.
 
 | Path | Content |
 |---|---|
-| `Sources/BiforaCore` | File operations, archives, search, shell, formats, bookmarks. No user interface; covered by unit tests. |
+| `Sources/BiforaCore` | File operations, archives, search, shell, formats, bookmarks, git state. No user interface; covered by unit tests. |
 | `Sources/Bifora` | The AppKit application. |
 | `Tests/BiforaCoreTests` | Unit tests of the core module. |
 | `Resources` | `Info.plist`, the translations (`en.lproj`, `it.lproj`) and the icon: `AppIcon.svg` is the drawing, `AppIcon.icns` is built from it. |

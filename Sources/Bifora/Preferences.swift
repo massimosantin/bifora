@@ -7,6 +7,8 @@ final class Preferences {
     static let shared = Preferences()
     /// Posted when dates, numbers or sizes must be written differently.
     static let formatsDidChange = Notification.Name("Bifora.FormatsDidChange")
+    /// Posted when the git state must be shown or hidden in the panels.
+    static let gitDidChange = Notification.Name("Bifora.GitPreferenceDidChange")
 
     private enum Key {
         static let language = "language"
@@ -14,6 +16,7 @@ final class Preferences {
         static let customDatePattern = "customDatePattern"
         static let numberStyle = "numberStyle"
         static let sizeStyle = "sizeStyle"
+        static let showsGitStatus = "showsGitStatus"
         /// The system's own key: which language AppKit uses for this app.
         static let appleLanguages = "AppleLanguages"
     }
@@ -62,6 +65,19 @@ final class Preferences {
         // The system's own list, not the one this app may have overridden.
         let system = defaults.persistentDomain(forName: UserDefaults.globalDomain)?[Key.appleLanguages] as? [String] ?? []
         return Localization.resolve(preference: language, preferredLanguages: system)
+    }
+
+    // MARK: - Git
+
+    /// Whether the panels show branch and file states inside a git
+    /// repository. On unless turned off.
+    var showsGitStatus: Bool {
+        get { defaults.object(forKey: Key.showsGitStatus) as? Bool ?? true }
+        set {
+            guard newValue != showsGitStatus else { return }
+            defaults.set(newValue, forKey: Key.showsGitStatus)
+            NotificationCenter.default.post(name: Self.gitDidChange, object: self)
+        }
     }
 
     // MARK: - Formats

@@ -116,7 +116,9 @@ Steps:
 | `bookmarks:` / `bookmark:<title>` | Prints the bookmarks menu / picks one of its items. |
 | `search:<name>\|<text>\|<size>\|<date>` | Fills the Find files window and starts. Size is `mode:value:unit` by menu position (`1:1.5:1` = at least 1.5 KB); date is the position in the date menu. |
 | `searchGo:<row>` / `searchFeed:` | Shows one result in the panel / shows all of them in the panel. |
-| `settingsTab:<id>` | Opens the settings window on `formats`, `language` or `bookmarks`. |
+| `settingsTab:<id>` | Opens the settings window on `formats`, `git`, `language` or `bookmarks`. |
+| `git:` | Prints the git state of the active panel: the branch line of the header, then mark, name and description of every row that has one (`git: -` outside a repository). |
+| `gitStatus=on` / `gitStatus=off` | Turns the git state on or off, as the Git section of the settings does. |
 | `format:<key>=<value>` | Changes a format (`format:dateStyle=iso`). |
 | `wait:<seconds>` / `terminate:` | Pauses / quits through the normal quit path. |
 
@@ -171,6 +173,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Localisation and formats | Language choice, every text has an English translation with the same arguments, date styles, thousands separators, sizes abbreviated and in bytes. |
 | Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
 | Bookmarks | Naming, no duplicates, move, rename, change path, remove, saving and loading. |
+| Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), states of the rows of a folder, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. |
 
 ## Manual test cases
 
@@ -399,6 +402,29 @@ Run with the interface in Italian and again in English.
 | R-06 | Switch between light and dark appearance. | Every part of the window stays readable. | never |
 | R-07 | Leave the app open for a long session with tabs on changing folders. | Memory use stays stable; lists keep updating. | never |
 
+### 17. Git
+
+Make a repository under the test folder with a commit, then: modify a file,
+stage another, change a staged one again, add a new file, change a file in a
+subfolder, and list a folder and a pattern in `.gitignore`.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| G-01 | Open the repository in a panel. | A Git column appears after the name: `M` orange (modified), `M` green (staged), `MM` (both), `A` green (added), `?` (untracked). Clean files have no mark. | scripted |
+| G-02 | Look at the folders. | A folder with changes inside has a dot: orange if something is not staged, green if all of it is, red with a conflict. An untracked folder has `?`. | scripted |
+| G-03 | Look at the ignored files and folders. | Their names are dimmed like hidden files; no mark. | scripted |
+| G-04 | Look at the path header. | At its right end: the branch, `↑n` commits to push, `↓n` to pull, `●n` changed files. Its tooltip says the same in words. | scripted (not the tooltip) |
+| G-05 | Enter a subfolder; an untracked folder; an ignored folder. | Only the files inside are marked; in an untracked folder every row is `?`; in an ignored one every row is dimmed. | scripted (subfolder) |
+| G-06 | Go to a folder outside any repository; into an archive; show search results in the panel. | The Git column and the branch disappear and the name column takes the room. | scripted (outside a repository) |
+| G-07 | From a terminal, modify a file and run `git add` on another. | Within a couple of seconds the marks and the count in the header follow, without touching the panel. | scripted |
+| G-08 | Run `git commit`, `git switch` and `git init` from the command line of Bifora. | The header and the marks follow when the command ends; after `git init` in a plain folder the column appears. | never |
+| G-09 | Open the same repository in both panels and in several tabs. | All of them show the same state and change together. | scripted (two panels) |
+| G-10 | Settings → Git: turn the state off and on. | Column and branch disappear from every panel and come back. | scripted |
+| G-11 | Check out a commit (`git switch --detach`); make a repository with no commits. | The header shows the short commit in brackets; the new repository shows its branch and every file as `?`. | auto (core only) |
+| G-12 | Open a linked working tree (`git worktree add`) and a submodule. | Each shows its own branch and state. | auto (working tree, core only) |
+| G-13 | Hover over a mark. | A tooltip says what it means ("Staged: modified · Not staged: modified"). | scripted (texts only) |
+| G-14 | Work in a repository while a build writes into an ignored folder. | The panels stay responsive; git is not run for those changes. | never |
+
 ## Known limitations
 
 These are choices or gaps, not failures.
@@ -416,6 +442,14 @@ These are choices or gaps, not failures.
 - The Finder's own sidebar favourites are protected by macOS and are not read;
   the Favourites section lists the standard folders.
 - Bookmarks have no submenus and no paired folder for the other panel.
+- Git is shown, not driven: there are no commands yet to stage, commit or
+  push; use the command line.
+- The Git column cannot be sorted by, and a result list shows no git state.
+- A deleted file has no row: it only counts in the dot of its folder and in
+  the number in the header.
+- A folder reached under a name that differs in case from the one git knows
+  shows no marks.
+- In a very large repository the marks arrive some time after the list.
 - The app is signed ad hoc: after each rebuild macOS asks again for the
   permissions it had granted.
 

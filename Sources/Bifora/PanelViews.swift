@@ -151,6 +151,8 @@ final class ElasticLabel: NSTextField {
 /// The bar above each list: shows the current path and which panel is active.
 final class PathHeaderView: NSView {
     private let label = ElasticLabel(labelWithString: "")
+    private let gitIcon = NSImageView()
+    private let gitLabel = NSTextField(labelWithString: "")
     var onClick: (() -> Void)?
 
     var path: String = "" {
@@ -160,9 +162,24 @@ final class PathHeaderView: NSView {
         }
     }
 
+    /// The branch of the repository the folder is in, shown at the right
+    /// end with what it has to say (see `GitText.summary`); nil outside one.
+    var git: (summary: String, details: String)? {
+        didSet {
+            gitLabel.stringValue = git?.summary ?? ""
+            gitLabel.toolTip = git?.details
+            gitIcon.toolTip = git?.details
+            gitLabel.isHidden = git == nil
+            gitIcon.isHidden = git == nil
+        }
+    }
+
     var isActive = false {
         didSet {
-            label.textColor = isActive ? .alternateSelectedControlTextColor : .secondaryLabelColor
+            let color: NSColor = isActive ? .alternateSelectedControlTextColor : .secondaryLabelColor
+            label.textColor = color
+            gitLabel.textColor = color
+            gitIcon.contentTintColor = color
             needsDisplay = true
         }
     }
@@ -170,15 +187,37 @@ final class PathHeaderView: NSView {
     init() {
         super.init(frame: .zero)
         wantsLayer = true
-        label.translatesAutoresizingMaskIntoConstraints = false
         label.font = .systemFont(ofSize: 12, weight: .semibold)
         label.lineBreakMode = .byTruncatingHead
         label.textColor = .secondaryLabelColor
-        addSubview(label)
+
+        gitIcon.image = NSImage(systemSymbolName: "arrow.triangle.branch", accessibilityDescription: "Git")?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
+        gitIcon.contentTintColor = .secondaryLabelColor
+        gitIcon.isHidden = true
+        gitLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
+        gitLabel.textColor = .secondaryLabelColor
+        gitLabel.lineBreakMode = .byTruncatingTail
+        gitLabel.isHidden = true
+        // The path gives way first, then a long branch name.
+        gitLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        gitLabel.setContentHuggingPriority(.required, for: .horizontal)
+        gitIcon.setContentHuggingPriority(.required, for: .horizontal)
+        gitIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        // A stack leaves the whole width to the path while the others are hidden.
+        let row = NSStackView(views: [label, gitIcon, gitLabel])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = 4
+        row.setCustomSpacing(10, after: label)
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
         NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            row.centerYAnchor.constraint(equalTo: centerYAnchor),
+            gitLabel.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.5),
             heightAnchor.constraint(equalToConstant: 24),
         ])
     }

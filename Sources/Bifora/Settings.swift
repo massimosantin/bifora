@@ -24,6 +24,9 @@ final class SettingsWindowController: NSWindowController {
             SettingsSection(identifier: "formats", title: L("Formati"), symbol: "textformat.123") {
                 FormatsSettingsViewController()
             },
+            SettingsSection(identifier: "git", title: "Git", symbol: "arrow.triangle.branch") {
+                GitSettingsViewController()
+            },
             SettingsSection(identifier: "language", title: L("Lingua"), symbol: "globe") {
                 LanguageSettingsViewController()
             },
@@ -235,6 +238,30 @@ final class FormatsSettingsViewController: SettingsSectionViewController, NSText
     /// The pattern applies while it is typed.
     func controlTextDidChange(_ notification: Notification) {
         changed(patternField)
+    }
+}
+
+/// What the panels show inside a git repository.
+final class GitSettingsViewController: SettingsSectionViewController {
+    private let statusBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+
+    override func loadView() {
+        statusBox.title = L("Mostra lo stato di git nei pannelli")
+        statusBox.target = self
+        statusBox.action = #selector(changed(_:))
+        statusBox.state = Preferences.shared.showsGitStatus ? .on : .off
+
+        addRow(nil, statusBox)
+        addRow(nil, note(L("Nelle cartelle di un repository: il branch accanto al percorso, una colonna con lo stato di ogni file e i file ignorati attenuati.")))
+        if Git.executable == nil {
+            statusBox.isEnabled = false
+            addRow(nil, note(L("Su questo Mac git non è installato: lo installano Xcode e i Command Line Tools di Apple.")))
+        }
+        finishLayout(width: 560)
+    }
+
+    @objc private func changed(_ sender: Any?) {
+        Preferences.shared.showsGitStatus = statusBox.state == .on
     }
 }
 
