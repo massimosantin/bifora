@@ -15,6 +15,9 @@ enum Key {
     static let pageDown: UInt16 = 121
     static let up: UInt16 = 126
     static let down: UInt16 = 125
+    static let left: UInt16 = 123
+    static let right: UInt16 = 124
+    static let escape: UInt16 = 53
     static let keypadPlus: UInt16 = 69
     static let keypadMinus: UInt16 = 78
     static let keypadMultiply: UInt16 = 67

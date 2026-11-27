@@ -8,6 +8,8 @@ protocol PaneDelegate: AnyObject {
     func paneWantsSwitch(_ pane: PaneController)
     /// Tabs were opened, closed, selected, or one of them changed directory.
     func paneStateDidChange(_ pane: PaneController)
+    /// A key pressed in the file list, offered to the command line first.
+    func pane(_ pane: PaneController, interceptKey event: NSEvent) -> Bool
 }
 
 extension FileSortOrder {
@@ -364,6 +366,10 @@ final class PaneController: NSViewController, PanelDelegate {
 
     func panelWantsSwitch(_ panel: PanelViewController) {
         delegate?.paneWantsSwitch(self)
+    }
+
+    func panel(_ panel: PanelViewController, interceptKey event: NSEvent) -> Bool {
+        delegate?.pane(self, interceptKey: event) ?? false
     }
 
     func panelDidNavigate(_ panel: PanelViewController) {

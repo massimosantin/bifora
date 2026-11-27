@@ -7,6 +7,8 @@ protocol PanelDelegate: AnyObject {
     func panelCursorDidChange(_ panel: PanelViewController)
     func panelWantsSwitch(_ panel: PanelViewController)
     func panelDidNavigate(_ panel: PanelViewController)
+    /// A key pressed in the file list, offered to the command line first.
+    func panel(_ panel: PanelViewController, interceptKey event: NSEvent) -> Bool
 }
 
 /// One of the two file panels: path header, file list, status line.
@@ -374,6 +376,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// The keys of the file list. Returns false to let the table handle the
     /// event (arrows, type-to-select).
     func handleKeyDown(_ event: NSEvent) -> Bool {
+        if delegate?.panel(self, interceptKey: event) == true { return true }
         let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
         let key = event.keyCode
         let row = table.selectedRow

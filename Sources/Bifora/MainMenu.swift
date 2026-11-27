@@ -7,7 +7,7 @@ import AppKit
 enum MainMenu {
     static func build() -> NSMenu {
         let main = NSMenu()
-        for menu in [appMenu(), fileMenu(), editMenu(), markMenu(), viewMenu(), tabsMenu(), goMenu(), windowMenu()] {
+        for menu in [appMenu(), fileMenu(), editMenu(), markMenu(), viewMenu(), tabsMenu(), commandsMenu(), goMenu(), windowMenu()] {
             let holder = NSMenuItem()
             holder.submenu = menu
             main.addItem(holder)
@@ -103,6 +103,26 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.addItem(item("Scheda successiva", #selector(MainWindowController.nextPanelTab(_:)), "\t", [.control]))
         menu.addItem(item("Scheda precedente", #selector(MainWindowController.previousPanelTab(_:)), "\t", [.control, .shift]))
+        return menu
+    }
+
+    private static func commandsMenu() -> NSMenu {
+        let menu = NSMenu(title: "Comandi")
+        menu.addItem(item("Riga di comando", #selector(MainWindowController.focusCommandLine(_:)), "l"))
+        menu.addItem(item("Inserisci nome del file", #selector(MainWindowController.insertNameIntoCommandLine(_:)), "\r", [.control]))
+        menu.addItem(item("Inserisci percorso del file", #selector(MainWindowController.insertPathIntoCommandLine(_:)), "\r", [.control, .shift]))
+        menu.addItem(item("Inserisci cartella corrente", #selector(MainWindowController.insertDirectoryIntoCommandLine(_:)), "p", [.control]))
+        menu.addItem(.separator())
+        menu.addItem(item("Esegui", #selector(MainWindowController.runCommandLine(_:)), "", []))
+        menu.addItem(item("Esegui nel Terminale", #selector(MainWindowController.runCommandLineInTerminal(_:)), "", []))
+        menu.addItem(item("Interrompi comando", #selector(MainWindowController.stopCommand(_:)), "c", [.control]))
+        menu.addItem(.separator())
+        menu.addItem(item("Mostra output dei comandi", #selector(MainWindowController.toggleConsole(_:)), "o", [.control]))
+        menu.addItem(item("Cancella output", #selector(MainWindowController.clearConsole(_:)), "k"))
+        menu.addItem(.separator())
+        menu.addItem(item("Apri il Terminale qui", #selector(MainWindowController.openTerminalHere(_:)), "t", [.command, .option]))
+        menu.addItem(.separator())
+        menu.addItem(item("Scrivi nella riga di comando dai pannelli", #selector(MainWindowController.toggleTypeToCommandLine(_:)), "", []))
         return menu
     }
 

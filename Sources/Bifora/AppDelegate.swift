@@ -17,6 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationWillTerminate(_ notification: Notification) {
+        // A command still running would otherwise outlive the app.
+        mainWindowController?.stopCommand(nil)
         mainWindowController?.saveState()
     }
 
@@ -28,23 +30,72 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `BIFORA_ACTIONS=markAll:,sortBySize:` first sends those commands
     /// down the responder chain, one every half second, exactly as the menus
     /// do. `BIFORA_ANSWERS=a|b` answers the text prompts they open
-    /// (see `DebugScript`).
+    /// (see `DebugScript`). Three more kinds of step drive the keyboard:
+    /// `type:some text` presses those characters, `key:36:control+shift`
+    /// presses a key by code (a fourth field gives its character, as in
+    /// `key:35:control:p`), `wait:2` pauses.
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["BIFORA_SNAPSHOT"] else { return }
         let actions = (environment["BIFORA_ACTIONS"] ?? "")
             .split(separator: ",").map(String.init)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        waitUntilActive(attempts: 20) { [weak self] in
             self?.runScripted(actions[...], snapshotPath: path)
+        }
+    }
+
+    /// Menu shortcuts and responder-chain actions only work in the active
+    /// app, and activation can be refused while the user is busy elsewhere.
+    private func waitUntilActive(attempts: Int, then start: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            if NSApp.isActive && self?.mainWindowController?.window?.isKeyWindow == true {
+                start()
+            } else if attempts > 0 {
+                NSApp.activate(ignoringOtherApps: true)
+                self?.mainWindowController?.window?.makeKeyAndOrderFront(nil)
+                self?.waitUntilActive(attempts: attempts - 1, then: start)
+            } else {
+                FileHandle.standardError.write(Data("App non attiva: risultato non attendibile\n".utf8))
+                start()
+            }
         }
     }
 
     private func runScripted(_ actions: ArraySlice<String>, snapshotPath: String) {
         if let action = actions.first {
-            if !NSApp.sendAction(Selector(action), to: nil, from: nil) {
+            var pause = 0.5
+            if action.hasPrefix("type:") {
+                for character in action.dropFirst(5) {
+                    pressKey(code: character == " " ? Key.space : 0, characters: String(character))
+                }
+                pause = 0.2
+            } else if action.hasPrefix("key:") {
+                let fields = action.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+                let code = UInt16(fields[1]) ?? 0
+                var flags: NSEvent.ModifierFlags = []
+                for name in (fields.count > 2 ? fields[2] : "").split(separator: "+") {
+                    switch name {
+                    case "control": flags.insert(.control)
+                    case "shift": flags.insert(.shift)
+                    case "option": flags.insert(.option)
+                    case "command": flags.insert(.command)
+                    case "function": flags.insert(.function)
+                    default: break
+                    }
+                }
+                let known: [UInt16: String] = [
+                    Key.returnKey: "\r", Key.escape: "\u{1B}", Key.backspace: "\u{7F}", Key.tab: "\t",
+                    Key.space: " ", Key.up: "\u{F700}", Key.down: "\u{F701}",
+                    Key.left: "\u{F702}", Key.right: "\u{F703}",
+                ]
+                pressKey(code: code, characters: fields.count > 3 ? fields[3] : known[code] ?? "", flags: flags)
+                pause = 0.2
+            } else if action.hasPrefix("wait:") {
+                pause = Double(action.dropFirst(5)) ?? 1
+            } else if !NSApp.sendAction(Selector(action), to: nil, from: nil) {
                 FileHandle.standardError.write(Data("Nessun destinatario per \(action)\n".utf8))
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + pause) { [weak self] in
                 self?.runScripted(actions.dropFirst(), snapshotPath: snapshotPath)
             }
             return
@@ -59,6 +110,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? png?.write(to: URL(fileURLWithPath: snapshotPath))
             exit(0)
         }
+    }
+
+    /// Sends a key press the way AppKit does: shortcuts of the window, then
+    /// of the menu bar, then the view with the keyboard focus.
+    private func pressKey(code: UInt16, characters: String, flags: NSEvent.ModifierFlags = []) {
+        guard let window = mainWindowController?.window,
+              let event = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags,
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, characters: characters, charactersIgnoringModifiers: characters,
+                isARepeat: false, keyCode: code) else { return }
+        // Plain characters are not offered to the menu bar: it would match
+        // them against the Globe shortcuts macOS adds to the Edit menu
+        // (Dictation, Emoji), which real typing never triggers.
+        let printable = characters.unicodeScalars.allSatisfy {
+            $0.value >= 0x20 && $0.value != 0x7F && !(0xF700...0xF8FF).contains($0.value)
+        }
+        if !printable || !flags.isDisjoint(with: [.command, .control, .function]) {
+            if window.performKeyEquivalent(with: event) { return }
+            if NSApp.mainMenu?.performKeyEquivalent(with: event) == true { return }
+        }
+        window.sendEvent(event)
     }
     #endif
 }

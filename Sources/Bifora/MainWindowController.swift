@@ -3,9 +3,29 @@ import BiforaCore
 import Quartz
 import UniformTypeIdentifiers
 
+/// The main window. It takes Ctrl+Return and Ctrl+Shift+Return before the
+/// menu bar does: for the menu the two are the same shortcut (Shift does not
+/// count with Return), so it could never tell "insert name" from "insert path".
+final class MainWindow: NSWindow {
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        if event.type == .keyDown, event.keyCode == Key.returnKey || event.keyCode == Key.keypadEnter,
+           modifiers == .control || modifiers == [.control, .shift],
+           let controller = windowController as? MainWindowController {
+            if modifiers.contains(.shift) {
+                controller.insertPathIntoCommandLine(self)
+            } else {
+                controller.insertNameIntoCommandLine(self)
+            }
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+}
+
 /// Owns the window with the two panels and implements every command.
 final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation,
-    PaneDelegate, QLPreviewPanelDataSource, QLPreviewPanelDelegate
+    PaneDelegate, CommandLineDelegate, QLPreviewPanelDataSource, QLPreviewPanelDelegate
 {
     private enum Defaults {
         static let leftTabs = "leftTabs"
@@ -15,6 +35,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         static let showHidden = "showHidden"
         static let activeIsRight = "activeIsRight"
         static let splitConfigured = "splitConfigured"
+        static let commandHistory = "commandHistory"
+        static let typeToCommandLine = "typeToCommandLine"
         // Written by versions without tabs; read once to carry the folders over.
         static let legacyLeftPath = "leftPath"
         static let legacyRightPath = "rightPath"
@@ -33,10 +55,21 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private var showHidden: Bool
     private var operationRunning = false
 
+    private let commandLine = CommandLineView()
+    private let console = ConsoleView()
+    private var consoleHidden: NSLayoutConstraint?
+    private var consoleShown: NSLayoutConstraint?
+    private var runningCommand: ShellCommand?
+    /// What is typed in a file list goes to the command line. When off,
+    /// typing jumps to the file with that name.
+    private var typeToCommandLine: Bool
+
     init() {
         let defaults = UserDefaults.standard
         let hidden = defaults.bool(forKey: Defaults.showHidden)
         showHidden = hidden
+        typeToCommandLine = defaults.object(forKey: Defaults.typeToCommandLine) as? Bool ?? true
+        commandLine.history = CommandHistory(entries: defaults.stringArray(forKey: Defaults.commandHistory) ?? [])
 
         func makePane(tabsKey: String, selectedKey: String, legacyPath: String, legacySort: String) -> PaneController {
             var tabs = TabState.decode(defaults.array(forKey: tabsKey))
@@ -56,7 +89,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             legacyPath: Defaults.legacyRightPath, legacySort: Defaults.legacyRightSort)
         activePane = defaults.bool(forKey: Defaults.activeIsRight) ? rightPane : leftPane
 
-        let window = NSWindow(
+        let window = MainWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1200, height: 720),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered, defer: false)
@@ -100,13 +133,32 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let bar = FunctionKeyBar()
         bar.translatesAutoresizingMaskIntoConstraints = false
 
+        console.translatesAutoresizingMaskIntoConstraints = false
+        console.isHidden = true
+        console.onStop = { [weak self] in self?.stopCommand(nil) }
+        console.onClose = { [weak self] in self?.setConsoleVisible(false) }
+        commandLine.translatesAutoresizingMaskIntoConstraints = false
+        commandLine.delegate = self
+
         content.addSubview(splitView)
+        content.addSubview(console)
+        content.addSubview(commandLine)
         content.addSubview(bar)
+        let hidden = console.heightAnchor.constraint(equalToConstant: 0)
+        consoleHidden = hidden
+        consoleShown = console.heightAnchor.constraint(equalTo: content.heightAnchor, multiplier: 0.36)
         NSLayoutConstraint.activate([
             splitView.topAnchor.constraint(equalTo: content.topAnchor),
             splitView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             splitView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            bar.topAnchor.constraint(equalTo: splitView.bottomAnchor),
+            console.topAnchor.constraint(equalTo: splitView.bottomAnchor),
+            console.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            console.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            hidden,
+            commandLine.topAnchor.constraint(equalTo: console.bottomAnchor),
+            commandLine.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            commandLine.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            bar.topAnchor.constraint(equalTo: commandLine.bottomAnchor),
             bar.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             bar.bottomAnchor.constraint(equalTo: content.bottomAnchor),
@@ -168,6 +220,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private func updateTitle() {
         let path = (active.currentURL.path as NSString).abbreviatingWithTildeInPath
         window?.title = "Bifora — \(path)"
+        commandLine.directory = path
     }
 
     // MARK: - Menu validation
@@ -186,6 +239,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(closePanelTab(_:)), #selector(closeOtherPanelTabs(_:)),
              #selector(nextPanelTab(_:)), #selector(previousPanelTab(_:)):
             return activePane.canCloseTab
+        case #selector(toggleTypeToCommandLine(_:)): check(typeToCommandLine)
+        case #selector(toggleConsole(_:)): check(!console.isHidden)
+        case #selector(runCommandLine(_:)), #selector(runCommandLineInTerminal(_:)):
+            return !commandLine.isEmpty
+        case #selector(stopCommand(_:)): return runningCommand != nil
+        case #selector(clearConsole(_:)): return !console.isEmpty
         default: break
         }
         return true
@@ -257,6 +316,222 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     @objc func showRightVolumes(_ sender: Any?) {
         rightPane.showVolumeMenu()
+    }
+
+    // MARK: - Command line
+
+    /// Keys pressed in a file list that belong to the command line: the list
+    /// keeps the focus and the line fills up.
+    func pane(_ pane: PaneController, interceptKey event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        switch event.keyCode {
+        case Key.returnKey, Key.keypadEnter:
+            if modifiers == .control {
+                insertNameIntoCommandLine(nil)
+            } else if modifiers == [.control, .shift] {
+                insertPathIntoCommandLine(nil)
+            } else if !commandLine.isEmpty, modifiers.isEmpty || modifiers == .shift {
+                runCommandLine(inTerminal: modifiers == .shift)
+            } else {
+                return false
+            }
+            return true
+        case Key.escape where modifiers.isEmpty:
+            if !commandLine.isEmpty {
+                commandLine.clear()
+            } else if !console.isHidden {
+                setConsoleVisible(false)
+            } else {
+                return false
+            }
+            return true
+        case Key.backspace where modifiers.isEmpty && !commandLine.isEmpty:
+            commandLine.deleteLastCharacter()
+            return true
+        case Key.left, Key.right:
+            guard modifiers.isEmpty, !commandLine.isEmpty else { return false }
+            commandLine.focus()
+            return true
+        case Key.space where commandLine.isEmpty,
+             Key.keypadPlus, Key.keypadMinus, Key.keypadMultiply:
+            return false  // marking keys of the file list
+        default:
+            break
+        }
+        // Anything printable. Option stays allowed: on many keyboards it is
+        // how [ ] { } ~ and @ are typed.
+        guard typeToCommandLine, modifiers.isDisjoint(with: [.command, .control]),
+              let typed = event.characters, !typed.isEmpty,
+              typed.unicodeScalars.allSatisfy({ scalar in
+                  scalar.value >= 0x20 && scalar.value != 0x7F && !(0xF700...0xF8FF).contains(scalar.value)
+              }) else { return false }
+        commandLine.insert(typed)
+        return true
+    }
+
+    func commandLineDidSubmit(_ commandLine: CommandLineView, inTerminal: Bool) {
+        runCommandLine(inTerminal: inTerminal)
+    }
+
+    func commandLineWantsPanel(_ commandLine: CommandLineView) {
+        active.focus()
+    }
+
+    func commandLine(_ commandLine: CommandLineView, wantsInsertionOfFullPath fullPath: Bool) {
+        if fullPath { insertPathIntoCommandLine(nil) } else { insertNameIntoCommandLine(nil) }
+    }
+
+    @objc func focusCommandLine(_ sender: Any?) {
+        commandLine.focus()
+    }
+
+    /// Ctrl+Return: the name of the file under the cursor, quoted if needed.
+    @objc func insertNameIntoCommandLine(_ sender: Any?) {
+        guard let item = active.cursorItem else {
+            NSSound.beep()
+            return
+        }
+        commandLine.insert(ShellQuote.quote(item.name) + " ")
+    }
+
+    /// Ctrl+Shift+Return: the same, with its full path.
+    @objc func insertPathIntoCommandLine(_ sender: Any?) {
+        guard let item = active.cursorItem else {
+            NSSound.beep()
+            return
+        }
+        commandLine.insert(ShellQuote.quote(item.url.path) + " ")
+    }
+
+    /// Ctrl+P: the directory of the active panel.
+    @objc func insertDirectoryIntoCommandLine(_ sender: Any?) {
+        var path = active.currentURL.path
+        if !path.hasSuffix("/") { path += "/" }
+        commandLine.insert(ShellQuote.quote(path))
+    }
+
+    @objc func runCommandLine(_ sender: Any?) { runCommandLine(inTerminal: false) }
+    @objc func runCommandLineInTerminal(_ sender: Any?) { runCommandLine(inTerminal: true) }
+
+    @objc func openTerminalHere(_ sender: Any?) {
+        openInTerminal("", directory: active.currentURL)
+    }
+
+    @objc func stopCommand(_ sender: Any?) {
+        runningCommand?.terminate()
+    }
+
+    @objc func toggleConsole(_ sender: Any?) {
+        setConsoleVisible(console.isHidden)
+    }
+
+    @objc func clearConsole(_ sender: Any?) {
+        console.clear()
+        if runningCommand == nil { setConsoleVisible(false) }
+    }
+
+    @objc func toggleTypeToCommandLine(_ sender: Any?) {
+        typeToCommandLine.toggle()
+        UserDefaults.standard.set(typeToCommandLine, forKey: Defaults.typeToCommandLine)
+    }
+
+    private func setConsoleVisible(_ visible: Bool) {
+        guard console.isHidden == visible else { return }
+        console.isHidden = !visible
+        consoleHidden?.isActive = !visible
+        consoleShown?.isActive = visible
+    }
+
+    /// Hands the command line to zsh, in the directory of the active panel.
+    /// The output goes to the console; when the shell ends, the panel
+    /// follows it to the directory it was left in, so `cd` works.
+    private func runCommandLine(inTerminal: Bool) {
+        let command = commandLine.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !command.isEmpty else { return }
+        let panel = active
+        let directory = panel.currentURL
+        if inTerminal {
+            guard openInTerminal(command, directory: directory) else { return }
+            remember(command)
+            return
+        }
+        guard runningCommand == nil else {
+            NSSound.beep()
+            return
+        }
+        remember(command)
+
+        let shell = ShellCommand(command, directory: directory)
+        shell.onOutput = { [weak self] text in
+            // Synchronous on purpose: a command that floods the output is
+            // slowed down to what the window can show.
+            DispatchQueue.main.sync {
+                guard let self else { return }
+                self.console.append(TerminalText.plain(text))
+                self.setConsoleVisible(true)
+            }
+        }
+        shell.onExit = { [weak self] result in
+            DispatchQueue.main.async {
+                self?.commandFinished(shell, result: result, panel: panel, startedIn: directory)
+            }
+        }
+        console.begin(command: command, directory: (directory.path as NSString).abbreviatingWithTildeInPath)
+        do {
+            try shell.start()
+        } catch {
+            console.fail(error.localizedDescription)
+            setConsoleVisible(true)
+            return
+        }
+        runningCommand = shell
+        // A quiet command that takes a while shows the console too, so that
+        // it can be seen running and interrupted.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            if self?.runningCommand === shell { self?.setConsoleVisible(true) }
+        }
+    }
+
+    private func remember(_ command: String) {
+        commandLine.history.add(command)
+        UserDefaults.standard.set(commandLine.history.entries, forKey: Defaults.commandHistory)
+        commandLine.clear()
+    }
+
+    private func commandFinished(
+        _ shell: ShellCommand, result: ShellCommand.Result, panel: PanelViewController, startedIn directory: URL
+    ) {
+        if runningCommand === shell { runningCommand = nil }
+        console.finish(exitCode: result.exitCode, interrupted: result.wasTerminated)
+        if result.exitCode != 0 { setConsoleVisible(true) }
+        if let final = result.directory, final.standardizedFileURL.path != directory.path {
+            panel.navigate(to: final, presentErrors: false)
+        }
+        leftPane.refreshAll()
+        rightPane.refreshAll()
+    }
+
+    /// Shift+Return: runs the command in a Terminal window, for programs
+    /// that need a real terminal (editors, ssh, anything asking questions).
+    /// With an empty command it just opens a shell in the directory.
+    @discardableResult
+    private func openInTerminal(_ command: String, directory: URL) -> Bool {
+        let script = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Bifora-\(UUID().uuidString).command")
+        do {
+            try TerminalScript.make(command: command, directory: directory)
+                .write(to: script, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
+        } catch {
+            Prompt.error(error)
+            return false
+        }
+        guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else {
+            NSSound.beep()
+            return false
+        }
+        NSWorkspace.shared.open([script], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration())
+        return true
     }
 
     @objc func sortByName(_ sender: Any?) { active.setSort(.name) }
