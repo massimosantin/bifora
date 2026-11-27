@@ -48,7 +48,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private let leftPane: PaneController
     private let rightPane: PaneController
     private var activePane: PaneController
-    private var otherPane: PaneController { activePane === leftPane ? rightPane : leftPane }
+    var otherPane: PaneController { activePane === leftPane ? rightPane : leftPane }
     /// The panels of the selected tabs: every command acts on these.
     var active: PanelViewController { activePane.current }
     /// True while a git command started from the menus is running.
@@ -261,7 +261,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(gitStage(_:)), #selector(gitUnstage(_:)), #selector(gitStageAll(_:)),
              #selector(gitCommit(_:)), #selector(gitDiff(_:)), #selector(gitShowChanges(_:)),
              #selector(gitHistory(_:)), #selector(gitFetch(_:)), #selector(gitPull(_:)),
-             #selector(gitPush(_:)), #selector(gitStashPush(_:)), #selector(gitIgnore(_:)):
+             #selector(gitPush(_:)), #selector(gitStashPush(_:)), #selector(gitIgnore(_:)),
+             #selector(gitShowStatus(_:)):
             return canPerformGit(action)
         case #selector(gitInit(_:)), #selector(gitClone(_:)):
             return canMakeRepository(action)
@@ -682,7 +683,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     /// Shows a file in the active panel: its folder, the cursor on it.
-    private func reveal(_ url: URL) {
+    func reveal(_ url: URL) {
         if url.lastPathComponent.hasPrefix("."), !showHidden { toggleHidden(nil) }
         guard active.navigate(to: url.deletingLastPathComponent(), cursorOn: url.lastPathComponent) else { return }
         window?.makeKeyAndOrderFront(nil)

@@ -45,7 +45,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     private var watcher: DirectoryWatcher?
     /// Where the directory is in a git repository, and who reads the state
     /// of that repository; nil outside one and in archives.
-    private var gitLocation: GitLocation?
+    private(set) var gitLocation: GitLocation?
     private var gitMonitor: GitRepositoryMonitor?
     /// True while the result list is the one of the files git sees
     /// changed, which follows the repository.
@@ -508,8 +508,14 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     @discardableResult
     func showGitChanges() -> Bool {
         guard let status = gitStatus, let root = gitLocation?.root else { return false }
-        showList(Self.changedItems(status, root: root), in: root, gitChanges: true)
+        showGitChanges(of: root, status: status)
         return true
+    }
+
+    /// The same for a repository this panel may not be in: the list of
+    /// what `status` says has changed under `root`.
+    func showGitChanges(of root: URL, status: GitStatus) {
+        showList(Self.changedItems(status, root: root), in: root, gitChanges: true)
     }
 
     // MARK: - History

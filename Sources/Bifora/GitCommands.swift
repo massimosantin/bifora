@@ -95,6 +95,26 @@ extension MainWindowController {
         })
     }
 
+    /// Ctrl+T: the status of the repository in a window of its own: the
+    /// branch, how it stands with its remote, and every changed file. From
+    /// there the list can go to the panel beside the active one.
+    @objc func gitShowStatus(_ sender: Any?) {
+        guard let location = active.gitLocation, active.gitStatus != nil else {
+            NSSound.beep()
+            return
+        }
+        // "Beside" is fixed now: the window stays open while panels change.
+        let beside = otherPane
+        let status = GitStatusWindowController.shared
+        status.onReveal = { [weak self] url in self?.reveal(url) }
+        status.onFill = { [weak self] root, state in
+            beside.current.showGitChanges(of: root, status: state)
+            self?.window?.makeKeyAndOrderFront(nil)
+            beside.current.focus()
+        }
+        status.show(location)
+    }
+
     /// Ctrl+G: every changed file of the repository as the list of the
     /// active panel.
     @objc func gitShowChanges(_ sender: Any?) {

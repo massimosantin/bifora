@@ -75,7 +75,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `gitCommitDialog:` saves the commit dialog as `…-commit.png`,
     /// `gitMenu:branches` (or `stashes`, `remotes`) prints a list of the
     /// Git menu and `gitMenu:branches|name` chooses one of its items,
-    /// `console:` prints the output pane,
+    /// `console:` prints the output pane, `gitStatusText:` prints the
+    /// status window (also saved as `…-status.png`), `gitStatusFill:`
+    /// presses its button and `gitStatusGo:path` goes to one of its files,
     /// `wait:2` pauses. The commit message comes from `BIFORA_ANSWERS`.
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
@@ -187,6 +189,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         FileHandle.standardError.write(Data("Voce assente: \(action)\n".utf8))
                     }
                 }
+            } else if action == "gitStatusText:" {
+                // Prints what the status window shows.
+                FileHandle.standardError.write(Data("status:\n\(GitStatusWindowController.shared.debugText)\n".utf8))
+            } else if action == "gitStatusFill:" {
+                GitStatusWindowController.shared.fillPanel(nil)
+            } else if action.hasPrefix("gitStatusGo:") {
+                // gitStatusGo:src/ shows in a panel the first file of the
+                // status whose path starts so.
+                if !GitStatusWindowController.shared.debugReveal(pathStartingWith: String(action.dropFirst(12))) {
+                    FileHandle.standardError.write(Data("File assente: \(action)\n".utf8))
+                }
             } else if action == "console:" {
                 // Prints the output pane.
                 FileHandle.standardError.write(Data("console:\n\(mainWindowController?.debugConsole ?? "")\n".utf8))
@@ -287,6 +300,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let path = (snapshotPath as NSString).deletingPathExtension + "-search.png"
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
                 FileHandle.standardError.write(Data("ricerca: \(SearchWindowController.shared.debugStatus)\n".utf8))
+            }
+            // The git status window too, when it is open.
+            if let status = GitStatusWindowController.shared.window, status.isVisible,
+               let frame = status.contentView?.superview,
+               let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+                frame.cacheDisplay(in: frame.bounds, to: image)
+                let path = (snapshotPath as NSString).deletingPathExtension + "-status.png"
+                try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
             // The differences window too, when it is open.
             if let diff = DiffWindowController.shared.window, diff.isVisible,

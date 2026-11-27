@@ -86,6 +86,8 @@ enum MainToolbar {
         ToolbarCommand("revealInFinder", L("Finder"), L("Mostra nel Finder (⇧⌘R)"),
                        "macwindow", #selector(MainWindowController.revealInFinder(_:))),
 
+        ToolbarCommand("gitShowStatus", L("Stato"), L("Mostra lo stato del repository (⌃T)"),
+                       "list.bullet.rectangle", #selector(MainWindowController.gitShowStatus(_:))),
         ToolbarCommand("gitShowChanges", L("Modifiche"), L("Mostra i file modificati del repository (⌃G)"),
                        "arrow.triangle.branch", #selector(MainWindowController.gitShowChanges(_:))),
         ToolbarCommand("gitHistory", L("Cronologia"), L("Mostra la cronologia nell'altro pannello (⌃L)"),
@@ -125,7 +127,7 @@ enum MainToolbar {
             "goBack", "goForward", "goParent", "goHome", "refresh", "findFiles", "-",
             "newPanelTab", "swapPanels", "syncPanels", "toggleHidden", "-",
             "viewFile", "editFile", "newFolder", "-",
-            "gitShowChanges", "gitHistory", "gitDiff", "gitStage", "gitCommit", "gitPull", "gitPush", "<->",
+            "gitShowStatus", "gitHistory", "gitDiff", "gitStage", "gitCommit", "gitPull", "gitPush", "<->",
             "openTerminalHere", "toggleConsole",
         ]
         return names.map { name -> NSToolbarItem.Identifier in

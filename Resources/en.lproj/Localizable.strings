@@ -107,6 +107,7 @@
 "Copia" = "Copy";
 "copiato" = "copied";
 "Copia…" = "Copy…";
+"Cosa è cambiato" = "What Changed";
 "Crea repository" = "Create Repository";
 "Crea repository…" = "Create Repository…";
 "Crea un commit (⇧⌘K)" = "Makes a commit (⇧⌘K)";
@@ -190,9 +191,11 @@
 "In %@\n\nEsistente: %@\nNuovo: %@" = "In %@\n\nExisting: %@\nNew: %@";
 "In byte (%@)" = "In bytes (%@)";
 "In conflitto" = "In conflict";
+"In conflitto: %d" = "In conflict: %d";
 "in esecuzione…" = "running…";
 "In stage" = "Staged";
 "In stage: %@" = "Staged: %@";
+"In stage: %d · Non in stage: %d · Non tracciati: %d" = "Staged: %d · Not staged: %d · Untracked: %d";
 "In:" = "In:";
 "Includi tutte le modifiche, anche i file nuovi" = "Include every change, new files too";
 "Incolla" = "Paste";
@@ -219,6 +222,7 @@
 "La cartella «%@» non esiste." = "The folder “%@” does not exist.";
 "La nuova lingua viene usata dal prossimo avvio di Bifora." = "The new language is used the next time Bifora starts.";
 "Le modifiche messe da parte vanno perse." = "The stashed changes are lost.";
+"Lettura dello stato in corso…" = "Reading the status…";
 "Lingua del sistema" = "System language";
 "Lingua" = "Language";
 "Lingua:" = "Language:";
@@ -241,10 +245,12 @@
 "Mostra i segnalibri (⌃D)" = "Shows the bookmarks (⌃D)";
 "Mostra la cronologia nell'altro pannello (⌃L)" = "Shows the history in the other panel (⌃L)";
 "Mostra le differenze dall'ultimo commit (⌥F3)" = "Shows the changes since the last commit (⌥F3)";
+"Mostra lo stato del repository (⌃T)" = "Shows the status of the repository (⌃T)";
 "Mostra lo stato di git nei pannelli" = "Show git status in the panels";
 "Mostra nel Finder (⇧⌘R)" = "Shows in the Finder (⇧⌘R)";
 "Mostra nel Finder" = "Show in Finder";
 "Mostra nel pannello" = "Show in Panel";
+"Mostra nel pannello a fianco" = "Show in the Other Panel";
 "Mostra o nasconde i file nascosti (⇧⌘.)" = "Shows or hides hidden files (⇧⌘.)";
 "Mostra o nasconde l'output dei comandi (⌃O)" = "Shows or hides the command output (⌃O)";
 "Mostra output dei comandi" = "Show Command Output";
@@ -262,6 +268,7 @@
 "Nessun server trovato" = "No servers found";
 "Nessuna destinazione specificata." = "No destination given.";
 "Nessuna differenza dall'ultimo commit." = "No changes since the last commit.";
+"Nessuna modifica: la cartella di lavoro è pulita." = "No changes: the working tree is clean.";
 "Nome del branch da creare a partire da %@:" = "Name of the branch to create from %@:";
 "Nome del remote:" = "Name of the remote:";
 "Nome della cartella da creare in %@:" = "Name of the folder to create in %@:";
@@ -366,7 +373,9 @@
 "Spostare nel Cestino %@?" = "Move %@ to the Trash?";
 "Stage" = "Stage";
 "Stash" = "Stash";
+"Stato" = "Status";
 "Stato del file nel repository git" = "State of the file in the git repository";
+"Stato — %@" = "Status — %@";
 "Su" = "Up";
 "Su questo Mac git non è installato." = "git is not installed on this Mac.";
 "Su questo Mac git non è installato: lo installano Xcode e i Command Line Tools di Apple." = "git is not installed on this Mac: Xcode and Apple's Command Line Tools install it.";

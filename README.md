@@ -58,6 +58,11 @@ from, and the measure of the two lights.
   of every file: modified, staged, untracked, in conflict. Folders with
   changes inside are marked, ignored files are dimmed, and everything follows
   the repository as it changes.
+- **Status in a window.** Git → Status lists what `git status` says: the
+  branch and how it stands with its remote, then every changed file with
+  what happened to it, deleted and renamed ones included. It follows the
+  repository while open; a button hands the list to the other panel, and
+  Return goes to a file.
 - **Stage, compare, commit.** A Git menu, available only inside a repository,
   stages and unstages the marked files, shows what changed since the last
   commit as a coloured patch, lists every changed file of the repository in a
@@ -113,6 +118,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Cmd+F or Option+F7 | Find files |
 | Ctrl+D, Cmd+D | Bookmarks, bookmark this folder |
 | Ctrl+S, Ctrl+U | Git: stage, unstage the marked files |
+| Ctrl+T | Git: status of the repository in a window |
 | Ctrl+G, Option+F3 | Git: list the changed files, show the differences |
 | Ctrl+L | Git: history in the other panel (Return opens a commit) |
 | Shift+Cmd+K | Git: commit |

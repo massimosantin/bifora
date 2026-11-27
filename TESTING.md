@@ -122,6 +122,8 @@ Steps:
 | `mark:<name>\|<name>` | Marks exactly those rows of the active panel. |
 | `gitMenu:<list>` / `gitMenu:<list>\|<title>\|<title>` | Prints one of the lists of the Git menu (`branches`, `stashes`, `remotes`) as it would open / chooses one of its items by the titles, or their beginnings, that lead to it. Its questions are answered from `BIFORA_ANSWERS`: a text for a name, `yes` to confirm. |
 | `console:` | Prints the output pane. |
+| `gitStatusText:` | Prints what the git status window shows. While open, the window is also saved as `out-status.png`. |
+| `gitStatusFill:` / `gitStatusGo:<path>` | Presses "Show in the Other Panel" / goes to the first file of the status whose path starts so. |
 | `cursor:<name>` | Puts the cursor of the active panel on that row; in a history, on the commit with that short name. |
 | `rows:` | Prints the header of the active panel, its rows (the cursor marked with `>`) and its status line. |
 | `menu:<title>` | Prints the items of a menu of the menu bar and whether each is available now (`menu:Git`). |
@@ -475,6 +477,12 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-55 | On an untracked file, then on an untracked folder: Git → Add to .gitignore. | A line with the exact path is added to the `.gitignore` at the root of the repository (`/name`, `/folder/`); the row is dimmed. Asked twice, nothing is added twice. | scripted (a folder) |
 | G-56 | The same on a file git already tracks. | The line is added, and a message says that git goes on tracking the file until it is removed with `git rm --cached`. | scripted |
 | G-57 | The same on files named `a[1]*.txt` and `trailing space `. | Only those files are ignored, not others that the name would match as a pattern. | auto (core only) |
+| G-58 | In a repository with changes: Git → Status (Ctrl+T). | A window named after the repository: the branch and how it stands with its remote, the counts of staged, not staged and untracked files, then one row per changed path with its mark and what changed. Staged first, then not staged, then untracked; a renamed file shows where it was, a deleted one is listed. | scripted |
+| G-59 | In that window: Show in the Other Panel. | The panel beside the one the command came from lists the changed files (as Ctrl+G does in the active panel) and takes the focus. Pressed again, it fills the same panel. | scripted (once) |
+| G-60 | Double-click a row, or select it and press Return (Go to File). On a deleted file. | The active panel opens the folder of the file with the cursor on it; for a deleted file, its folder. | scripted (an existing file) |
+| G-61 | With the window open, stage, commit or change files from the panels or a terminal. | The list follows within a couple of seconds, keeping the selection where it can. | never |
+| G-62 | Git → Status in a clean repository; then outside a repository. | "No changes: the working tree is clean" and both buttons dimmed; outside a repository the command is dimmed. | never |
+| G-63 | Press Esc in the window; open it again from another repository. | Esc closes it; opened again it shows the other repository. | never |
 
 ## Known limitations
 
