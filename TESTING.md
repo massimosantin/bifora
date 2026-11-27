@@ -181,7 +181,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Localisation and formats | Language choice, every text has an English translation with the same arguments, date styles, thousands separators, sizes abbreviated and in bytes. |
 | Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
 | Bookmarks | Naming, no duplicates, move, rename, change path, remove, saving and loading. |
-| Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. Parsing of the log, history of the repository, of a file, of a folder and through a rename, a repository with no commits, a commit exported as an archive and read back, a commit as a patch. Remotes listed, added, changed, removed, and names that git would read as options refused; push (first, later, refused, with no remote to go to), fetch, pull, a command cancelled; branches listed, created, switched (also refused over changes), deleted (merged, unmerged, forced), a branch of a remote followed; changes stashed with new files, shown, applied, popped, dropped. |
+| Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. Parsing of the log, history of the repository, of a file, of a folder and through a rename, a repository with no commits, a commit exported as an archive and read back, a commit as a patch. Remotes listed, added, changed, removed, and names that git would read as options refused; push (first, later, refused, with no remote to go to), fetch, pull, a command cancelled; branches listed, created, switched (also refused over changes), deleted (merged, unmerged, forced), a branch of a remote followed; changes stashed with new files, shown, applied, popped, dropped. A repository made in a folder (first branch, `.gitignore` added only if missing), the folder name of a clone from its address, a clone made, refused where something exists and from an address that is not there; ignore patterns for names with `*`, `[`, `\`, trailing spaces, written once and read back by git. |
 
 ## Manual test cases
 
@@ -466,7 +466,15 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-46 | Git → Stash → Stash Changes…, with and without a description. | Every change, new files included, leaves the folder; ignored files stay. The stash is listed in the menu with its description and date. | scripted |
 | G-47 | Pop the Latest Stash; from the submenu of a stash: Apply and Keep, Pop, Show Diff, Delete…. | The changes come back (and the stash goes, or stays with Apply); Show Diff opens the patch; Delete asks first. | scripted (pop the latest) |
 | G-48 | Git → Remotes: Add Remote…, Change Address…, Remove…. | The list shows each remote with its address and follows every change; Remove asks first. | scripted (add, remove) |
-| G-49 | Open the Branch, Stash and Remotes submenus outside a repository. | Each has one dimmed line saying the active panel is not in a repository. | never |
+| G-49 | Open the Branch, Stash and Remotes submenus outside a repository. | Each has one dimmed line saying the active panel is not in a repository. | scripted (Branch) |
+| G-50 | In a folder outside any repository: open the Git menu. | Only Create Repository… and Clone Repository… are available. | scripted |
+| G-51 | Git → Create Repository… and confirm. | The files are untouched; `.git` appears (with hidden files shown) and a `.gitignore` with `.DS_Store`, unless the folder had one. The Git column and the branch appear, every file is `?`, and Create Repository… is dimmed from then on. | scripted |
+| G-52 | Git → Clone Repository…: give an address, accept the proposed folder name. | A sheet while it runs; the new folder appears with the cursor on it, and git's words are in the output pane. | scripted (a repository on disk; not the sheet) |
+| G-53 | Clone into a name that exists already; from an address that does not exist; cancel a long clone. | Git's error in the output pane, which opens; nothing is left behind. | auto (the first two, core only) |
+| G-54 | Clone from a real server (SSH and HTTPS). | It works when `git clone` works in the Terminal without typing anything. | never |
+| G-55 | On an untracked file, then on an untracked folder: Git → Add to .gitignore. | A line with the exact path is added to the `.gitignore` at the root of the repository (`/name`, `/folder/`); the row is dimmed. Asked twice, nothing is added twice. | scripted (a folder) |
+| G-56 | The same on a file git already tracks. | The line is added, and a message says that git goes on tracking the file until it is removed with `git rm --cached`. | scripted |
+| G-57 | The same on files named `a[1]*.txt` and `trailing space `. | Only those files are ignored, not others that the name would match as a pattern. | auto (core only) |
 
 ## Known limitations
 
@@ -485,9 +493,12 @@ These are choices or gaps, not failures.
 - The Finder's own sidebar favourites are protected by macOS and are not read;
   the Favourites section lists the standard folders.
 - Bookmarks have no submenus and no paired folder for the other panel.
-- Git has no commands yet to make or clone a repository, to discard changes,
-  amend a commit, merge or rebase a branch, or for tags; use the command line.
-- Push, fetch and pull cannot ask for a password or a passphrase, nor
+- Git has no commands to discard changes, amend a commit, merge or rebase a
+  branch, or for tags; use the command line.
+- Add to .gitignore writes exact paths in the `.gitignore` at the root of
+  the repository: patterns such as `*.log`, and `.gitignore` files in
+  subfolders, are edited by hand.
+- Push, fetch, pull and clone cannot ask for a password or a passphrase, nor
   whether to trust a new server: they work when the same command works in
   the Terminal without typing anything, and otherwise show git's error. Do
   it once from the Terminal (Shift+Return in the command line).

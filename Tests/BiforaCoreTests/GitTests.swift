@@ -560,6 +560,118 @@ private let zeros = String(repeating: "0", count: 40)
         #expect(!first.contains("src/b.txt"))
     }
 
+    @Test func makesARepository() throws {
+        let box = try Sandbox()
+        try box.file("project/a.txt", "a")
+        let project = box.url("project")
+        #expect(Git.locate(project) == nil)
+        try Git.initialize(project, ignoringSystemFiles: true)
+
+        #expect(Git.locate(project)?.prefix == "")
+        let status = try Git.status(of: project)
+        #expect(status.branch?.isEmpty == false)
+        #expect(status.commit == nil)
+        #expect(box.read("project/.gitignore") == ".DS_Store\n")
+        #expect(Set(status.entries.map(\.path)) == [".gitignore", "a.txt"])
+
+        // A .gitignore that is already there is left as it is.
+        try box.file("other/.gitignore", "mine\n")
+        try Git.initialize(box.url("other"), ignoringSystemFiles: true)
+        #expect(box.read("other/.gitignore") == "mine\n")
+        try box.dir("bare")
+        try Git.initialize(box.url("bare"))
+        #expect(!box.exists("bare/.gitignore"))
+        #expect(box.exists("bare/.git/HEAD"))
+    }
+
+    @Test func namesTheFolderOfAClone() {
+        #expect(Git.cloneName(for: "git@github.com:me/project.git") == "project")
+        #expect(Git.cloneName(for: "https://example.org/group/My Project.git/") == "My Project")
+        #expect(Git.cloneName(for: "https://example.org/plain") == "plain")
+        #expect(Git.cloneName(for: "/Users/me/repos/thing/.git") == "thing")
+        #expect(Git.cloneName(for: "../origin.git") == "origin")
+        #expect(Git.cloneName(for: "host:project") == "project")
+        #expect(Git.cloneName(for: " backup.bundle\n") == "backup")
+        #expect(Git.cloneName(for: "") == "repository")
+        #expect(Git.cloneName(for: "https://example.org/") == "example.org")
+    }
+
+    @Test func clonesARepository() throws {
+        let box = try Sandbox()
+        try makeWorkAndOrigin(box)
+        #expect(try Git.push(in: box.url("work")).succeeded)
+        try box.dir("copies")
+        let copies = box.url("copies")
+
+        let report = try Git.clone("../origin.git", into: copies, name: "mine", cancellation: nil)
+        #expect(report.succeeded, "\(report.output)")
+        #expect(report.command == "git clone -- ../origin.git mine")
+        #expect(box.read("copies/mine/a.txt") == "one\n")
+        #expect(try Git.status(of: box.url("copies/mine")).upstream == "origin/main")
+
+        // Where there is something already, git refuses and says why.
+        let again = try Git.clone("../origin.git", into: copies, name: "mine")
+        #expect(!again.succeeded)
+        #expect(again.output.contains("already exists"))
+        let missing = try Git.clone("../no-such.git", into: copies, name: "none")
+        #expect(!missing.succeeded)
+        #expect(!box.exists("copies/none"))
+
+        #expect(throws: GitError.self) { try Git.clone("--upload-pack=x", into: copies, name: "x") }
+        #expect(throws: GitError.self) { try Git.clone("../origin.git", into: copies, name: "a/b") }
+        #expect(throws: GitError.self) { try Git.clone("../origin.git", into: copies, name: "") }
+    }
+
+    @Test func writesIgnorePatterns() {
+        #expect(GitIgnore.pattern(for: "build", isDirectory: true) == "/build/")
+        #expect(GitIgnore.pattern(for: "src/notes.txt", isDirectory: false) == "/src/notes.txt")
+        #expect(GitIgnore.pattern(for: "we[i]rd*?.txt", isDirectory: false) == "/we\\[i]rd\\*\\?.txt")
+        #expect(GitIgnore.pattern(for: "back\\slash", isDirectory: false) == "/back\\\\slash")
+        #expect(GitIgnore.pattern(for: "ends with spaces  ", isDirectory: false) == "/ends with spaces\\ \\ ")
+        #expect(GitIgnore.pattern(for: "#not a comment", isDirectory: false) == "/#not a comment")
+
+        #expect(GitIgnore.adding(["/a", "/b/"], to: "") == "/a\n/b/\n")
+        #expect(GitIgnore.adding(["/a", "/c"], to: "*.log\n/a\n") == "*.log\n/a\n/c\n")
+        // A last line without its line break gets one first.
+        #expect(GitIgnore.adding(["/a", "/a"], to: "*.log") == "*.log\n/a\n")
+        #expect(GitIgnore.adding([], to: "*.log") == "*.log\n")
+    }
+
+    @Test func ignoresFilesAndFolders() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try box.file("notes [draft]*.txt", "n")
+        try box.file("notes other.txt", "n")
+        try box.file("cache/data.bin", "d")
+        try box.file("src/local.cfg", "c")
+        try box.file("ends with space ", "e")
+
+        let added = try GitIgnore.add([
+            ("notes [draft]*.txt", false), ("cache", true), ("src/local.cfg", false),
+            ("ends with space ", false), ("build", true),
+        ], in: box.root)
+        // "build/" was there already, as written by hand.
+        #expect(added == ["/notes \\[draft]\\*.txt", "/cache/", "/src/local.cfg", "/ends with space\\ ", "/build/"])
+        #expect(box.read(".gitignore")?.hasPrefix("build/\n*.log\n/notes") == true)
+
+        let states = Dictionary(uniqueKeysWithValues: try Git.status(of: box.root).entries.map { ($0.path, $0.state) })
+        #expect(states["notes [draft]*.txt"] == .ignored)
+        #expect(states["cache"] == .ignored)
+        #expect(states["src/local.cfg"] == .ignored)
+        #expect(states["ends with space "] == .ignored)
+        // The pattern is the name, not a pattern: the other file is not caught.
+        #expect(states["notes other.txt"] == .untracked)
+        #expect(states[".gitignore"] == .changed(staged: nil, unstaged: .modified))
+
+        // Asked again, nothing is written.
+        #expect(try GitIgnore.add([("cache", true)], in: box.root).isEmpty)
+        // With no .gitignore the file is made.
+        try box.dir("fresh")
+        try Git.initialize(box.url("fresh"))
+        #expect(try GitIgnore.add([("x.txt", false), ("line\nbreak", false)], in: box.url("fresh")) == ["/x.txt"])
+        #expect(box.read("fresh/.gitignore") == "/x.txt\n")
+    }
+
     @Test func readsTheRemotes() {
         let remotes = Git.parseRemotes("""
             origin\tgit@example.com:me/project.git (fetch)

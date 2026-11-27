@@ -9,7 +9,8 @@ extension MainWindowController {
     func canPerformGit(_ action: Selector?) -> Bool {
         guard !gitBusy, let status = active.gitStatus else { return false }
         switch action {
-        case #selector(gitStage(_:)), #selector(gitUnstage(_:)): return !active.gitTargets().isEmpty
+        case #selector(gitStage(_:)), #selector(gitUnstage(_:)), #selector(gitIgnore(_:)):
+            return !active.gitTargets().isEmpty
         case #selector(gitStageAll(_:)), #selector(gitCommit(_:)), #selector(gitStashPush(_:)):
             return status.changeCount > 0
         case #selector(gitFetch(_:)), #selector(gitPull(_:)), #selector(gitPush(_:)):

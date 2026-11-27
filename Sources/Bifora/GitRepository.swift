@@ -32,12 +32,88 @@ final class GitMenuList: NSObject, NSMenuDelegate {
 
 /// Fetch, pull and push, and what the Branch, Stash and Remote submenus do.
 extension MainWindowController {
+    // MARK: - Making a repository
+
+    /// Whether a repository can be made where the active panel is: in a
+    /// real folder, and for "Create" one that is not in a repository yet.
+    func canMakeRepository(_ action: Selector?) -> Bool {
+        guard Git.executable != nil, !gitBusy, !isOperationRunning,
+              active.archive == nil, !active.isShowingResults else { return false }
+        return action == #selector(gitClone(_:)) || Git.locate(active.currentURL) == nil
+    }
+
+    /// Makes the folder shown a repository: from then on the panel shows
+    /// its state and the other commands of the menu apply.
+    @objc func gitInit(_ sender: Any?) {
+        guard canMakeRepository(#selector(gitInit(_:))) else {
+            NSSound.beep()
+            return
+        }
+        let directory = active.currentURL
+        guard Prompt.confirm(
+            title: L("Creare un repository git in «%@»?", directory.lastPathComponent),
+            message: L("I file restano come sono: viene aggiunta la cartella nascosta .git e, se manca, un file .gitignore che lascia fuori i .DS_Store del Finder."),
+            okTitle: L("Crea"), scriptable: true) else { return }
+        change(directory, { try Git.initialize(directory, ignoringSystemFiles: true) })
+    }
+
+    /// Copies a repository from an address into a new folder of the one shown.
+    @objc func gitClone(_ sender: Any?) {
+        guard canMakeRepository(#selector(gitClone(_:))) else {
+            NSSound.beep()
+            return
+        }
+        let directory = active.currentURL
+        let panel = active
+        guard let address = Prompt.text(
+            title: L("Clona repository"),
+            message: L("Indirizzo del repository da clonare (per esempio git@github.com:nome/progetto.git):"),
+            defaultValue: "", okTitle: L("Continua"))?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !address.isEmpty else { return }
+        guard let name = Prompt.text(
+            title: L("Clona repository"), message: L("Nome della cartella da creare in %@:", directory.lastPathComponent),
+            defaultValue: Git.cloneName(for: address), okTitle: L("Clona"))?.trimmingCharacters(in: .whitespaces),
+            !name.isEmpty else { return }
+        runLong(title: L("Clonazione in corso"), in: directory, { try Git.clone(address, into: $0, name: name, cancellation: $1) }) { report in
+            if report.succeeded { panel.refresh(cursorOn: name) }
+        }
+    }
+
+    /// Adds the chosen files and folders to the .gitignore of the repository.
+    @objc func gitIgnore(_ sender: Any?) {
+        guard let root = active.gitRoot else { return }
+        let targets = active.gitTargets().filter { $0.state != .entry(.ignored) }
+        guard !targets.isEmpty else {
+            NSSound.beep()
+            return
+        }
+        let paths = targets.map { target -> (path: String, isDirectory: Bool) in
+            var isDirectory: ObjCBool = false
+            FileManager.default.fileExists(atPath: root.appendingPathComponent(target.path).path, isDirectory: &isDirectory)
+            return (target.path, isDirectory.boolValue)
+        }
+        // Git goes on following what it already tracks, ignored or not.
+        let tracked = targets.filter { $0.state != .entry(.untracked) }.count
+        let panel = active
+        change(root, { try GitIgnore.add(paths, in: root) }, then: {
+            panel.clearMarks()
+            if tracked > 0 {
+                Prompt.inform(
+                    title: L("Già seguiti da git: %d", tracked),
+                    message: L("Aggiungerli a .gitignore non basta: git continua a seguirli finché non li togli dal repository con git rm --cached."))
+            }
+        })
+    }
+
     // MARK: - Talking to the remotes
 
     /// Runs a git command that may take long, with a sheet to stop it.
     /// What git said goes to the output pane.
-    private func runWithRemote(title: String, _ work: @escaping (URL, GitCancellation) throws -> GitReport) {
-        guard !gitBusy, !isOperationRunning, let root = active.gitRoot else {
+    private func runLong(
+        title: String, in directory: URL, _ work: @escaping (URL, GitCancellation) throws -> GitReport,
+        completion: ((GitReport) -> Void)? = nil
+    ) {
+        guard !gitBusy, !isOperationRunning else {
             NSSound.beep()
             return
         }
@@ -45,20 +121,30 @@ extension MainWindowController {
         let cancellation = GitCancellation()
         let sheet = beginOperation(title: title) { cancellation.cancel() }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let outcome = Result { try work(root, cancellation) }
+            let outcome = Result { try work(directory, cancellation) }
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.gitBusy = false
                 self.endOperation(sheet)
+                // A pull changes the files; all of them move the branch.
+                self.refresh(nil)
                 switch outcome {
-                case .success(let report): self.showInConsole(report, directory: root)
+                case .success(let report):
+                    self.showInConsole(report, directory: directory)
+                    completion?(report)
                 case .failure(GitError.cancelled): break
                 case .failure(let error): Prompt.error(error)
                 }
-                // A pull changes the files; all of them move the branch.
-                self.refresh(nil)
             }
         }
+    }
+
+    private func runWithRemote(title: String, _ work: @escaping (URL, GitCancellation) throws -> GitReport) {
+        guard let root = active.gitRoot else {
+            NSSound.beep()
+            return
+        }
+        runLong(title: title, in: root, work)
     }
 
     @objc func gitFetch(_ sender: Any?) {
@@ -77,7 +163,8 @@ extension MainWindowController {
     /// again. `recover` gets the error first and returns true if it has
     /// dealt with it; otherwise the error is shown.
     private func change(
-        _ root: URL, _ work: @escaping () throws -> Void, recover: ((Error) -> Bool)? = nil
+        _ root: URL, _ work: @escaping () throws -> Void, recover: ((Error) -> Bool)? = nil,
+        then: (() -> Void)? = nil
     ) {
         guard !gitBusy else {
             NSSound.beep()
@@ -89,8 +176,11 @@ extension MainWindowController {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.gitBusy = false
-                if case .failure(let error) = outcome, recover?(error) != true { Prompt.error(error) }
                 self.refresh(nil)
+                switch outcome {
+                case .success: then?()
+                case .failure(let error): if recover?(error) != true { Prompt.error(error) }
+                }
             }
         }
     }

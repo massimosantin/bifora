@@ -15,7 +15,10 @@
 "1 byte" = "1 byte";
 "Abbreviate (%@)" = "Abbreviated (%@)";
 "Aggiorna" = "Refresh";
+"Aggiunge i file a .gitignore" = "Adds the files to .gitignore";
 "Aggiunge i file allo stage (⌃S)" = "Stages the files (⌃S)";
+"Aggiungerli a .gitignore non basta: git continua a seguirli finché non li togli dal repository con git rm --cached." = "Adding them to .gitignore is not enough: git goes on tracking them until you take them out of the repository with git rm --cached.";
+"Aggiungi a .gitignore" = "Add to .gitignore";
 "Aggiungi ai segnalibri" = "Add to Bookmarks";
 "Aggiungi allo stage" = "Stage";
 "Aggiungi remote" = "Add Remote";
@@ -69,6 +72,11 @@
 "Chiudi le altre schede" = "Close Other Tabs";
 "Chiudi scheda (⌘W)" = "Close tab (⌘W)";
 "Chiudi scheda" = "Close Tab";
+"Clona" = "Clone";
+"Clona repository" = "Clone Repository";
+"Clona repository…" = "Clone Repository…";
+"Clona un repository in questa cartella" = "Clones a repository into this folder";
+"Clonazione in corso" = "Cloning";
 "codice di uscita %d" = "exit code %d";
 "Comandi" = "Commands";
 "Comando zsh" = "zsh command";
@@ -99,9 +107,12 @@
 "Copia" = "Copy";
 "copiato" = "copied";
 "Copia…" = "Copy…";
+"Crea repository" = "Create Repository";
+"Crea repository…" = "Create Repository…";
 "Crea un commit (⇧⌘K)" = "Makes a commit (⇧⌘K)";
 "Crea una cartella (F7)" = "Creates a folder (F7)";
 "Crea" = "Create";
+"Creare un repository git in «%@»?" = "Create a git repository in “%@”?";
 "Cronologia" = "History";
 "Data" = "Date";
 "Date:" = "Dates:";
@@ -149,6 +160,7 @@
 "F6 Sposta" = "F6 Move";
 "F7 Nuova cartella" = "F7 New Folder";
 "F8 Elimina" = "F8 Delete";
+"Fa di questa cartella un repository git" = "Makes this folder a git repository";
 "Facoltativo: testo che il file deve contenere" = "Optional: text the file must contain";
 "Fetch" = "Fetch";
 "Fetch in corso" = "Fetching";
@@ -161,9 +173,12 @@
 "Formati" = "Formats";
 "Gestisci segnalibri…" = "Manage Bookmarks…";
 "git ha segnalato un errore." = "git reported an error.";
+"Già seguiti da git: %d" = "Already tracked by git: %d";
 "Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo." = "Archives can only be read. To change what is in one, unpack it, edit it and pack it again.";
 "I %d commit più recenti" = "The %d most recent commits";
+"I file restano come sono: viene aggiunta la cartella nascosta .git e, se manca, un file .gitignore che lascia fuori i .DS_Store del Finder." = "The files stay as they are: the hidden .git folder is added and, if there is none, a .gitignore file that leaves out the Finder's .DS_Store files.";
 "I segnalibri si aprono con la stella di ogni pannello o con ⌃D. ⌘D aggiunge la cartella del pannello attivo." = "Bookmarks open from the star of each panel or with ⌃D. ⌘D adds the folder of the active panel.";
+"Ignora" = "Ignore";
 "Ignorato da git" = "Ignored by git";
 "Il branch non segue un branch remoto e i remote sono più di uno: invialo la prima volta dalla riga di comando." = "The branch tracks no remote branch and there is more than one remote: push it the first time from the command line.";
 "Il nuovo archivio prende il posto di quello esistente." = "The new archive replaces the existing one.";
@@ -183,6 +198,7 @@
 "Incolla" = "Paste";
 "Indica una dimensione valida." = "Enter a valid size.";
 "Indietro" = "Back";
+"Indirizzo del repository da clonare (per esempio git@github.com:nome/progetto.git):" = "Address of the repository to clone (for example git@github.com:name/project.git):";
 "Indirizzo del server, per esempio smb://server/condivisione:" = "Server address, for example smb://server/share:";
 "Indirizzo di «%@» (per esempio git@github.com:nome/progetto.git):" = "Address of “%@” (for example git@github.com:name/project.git):";
 "Informazioni su Bifora" = "About Bifora";

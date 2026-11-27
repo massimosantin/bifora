@@ -99,6 +99,12 @@ enum MainToolbar {
         ToolbarCommand("gitCommit", L("Commit"), L("Crea un commit (⇧⌘K)"),
                        "checkmark.seal", #selector(MainWindowController.gitCommit(_:))),
 
+        ToolbarCommand("gitClone", L("Clona"), L("Clona un repository in questa cartella"),
+                       "square.and.arrow.down.on.square", #selector(MainWindowController.gitClone(_:))),
+        ToolbarCommand("gitInit", L("Crea repository"), L("Fa di questa cartella un repository git"),
+                       "plus.square.on.square", #selector(MainWindowController.gitInit(_:))),
+        ToolbarCommand("gitIgnore", L("Ignora"), L("Aggiunge i file a .gitignore"),
+                       "nosign", #selector(MainWindowController.gitIgnore(_:))),
         ToolbarCommand("gitFetch", L("Fetch"), L("Scarica le novità dai remote senza toccare i file"),
                        "arrow.triangle.2.circlepath", #selector(MainWindowController.gitFetch(_:))),
         ToolbarCommand("gitPull", L("Pull"), L("Scarica le novità e aggiorna il branch"),

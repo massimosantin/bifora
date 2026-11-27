@@ -245,6 +245,61 @@ public enum GitError: Error, Equatable, LocalizedError {
     }
 }
 
+/// Writing the `.gitignore` of a repository.
+public enum GitIgnore {
+    /// The line that ignores exactly `path` (from the root of the
+    /// repository), with the characters that mean something in a pattern
+    /// taken literally.
+    public static func pattern(for path: String, isDirectory: Bool) -> String {
+        var escaped = ""
+        for character in path {
+            if "\\*?[".contains(character) { escaped.append("\\") }
+            escaped.append(character)
+        }
+        // Spaces at the end of a line are dropped unless escaped.
+        var trailing = 0
+        while escaped.hasSuffix(" ") {
+            escaped.removeLast()
+            trailing += 1
+        }
+        escaped += String(repeating: "\\ ", count: trailing)
+        return "/" + escaped + (isDirectory ? "/" : "")
+    }
+
+    /// `text` with the patterns it does not have yet added at the end,
+    /// one per line.
+    public static func adding(_ patterns: [String], to text: String) -> String {
+        var present = Set(text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) })
+        var result = text
+        if !result.isEmpty, !result.hasSuffix("\n") { result += "\n" }
+        for pattern in patterns where present.insert(pattern).inserted {
+            result += pattern + "\n"
+        }
+        return result
+    }
+
+    /// Adds the paths to the `.gitignore` at the root of the repository,
+    /// making the file if there is none. Returns the lines added: none for
+    /// paths that were there already. A name with a line break in it
+    /// cannot be written as a pattern and is left out.
+    @discardableResult
+    public static func add(_ paths: [(path: String, isDirectory: Bool)], in root: URL) throws -> [String] {
+        let file = root.appendingPathComponent(".gitignore")
+        let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        let patterns = paths
+            .filter { !$0.path.contains(where: \.isNewline) }
+            .map { pattern(for: $0.path, isDirectory: $0.isDirectory) }
+        let new = adding(patterns, to: old)
+        guard new != old else { return [] }
+        // Written in place: the file may be a link, or have its own permissions.
+        try new.write(to: file, atomically: false, encoding: .utf8)
+        let before = Set(old.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) })
+        var added: [String] = []
+        for pattern in patterns where !before.contains(pattern) && !added.contains(pattern) { added.append(pattern) }
+        return added
+    }
+}
+
 /// Reading the state of git repositories with the `git` command.
 public enum Git {
     /// The git to run, or nil when there is none.
@@ -493,6 +548,48 @@ public enum Git {
             throw GitError.failed(result.errors.trimmingCharacters(in: .whitespacesAndNewlines))
         }
         return String(decoding: result.output, as: UTF8.self)
+    }
+
+    // MARK: - Making a repository
+
+    /// Makes `directory` a repository. Its first branch is the one the
+    /// user's configuration names, or `main`. With `ignoringSystemFiles` a
+    /// `.gitignore` that leaves out `.DS_Store` is added, unless the
+    /// directory has one already.
+    public static func initialize(_ directory: URL, ignoringSystemFiles: Bool = false) throws {
+        var arguments = ["init", "-q"]
+        if try run(["config", "--get", "init.defaultBranch"], in: directory).status != 0 {
+            arguments += ["-b", "main"]
+        }
+        _ = try succeed(arguments, in: directory)
+        let ignore = directory.appendingPathComponent(".gitignore")
+        if ignoringSystemFiles, !FileManager.default.fileExists(atPath: ignore.path) {
+            try Data(".DS_Store\n".utf8).write(to: ignore)
+        }
+    }
+
+    /// The folder `git clone` would make for an address: its last part,
+    /// without `.git`. `git@host:me/project.git` gives `project`.
+    public static func cloneName(for address: String) -> String {
+        var text = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        while text.hasSuffix("/") { text.removeLast() }
+        for suffix in ["/.git", ".git", ".bundle"] where text.hasSuffix(suffix) {
+            text.removeLast(suffix.count)
+            break
+        }
+        while text.hasSuffix("/") { text.removeLast() }
+        let name = text.split(whereSeparator: { $0 == "/" || $0 == ":" }).last.map(String.init) ?? ""
+        return name.isEmpty || name == "." || name == ".." ? "repository" : name
+    }
+
+    /// Copies the repository at `address` into a new folder `name` of
+    /// `directory`. Git removes what it had made if it fails or is stopped.
+    public static func clone(
+        _ address: String, into directory: URL, name: String, cancellation: GitCancellation? = nil
+    ) throws -> GitReport {
+        let folder = try checked(name)
+        guard !folder.contains("/") else { throw GitError.failed(L("«%@» non è un nome valido.", folder)) }
+        return try report(["clone", "--", try checked(address), folder], in: directory, cancellation: cancellation)
     }
 
     // MARK: - Remotes

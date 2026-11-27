@@ -62,6 +62,10 @@ from, and the measure of the two lights.
   stages and unstages the marked files, shows what changed since the last
   commit as a coloured patch, lists every changed file of the repository in a
   panel, and commits.
+- **A repository from any folder.** Outside a repository the Git menu offers
+  what makes one: Create Repository turns the folder shown into one, Clone
+  Repository copies one from an address into a new folder. Add to .gitignore
+  writes the chosen files and folders into the `.gitignore`, as exact names.
 - **Remotes, branches, stash.** Fetch, pull and push from the Git menu, with
   what git says in the output pane; a click on the branch in the header of a
   panel, or the Branch menu, switches, creates and deletes branches; changes

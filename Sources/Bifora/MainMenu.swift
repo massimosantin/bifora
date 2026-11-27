@@ -147,9 +147,15 @@ enum MainMenu {
     /// active panel is inside a repository.
     private static func gitMenu() -> NSMenu {
         let menu = NSMenu(title: "Git")
+        // The two that make a repository are the only ones for a folder
+        // that is not in one.
+        menu.addItem(item(L("Crea repository…"), #selector(MainWindowController.gitInit(_:)), "", []))
+        menu.addItem(item(L("Clona repository…"), #selector(MainWindowController.gitClone(_:)), "", []))
+        menu.addItem(.separator())
         menu.addItem(item(L("Aggiungi allo stage"), #selector(MainWindowController.gitStage(_:)), "s", [.control]))
         menu.addItem(item(L("Togli dallo stage"), #selector(MainWindowController.gitUnstage(_:)), "u", [.control]))
         menu.addItem(item(L("Aggiungi tutto allo stage"), #selector(MainWindowController.gitStageAll(_:)), "", []))
+        menu.addItem(item(L("Aggiungi a .gitignore"), #selector(MainWindowController.gitIgnore(_:)), "", []))
         menu.addItem(.separator())
         menu.addItem(item(L("Commit…"), #selector(MainWindowController.gitCommit(_:)), "k", [.command, .shift]))
         menu.addItem(.separator())

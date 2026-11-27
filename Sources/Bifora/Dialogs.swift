@@ -73,6 +73,23 @@ enum Prompt {
         return alert.runModal() == .alertFirstButtonReturn
     }
 
+    /// Tells the user something that needs no answer.
+    static func inform(title: String, message: String) {
+        #if DEBUG
+        // A scripted run has nobody to press OK.
+        if ProcessInfo.processInfo.environment["BIFORA_SNAPSHOT"] != nil {
+            FileHandle.standardError.write(Data("avviso: \(title) — \(message)\n".utf8))
+            return
+        }
+        #endif
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+
     static func error(_ error: Error) {
         let alert = NSAlert()
         alert.alertStyle = .warning

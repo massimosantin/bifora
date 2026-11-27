@@ -261,8 +261,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(gitStage(_:)), #selector(gitUnstage(_:)), #selector(gitStageAll(_:)),
              #selector(gitCommit(_:)), #selector(gitDiff(_:)), #selector(gitShowChanges(_:)),
              #selector(gitHistory(_:)), #selector(gitFetch(_:)), #selector(gitPull(_:)),
-             #selector(gitPush(_:)), #selector(gitStashPush(_:)):
+             #selector(gitPush(_:)), #selector(gitStashPush(_:)), #selector(gitIgnore(_:)):
             return canPerformGit(action)
+        case #selector(gitInit(_:)), #selector(gitClone(_:)):
+            return canMakeRepository(action)
         // The rows of a history are commits: nothing to do to them as files.
         case #selector(copyFiles(_:)), #selector(viewFile(_:)), #selector(unpackFiles(_:)),
              #selector(revealInFinder(_:)), #selector(copyPath(_:)), #selector(copy(_:)),
