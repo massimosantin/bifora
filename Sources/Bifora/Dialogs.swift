@@ -26,14 +26,45 @@ enum Prompt {
         title: String, message: String, defaultValue: String, okTitle: String,
         selectBaseName: Bool = false
     ) -> String? {
+        ask(title: title, message: message, defaultValue: defaultValue, okTitle: okTitle,
+            selectBaseName: selectBaseName, offersBackground: false)?.text
+    }
+
+    /// As `text`, with one more button that starts the work in the
+    /// background (Option+Return), so that the window stays usable meanwhile.
+    static func textOrBackground(
+        title: String, message: String, defaultValue: String, okTitle: String
+    ) -> (text: String, background: Bool)? {
+        ask(title: title, message: message, defaultValue: defaultValue, okTitle: okTitle,
+            selectBaseName: false, offersBackground: true)
+    }
+
+    private static func ask(
+        title: String, message: String, defaultValue: String, okTitle: String,
+        selectBaseName: Bool, offersBackground: Bool
+    ) -> (text: String, background: Bool)? {
         #if DEBUG
-        if let scripted = DebugScript.nextAnswer(defaultValue: defaultValue) { return scripted }
+        // "@bg:" in front of a scripted answer presses the background button.
+        if var scripted = DebugScript.nextAnswer(defaultValue: defaultValue) {
+            let background = offersBackground && scripted.hasPrefix("@bg:")
+            if background {
+                scripted.removeFirst(4)
+                if scripted == "@default" { scripted = defaultValue }
+            }
+            return (scripted, background)
+        }
         #endif
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = message
         alert.addButton(withTitle: okTitle)
-        alert.addButton(withTitle: L("Annulla"))
+        if offersBackground {
+            let background = alert.addButton(withTitle: L("In secondo piano"))
+            background.keyEquivalent = "\r"
+            background.keyEquivalentModifierMask = .option
+            background.toolTip = L("Esegue l'operazione in secondo piano, senza bloccare la finestra (⌥↩)")
+        }
+        alert.addButton(withTitle: L("Annulla")).keyEquivalent = "\u{1b}"
 
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 440, height: 24))
         field.stringValue = defaultValue
@@ -52,8 +83,11 @@ enum Prompt {
                 }
             }
         }
-        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
-        return field.stringValue
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: return (field.stringValue, false)
+        case .alertSecondButtonReturn where offersBackground: return (field.stringValue, true)
+        default: return nil
+        }
     }
 
     /// `scriptable` lets the scripted checks answer it ("yes" confirms):
@@ -146,85 +180,5 @@ enum Prompt {
             parts.append(Format.date(date))
         }
         return parts.joined(separator: ", ")
-    }
-}
-
-/// The sheet shown while a long file operation is running.
-@MainActor
-final class ProgressSheet: NSObject {
-    private let panel: NSPanel
-    private let nameLabel = NSTextField(labelWithString: " ")
-    private let bar = NSProgressIndicator()
-    private let onCancel: () -> Void
-    private weak var parent: NSWindow?
-
-    init(title: String, onCancel: @escaping () -> Void) {
-        self.onCancel = onCancel
-        panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 460, height: 124),
-            styleMask: [.titled], backing: .buffered, defer: true)
-        super.init()
-
-        let titleLabel = NSTextField(labelWithString: title)
-        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
-        nameLabel.lineBreakMode = .byTruncatingMiddle
-        nameLabel.textColor = .secondaryLabelColor
-        nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        bar.style = .bar
-        bar.minValue = 0
-        bar.maxValue = 1
-        bar.isIndeterminate = true
-        bar.startAnimation(nil)
-        let cancel = NSButton(title: L("Annulla"), target: self, action: #selector(cancelClicked(_:)))
-        cancel.keyEquivalent = "\u{1b}"
-
-        let stack = NSStackView(views: [titleLabel, nameLabel, bar, cancel])
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 8
-        stack.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 16, right: 20)
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        let content = NSView()
-        content.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: content.topAnchor),
-            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            stack.widthAnchor.constraint(equalToConstant: 460),
-            bar.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40),
-            nameLabel.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor, constant: -40),
-            cancel.trailingAnchor.constraint(equalTo: stack.trailingAnchor, constant: -20),
-        ])
-        panel.contentView = content
-    }
-
-    func show(on window: NSWindow) {
-        parent = window
-        window.beginSheet(panel)
-    }
-
-    func update(_ progress: FileOperation.Progress) {
-        if !progress.currentName.isEmpty { nameLabel.stringValue = progress.currentName }
-        if let fraction = progress.fraction {
-            bar.isIndeterminate = false
-            bar.doubleValue = fraction
-        }
-    }
-
-    /// For work whose amount is not known: just the item in hand.
-    func update(name: String) {
-        nameLabel.stringValue = name
-    }
-
-    func close() {
-        if let parent, panel.sheetParent === parent {
-            parent.endSheet(panel)
-        }
-    }
-
-    @objc private func cancelClicked(_ sender: Any?) {
-        nameLabel.stringValue = L("Annullamento in corso…")
-        onCancel()
     }
 }

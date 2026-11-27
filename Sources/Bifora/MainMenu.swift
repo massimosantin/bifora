@@ -207,6 +207,8 @@ enum MainMenu {
         let menu = NSMenu(title: L("Finestra"))
         menu.addItem(item(L("Contrai"), #selector(NSWindow.performMiniaturize(_:)), "m"))
         menu.addItem(item(L("Ridimensiona"), #selector(NSWindow.performZoom(_:)), "", []))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Operazioni in corso"), #selector(AppDelegate.showOperations(_:)), "o", [.command, .option]))
         NSApp.windowsMenu = menu
         return menu
     }

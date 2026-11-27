@@ -101,7 +101,7 @@ inside the bundle with these environment variables:
 |---|---|
 | `BIFORA_SNAPSHOT=/path/out.png` | After the steps, renders the main window to that PNG and exits. Required to enable the hook. An open settings window is saved as `out-settings.png`, an open Find files window as `out-search.png` (its status line is also printed on stderr). |
 | `BIFORA_ACTIONS=step,step,…` | Steps run in order, about half a second apart. Steps are comma-separated, so a step cannot contain a comma. |
-| `BIFORA_ANSWERS=a\|b\|c` | Answers, in order, to the text prompts the steps open. `@default` accepts the proposed value. |
+| `BIFORA_ANSWERS=a\|b\|c` | Answers, in order, to the text prompts the steps open. `@default` accepts the proposed value. `@bg:` in front of an answer to the prompt of copy, move, pack or unpack presses "In Background" instead of the main button (`@bg:@default`, `@bg:/tmp/x.tar.xz`). |
 
 Steps:
 
@@ -130,7 +130,10 @@ Steps:
 | `gitDiffText:` | Prints what the differences window shows. While open, the window is also saved as `out-diff.png`. |
 | `gitCommitDialog:` | Saves the commit dialog, as it would open, as `out-commit.png`. The dialog itself is answered from `BIFORA_ANSWERS` (the message; empty cancels). |
 | `format:<key>=<value>` | Changes a format (`format:dateStyle=iso`). |
+| `operations:` | Prints the operations running in the background, one per line. While open, the operations panel is also saved as `out-operations.png`. |
+| `debugSendToBackground:` | Presses "In Background" on the progress sheet of the operation holding the window. A sheet still on the window at the end is saved as `out-sheet.png`. |
 | `wait:<seconds>` / `terminate:` | Pauses / quits through the normal quit path. |
+| `quit:` | Quits as the menu does. Use it rather than `terminate:` while operations are running: `terminate:` runs inside a block of the main queue, where the wait for them to stop never ends. Asking to stop them takes `yes` from `BIFORA_ANSWERS`. |
 
 The starting state comes from the preferences, so set it before launching:
 
@@ -155,6 +158,12 @@ Things an agent must know:
   copy or move blocks the remaining steps and the final exit. Choose
   destinations and names that cannot collide, and kill the process if it
   happens.
+- **Operations finish fast on a local disk.** Copies on the same APFS volume
+  are clones and zip packing of a few hundred MB takes a second or two: to
+  catch one while it runs, pack random data into a `.tar.xz`
+  (`head -c 250000000 /dev/urandom > big/data.bin`). The run ends with
+  `exit(0)` even while operations are running, leaving a hidden partial
+  archive (`.XXXXXXXX-name.tar.xz`) next to the destination: delete it.
 - **Do not script deletion.** A panel whose folder cannot be opened falls
   back to an ancestor, possibly the home folder.
 - **Some folders are off limits** to a process started from a sandboxed or
@@ -333,6 +342,23 @@ Unless stated, the destination is the folder of the other panel.
 | A-12 | Open an archive with thousands of entries, and a password-protected one. | The first lists (after a pause on first open); the second lists but fails to extract with a message. | never |
 | A-13 | Quit with a tab inside an archive; relaunch. | The tab reopens inside the archive. | scripted |
 
+### 10b. Operations in the background
+
+Use a folder of a few hundred MB of random data and pack it as `.tar.xz`, so
+that each operation lasts long enough to watch.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| B-01 | Option+F5 on the folder, type a `.tar.xz` name, press **In Background**. | No sheet: the window stays usable at once. The Operations in Progress panel appears with "Packing → name.tar.xz", the item being packed and a stop button; the Dock icon shows 1. The marks of the panel are cleared. | scripted |
+| B-02 | While B-01 runs, start a second one the same way, with another name. | Both rows are listed and both archives are completed; the Dock icon counts 2, then 1, then nothing. The panel goes away with the last one. | scripted |
+| B-03 | F5 on a large folder with **Option+Return** in the prompt. | Same as the button: the copy runs in the background. | never |
+| B-04 | Start a pack normally (Return); when the sheet appears press **In Background**. | The sheet closes, the operation goes on in the panel and the window is usable again; a new operation can start. | scripted |
+| B-05 | Press the stop button of a row. | The row says it is cancelling, then disappears; a partial archive is removed. | never |
+| B-06 | Unpack an archive in the background (Option+F9, In Background). | The files arrive in the chosen folder; the staging folder is gone. | scripted |
+| B-07 | With an operation in the background, quit (Cmd+Q). | Asks whether to stop it. Cancel keeps the app open; Stop and Quit cancels it, removes the partial archive and quits. | scripted |
+| B-08 | Window → Operations in Progress (Option+Cmd+O) with nothing running. | The panel opens and says no operations are in progress. | never |
+| B-09 | A background copy onto files that already exist. | The usual Overwrite/Skip dialog comes up over the window while the copy waits for the answer. | never |
+
 ### 11. Drag and drop
 
 | ID | Steps | Expected | Checked |
@@ -494,6 +520,12 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 These are choices or gaps, not failures.
 
 - Archives are read-only; changing one means unpacking and packing again.
+- An operation in the background still asks its questions (a file that
+  already exists, an error) in a dialog that holds the whole app until it is
+  answered. Operations in the background are not coordinated with each
+  other: two that write the same files at the same time get in each other's
+  way. Rename, new folder, trash and delete start in the window; a long one
+  can be sent to the background from its sheet. Git commands cannot.
 - Files inside an archive cannot be dragged out, and edits to a file opened
   from an archive stay in a temporary copy.
 - The first opening of a very large archive reads its whole index and blocks

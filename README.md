@@ -49,6 +49,12 @@ from, and the measure of the two lights.
   settings.
 - **Archives.** Zip, tar (with any compression), 7z and more open like
   folders. Pack with Option+F5, unpack with Option+F9.
+- **Operations in the background.** Copy, move, pack and unpack can start in
+  the background (the "In Background" button, or Option+Return, in their
+  prompt), and an operation already running can be sent there from its
+  progress sheet. They run side by side while the window stays usable; a
+  small panel lists them with their progress and a button to stop each one,
+  and the Dock icon counts them.
 - **Find files.** By name or wildcard, contained text, size and date. Results
   can become the content of a panel, to copy, move or pack them together.
 - **Locations.** A dropdown per panel with volumes, cloud drives (iCloud
@@ -118,6 +124,8 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | F5, F6, Shift+F6 | Copy, move, rename |
 | F7, F8, Shift+F8 | New folder, move to Trash, delete permanently |
 | Option+F5, Option+F9 | Pack, unpack |
+| Option+Return in their prompt | Copy, move, pack or unpack in the background |
+| Option+Cmd+O | Operations in progress |
 | Cmd+F or Option+F7 | Find files |
 | Ctrl+D, Cmd+D | Bookmarks, bookmark this folder |
 | Ctrl+S, Ctrl+U | Git: stage, unstage the marked files |

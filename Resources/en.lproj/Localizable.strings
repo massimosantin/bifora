@@ -74,6 +74,7 @@
 "Chiudi le altre schede" = "Close Other Tabs";
 "Chiudi scheda (⌘W)" = "Close tab (⌘W)";
 "Chiudi scheda" = "Close Tab";
+"Ci sono operazioni in corso" = "Some operations are still running";
 "Clona" = "Clone";
 "Clona repository" = "Clone Repository";
 "Clona repository…" = "Clone Repository…";
@@ -149,6 +150,7 @@
 "Errore su «%@»" = "Error on “%@”";
 "Esci da Bifora" = "Quit Bifora";
 "Esegue i comandi di «Esegui nel Terminale» (⇧↩ nella riga di comando) e apre «Apri il Terminale qui» (⌥⌘T). Un'applicazione che Bifora non conosce riceve lo script da aprire, come quando lo si apre dal Finder." = "Runs the commands of “Run in Terminal” (⇧↩ in the command line) and opens “Open Terminal Here” (⌥⌘T). An application Bifora does not know is given the script to open, as when it is opened from Finder.";
+"Esegue l'operazione in secondo piano, senza bloccare la finestra (⌥↩)" = "Runs the operation in the background, without blocking the window (⌥↩)";
 "Esegui nel Terminale" = "Run in Terminal";
 "Esegui" = "Run";
 "Esempio:" = "Example:";
@@ -195,6 +197,7 @@
 "In byte (%@)" = "In bytes (%@)";
 "In conflitto" = "In conflict";
 "In conflitto: %d" = "In conflict: %d";
+"In secondo piano" = "In Background";
 "in esecuzione…" = "running…";
 "In stage" = "Staged";
 "In stage: %@" = "Staged: %@";
@@ -214,12 +217,14 @@
 "Inserisci percorso del file" = "Insert File Path";
 "Interrompe il comando in corso (⌃C)" = "Stops the running command (⌃C)";
 "Interrompi comando" = "Stop Command";
+"Interrompi ed esci" = "Stop and Quit";
 "Interrompi" = "Stop";
 "interrotto" = "interrupted";
 "Inverte la selezione (⌘*)" = "Inverts the selection (⌘*)";
 "Inverti selezione" = "Invert Selection";
 "Inverti" = "Invert";
 "Invia i commit del branch al remote" = "Sends the commits of the branch to the remote";
+"L'operazione continua nel pannello delle operazioni e la finestra torna libera" = "The operation goes on in the operations panel and the window is free again";
 "L'operazione non può essere annullata." = "This cannot be undone.";
 "L'operazione sull'archivio non è riuscita." = "The archive operation failed.";
 "La cartella «%@» non esiste." = "The folder “%@” does not exist.";
@@ -272,6 +277,7 @@
 "Nessuna destinazione specificata." = "No destination given.";
 "Nessuna differenza dall'ultimo commit." = "No changes since the last commit.";
 "Nessuna modifica: la cartella di lavoro è pulita." = "No changes: the working tree is clean.";
+"Nessuna operazione in corso" = "No operations in progress";
 "Nome del branch da creare a partire da %@:" = "Name of the branch to create from %@:";
 "Nome del remote:" = "Name of the remote:";
 "Nome della cartella da creare in %@:" = "Name of the folder to create in %@:";
@@ -297,6 +303,7 @@
 "Oggi" = "Today";
 "Operazione annullata." = "Operation cancelled.";
 "Operazione non riuscita" = "The operation failed";
+"Operazioni in corso" = "Operations in Progress";
 "Ordina per data" = "Sort by Date";
 "Ordina per dimensione" = "Sort by Size";
 "Ordina per estensione" = "Sort by Extension";
@@ -398,6 +405,7 @@
 "Ultimi 30 giorni" = "Last 30 days";
 "Ultimi 7 giorni" = "Last 7 days";
 "Ultimo anno" = "Last year";
+"Uscendo vengono interrotte; quello che hanno già fatto resta." = "Quitting stops them; what they have already done stays.";
 "Vai a" = "Go To";
 "Vai al file" = "Go to File";
 "Vai alla cartella" = "Go to Folder";

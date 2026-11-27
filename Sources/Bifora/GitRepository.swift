@@ -119,13 +119,13 @@ extension MainWindowController {
         }
         gitBusy = true
         let cancellation = GitCancellation()
-        let sheet = beginOperation(title: title) { cancellation.cancel() }
+        let progress = beginOperation(title: title) { cancellation.cancel() }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let outcome = Result { try work(directory, cancellation) }
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.gitBusy = false
-                self.endOperation(sheet)
+                self.endOperation(progress)
                 // A pull changes the files; all of them move the branch.
                 self.refresh(nil)
                 switch outcome {

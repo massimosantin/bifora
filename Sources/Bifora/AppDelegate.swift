@@ -23,6 +23,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    /// Operations still running are stopped first, after asking: each one
+    /// then removes what it leaves half done (a partial archive, the
+    /// staging folder of an extraction) before the app goes.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let controller = mainWindowController, controller.hasOperations else { return .terminateNow }
+        guard Prompt.confirm(
+            title: L("Ci sono operazioni in corso"),
+            message: L("Uscendo vengono interrotte; quello che hanno già fatto resta."),
+            okTitle: L("Interrompi ed esci"), scriptable: true) else { return .terminateCancel }
+        controller.cancelAllOperations { NSApp.reply(toApplicationShouldTerminate: true) }
+        return .terminateLater
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         // A command still running would otherwise outlive the app.
         mainWindowController?.stopCommand(nil)
@@ -34,6 +47,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func showSettings(_ sender: Any?) {
         SettingsWindowController.shared.show()
+    }
+
+    /// Window → Operations in Progress: the panel of those in the background.
+    @objc func showOperations(_ sender: Any?) {
+        OperationsPanel.shared.show()
     }
 
     /// Quits and starts the app again: how a new language takes effect.
@@ -75,6 +93,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `gitCommitDialog:` saves the commit dialog as `…-commit.png`,
     /// `gitMenu:branches` (or `stashes`, `remotes`) prints a list of the
     /// Git menu and `gitMenu:branches|name` chooses one of its items,
+    /// `quit:` quits as the menu does (asking, if operations are running,
+    /// for an answer from `BIFORA_ANSWERS`),
+    /// `operations:` prints the operations running in the background (the
+    /// panel is saved as `…-operations.png`), `debugSendToBackground:`
+    /// presses the background button of the progress sheet (a sheet on
+    /// the window is saved as `…-sheet.png`),
     /// `console:` prints the output pane, `gitStatusText:` prints the
     /// status window (also saved as `…-status.png`), `gitStatusFill:`
     /// presses its button and `gitStatusGo:path` goes to one of its files,
@@ -200,6 +224,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if !GitStatusWindowController.shared.debugReveal(pathStartingWith: String(action.dropFirst(12))) {
                     FileHandle.standardError.write(Data("File assente: \(action)\n".utf8))
                 }
+            } else if action == "quit:" {
+                // Quits as the menu does. Not from this block: while a block
+                // of the main queue runs, the wait for the operations to stop
+                // could never see them end.
+                NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)
+            } else if action == "operations:" {
+                // Prints the operations running in the background.
+                FileHandle.standardError.write(Data("operazioni:\n\(OperationsPanel.shared.debugText)\n".utf8))
             } else if action == "console:" {
                 // Prints the output pane.
                 FileHandle.standardError.write(Data("console:\n\(mainWindowController?.debugConsole ?? "")\n".utf8))
@@ -315,6 +347,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
                 frame.cacheDisplay(in: frame.bounds, to: image)
                 let path = (snapshotPath as NSString).deletingPathExtension + "-diff.png"
+                try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            }
+            // The sheet on the main window too, such as the progress of an operation.
+            if let sheet = self?.mainWindowController?.window?.attachedSheet,
+               let frame = sheet.contentView?.superview,
+               let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+                frame.cacheDisplay(in: frame.bounds, to: image)
+                let path = (snapshotPath as NSString).deletingPathExtension + "-sheet.png"
+                try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            }
+            // The operations panel too, when it is open.
+            if let operations = OperationsPanel.shared.window, operations.isVisible,
+               let frame = operations.contentView?.superview,
+               let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+                frame.cacheDisplay(in: frame.bounds, to: image)
+                let path = (snapshotPath as NSString).deletingPathExtension + "-operations.png"
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
             // The settings window too, when it is open.

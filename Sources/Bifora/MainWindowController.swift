@@ -57,9 +57,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private let splitView = NSSplitView()
     private var showHidden: Bool
     private var operationRunning = false
-    /// The sheet of the operation in progress: a delayed "show" must not
-    /// bring up the sheet of an operation that has already ended.
+    /// The sheet of the operation holding the window: a delayed "show" must
+    /// not bring up the sheet of an operation that has already ended.
     private var progressSheet: ProgressSheet?
+    /// Every operation running, in the window or in the background.
+    private var operations: [OperationProgress] = []
+    /// Waits for the last operation to end, when quitting.
+    private var whenOperationsEnd: (() -> Void)?
     /// Files taken out of archives to be opened or previewed; removed at quit.
     private let archiveCache = FileManager.default.temporaryDirectory
         .appendingPathComponent("Bifora-archivi-\(ProcessInfo.processInfo.processIdentifier)")
@@ -827,7 +831,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         if move, refusesChange(in: panel) { return }
         // Copying out of an archive is extracting.
         let verb = move ? L("Sposta") : panel.archive == nil ? L("Copia") : L("Estrai")
-        guard let typed = Prompt.text(
+        guard let (typed, background) = Prompt.textOrBackground(
             title: move ? L("Sposta/Rinomina") : verb,
             message: L("%1$@ %2$@ in:", verb, describe(sources)),
             defaultValue: defaultDestination, okTitle: verb) else { return }
@@ -835,9 +839,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             let pairs = try TransferPlan.resolve(sources: sources, typed: typed, relativeTo: panel.workingDirectory)
             try checkWritable(pairs.map(\.destination))
             if let location = panel.archive {
-                extract(pairs, from: location, panel: panel)
+                extract(pairs, from: location, panel: panel, background: background)
             } else {
-                run(move ? .move(pairs) : .copy(pairs), title: move ? L("Spostamento in corso") : L("Copia in corso"))
+                run(move ? .move(pairs) : .copy(pairs), title: move ? L("Spostamento in corso") : L("Copia in corso"),
+                    destination: pairs.first?.destination.deletingLastPathComponent(),
+                    background: background, marks: panel)
             }
         } catch {
             Prompt.error(error)
@@ -891,7 +897,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         let panel = active
         let destination = item.url.deletingLastPathComponent().appendingPathComponent(newName)
-        run(.move([TransferPair(source: item.url, destination: destination)]), title: L("Rinomina in corso")) { _ in
+        run(.move([TransferPair(source: item.url, destination: destination)]), title: L("Rinomina in corso"), marks: panel) { _, _ in
             guard FileManager.default.fileExists(atPath: destination.path) else { return }
             panel.refresh(cursorOn: panel.noteRenamed(from: item.url, to: destination))
         }
@@ -936,7 +942,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                 message: listing(urls) + "\n\n" + L("L'operazione non può essere annullata."),
                 okTitle: L("Elimina"), destructive: true)
         guard confirmed else { return }
-        run(.remove(urls, toTrash: toTrash), title: toTrash ? L("Spostamento nel Cestino") : L("Eliminazione in corso"))
+        run(.remove(urls, toTrash: toTrash), title: toTrash ? L("Spostamento nel Cestino") : L("Eliminazione in corso"),
+            marks: active)
     }
 
     /// Cmd+C: puts the targeted files on the clipboard, as the Finder does.
@@ -962,7 +969,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         do {
             let pairs = try TransferPlan.resolve(
                 sources: urls, typed: active.currentURL.path + "/", relativeTo: active.currentURL)
-            run(.copy(pairs), title: L("Copia in corso"))
+            run(.copy(pairs), title: L("Copia in corso"), destination: active.currentURL, marks: active)
         } catch {
             Prompt.error(error)
         }
@@ -979,7 +986,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         do {
             let pairs = try TransferPlan.resolve(sources: sources, typed: directory.path + "/", relativeTo: directory)
             try checkWritable(pairs.map(\.destination))
-            run(move ? .move(pairs) : .copy(pairs), title: move ? L("Spostamento in corso") : L("Copia in corso"))
+            run(move ? .move(pairs) : .copy(pairs), title: move ? L("Spostamento in corso") : L("Copia in corso"),
+                destination: directory, marks: active)
         } catch {
             Prompt.error(error)
         }
@@ -999,11 +1007,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         if refusesChange(in: panel) { return }
         let folderName = panel.currentURL.path == "/" ? L("Archivio") : panel.currentURL.lastPathComponent
         let defaultName = (sources.count == 1 ? sources[0].deletingPathExtension().lastPathComponent : folderName) + ".zip"
-        guard let typed = Prompt.text(
+        guard let (answer, background) = Prompt.textOrBackground(
             title: L("Comprimi"),
             message: L("Comprimi %@ nell'archivio (.zip, .tar.gz, .7z…):", describe(sources)),
-            defaultValue: defaultDestination + defaultName, okTitle: L("Comprimi"))?
-            .trimmingCharacters(in: .whitespaces), !typed.isEmpty else { return }
+            defaultValue: defaultDestination + defaultName, okTitle: L("Comprimi")) else { return }
+        let typed = answer.trimmingCharacters(in: .whitespaces)
+        guard !typed.isEmpty else { return }
 
         let expanded = (typed as NSString).expandingTildeInPath
         var target = (expanded.hasPrefix("/")
@@ -1039,7 +1048,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                 return path.hasPrefix(base) ? String(path.dropFirst(base.count)) : source.lastPathComponent
             }
             let job = ArchiveJob.create(partial, from: panel.currentURL, names: names)
-            run(job, title: L("Compressione in corso")) { [weak self] error in
+            run(job, title: L("Compressione in corso"), destination: target, background: background, marks: panel) { [weak self] error, _ in
                 guard let self else { return }
                 do {
                     if let error { throw error }
@@ -1047,7 +1056,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                         try FileManager.default.removeItem(at: target)
                     }
                     try FileManager.default.moveItem(at: partial, to: target)
-                    panel.clearMarks()
                 } catch {
                     try? FileManager.default.removeItem(at: partial)
                     if error as? ArchiveError != .cancelled { Prompt.error(error) }
@@ -1078,41 +1086,47 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             NSSound.beep()
             return
         }
-        guard let typed = Prompt.text(
+        guard let (answer, background) = Prompt.textOrBackground(
             title: L("Estrai"), message: L("%1$@ %2$@ in:", L("Estrai"), describe(archives)),
-            defaultValue: defaultDestination, okTitle: L("Estrai"))?
-            .trimmingCharacters(in: .whitespaces), !typed.isEmpty else { return }
+            defaultValue: defaultDestination, okTitle: L("Estrai")) else { return }
+        let typed = answer.trimmingCharacters(in: .whitespaces)
+        guard !typed.isEmpty else { return }
         let expanded = (typed as NSString).expandingTildeInPath
         let directory = (expanded.hasPrefix("/")
             ? URL(fileURLWithPath: expanded)
             : panel.currentURL.appendingPathComponent(expanded)).standardizedFileURL
         do {
             try checkWritable([directory.appendingPathComponent("x")])
-            unpack(archives[...], into: directory, panel: panel)
+            unpack(archives[...], into: directory, marks: panel, background: background)
         } catch {
             Prompt.error(error)
         }
     }
 
     /// Unpacks the archives one after the other, stopping at the first
-    /// failure or cancellation.
-    private func unpack(_ archives: ArraySlice<URL>, into directory: URL, panel: PanelViewController) {
-        guard let archive = archives.first else {
-            panel.clearMarks()
-            return
-        }
-        extract(nil, from: archive, into: directory) { [weak self] succeeded in
-            if succeeded { self?.unpack(archives.dropFirst(), into: directory, panel: panel) }
+    /// failure or cancellation. Once one has gone to the background the
+    /// next ones start there.
+    private func unpack(
+        _ archives: ArraySlice<URL>, into directory: URL, marks: PanelViewController?, background: Bool
+    ) {
+        guard let archive = archives.first else { return }
+        // The marks are cleared by the first, or the user's new ones would go.
+        extract(nil, from: archive, into: directory, background: background, marks: marks) { [weak self] succeeded, inBackground in
+            if succeeded {
+                self?.unpack(archives.dropFirst(), into: directory, marks: nil, background: inBackground)
+            }
         }
     }
 
     /// Extracts the files of an archive panel to the destinations of `pairs`.
-    private func extract(_ pairs: [TransferPair], from location: ArchiveLocation, panel: PanelViewController) {
+    private func extract(
+        _ pairs: [TransferPair], from location: ArchiveLocation, panel: PanelViewController, background: Bool
+    ) {
         let members = pairs.map { (member(of: $0.source, in: location.archive), $0.destination) }
         guard let first = pairs.first else { return }
-        extract(members, from: location.archive, into: first.destination.deletingLastPathComponent()) { succeeded in
-            if succeeded { panel.clearMarks() }
-        }
+        extract(
+            members, from: location.archive, into: first.destination.deletingLastPathComponent(),
+            background: background, marks: panel) { _, _ in }
     }
 
     /// The path inside the archive of an item of an archive panel.
@@ -1126,9 +1140,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// is already there. `members` nil means the whole archive, into `directory`.
     private func extract(
         _ members: [(member: String, destination: URL)]?, from archive: URL, into directory: URL,
-        completion: @escaping (_ succeeded: Bool) -> Void
+        background: Bool, marks: PanelViewController?,
+        completion: @escaping (_ succeeded: Bool, _ inBackground: Bool) -> Void
     ) {
-        guard !operationRunning else {
+        guard background || !operationRunning else {
             NSSound.beep()
             return
         }
@@ -1143,12 +1158,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         try? fm.createDirectory(at: staging, withIntermediateDirectories: true)
 
         let job = ArchiveJob.extract(archive, paths: members?.map(\.member), to: staging)
-        run(job, title: L("Estrazione in corso")) { [weak self] error in
+        run(job, title: L("Estrazione in corso"), destination: directory, background: background, marks: marks) { [weak self] error, inBackground in
             guard let self else { return }
             if let error {
                 try? fm.removeItem(at: staging)
                 if error as? ArchiveError != .cancelled { Prompt.error(error) }
-                completion(false)
+                completion(false, inBackground)
                 return
             }
             let pairs: [TransferPair]
@@ -1164,12 +1179,15 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             }
             guard !pairs.isEmpty else {
                 try? fm.removeItem(at: staging)
-                completion(true)
+                completion(true, inBackground)
                 return
             }
-            self.run(.move(pairs), title: L("Estrazione in corso"), clearsMarks: false) { summary in
+            // The second step goes on where the first one ended.
+            self.run(
+                .move(pairs), title: L("Estrazione in corso"), destination: directory, background: inBackground, marks: nil
+            ) { summary, inBackground in
                 try? fm.removeItem(at: staging)
-                completion(!summary.cancelled)
+                completion(!summary.cancelled, inBackground)
             }
         }
     }
@@ -1203,7 +1221,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         try? FileManager.default.createDirectory(at: copy.root, withIntermediateDirectories: true)
-        run(ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root), title: L("Estrazione in corso")) { error in
+        run(ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root), title: L("Estrazione in corso"), marks: nil) { error, _ in
             if let error {
                 if error as? ArchiveError != .cancelled { Prompt.error(error) }
             } else {
@@ -1258,21 +1276,29 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         return lines.joined(separator: "\n")
     }
 
-    /// Runs `operation` in the background. A progress sheet appears only if
-    /// it takes more than a moment; both panels are refreshed at the end.
+    /// Runs `operation` off the main thread. In the window, a progress sheet
+    /// appears only if it takes more than a moment, and can send it to the
+    /// background; `background` starts it there. Both panels are refreshed
+    /// at the end. `marks` is the panel whose marked files it acts on: the
+    /// marks are cleared when it succeeds, or as soon as it goes to the
+    /// background. `completion` also learns whether it ended there.
     private func run(
-        _ operation: FileOperation, title: String, clearsMarks: Bool = true,
-        completion: ((FileOperation.Summary) -> Void)? = nil
+        _ operation: FileOperation, title: String, destination: URL? = nil, background: Bool = false,
+        marks: PanelViewController?,
+        completion: ((FileOperation.Summary, _ inBackground: Bool) -> Void)? = nil
     ) {
-        guard !operationRunning else {
+        guard background || !operationRunning else {
             NSSound.beep()
             return
         }
-        let sourcePanel = active
-        let sheet = beginOperation(title: title) { operation.cancel() }
+        let progress = beginOperation(
+            title: title, destination: destination, inBackground: background, canGoToBackground: true, marks: marks
+        ) {
+            operation.cancel()
+        }
 
-        operation.onProgress = { progress in
-            DispatchQueue.main.async { sheet.update(progress) }
+        operation.onProgress = { update in
+            DispatchQueue.main.async { progress.update(update) }
         }
         operation.onConflict = { source, destination in
             DispatchQueue.main.sync { Prompt.conflict(source: source, destination: destination) }
@@ -1285,40 +1311,51 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             let summary = operation.run()
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                self.endOperation(sheet)
-                if clearsMarks, !summary.cancelled { sourcePanel.clearMarks() }
+                let inBackground = progress.isInBackground
+                self.endOperation(progress)
+                if !summary.cancelled, !inBackground { marks?.clearMarks() }
                 // First whoever started it: a rename has to tell a result
                 // list the new name before the list looks for its files.
-                completion?(summary)
+                completion?(summary, inBackground)
                 self.leftPane.refreshAll()
                 self.rightPane.refreshAll()
             }
         }
     }
 
-    /// Runs an archive job in the background with the same progress sheet.
-    /// `completion` gets the error that stopped it, if any.
-    private func run(_ job: ArchiveJob, title: String, completion: @escaping (Error?) -> Void) {
-        guard !operationRunning else {
+    /// Runs an archive job as `run` does a file operation. `completion`
+    /// gets the error that stopped it, if any.
+    private func run(
+        _ job: ArchiveJob, title: String, destination: URL? = nil, background: Bool = false,
+        marks: PanelViewController?,
+        completion: @escaping (Error?, _ inBackground: Bool) -> Void
+    ) {
+        guard background || !operationRunning else {
             NSSound.beep()
             return
         }
-        let sheet = beginOperation(title: title) { job.cancel() }
-        // Archives can hold many thousands of small files: the name on the
-        // sheet is refreshed a few times a second, not once per file.
+        let progress = beginOperation(
+            title: title, destination: destination, inBackground: background, canGoToBackground: true, marks: marks
+        ) {
+            job.cancel()
+        }
+        // Archives can hold many thousands of small files: the name shown
+        // is refreshed a few times a second, not once per file.
         var lastUpdate = Date.distantPast
         job.onItem = { name in
             guard Date().timeIntervalSince(lastUpdate) > 0.1 else { return }
             lastUpdate = Date()
-            DispatchQueue.main.async { sheet.update(name: name) }
+            DispatchQueue.main.async { progress.update(name: name) }
         }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             var failure: Error?
             do { try job.run() } catch { failure = error }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                self.endOperation(sheet)
-                completion(failure)
+                let inBackground = progress.isInBackground
+                self.endOperation(progress)
+                if failure == nil, !inBackground { marks?.clearMarks() }
+                completion(failure, inBackground)
                 self.leftPane.refreshAll()
                 self.rightPane.refreshAll()
             }
@@ -1326,7 +1363,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     /// True while a file operation, or a git command with its progress
-    /// sheet, is running.
+    /// sheet, holds the window. Those in the background do not count.
     var isOperationRunning: Bool { operationRunning }
 
     /// Writes what a git command said to the output pane, as for a command
@@ -1342,20 +1379,82 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     var debugConsole: String { console.transcript }
     #endif
 
-    func beginOperation(title: String, onCancel: @escaping () -> Void) -> ProgressSheet {
+    /// Starts following an operation: with a sheet on the window (after a
+    /// moment, so that quick ones show nothing), or in the operations panel
+    /// with `inBackground`. Only one at a time can hold the window; any
+    /// number can run in the background. `canGoToBackground` puts the
+    /// button for it on the sheet.
+    func beginOperation(
+        title: String, destination: URL? = nil, inBackground: Bool = false, canGoToBackground: Bool = false,
+        marks: PanelViewController? = nil, onCancel: @escaping () -> Void
+    ) -> OperationProgress {
+        let progress = OperationProgress(
+            title: title, destination: destination.map { $0.path == "/" ? "/" : $0.lastPathComponent },
+            onCancel: onCancel)
+        progress.marks = marks
+        operations.append(progress)
+        if inBackground {
+            OperationsPanel.shared.add(progress)
+            return progress
+        }
         operationRunning = true
-        let sheet = ProgressSheet(title: title, onCancel: onCancel)
+        let sheet = ProgressSheet(
+            progress: progress,
+            onBackground: canGoToBackground ? { [weak self] in self?.sendToBackground(progress) } : nil)
         progressSheet = sheet
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             guard let self, self.progressSheet === sheet, let window = self.window else { return }
             sheet.show(on: window)
         }
-        return sheet
+        return progress
     }
 
-    func endOperation(_ sheet: ProgressSheet) {
-        operationRunning = false
-        if progressSheet === sheet { progressSheet = nil }
-        sheet.close()
+    func endOperation(_ progress: OperationProgress) {
+        operations.removeAll { $0 === progress }
+        if let sheet = progressSheet, sheet.progress === progress {
+            operationRunning = false
+            progressSheet = nil
+            sheet.close()
+        }
+        OperationsPanel.shared.remove(progress)
+        if operations.isEmpty, let done = whenOperationsEnd {
+            whenOperationsEnd = nil
+            done()
+        }
     }
+
+    /// The button of the sheet: the operation goes on in the operations
+    /// panel and the window is free again.
+    private func sendToBackground(_ progress: OperationProgress) {
+        guard let sheet = progressSheet, sheet.progress === progress, !progress.isCancelling else { return }
+        operationRunning = false
+        progressSheet = nil
+        sheet.close()
+        OperationsPanel.shared.add(progress)
+    }
+
+    /// True while any operation runs, in the window or in the background.
+    var hasOperations: Bool { !operations.isEmpty }
+
+    /// Stops every operation and calls `done` once all have ended, after
+    /// cleaning up what they leave half done.
+    func cancelAllOperations(then done: @escaping () -> Void) {
+        guard hasOperations else {
+            done()
+            return
+        }
+        whenOperationsEnd = done
+        operations.forEach { $0.cancel() }
+    }
+
+    #if DEBUG
+    /// For the scripted checks: presses the background button of the sheet.
+    @objc func debugSendToBackground(_ sender: Any?) {
+        guard let sheet = progressSheet else {
+            FileHandle.standardError.write(Data("Nessuna operazione nella finestra\n".utf8))
+            return
+        }
+        sheet.backgroundClicked(nil)
+    }
+    #endif
 }
