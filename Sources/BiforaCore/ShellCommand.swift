@@ -383,3 +383,64 @@ public enum TerminalScript {
         """
     }
 }
+
+/// A terminal application that runs the script of `TerminalScript`, chosen
+/// in the settings.
+public struct TerminalApp: Equatable, Sendable {
+    /// How the application is given the script.
+    public enum Launch: Equatable, Sendable {
+        /// Opened as a document, the way Finder opens a `.command` file:
+        /// Terminal and iTerm2 run it in a new window.
+        case openScript
+        /// Started as a new instance with these arguments, where
+        /// `TerminalApp.scriptPlaceholder` stands for the path of the script.
+        case arguments([String])
+    }
+
+    public static let scriptPlaceholder = "{script}"
+    /// The Terminal of macOS: always there, and the choice until another one
+    /// is made.
+    public static let defaultIdentifier = "com.apple.Terminal"
+
+    public let bundleIdentifier: String
+    public let name: String
+    public let launch: Launch
+
+    public init(bundleIdentifier: String, name: String, launch: Launch = .openScript) {
+        self.bundleIdentifier = bundleIdentifier
+        self.name = name
+        self.launch = launch
+    }
+
+    /// The terminals Bifora knows how to start, in the order they are
+    /// offered. Any other application can still be chosen: it gets the
+    /// script to open.
+    public static let known: [TerminalApp] = [
+        TerminalApp(bundleIdentifier: defaultIdentifier, name: "Terminal"),
+        TerminalApp(bundleIdentifier: "com.googlecode.iterm2", name: "iTerm2"),
+        TerminalApp(bundleIdentifier: "com.mitchellh.ghostty", name: "Ghostty",
+                    launch: .arguments(["-e", scriptPlaceholder])),
+        TerminalApp(bundleIdentifier: "net.kovidgoyal.kitty", name: "kitty",
+                    launch: .arguments([scriptPlaceholder])),
+        TerminalApp(bundleIdentifier: "com.github.wez.wezterm", name: "WezTerm",
+                    launch: .arguments(["start", "--", scriptPlaceholder])),
+        TerminalApp(bundleIdentifier: "org.alacritty", name: "Alacritty",
+                    launch: .arguments(["-e", scriptPlaceholder])),
+    ]
+
+    /// The known terminal with this identifier, or an application that is
+    /// given the script to open.
+    public static func with(bundleIdentifier: String, name: String) -> TerminalApp {
+        known.first { $0.bundleIdentifier.caseInsensitiveCompare(bundleIdentifier) == .orderedSame }
+            ?? TerminalApp(bundleIdentifier: bundleIdentifier, name: name)
+    }
+
+    public var isKnown: Bool { Self.known.contains { $0.bundleIdentifier == bundleIdentifier } }
+
+    /// The arguments that start the application on `script`; nil when the
+    /// script is opened as a document instead.
+    public func arguments(script: URL) -> [String]? {
+        guard case .arguments(let arguments) = launch else { return nil }
+        return arguments.map { $0 == Self.scriptPlaceholder ? script.path : $0 }
+    }
+}

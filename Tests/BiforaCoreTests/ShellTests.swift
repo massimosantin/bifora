@@ -232,3 +232,42 @@ private func runShell(
         #expect(!box.exists("run.command"))
     }
 }
+
+@Suite struct TerminalAppTests {
+    private let script = URL(fileURLWithPath: "/tmp/dir with space/Bifora-1.command")
+
+    @Test func terminalIsTheDefaultAndOpensTheScript() throws {
+        let terminal = try #require(TerminalApp.known.first)
+        #expect(terminal.bundleIdentifier == TerminalApp.defaultIdentifier)
+        #expect(terminal.launch == .openScript)
+        #expect(terminal.arguments(script: script) == nil)
+    }
+
+    @Test func knownTerminalsGetTheScriptAsAnArgument() {
+        func arguments(_ identifier: String) -> [String]? {
+            TerminalApp.with(bundleIdentifier: identifier, name: "x").arguments(script: script)
+        }
+        #expect(arguments("com.googlecode.iterm2") == nil)
+        #expect(arguments("com.mitchellh.ghostty") == ["-e", script.path])
+        #expect(arguments("net.kovidgoyal.kitty") == [script.path])
+        #expect(arguments("com.github.wez.wezterm") == ["start", "--", script.path])
+        #expect(arguments("org.alacritty") == ["-e", script.path])
+    }
+
+    @Test func anyOtherApplicationOpensTheScript() {
+        let other = TerminalApp.with(bundleIdentifier: "dev.warp.Warp-Stable", name: "Warp")
+        #expect(other.name == "Warp")
+        #expect(!other.isKnown)
+        #expect(other.arguments(script: script) == nil)
+        // Identifiers are matched without regard to case, as Launch
+        // Services matches them.
+        let iTerm = TerminalApp.with(bundleIdentifier: "com.googlecode.iTerm2", name: "iTerm")
+        #expect(iTerm.isKnown)
+        #expect(iTerm.name == "iTerm2")
+    }
+
+    @Test func identifiersAreUnique() {
+        let identifiers = TerminalApp.known.map { $0.bundleIdentifier.lowercased() }
+        #expect(Set(identifiers).count == identifiers.count)
+    }
+}

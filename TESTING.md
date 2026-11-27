@@ -116,7 +116,7 @@ Steps:
 | `bookmarks:` / `bookmark:<title>` | Prints the bookmarks menu / picks one of its items. |
 | `search:<name>\|<text>\|<size>\|<date>` | Fills the Find files window and starts. Size is `mode:value:unit` by menu position (`1:1.5:1` = at least 1.5 KB); date is the position in the date menu. |
 | `searchGo:<row>` / `searchFeed:` | Shows one result in the panel / shows all of them in the panel. |
-| `settingsTab:<id>` | Opens the settings window on `formats`, `git`, `language` or `bookmarks`. |
+| `settingsTab:<id>` | Opens the settings window on `formats`, `git`, `language`, `bookmarks` or `terminal`. |
 | `git:` | Prints the git state of the active panel: the branch line of the header, then mark, name and description of every row that has one (`git: -` outside a repository). |
 | `gitStatus=on` / `gitStatus=off` | Turns the git state on or off, as the Git section of the settings does. |
 | `mark:<name>\|<name>` | Marks exactly those rows of the active panel. |
@@ -177,7 +177,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | File items and directory loading | Names and extensions, hidden files, sorting with folders first, wildcards. |
 | Transfer plan | Destination typed as folder, new name or relative path; refusing a copy onto itself or into itself. |
 | File operations | Copy, move, rename (also case-only), merge of folders, conflicts (skip, overwrite, all, cancel), errors, trash, permanent delete, cancellation, tree size. |
-| Shell | Quoting of names, plain text from terminal output, running a command, exit codes, `cd` tracking, syntax errors, empty standard input, large and non-ASCII output, stopping a command, background jobs, command history, the script for "run in Terminal". |
+| Shell | Quoting of names, plain text from terminal output, running a command, exit codes, `cd` tracking, syntax errors, empty standard input, large and non-ASCII output, stopping a command, background jobs, command history, the script for "run in Terminal" and how each known terminal is started on it. |
 | Archives | Recognising archives, parsing listings, missing folders, create/list/extract for zip, tar, tar.gz and 7z with awkward names, path inside an archive, cache refresh, failures and cancellation. |
 | Places | Names of cloud folders, finding them, which drive a folder is in, network server addresses, typed server addresses. |
 | Localisation and formats | Language choice, every text has an English translation with the same arguments, date styles, thousands separators, sizes abbreviated and in bytes. |
@@ -300,7 +300,7 @@ Unless stated, the destination is the folder of the other panel.
 | C-08 | Cmd+L, run two commands, press ↑ twice, ↓ once. | The history is walked; the line being typed is not lost. History survives a relaunch. | scripted |
 | C-09 | Esc with text; Esc again; Backspace with text; Space with an empty line. | Clears the line; closes the output pane; deletes one character; marks the file. | scripted |
 | C-10 | Type a line longer than the field without giving it the focus. | The end of the line stays visible. | scripted |
-| C-11 | Shift+Return with a command; Commands → Open Terminal Here. | A Terminal window opens in the folder and runs the command; the window stays open. | never |
+| C-11 | Shift+Return with a command; Commands → Open Terminal Here. | A window of the terminal chosen in the settings (Terminal by default) opens in the folder and runs the command; the window stays open. | never |
 | C-12 | Run a command that uses one of your shell aliases or tools installed with Homebrew. | It works as in the Terminal. | scripted |
 | C-13 | Uncheck Commands → Type into the Command Line from the Panels, type a letter in a panel. | The cursor jumps to the first file starting with it instead. | scripted |
 | C-14 | Quit while a command is running. | The command is stopped; no orphan process is left (`pgrep`). | scripted |
@@ -387,6 +387,11 @@ Unless stated, the destination is the folder of the other panel.
 | P-06 | Press Restart Now. | The app quits and reopens in the chosen language. | never |
 | P-07 | Choose System language. | The app follows the first of macOS's preferred languages that it supports, English otherwise. | auto |
 | P-08 | Quit and relaunch. | Formats and language are remembered. | scripted |
+| P-09 | Terminal: open the menu. | Terminal and every other known terminal installed on this Mac (iTerm2, Ghostty, kitty, WezTerm, Alacritty), with their icons, then Other Application…. | scripted (closed menu only) |
+| P-10 | Choose iTerm2, then Commands → Open Terminal Here; Shift+Return with a command. | iTerm2 opens a window in the folder and runs the command; no `Bifora-*.command` is left in the temporary folder. | scripted (Open Terminal Here) |
+| P-11 | Choose Ghostty, kitty, WezTerm or Alacritty, if installed, and repeat P-10. | The same, in that terminal. | never |
+| P-12 | Other Application…: pick an application with no bundle identifier; then one that is installed. | A beep and no change; then the application is chosen and gets the script to open. | never |
+| P-13 | With `defaults write it.santin.Bifora terminalApp dev.example.missing`, open the section and press Shift+Return. | An orange note says the application is not installed; the command runs in Terminal. | scripted (the note) |
 
 ### 15. Localisation
 

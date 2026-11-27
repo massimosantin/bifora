@@ -44,6 +44,9 @@ from, and the measure of the two lights.
 - **Command line.** Commands run in a real `zsh` with your own configuration,
   in the folder of the active panel. `cd` moves the panel; Ctrl+Return inserts
   the file under the cursor; output appears in a pane inside the window.
+  Shift+Return runs the command in a terminal window instead: Terminal,
+  iTerm2, Ghostty, kitty, WezTerm, Alacritty or another one chosen in the
+  settings.
 - **Archives.** Zip, tar (with any compression), 7z and more open like
   folders. Pack with Option+F5, unpack with Option+F9.
 - **Find files.** By name or wildcard, contained text, size and date. Results
@@ -125,7 +128,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Cmd+T, Cmd+W, Ctrl+Tab | New tab, close tab, next tab |
 | Option+F1, Option+F2 | Locations of the left and right panel |
 | Cmd+L, Ctrl+Return | Command line, insert the file name into it |
-| Shift+Return | Run the command in Terminal |
+| Shift+Return | Run the command in the terminal chosen in the settings |
 | Cmd+, | Settings |
 
 Every command is also in the menu bar, with its shortcut.

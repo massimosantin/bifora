@@ -33,6 +33,9 @@ final class SettingsWindowController: NSWindowController {
             SettingsSection(identifier: "bookmarks", title: L("Segnalibri"), symbol: "star") {
                 BookmarksSettingsViewController()
             },
+            SettingsSection(identifier: "terminal", title: L("Terminale"), symbol: "terminal") {
+                TerminalSettingsViewController()
+            },
         ].sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
@@ -78,6 +81,7 @@ final class SettingsWindowController: NSWindowController {
 @MainActor
 class SettingsSectionViewController: NSViewController {
     private var rows: [[NSView]] = []
+    private var grid: NSGridView?
 
     func label(_ text: String) -> NSTextField {
         let label = NSTextField(labelWithString: text)
@@ -108,6 +112,7 @@ class SettingsSectionViewController: NSViewController {
     /// Call at the end of `loadView`, after adding the rows.
     func finishLayout(width: CGFloat) {
         let grid = NSGridView(views: rows)
+        self.grid = grid
         grid.translatesAutoresizingMaskIntoConstraints = false
         grid.rowSpacing = 10
         grid.columnSpacing = 10
@@ -128,6 +133,14 @@ class SettingsSectionViewController: NSViewController {
         // The window is as tall as the section needs, no more.
         root.layoutSubtreeIfNeeded()
         preferredContentSize = root.fittingSize
+    }
+
+    /// Shows or hides the row of `control`, and the window follows.
+    func setRow(of control: NSView, hidden: Bool) {
+        guard let row = grid?.cell(for: control)?.row, row.isHidden != hidden else { return }
+        row.isHidden = hidden
+        view.layoutSubtreeIfNeeded()
+        preferredContentSize = view.fittingSize
     }
 }
 

@@ -4,6 +4,7 @@
 "%1$@ — cronologia di %2$@" = "%1$@ — history of %2$@";
 "%@ byte" = "%@ bytes";
 "%@ liberi" = "%@ free";
+"%@ non è installato su questo Mac: si usa Terminale." = "%@ is not installed on this Mac: Terminal is used.";
 "%@ — cronologia" = "%@ — history";
 "%@ — file modificati" = "%@ — changed files";
 "%@ — risultati della ricerca" = "%@ — search results";
@@ -30,6 +31,7 @@
 "aggiunto" = "added";
 "Al massimo" = "At most";
 "Almeno" = "At least";
+"Altra applicazione…" = "Other Application…";
 "Annulla azione" = "Undo";
 "Annulla" = "Cancel";
 "Annullamento in corso…" = "Cancelling…";
@@ -146,6 +148,7 @@
 "Elimina…" = "Delete…";
 "Errore su «%@»" = "Error on “%@”";
 "Esci da Bifora" = "Quit Bifora";
+"Esegue i comandi di «Esegui nel Terminale» (⇧↩ nella riga di comando) e apre «Apri il Terminale qui» (⌥⌘T). Un'applicazione che Bifora non conosce riceve lo script da aprire, come quando lo si apre dal Finder." = "Runs the commands of “Run in Terminal” (⇧↩ in the command line) and opens “Open Terminal Here” (⌥⌘T). An application Bifora does not know is given the script to open, as when it is opened from Finder.";
 "Esegui nel Terminale" = "Run in Terminal";
 "Esegui" = "Run";
 "Esempio:" = "Example:";
@@ -340,6 +343,8 @@
 "Scambia" = "Swap";
 "Scarica le novità dai remote senza toccare i file" = "Downloads what is new on the remotes without touching the files";
 "Scarica le novità e aggiorna il branch" = "Downloads what is new and updates the branch";
+"Scegli" = "Choose";
+"Scegli il terminale" = "Choose the Terminal";
 "Scheda precedente" = "Previous Tab";
 "Scheda successiva" = "Next Tab";
 "Schede" = "Tabs";
@@ -381,6 +386,7 @@
 "Su questo Mac git non è installato: lo installano Xcode e i Command Line Tools di Apple." = "git is not installed on this Mac: Xcode and Apple's Command Line Tools install it.";
 "Taglia" = "Cut";
 "Terminale" = "Terminal";
+"Terminale:" = "Terminal:";
 "Testo contenuto:" = "Containing text:";
 "tipo cambiato" = "type changed";
 "Togli" = "Unstage";

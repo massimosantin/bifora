@@ -590,7 +590,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         rightPane.refreshAll()
     }
 
-    /// Shift+Return: runs the command in a Terminal window, for programs
+    /// Shift+Return: runs the command in a window of the terminal chosen in
+    /// the settings (Terminal unless changed), for programs
     /// that need a real terminal (editors, ssh, anything asking questions).
     /// With an empty command it just opens a shell in the directory.
     @discardableResult
@@ -605,11 +606,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             Prompt.error(error)
             return false
         }
-        guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else {
+        guard TerminalLauncher.run(script: script) else {
+            try? FileManager.default.removeItem(at: script)
             NSSound.beep()
             return false
         }
-        NSWorkspace.shared.open([script], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration())
         return true
     }
 

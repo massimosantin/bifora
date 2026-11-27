@@ -17,6 +17,7 @@ final class Preferences {
         static let numberStyle = "numberStyle"
         static let sizeStyle = "sizeStyle"
         static let showsGitStatus = "showsGitStatus"
+        static let terminalApp = "terminalApp"
         /// The system's own key: which language AppKit uses for this app.
         static let appleLanguages = "AppleLanguages"
     }
@@ -77,6 +78,21 @@ final class Preferences {
             guard newValue != showsGitStatus else { return }
             defaults.set(newValue, forKey: Key.showsGitStatus)
             NotificationCenter.default.post(name: Self.gitDidChange, object: self)
+        }
+    }
+
+    // MARK: - Terminal
+
+    /// Bundle identifier of the application behind "Run in Terminal" and
+    /// "Open Terminal Here". The Terminal of macOS until another is chosen.
+    var terminalIdentifier: String {
+        get { defaults.string(forKey: Key.terminalApp) ?? TerminalApp.defaultIdentifier }
+        set {
+            if newValue == TerminalApp.defaultIdentifier {
+                defaults.removeObject(forKey: Key.terminalApp)
+            } else {
+                defaults.set(newValue, forKey: Key.terminalApp)
+            }
         }
     }
 
