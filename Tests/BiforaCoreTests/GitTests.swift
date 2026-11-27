@@ -465,6 +465,101 @@ private let zeros = String(repeating: "0", count: 40)
         #expect(throws: GitError.failed("the tests fail")) { try Git.commit(message: "refused", in: box.root) }
     }
 
+    @Test func readsTheLog() {
+        let record = { (fields: [String]) in fields.joined(separator: "\u{1F}") + "\0" }
+        let commits = Git.parseLog(Data((
+            record(["aaaa1111", "aaaa", "Ada Lovelace", "1700000000", "HEAD -> main, origin/main, tag: v1.0", "Fix: the parser"])
+            + record(["bbbb2222", "bbbb", "Bob", "1600000000", "", "A subject\u{1F}with a separator in it"])
+            + "broken record\0").utf8))
+        #expect(commits == [
+            GitCommit(
+                hash: "aaaa1111", shortHash: "aaaa", subject: "Fix: the parser", author: "Ada Lovelace",
+                date: Date(timeIntervalSince1970: 1_700_000_000), refs: ["HEAD -> main", "origin/main", "tag: v1.0"]),
+            GitCommit(
+                hash: "bbbb2222", shortHash: "bbbb", subject: "A subject\u{1F}with a separator in it", author: "Bob",
+                date: Date(timeIntervalSince1970: 1_600_000_000)),
+        ])
+        #expect(Git.parseLog(Data()).isEmpty)
+    }
+
+    /// A repository with three commits: the second renames a file, the
+    /// third changes another.
+    private func makeHistory(_ box: Sandbox) throws {
+        try makeRepository(box)
+        try configure(box)
+        try git(box, "mv", "src/b.txt", "src/renamed.txt")
+        try git(box, "commit", "-q", "-m", "two: rename b")
+        try box.file("a.txt", "a changed\n")
+        try git(box, "commit", "-q", "-am", "three: change a")
+        try git(box, "tag", "v1")
+    }
+
+    @Test func listsTheHistory() throws {
+        let box = try Sandbox()
+        try makeHistory(box)
+        let all = try Git.log(limit: 100, in: box.root)
+        #expect(all.map(\.subject) == ["three: change a", "two: rename b", "one"])
+        #expect(all[0].author == "Test")
+        #expect(all[0].hash.count == 40)
+        #expect(all[0].hash.hasPrefix(all[0].shortHash))
+        #expect(all[0].refs.contains("HEAD -> main"))
+        #expect(all[0].refs.contains("tag: v1"))
+        #expect(all[1].refs.isEmpty)
+        #expect(abs(all[0].date.timeIntervalSinceNow) < 120)
+
+        #expect(try Git.log(limit: 2, in: box.root).count == 2)
+        // Of a file, of a folder, and through a rename.
+        #expect(try Git.log(["a.txt"], limit: 100, in: box.root).map(\.subject) == ["three: change a", "one"])
+        #expect(try Git.log(["src"], limit: 100, in: box.root).map(\.subject) == ["two: rename b", "one"])
+        #expect(try Git.log(["src/renamed.txt"], limit: 100, in: box.root).map(\.subject) == ["two: rename b"])
+        #expect(try Git.log(["src/renamed.txt"], follow: true, limit: 100, in: box.root).map(\.subject)
+            == ["two: rename b", "one"])
+        #expect(try Git.log(["no such file"], limit: 100, in: box.root).isEmpty)
+    }
+
+    @Test func aRepositoryWithoutCommitsHasNoHistory() throws {
+        let box = try Sandbox()
+        try git(box, "init", "-q")
+        #expect(try Git.log(limit: 10, in: box.root).isEmpty)
+    }
+
+    @Test func exportsACommitAsAnArchive() throws {
+        let box = try Sandbox()
+        try makeHistory(box)
+        let first = try #require(try Git.log(limit: 100, in: box.root).last)
+        let archive = box.url("out/first commit.tar")
+        try box.dir("out")
+        try Git.export(first.hash, to: archive, in: box.root)
+
+        // The files as they were then: before the rename and the change.
+        let listing = try Archive.list(archive)
+        let names = try Archive.items(at: ArchiveLocation(archive: archive, innerPath: "src"), showHidden: true)
+            .map(\.name).sorted()
+        #expect(names == ["b.txt", "però è così.txt"])
+        #expect(listing.entries.contains { $0.path == "a.txt" })
+        try ArchiveJob.extract(archive, paths: ["a.txt"], to: box.url("out")).run()
+        #expect(box.read("out/a.txt") == "a")
+        #expect(box.read("a.txt") == "a changed\n")
+        // Nothing half-written is left beside it.
+        #expect(box.names("out").sorted() == ["a.txt", "first commit.tar"])
+
+        #expect(throws: GitError.self) { try Git.export("nosuchcommit", to: box.url("out/x.tar"), in: box.root) }
+        #expect(!box.exists("out/x.tar"))
+    }
+
+    @Test func showsACommitAsAPatch() throws {
+        let box = try Sandbox()
+        try makeHistory(box)
+        let commits = try Git.log(limit: 100, in: box.root)
+        let third = try Git.show(commits[0].hash, in: box.root)
+        #expect(third.contains("three: change a"))
+        #expect(third.contains("Author: Test <test@example.com>"))
+        #expect(third.contains("+a changed"))
+        let first = try Git.show(commits[2].hash, paths: ["a.txt"], in: box.root)
+        #expect(first.contains("+++ b/a.txt"))
+        #expect(!first.contains("src/b.txt"))
+    }
+
     @Test func showsDifferences() throws {
         let box = try Sandbox()
         try makeRepository(box)

@@ -67,7 +67,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// all of them, `bookmarks:` prints the bookmarks menu and
     /// `bookmark:Title` picks one of its items, `git:` prints the git state
     /// of the active panel and `gitStatus=off` turns it off as the settings
-    /// do, `menu:Git` prints the items of a menu and which are available,
+    /// do, `rows:` prints header, rows and status line of the active panel
+    /// and `cursor:name` puts its cursor on a row,
+    /// `menu:Git` prints the items of a menu and which are available,
     /// `mark:a.txt|src` marks those rows, `gitDiffText:` prints what the
     /// differences window shows (the window is also saved as `…-diff.png`),
     /// `gitCommitDialog:` saves the commit dialog as `…-commit.png`,
@@ -169,6 +171,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action == "git:" {
                 // Prints the git state of the active panel.
                 FileHandle.standardError.write(Data("\(mainWindowController?.debugGit() ?? "")\n".utf8))
+            } else if action.hasPrefix("cursor:") {
+                // cursor:name puts the cursor on that row of the active panel
+                // (in a history, on the commit whose short name it is).
+                let name = String(action.dropFirst(7))
+                if mainWindowController?.debugSetCursor(onRowNamed: name) != true {
+                    FileHandle.standardError.write(Data("Riga assente: \(name)\n".utf8))
+                }
+            } else if action == "rows:" {
+                // Prints header, rows and status line of the active panel.
+                FileHandle.standardError.write(Data("\(mainWindowController?.debugRows() ?? "")\n".utf8))
             } else if action.hasPrefix("menu:") {
                 // menu:Git prints the items of that menu and whether each
                 // is available now.

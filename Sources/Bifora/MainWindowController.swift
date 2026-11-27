@@ -53,7 +53,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     var active: PanelViewController { activePane.current }
     /// True while a git command started from the menus is running.
     var gitBusy = false
-    private var other: PanelViewController { otherPane.current }
+    var other: PanelViewController { otherPane.current }
     private let splitView = NSSplitView()
     private var showHidden: Bool
     private var operationRunning = false
@@ -259,13 +259,20 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(stopCommand(_:)): return runningCommand != nil
         case #selector(clearConsole(_:)): return !console.isEmpty
         case #selector(gitStage(_:)), #selector(gitUnstage(_:)), #selector(gitStageAll(_:)),
-             #selector(gitCommit(_:)), #selector(gitDiff(_:)), #selector(gitShowChanges(_:)):
+             #selector(gitCommit(_:)), #selector(gitDiff(_:)), #selector(gitShowChanges(_:)),
+             #selector(gitHistory(_:)):
             return canPerformGit(action)
+        // The rows of a history are commits: nothing to do to them as files.
+        case #selector(copyFiles(_:)), #selector(viewFile(_:)), #selector(unpackFiles(_:)),
+             #selector(revealInFinder(_:)), #selector(copyPath(_:)), #selector(copy(_:)),
+             #selector(markAll(_:)), #selector(markGroup(_:)), #selector(unmarkGroup(_:)),
+             #selector(invertMarks(_:)), #selector(openInNewTab(_:)):
+            return !active.isShowingHistory
         // Archives are read-only.
         case #selector(moveFiles(_:)), #selector(renameFile(_:)), #selector(newFolder(_:)),
              #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)),
              #selector(packFiles(_:)), #selector(paste(_:)):
-            return active.archive == nil
+            return active.archive == nil && !active.isShowingHistory
                 && (action != #selector(paste(_:)) || !active.isShowingResults)
         default: return true
         }
@@ -715,7 +722,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     @objc func editFile(_ sender: Any?) {
-        guard active.archive == nil, let item = active.cursorItem, !item.isParentEntry, !item.isDirectory else {
+        guard active.archive == nil, !active.isShowingHistory,
+              let item = active.cursorItem, !item.isParentEntry, !item.isDirectory else {
             NSSound.beep()
             return
         }
@@ -841,6 +849,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// True, after saying why, when `panel` shows an archive: its contents
     /// cannot be renamed, deleted or added to.
     private func refusesChange(in panel: PanelViewController) -> Bool {
+        // The rows of a history are commits, not files.
+        if panel.isShowingHistory {
+            NSSound.beep()
+            return true
+        }
         guard panel.archive != nil else { return false }
         Prompt.error(ArchiveError.readOnly)
         return true
@@ -854,7 +867,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     @objc func renameFile(_ sender: Any?) {
-        guard let item = active.cursorItem, !item.isParentEntry else {
+        guard !active.isShowingHistory, let item = active.cursorItem, !item.isParentEntry else {
             NSSound.beep()
             return
         }
@@ -1200,6 +1213,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     func debugChooseBookmark(titled title: String) -> Bool { activePane.debugChooseBookmark(titled: title) }
     func debugChooseLocation(titled title: String) -> Bool { activePane.debugChooseLocation(titled: title) }
     func debugGit() -> String { active.debugGit() }
+    func debugRows() -> String { active.debugRows() }
+    func debugSetCursor(onRowNamed name: String) -> Bool {
+        guard let row = active.items.firstIndex(where: { $0.name == name || $0.name.hasPrefix(name + " ") }) else { return false }
+        active.setCursor(row)
+        return true
+    }
     func debugCommitDialog(to path: String) {
         if let status = active.gitStatus { CommitDialog.debugSnapshot(status: status, to: path) }
     }

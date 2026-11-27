@@ -129,6 +129,30 @@ public struct GitStatus: Equatable, Sendable {
     }
 }
 
+/// One commit of the history.
+public struct GitCommit: Hashable, Sendable {
+    /// The full name of the commit.
+    public let hash: String
+    /// The short name git shows for it.
+    public let shortHash: String
+    /// The first line of the message.
+    public let subject: String
+    public let author: String
+    public let date: Date
+    /// Branches and tags that point at it, as `git log` decorates them:
+    /// `HEAD -> main`, `origin/main`, `tag: v1.0`.
+    public let refs: [String]
+
+    public init(hash: String, shortHash: String, subject: String, author: String, date: Date, refs: [String] = []) {
+        self.hash = hash
+        self.shortHash = shortHash
+        self.subject = subject
+        self.author = author
+        self.date = date
+        self.refs = refs
+    }
+}
+
 /// A directory seen as part of a git working tree.
 public struct GitLocation: Equatable, Sendable {
     /// The top directory of the working tree.
@@ -396,6 +420,66 @@ public enum Git {
             throw GitError.failed(result.errors.trimmingCharacters(in: .whitespacesAndNewlines))
         }
         return String(decoding: result.output, as: UTF8.self)
+    }
+
+    // MARK: - History
+
+    /// Longest the export of a commit may take.
+    static let exportTimeout: TimeInterval = 600
+
+    private static let logFormat = ["%H", "%h", "%an", "%at", "%D", "%s"].joined(separator: "%x1f")
+
+    /// The commits that lead to what is checked out, newest first, `limit`
+    /// at most. With `paths` only those that touched them; `follow` goes
+    /// on through the renames of a single file.
+    public static func log(
+        _ paths: [String] = [], follow: Bool = false, limit: Int, in root: URL
+    ) throws -> [GitCommit] {
+        var arguments = ["--literal-pathspecs", "log", "-z", "--format=" + logFormat, "-n", String(limit)]
+        if follow, paths.count == 1 { arguments.append("--follow") }
+        let result = try run(arguments + ["--"] + paths, in: root)
+        guard result.status == 0 else {
+            // A repository with no commits has no history: not an error.
+            if try run(["rev-parse", "--verify", "-q", "HEAD"], in: root).status != 0 { return [] }
+            throw GitError.failed(result.errors.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        return parseLog(result.output)
+    }
+
+    /// Reads the output of `git log -z` in `logFormat`.
+    static func parseLog(_ data: Data) -> [GitCommit] {
+        String(decoding: data, as: UTF8.self)
+            .split(separator: "\0", omittingEmptySubsequences: true)
+            .compactMap { record -> GitCommit? in
+                let fields = record.split(separator: "\u{1F}", maxSplits: 5, omittingEmptySubsequences: false)
+                guard fields.count == 6, let seconds = TimeInterval(fields[3]) else { return nil }
+                return GitCommit(
+                    hash: String(fields[0]), shortHash: String(fields[1]), subject: String(fields[5]),
+                    author: String(fields[2]), date: Date(timeIntervalSince1970: seconds),
+                    refs: fields[4].isEmpty ? [] : fields[4].components(separatedBy: ", "))
+            }
+    }
+
+    /// Writes the files of a commit, as they were, into a tar archive.
+    /// Files the repository marks `export-ignore` are left out.
+    public static func export(_ commit: String, to archive: URL, in root: URL) throws {
+        // Written beside and renamed, so that a half-written archive is
+        // never taken for the commit.
+        let partial = archive.appendingPathExtension("partial")
+        defer { try? FileManager.default.removeItem(at: partial) }
+        _ = try succeed(
+            ["archive", "--format=tar", "-o", partial.path, commit], in: root, timeout: exportTimeout)
+        _ = try? FileManager.default.removeItem(at: archive)
+        try FileManager.default.moveItem(at: partial, to: archive)
+    }
+
+    /// A commit as git shows it: author, date, message and its changes as
+    /// a patch, limited to `paths` when given.
+    public static func show(_ commit: String, paths: [String] = [], in root: URL) throws -> String {
+        try succeed(
+            ["--literal-pathspecs", "show", "--no-color", "--no-ext-diff", "--format=medium", "--date=iso",
+             commit, "--"] + paths,
+            in: root)
     }
 
     /// Reads the output of `git status --porcelain=v2 -z --branch`.

@@ -155,6 +155,7 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.addItem(item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:)), fkey(3), [.option]))
         menu.addItem(item(L("Mostra file modificati"), #selector(MainWindowController.gitShowChanges(_:)), "g", [.control]))
+        menu.addItem(item(L("Mostra cronologia"), #selector(MainWindowController.gitHistory(_:)), "l", [.control]))
         return menu
     }
 

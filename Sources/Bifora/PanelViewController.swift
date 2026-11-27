@@ -50,6 +50,18 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// True while the result list is the one of the files git sees
     /// changed, which follows the repository.
     private(set) var showsGitChanges = false
+    /// Set while the list is the history of a repository: its rows are
+    /// commits, not files, and no file command applies to them.
+    private(set) var history: GitHistoryRequest?
+    var isShowingHistory: Bool { history != nil }
+    /// The commits listed, by the name of their row.
+    private var commits: [String: GitCommit] = [:]
+    /// Tells apart the answers of two requests for a history.
+    private var historyToken = 0
+    /// The head of the repository when the history was read.
+    private var historyHead: String?
+    /// The commit opened from a history, to go back to it with "..".
+    private var openedCommit: (archive: URL, request: GitHistoryRequest, row: String)?
     private static let gitColumn = NSUserInterfaceItemIdentifier("git")
     private var backStack: [URL] = []
     private var forwardStack: [URL] = []
@@ -167,6 +179,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     /// Short name shown on the tab of this panel.
     var tabTitle: String {
+        if history != nil { return L("Cronologia") }
         if results != nil { return showsGitChanges ? L("Modifiche") : L("Risultati") }
         return currentURL.path == "/" ? "/" : currentURL.lastPathComponent
     }
@@ -226,6 +239,9 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         archive = Archive.locate(target)
         results = nil
         showsGitChanges = false
+        history = nil
+        commits = [:]
+        historyToken += 1
         items = list
         marked.removeAll()
         computedSizes.removeAll()
@@ -268,6 +284,9 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         archive = nil
         results = rows
         showsGitChanges = gitChanges
+        history = nil
+        commits = [:]
+        historyToken += 1
         marked.removeAll()
         computedSizes.removeAll()
         watcher = nil
@@ -285,13 +304,19 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     /// The rows of a result list: ".." (back to the directory), then the files.
     private func resultRows(_ list: [FileItem]) -> [FileItem] {
+        // A history keeps its own order: the newest commit first.
         [FileItem(url: currentURL, name: "..", isDirectory: true, isParentEntry: true)]
-            + DirectoryLoader.sort(list, by: sortOrder)
+            + (history == nil ? DirectoryLoader.sort(list, by: sortOrder) : list)
     }
 
     /// Looks again at the files of a result list: those gone are dropped,
     /// sizes and dates brought up to date.
     private func reloadResults(_ list: [FileItem], cursorOn name: String?) {
+        if history != nil {
+            // Commits are not files: nothing to look for on disk.
+            show(resultRows(list), cursorOn: name)
+            return
+        }
         let fm = FileManager.default
         let current = list.compactMap { item -> FileItem? in
             guard let attributes = try? fm.attributesOfItem(atPath: item.url.path) else { return nil }
@@ -338,6 +363,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         trackGit(readAgain: true)
         if let results {
             reloadResults(gitChangeItems() ?? results, cursorOn: name)
+            loadHistory(cursorOn: nil)
             return
         }
         guard let list = try? loadItems(url) else { return }
@@ -376,11 +402,23 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Shows or hides the Git column and the branch in the header.
     private func showGitStatus() {
         let status = gitStatus
-        if let column = table.tableColumn(withIdentifier: Self.gitColumn), column.isHidden != (status == nil) {
-            column.isHidden = status == nil
-            // The name column takes or gives back the room.
-            table.sizeToFit()
+        // A history has no use for extension, size and state: the room
+        // goes to the subjects of the commits.
+        var changed = false
+        for column in table.tableColumns {
+            let hidden: Bool
+            switch column.identifier.rawValue {
+            case Self.gitColumn.rawValue: hidden = status == nil || history != nil
+            case SortKey.ext.rawValue, SortKey.size.rawValue: hidden = history != nil
+            default: continue
+            }
+            if column.isHidden != hidden {
+                column.isHidden = hidden
+                changed = true
+            }
         }
+        // The name column takes or gives back the room.
+        if changed { table.sizeToFit() }
         if let status, let root = gitLocation?.root {
             header.git = (GitText.summary(status), GitText.details(status, root: root))
         } else {
@@ -397,6 +435,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     @objc private func gitStatusChanged(_ notification: Notification) {
         showGitStatus()
+        // A new commit, or another branch: the history is no longer this one.
+        if history != nil, gitStatus?.commit != historyHead { loadHistory(cursorOn: nil) }
         if showsGitChanges, let changed = gitChangeItems() {
             // The list is the changes themselves: it follows them.
             reloadResults(changed, cursorOn: nil)
@@ -430,7 +470,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// What a git command applies to: the marked rows, or else the one
     /// under the cursor, as paths of the repository with their state.
     func gitTargets() -> [(path: String, state: GitRowState?)] {
-        guard let location = gitLocation else { return [] }
+        guard history == nil, let location = gitLocation else { return [] }
         var chosen = items.filter { marked.contains($0.name) }
         if chosen.isEmpty, let item = cursorItem, !item.isParentEntry { chosen = [item] }
         return chosen.map { (location.prefix + $0.name, gitState(of: $0)) }
@@ -468,11 +508,128 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         return true
     }
 
+    // MARK: - History
+
+    /// Longest history listed.
+    static let historyLimit = 2000
+
+    /// Shows the history of a repository as the list of this panel, one
+    /// row per commit. Return on a row opens the commit as a folder.
+    func showHistory(_ request: GitHistoryRequest, cursorOn row: String? = nil) {
+        let base = request.root.standardizedFileURL
+        backStack.append(currentURL)
+        forwardStack.removeAll()
+        currentURL = base
+        archive = nil
+        results = []
+        showsGitChanges = false
+        history = request
+        commits = [:]
+        marked.removeAll()
+        computedSizes.removeAll()
+        watcher = nil
+        items = resultRows([])
+        trackGit(readAgain: false)
+        table.reloadData()
+        restoreCursor(name: nil, fallbackRow: 0)
+        // The note goes last: a long path is cut at its start.
+        let shown = (base.path as NSString).abbreviatingWithTildeInPath
+        header.path = request.subject.isEmpty
+            ? L("%@ — cronologia", shown) : L("%1$@ — cronologia di %2$@", shown, request.subject)
+        updateFooter()
+        delegate?.panelDidNavigate(self)
+        delegate?.panelCursorDidChange(self)
+        loadHistory(cursorOn: row, first: true)
+    }
+
+    /// Reads the commits in the background and lists them, keeping the
+    /// cursor where it was unless `row` says where to put it.
+    private func loadHistory(cursorOn row: String?, first: Bool = false) {
+        guard let request = history else { return }
+        historyToken += 1
+        let token = historyToken
+        let limit = Self.historyLimit
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let outcome = Result { try Git.log(request.paths, follow: request.follow, limit: limit, in: request.root) }
+            DispatchQueue.main.async {
+                guard let self, self.historyToken == token, self.history == request else { return }
+                switch outcome {
+                case .success(let list): self.list(list, cursorOn: row, first: first)
+                case .failure(let error): if first { Prompt.error(error) }
+                }
+            }
+        }
+    }
+
+    private func list(_ list: [GitCommit], cursorOn row: String?, first: Bool) {
+        var rows: [FileItem] = []
+        commits = [:]
+        for commit in list {
+            let refs = commit.refs.isEmpty ? "" : "  [" + commit.refs.joined(separator: ", ") + "]"
+            let name = "\(commit.shortHash)  \(commit.subject)\(refs)"
+            commits[name] = commit
+            // Not a file: the address is one that no command can act on.
+            rows.append(FileItem(
+                url: GitSnapshots.placeholder(for: commit), name: name, isDirectory: false,
+                modified: commit.date))
+        }
+        results = rows
+        historyHead = gitStatus?.commit
+        show(resultRows(rows), cursorOn: row)
+        if first, row == nil { setCursor(rows.isEmpty ? 0 : 1) }
+    }
+
+    /// The commit on the row under the cursor of a history.
+    var cursorCommit: GitCommit? {
+        cursorItem.flatMap { commits[$0.name] }
+    }
+
+    /// Return on a commit: its files, as they were, in this panel. They
+    /// are an archive like any other, so F5 copies an old version out.
+    private func openCommit(_ commit: GitCommit, row: String) {
+        guard let request = history else { return }
+        let token = historyToken
+        let archive = GitSnapshots.archive(for: commit, of: request.root)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let outcome = Result { try GitSnapshots.make(commit, of: request.root) }
+            DispatchQueue.main.async {
+                guard let self, self.historyToken == token, self.history == request else { return }
+                if case .failure(let error) = outcome {
+                    Prompt.error(error)
+                    return
+                }
+                // The history of one file opens on that file, where it is
+                // still under that name.
+                var shown = false
+                if request.paths.count == 1, let path = request.paths.first {
+                    let inside = archive.appendingPathComponent(path)
+                    shown = self.navigate(
+                        to: request.follow ? inside.deletingLastPathComponent() : inside,
+                        cursorOn: request.follow ? inside.lastPathComponent : nil, presentErrors: false)
+                }
+                guard shown || self.navigate(to: archive) else { return }
+                self.openedCommit = (archive, request, row)
+            }
+        }
+    }
+
     private func isIgnoredByGit(_ item: FileItem) -> Bool {
         gitState(of: item) == .entry(.ignored)
     }
 
     #if DEBUG
+    /// For the scripted checks: header, rows (the cursor marked) and
+    /// status line.
+    func debugRows() -> String {
+        var lines = ["panel: " + header.path]
+        for (row, item) in items.enumerated().prefix(40) {
+            lines.append((row == table.selectedRow ? "> " : "  ") + item.name + (item.isDirectory ? "/" : ""))
+        }
+        if items.count > 40 { lines.append("  … \(items.count - 40) more") }
+        lines.append("status: " + footer.stringValue)
+        return lines.joined(separator: "\n")
+    }
+
     /// For the scripted checks: the branch line of the header, then one
     /// line per row that has a git mark.
     func debugGit() -> String {
@@ -506,6 +663,12 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     }
 
     func goParent() {
+        if let opened = openedCommit, let archive, archive.innerPath.isEmpty,
+           archive.archive.path == opened.archive.path {
+            // Out of a commit, back to the history it was opened from.
+            showHistory(opened.request, cursorOn: opened.row)
+            return
+        }
         if results != nil {
             // Out of the result list, into the directory that was searched.
             navigate(to: currentURL)
@@ -542,6 +705,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         guard let item = cursorItem else { return }
         if item.isParentEntry {
             goParent()
+        } else if history != nil {
+            if let commit = commits[item.name] { openCommit(commit, row: item.name) }
         } else if item.isNavigable || (enterPackages && item.isDirectory) {
             navigate(to: item.url)
         } else if archive != nil {
@@ -581,6 +746,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     /// What a command applies to: the marked items, or else the one under the cursor.
     func targets() -> [URL] {
+        // Commits are not files.
+        guard history == nil else { return [] }
         if !marked.isEmpty {
             return items.filter { marked.contains($0.name) }.map(\.url)
         }
@@ -593,7 +760,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     func toggleMark(at row: Int, advance: Int) {
         guard items.indices.contains(row) else { return }
         let item = items[row]
-        if !item.isParentEntry {
+        if !item.isParentEntry, history == nil {
             if marked.contains(item.name) { marked.remove(item.name) } else { marked.insert(item.name) }
             reloadRow(row)
             updateFooter()
@@ -623,7 +790,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     }
 
     private func setMarks(_ names: Set<String>) {
-        marked = names
+        marked = history == nil ? names : []
         let row = table.selectedRow
         table.reloadData()
         setCursor(row)
@@ -838,7 +1005,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Rows can be dragged to the other panel or to other apps. Files in
     /// an archive cannot: they are not on disk yet.
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
-        guard archive == nil, items.indices.contains(row), !items[row].isParentEntry else { return nil }
+        guard archive == nil, history == nil, items.indices.contains(row), !items[row].isParentEntry else { return nil }
         return items[row].url as NSURL
     }
 
@@ -946,6 +1113,25 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         guard let key = SortKey(rawValue: column.identifier.rawValue) else { return nil }
         // Files git ignores are dimmed like the hidden ones.
         let dimmed = item.isHidden || isIgnoredByGit(item)
+        if history != nil, !item.isParentEntry {
+            // A commit: its short name and subject, and its date.
+            let cell = tableView.makeView(withIdentifier: column.identifier, owner: nil) as? FileCellView
+                ?? FileCellView(
+                    identifier: column.identifier, showsIcon: key == .name,
+                    alignment: key == .size ? .right : .left)
+            cell.imageView?.image = Self.commitIcon
+            cell.imageView?.alphaValue = 1
+            cell.textField?.textColor = .labelColor
+            // The start of a subject says more than its end.
+            cell.textField?.lineBreakMode = .byTruncatingTail
+            switch key {
+            case .name: cell.textField?.stringValue = item.name
+            case .date: cell.textField?.stringValue = item.modified.map { Format.date($0) } ?? ""
+            case .ext, .size: cell.textField?.stringValue = ""
+            }
+            cell.toolTip = key == .name ? commits[item.name].map { Self.describe($0) } : nil
+            return cell
+        }
         let cell = tableView.makeView(withIdentifier: column.identifier, owner: nil) as? FileCellView
             ?? FileCellView(
                 identifier: column.identifier,
@@ -953,6 +1139,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
                 alignment: key == .size ? .right : .left)
 
         let text: String
+        cell.toolTip = nil
+        cell.textField?.lineBreakMode = .byTruncatingMiddle
         switch key {
         case .name:
             text = nameParts(of: item).base
@@ -992,7 +1180,16 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
+        if history != nil { updateFooter() }
         delegate?.panelCursorDidChange(self)
+    }
+
+    private static let commitIcon = NSImage(
+        systemSymbolName: "smallcircle.filled.circle", accessibilityDescription: "Commit")
+
+    /// A commit in full, for the tooltip of its row and the status line.
+    private static func describe(_ commit: GitCommit) -> String {
+        "\(commit.shortHash) · \(commit.author) · \(Format.date(commit.date))"
     }
 
     private func icon(for item: FileItem) -> NSImage? {
@@ -1019,6 +1216,14 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     }
 
     private func updateFooter() {
+        if history != nil {
+            // Who made the commit under the cursor, and how many there are.
+            let count = items.count - 1
+            var text = count >= Self.historyLimit ? L("I %d commit più recenti", count) : L("Commit: %d", count)
+            if let commit = cursorCommit { text = Self.describe(commit) + "  ·  " + text }
+            footer.stringValue = text
+            return
+        }
         let entries = items.filter { !$0.isParentEntry }
         let total = entries.reduce(Int64(0)) { $0 + size(of: $1) }
         var text: String

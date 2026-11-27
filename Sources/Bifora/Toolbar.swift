@@ -88,6 +88,8 @@ enum MainToolbar {
 
         ToolbarCommand("gitShowChanges", L("Modifiche"), L("Mostra i file modificati del repository (⌃G)"),
                        "arrow.triangle.branch", #selector(MainWindowController.gitShowChanges(_:))),
+        ToolbarCommand("gitHistory", L("Cronologia"), L("Mostra la cronologia nell'altro pannello (⌃L)"),
+                       "clock.arrow.circlepath", #selector(MainWindowController.gitHistory(_:))),
         ToolbarCommand("gitDiff", L("Differenze"), L("Mostra le differenze dall'ultimo commit (⌥F3)"),
                        "plusminus", #selector(MainWindowController.gitDiff(_:))),
         ToolbarCommand("gitStage", L("Stage"), L("Aggiunge i file allo stage (⌃S)"),
@@ -110,7 +112,7 @@ enum MainToolbar {
             "goBack", "goForward", "goParent", "goHome", "refresh", "findFiles", "-",
             "newPanelTab", "swapPanels", "syncPanels", "toggleHidden", "-",
             "viewFile", "editFile", "newFolder", "-",
-            "gitShowChanges", "gitDiff", "gitStage", "gitCommit", "<->",
+            "gitShowChanges", "gitHistory", "gitDiff", "gitStage", "gitCommit", "<->",
             "openTerminalHere", "toggleConsole",
         ]
         return names.map { name -> NSToolbarItem.Identifier in

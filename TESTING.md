@@ -120,6 +120,8 @@ Steps:
 | `git:` | Prints the git state of the active panel: the branch line of the header, then mark, name and description of every row that has one (`git: -` outside a repository). |
 | `gitStatus=on` / `gitStatus=off` | Turns the git state on or off, as the Git section of the settings does. |
 | `mark:<name>\|<name>` | Marks exactly those rows of the active panel. |
+| `cursor:<name>` | Puts the cursor of the active panel on that row; in a history, on the commit with that short name. |
+| `rows:` | Prints the header of the active panel, its rows (the cursor marked with `>`) and its status line. |
 | `menu:<title>` | Prints the items of a menu of the menu bar and whether each is available now (`menu:Git`). |
 | `gitDiffText:` | Prints what the differences window shows. While open, the window is also saved as `out-diff.png`. |
 | `gitCommitDialog:` | Saves the commit dialog, as it would open, as `out-commit.png`. The dialog itself is answered from `BIFORA_ANSWERS` (the message; empty cancels). |
@@ -177,7 +179,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Localisation and formats | Language choice, every text has an English translation with the same arguments, date styles, thousands separators, sizes abbreviated and in bytes. |
 | Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
 | Bookmarks | Naming, no duplicates, move, rename, change path, remove, saving and loading. |
-| Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. |
+| Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. Parsing of the log, history of the repository, of a file, of a folder and through a rename, a repository with no commits, a commit exported as an archive and read back, a commit as a patch. |
 
 ## Manual test cases
 
@@ -440,6 +442,16 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-24 | Git → Commit… and tick "Include every change" with some files staged. | Everything is committed, not only what was staged. | never |
 | G-25 | Commit in a repository whose hook refuses it, or without `user.name`. | The message of git or of the hook is shown; nothing is committed. | auto (core only) |
 | G-26 | Show search results from inside a repository in the panel. | The Git column stays, with the state of each result. | never |
+| G-27 | With the cursor on `..` at the root of a repository: Git → Show History (Ctrl+L). | The other panel becomes active and lists the commits, newest first: short name, subject, branches and tags in brackets, date. Tab named History, header ending with "history", only the Name and Date columns. The status line says who made the commit under the cursor and how many commits there are. | scripted |
+| G-28 | The same on a file; on a folder; with several files marked. | Only the commits that touched them; the header says of what. The history of a single file goes on through its renames. | scripted (a file) |
+| G-29 | Press Return (or double-click) on a commit. | The panel shows the files of that commit as they were, as a folder inside `… @ <commit>.tar`. From the history of a file it opens on that file. | scripted |
+| G-30 | Inside a commit: walk the folders, F3 on a file, F5 to copy a file or a folder to the other panel. | It behaves as any archive: read-only, and the copy brings the old version back. | never (it is the archive code, see section 10) |
+| G-31 | Press Return on `..` at the top of a commit. | Back to the history it was opened from, with the cursor on that commit. | scripted |
+| G-32 | On a commit of a history: Git → Show Diff (Option+F3). | The differences window shows the commit: author, date, message and its patch; in the history of a file, only that file. | scripted (whole repository) |
+| G-33 | In a history: F5, F6, Shift+F6, F7, F8, F4, mark with Space or Cmd+A; drag a row. | Nothing happens: commits are not files. The matching menu items are dimmed. | scripted (commands sent by name; not keys, mouse, menus) |
+| G-34 | With a history open, make a commit (from Bifora or a terminal) or switch branch. | The list follows within a couple of seconds. | never |
+| G-35 | Show the history of a repository with no commits. | An empty list. | auto (core only) |
+| G-36 | Quit with a tab inside a commit and relaunch within a week. | The tab opens inside the commit again. | never |
 
 ## Known limitations
 
@@ -458,8 +470,16 @@ These are choices or gaps, not failures.
 - The Finder's own sidebar favourites are protected by macOS and are not read;
   the Favourites section lists the standard folders.
 - Bookmarks have no submenus and no paired folder for the other panel.
-- Git has no commands yet for remotes, branches, history, or to discard
-  changes or amend a commit; use the command line.
+- Git has no commands yet for remotes or branches, or to discard changes
+  or amend a commit; use the command line.
+- A history lists the 2000 most recent commits, in one line each, without
+  the graph of branches and merges.
+- Opening a commit writes all its files to an archive in the caches folder
+  first (removed after a week): in a very large repository this takes time,
+  with nothing on screen meanwhile. Files the repository marks
+  `export-ignore` are not in it.
+- A tab showing a history reopens on the folder of the repository after a
+  relaunch.
 - The Git column cannot be sorted by.
 - A deleted file has no row, not even in the list of changed files: it
   counts in the dot of its folder and in the number in the header, and is

@@ -62,6 +62,10 @@ from, and the measure of the two lights.
   stages and unstages the marked files, shows what changed since the last
   commit as a coloured patch, lists every changed file of the repository in a
   panel, and commits.
+- **History beside the files.** The history of the repository, of a folder
+  or of a single file opens in the other panel, one row per commit. Return
+  on a commit opens its files as they were, like a folder: F5 copies an old
+  version back, Option+F3 shows what the commit changed.
 - **Drag and drop** between the panels and with other apps.
 - **Customisable toolbar**, and a clickable row of function keys.
 - **English and Italian**, chosen in the settings independently of the formats
@@ -102,6 +106,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Ctrl+D, Cmd+D | Bookmarks, bookmark this folder |
 | Ctrl+S, Ctrl+U | Git: stage, unstage the marked files |
 | Ctrl+G, Option+F3 | Git: list the changed files, show the differences |
+| Ctrl+L | Git: history in the other panel (Return opens a commit) |
 | Shift+Cmd+K | Git: commit |
 | Cmd+T, Cmd+W, Ctrl+Tab | New tab, close tab, next tab |
 | Option+F1, Option+F2 | Locations of the left and right panel |

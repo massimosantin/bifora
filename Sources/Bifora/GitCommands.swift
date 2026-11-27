@@ -97,9 +97,38 @@ extension MainWindowController {
         if active.showGitChanges() { active.focus() } else { NSSound.beep() }
     }
 
+    /// Ctrl+L: the history in the panel beside the active one, where
+    /// Return on a commit opens its files. With files chosen it is their
+    /// history; on "..", that of the folder shown.
+    @objc func gitHistory(_ sender: Any?) {
+        guard let root = active.gitRoot else { return }
+        let targets = active.gitTargets()
+        let folder = active.gitDirectoryPath
+        let paths = targets.isEmpty ? (folder.isEmpty ? [] : [folder]) : targets.map(\.path)
+        // Only a file can be followed through its renames.
+        var isDirectory: ObjCBool = false
+        let single = paths.count == 1 && !targets.isEmpty
+            && FileManager.default.fileExists(atPath: root.appendingPathComponent(paths[0]).path, isDirectory: &isDirectory)
+            && !isDirectory.boolValue
+        other.showHistory(GitHistoryRequest(root: root, paths: paths, follow: single))
+        switchPanel(nil)
+    }
+
     /// Option+F3: what has changed in the chosen files since the last
-    /// commit; on "..", in the whole folder shown.
+    /// commit; on "..", in the whole folder shown. On a commit of a
+    /// history: what that commit changed.
     @objc func gitDiff(_ sender: Any?) {
+        if let request = active.history {
+            guard let commit = active.cursorCommit else {
+                NSSound.beep()
+                return
+            }
+            runGit({ try Git.show(commit.hash, paths: request.paths, in: request.root) }, completion: { patch in
+                DiffWindowController.shared.show(
+                    [DiffSection(title: commit.shortHash, text: patch)], title: commit.shortHash)
+            })
+            return
+        }
         guard let root = active.gitRoot, let status = active.gitStatus else { return }
         let targets = active.gitTargets()
         let folder = active.gitDirectoryPath

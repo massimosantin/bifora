@@ -1,8 +1,10 @@
 /* English. The keys are the Italian texts used in the code. */
 
 "%1$@ %2$@ in:" = "%1$@ %2$@ to:";
+"%1$@ — cronologia di %2$@" = "%1$@ — history of %2$@";
 "%@ byte" = "%@ bytes";
 "%@ liberi" = "%@ free";
+"%@ — cronologia" = "%@ — history";
 "%@ — file modificati" = "%@ — changed files";
 "%@ — risultati della ricerca" = "%@ — search results";
 "%d elementi" = "%d items";
@@ -64,6 +66,7 @@
 "Comando zsh" = "zsh command";
 "Commit" = "Commit";
 "Commit su %@" = "Commit to %@";
+"Commit: %d" = "Commits: %d";
 "Commit…" = "Commit…";
 "completato" = "done";
 "Composizione" = "Edit";
@@ -90,6 +93,7 @@
 "Crea un commit (⇧⌘K)" = "Makes a commit (⇧⌘K)";
 "Crea una cartella (F7)" = "Creates a folder (F7)";
 "Crea" = "Create";
+"Cronologia" = "History";
 "Data" = "Date";
 "Date:" = "Dates:";
 "Del sistema (%@)" = "System (%@)";
@@ -141,6 +145,7 @@
 "Gestisci segnalibri…" = "Manage Bookmarks…";
 "git ha segnalato un errore." = "git reported an error.";
 "Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo." = "Archives can only be read. To change what is in one, unpack it, edit it and pack it again.";
+"I %d commit più recenti" = "The %d most recent commits";
 "I segnalibri si aprono con la stella di ogni pannello o con ⌃D. ⌘D aggiunge la cartella del pannello attivo." = "Bookmarks open from the star of each panel or with ⌃D. ⌘D adds the folder of the active panel.";
 "Ignorato da git" = "Ignored by git";
 "Il nuovo archivio prende il posto di quello esistente." = "The new archive replaces the existing one.";
@@ -185,11 +190,13 @@
 "Modifiche" = "Changes";
 "Mostra barra strumenti" = "Show Toolbar";
 "Mostra contenuto pacchetto" = "Show Package Contents";
+"Mostra cronologia" = "Show History";
 "Mostra differenze" = "Show Diff";
 "Mostra file modificati" = "Show Changed Files";
 "Mostra file nascosti" = "Show Hidden Files";
 "Mostra i file modificati del repository (⌃G)" = "Shows the changed files of the repository (⌃G)";
 "Mostra i segnalibri (⌃D)" = "Shows the bookmarks (⌃D)";
+"Mostra la cronologia nell'altro pannello (⌃L)" = "Shows the history in the other panel (⌃L)";
 "Mostra le differenze dall'ultimo commit (⌥F3)" = "Shows the changes since the last commit (⌥F3)";
 "Mostra lo stato di git nei pannelli" = "Show git status in the panels";
 "Mostra nel Finder (⇧⌘R)" = "Shows in the Finder (⇧⌘R)";
