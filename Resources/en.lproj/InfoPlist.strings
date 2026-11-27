@@ -1,0 +1,9 @@
+/* English texts of the permission requests. */
+
+"NSDesktopFolderUsageDescription" = "Bifora shows and manages the files on the Desktop.";
+"NSDocumentsFolderUsageDescription" = "Bifora shows and manages the files in the Documents folder.";
+"NSDownloadsFolderUsageDescription" = "Bifora shows and manages the files in the Downloads folder.";
+"NSRemovableVolumesUsageDescription" = "Bifora shows and manages the files on external disks.";
+"NSNetworkVolumesUsageDescription" = "Bifora shows and manages the files on network volumes.";
+"NSFileProviderDomainUsageDescription" = "Bifora shows and manages the files of your cloud services.";
+"NSLocalNetworkUsageDescription" = "Bifora looks for file servers on the local network.";

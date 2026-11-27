@@ -83,10 +83,10 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         table.setDraggingSourceOperationMask([.copy, .move, .generic], forLocal: true)
         table.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: false)
         table.draggingDestinationFeedbackStyle = .regular
-        addColumn(.name, title: "Nome", width: 280, minWidth: 120, resizes: true)
-        addColumn(.ext, title: "Est.", width: 56, minWidth: 36)
-        addColumn(.size, title: "Dimensione", width: 86, minWidth: 60, alignment: .right)
-        addColumn(.date, title: "Data", width: 126, minWidth: 80)
+        addColumn(.name, title: L("Nome"), width: 280, minWidth: 120, resizes: true)
+        addColumn(.ext, title: L("Est."), width: 56, minWidth: 36)
+        addColumn(.size, title: L("Dimensione"), width: 86, minWidth: 60, alignment: .right)
+        addColumn(.date, title: L("Data"), width: 126, minWidth: 80)
 
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.documentView = table
@@ -531,22 +531,22 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     func contextMenu() -> NSMenu {
         let menu = NSMenu()
         let entries: [(String, Selector)?] = [
-            ("Apri", #selector(MainWindowController.openItem(_:))),
-            ("Apri in una nuova scheda", #selector(MainWindowController.openInNewTab(_:))),
-            ("Visualizza", #selector(MainWindowController.viewFile(_:))),
-            ("Modifica", #selector(MainWindowController.editFile(_:))),
+            (L("Apri"), #selector(MainWindowController.openItem(_:))),
+            (L("Apri in una nuova scheda"), #selector(MainWindowController.openInNewTab(_:))),
+            (L("Visualizza"), #selector(MainWindowController.viewFile(_:))),
+            (L("Modifica"), #selector(MainWindowController.editFile(_:))),
             nil,
-            ("Copia…", #selector(MainWindowController.copyFiles(_:))),
-            ("Sposta/Rinomina…", #selector(MainWindowController.moveFiles(_:))),
-            ("Rinomina…", #selector(MainWindowController.renameFile(_:))),
-            ("Sposta nel Cestino", #selector(MainWindowController.trashFiles(_:))),
+            (L("Copia…"), #selector(MainWindowController.copyFiles(_:))),
+            (L("Sposta/Rinomina…"), #selector(MainWindowController.moveFiles(_:))),
+            (L("Rinomina…"), #selector(MainWindowController.renameFile(_:))),
+            (L("Sposta nel Cestino"), #selector(MainWindowController.trashFiles(_:))),
             nil,
-            ("Comprimi…", #selector(MainWindowController.packFiles(_:))),
-            ("Estrai…", #selector(MainWindowController.unpackFiles(_:))),
+            (L("Comprimi…"), #selector(MainWindowController.packFiles(_:))),
+            (L("Estrai…"), #selector(MainWindowController.unpackFiles(_:))),
             nil,
-            ("Nuova cartella…", #selector(MainWindowController.newFolder(_:))),
-            ("Mostra nel Finder", #selector(MainWindowController.revealInFinder(_:))),
-            ("Copia percorso", #selector(MainWindowController.copyPath(_:))),
+            (L("Nuova cartella…"), #selector(MainWindowController.newFolder(_:))),
+            (L("Mostra nel Finder"), #selector(MainWindowController.revealInFinder(_:))),
+            (L("Copia percorso"), #selector(MainWindowController.copyPath(_:))),
         ]
         for entry in entries {
             if let (title, action) = entry {
@@ -679,7 +679,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         case .size:
             text = sizeText(for: item)
         case .date:
-            text = item.isParentEntry ? "" : (item.modified.map(Format.date.string(from:)) ?? "")
+            text = item.isParentEntry ? "" : (item.modified.map { Format.date($0) } ?? "")
         }
         cell.textField?.stringValue = text
         if marked.contains(item.name) {
@@ -712,10 +712,10 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     private func sizeText(for item: FileItem) -> String {
         if item.isParentEntry { return "" }
         if item.isDirectory {
-            if let size = computedSizes[item.name] { return Format.bytes(size) }
+            if let size = computedSizes[item.name] { return Format.columnSize(size) }
             return item.isPackage ? "<PKG>" : "<DIR>"
         }
-        return Format.bytes(item.size)
+        return Format.columnSize(item.size)
     }
 
     private func size(of item: FileItem) -> Int64 {
@@ -728,15 +728,17 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         var text: String
         if marked.isEmpty {
             let folders = entries.filter(\.isNavigable).count
-            text = "\(entries.count - folders) file, \(folders) cartelle — \(Format.bytes(total))"
+            text = L("%d file, %d cartelle — %@", entries.count - folders, folders, Format.bytes(total))
         } else {
             let selection = entries.filter { marked.contains($0.name) }
             let selectedSize = selection.reduce(Int64(0)) { $0 + size(of: $1) }
-            text = "Selezionati \(selection.count) di \(entries.count) — \(Format.bytes(selectedSize)) di \(Format.bytes(total))"
+            text = L(
+                "Selezionati %d di %d — %@ di %@", selection.count, entries.count,
+                Format.bytes(selectedSize), Format.bytes(total))
         }
         let values = try? currentURL.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         if let free = values?.volumeAvailableCapacityForImportantUsage {
-            text += "  ·  \(Format.bytes(free)) liberi"
+            text += "  ·  " + L("%@ liberi", Format.roundedBytes(free))
         }
         footer.stringValue = text
     }

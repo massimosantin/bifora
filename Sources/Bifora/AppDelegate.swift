@@ -1,7 +1,14 @@
 import AppKit
+import BiforaCore
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mainWindowController: MainWindowController?
+
+    // Created by main.swift, outside any actor.
+    nonisolated override init() {
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.build()
@@ -25,6 +32,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
+    @objc func showSettings(_ sender: Any?) {
+        SettingsWindowController.shared.show()
+    }
+
+    /// Quits and starts the app again: how a new language takes effect.
+    func relaunch() {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = ["-c", "sleep 0.5; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        try? task.run()
+        NSApp.terminate(nil)
+    }
+
     #if DEBUG
     /// Debug aid for checking the UI without screen recording:
     /// `BIFORA_SNAPSHOT=/path/out.png` renders the window to a PNG and quits.
@@ -38,8 +58,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `drop:copy::/a/file|/a/other` drops files on the active list
     /// (`drop:move:Folder:/a/file` on one of its rows), `locations:` prints
     /// the locations dropdown and `location:Title` picks one of its items,
-    /// `wait:2` pauses.
-    @MainActor
+    /// `settingsTab:language` opens a section of the settings window (which
+    /// is then saved next to the snapshot as `…-settings.png`),
+    /// `format:dateStyle=iso` changes a format, `wait:2` pauses.
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["BIFORA_SNAPSHOT"] else { return }
@@ -126,6 +147,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if mainWindowController?.debugChooseLocation(titled: title) != true {
                     FileHandle.standardError.write(Data("Posizione assente: \(title)\n".utf8))
                 }
+            } else if action.hasPrefix("settingsTab:") {
+                SettingsWindowController.shared.show()
+                SettingsWindowController.shared.select(String(action.dropFirst(12)))
+            } else if action.hasPrefix("format:") {
+                // format:dateStyle=iso, numberStyle=…, sizeStyle=…, customDatePattern=…
+                let pair = action.dropFirst(7).split(separator: "=", maxSplits: 1).map(String.init)
+                var formats = Preferences.shared.formats
+                switch pair.first {
+                case "dateStyle": formats.dateStyle = DateStyle(rawValue: pair[1]) ?? formats.dateStyle
+                case "numberStyle": formats.numberStyle = NumberStyle(rawValue: pair[1]) ?? formats.numberStyle
+                case "sizeStyle": formats.sizeStyle = SizeStyle(rawValue: pair[1]) ?? formats.sizeStyle
+                case "customDatePattern": formats.customDatePattern = pair[1]
+                default: break
+                }
+                Preferences.shared.formats = formats
             } else if action.hasPrefix("wait:") {
                 pause = Double(action.dropFirst(5)) ?? 1
             } else if !NSApp.sendAction(Selector(action), to: nil, from: nil) {
@@ -146,6 +182,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             view.cacheDisplay(in: view.bounds, to: bitmap)
             let png = bitmap.representation(using: .png, properties: [:])
             try? png?.write(to: URL(fileURLWithPath: snapshotPath))
+            // The settings window too, when it is open.
+            if let settings = SettingsWindowController.shared.window, settings.isVisible,
+               let frame = settings.contentView?.superview,
+               let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+                frame.cacheDisplay(in: frame.bounds, to: image)
+                let path = (snapshotPath as NSString).deletingPathExtension + "-settings.png"
+                try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            }
             exit(0)
         }
     }

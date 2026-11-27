@@ -104,7 +104,7 @@ final class PaneController: NSViewController, PanelDelegate {
         volumePopup.autoenablesItems = false
         volumePopup.target = self
         volumePopup.action = #selector(volumeChosen(_:))
-        volumePopup.toolTip = "Volumi, cloud, preferiti e rete"
+        volumePopup.toolTip = L("Volumi, cloud, preferiti e rete")
         (volumePopup.cell as? NSPopUpButtonCell)?.lineBreakMode = .byTruncatingTail
 
         tabBar.translatesAutoresizingMaskIntoConstraints = false
@@ -276,10 +276,10 @@ final class PaneController: NSViewController, PanelDelegate {
             item.isEnabled = enabled
             menu.addItem(item)
         }
-        add("Duplica scheda", #selector(duplicateTab(_:)))
+        add(L("Duplica scheda"), #selector(duplicateTab(_:)))
         menu.addItem(.separator())
-        add("Chiudi scheda", #selector(closeTabFromMenu(_:)), enabled: canCloseTab)
-        add("Chiudi le altre schede", #selector(closeOthersFromMenu(_:)), enabled: canCloseTab)
+        add(L("Chiudi scheda"), #selector(closeTabFromMenu(_:)), enabled: canCloseTab)
+        add(L("Chiudi le altre schede"), #selector(closeOthersFromMenu(_:)), enabled: canCloseTab)
         return menu
     }
 
@@ -365,7 +365,7 @@ final class PaneController: NSViewController, PanelDelegate {
             NSImage(systemSymbolName: name, accessibilityDescription: nil)
         }
 
-        menu.addItem(.sectionHeader(title: "Volumi"))
+        menu.addItem(.sectionHeader(title: L("Volumi")))
         let volumes = FileManager.default.mountedVolumeURLs(
             includingResourceValuesForKeys: Self.volumeKeys, options: [.skipHiddenVolumes]) ?? []
         for url in volumes {
@@ -374,7 +374,7 @@ final class PaneController: NSViewController, PanelDelegate {
             let name = values?.volumeLocalizedName ?? values?.volumeName ?? url.lastPathComponent
             var free = values?.volumeAvailableCapacityForImportantUsage ?? 0
             if free <= 0 { free = Int64(values?.volumeAvailableCapacity ?? 0) }
-            let detail = free > 0 ? "\(Format.bytes(free)) liberi" : nil
+            let detail = free > 0 ? L("%@ liberi", Format.roundedBytes(free)) : nil
             add(name, .root(url), icon: NSWorkspace.shared.icon(forFile: url.path), detail: detail,
                 toolTip: detail.map { "\(url.path) — \($0)" } ?? url.path)
         }
@@ -388,20 +388,20 @@ final class PaneController: NSViewController, PanelDelegate {
             }
         }
 
-        menu.addItem(.sectionHeader(title: "Preferiti"))
+        menu.addItem(.sectionHeader(title: L("Preferiti")))
         let fm = FileManager.default
-        var favourites: [(String, URL?)] = [("Inizio", fm.homeDirectoryForCurrentUser)]
-        favourites.append(("Scrivania", fm.urls(for: .desktopDirectory, in: .userDomainMask).first))
-        favourites.append(("Documenti", fm.urls(for: .documentDirectory, in: .userDomainMask).first))
-        favourites.append(("Download", fm.urls(for: .downloadsDirectory, in: .userDomainMask).first))
-        favourites.append(("Applicazioni", URL(fileURLWithPath: "/Applications")))
+        var favourites: [(String, URL?)] = [(L("Inizio"), fm.homeDirectoryForCurrentUser)]
+        favourites.append((L("Scrivania"), fm.urls(for: .desktopDirectory, in: .userDomainMask).first))
+        favourites.append((L("Documenti"), fm.urls(for: .documentDirectory, in: .userDomainMask).first))
+        favourites.append((L("Download"), fm.urls(for: .downloadsDirectory, in: .userDomainMask).first))
+        favourites.append((L("Applicazioni"), URL(fileURLWithPath: "/Applications")))
         for (title, url) in favourites {
             guard let url, fm.fileExists(atPath: url.path) else { continue }
             add(title, .place(url), icon: NSWorkspace.shared.icon(forFile: url.path),
                 toolTip: (url.path as NSString).abbreviatingWithTildeInPath)
         }
 
-        menu.addItem(.sectionHeader(title: "Rete"))
+        menu.addItem(.sectionHeader(title: L("Rete")))
         let browser = NetworkBrowser.shared
         for server in browser.servers {
             add(server.name, .server(server), icon: symbol("server.rack"),
@@ -409,11 +409,11 @@ final class PaneController: NSViewController, PanelDelegate {
         }
         if browser.servers.isEmpty {
             let note = NSMenuItem(
-                title: browser.isRunning ? "Nessun server trovato" : "Ricerca dei server…", action: nil, keyEquivalent: "")
+                title: browser.isRunning ? L("Nessun server trovato") : L("Ricerca dei server…"), action: nil, keyEquivalent: "")
             note.isEnabled = false
             menu.addItem(note)
         }
-        add("Connetti al server…", .connectToServer, icon: symbol("network"))
+        add(L("Connetti al server…"), .connectToServer, icon: symbol("network"))
 
         updateVolumeSelection()
     }
@@ -474,9 +474,9 @@ final class PaneController: NSViewController, PanelDelegate {
     private func askServerAddress() {
         let defaults = UserDefaults.standard
         guard let typed = Prompt.text(
-            title: "Connetti al server",
-            message: "Indirizzo del server, per esempio smb://server/condivisione:",
-            defaultValue: defaults.string(forKey: "lastServerAddress") ?? "smb://", okTitle: "Connetti") else { return }
+            title: L("Connetti al server"),
+            message: L("Indirizzo del server, per esempio smb://server/condivisione:"),
+            defaultValue: defaults.string(forKey: "lastServerAddress") ?? "smb://", okTitle: L("Connetti")) else { return }
         guard let url = NetworkServer.url(fromTyped: typed) else {
             NSSound.beep()
             return
@@ -563,7 +563,7 @@ final class TabBarView: NSView {
     private let addButton: NSButton
 
     init() {
-        let plus = NSImage(systemSymbolName: "plus", accessibilityDescription: "Nuova scheda") ?? NSImage()
+        let plus = NSImage(systemSymbolName: "plus", accessibilityDescription: L("Nuova scheda")) ?? NSImage()
         addButton = NSButton(image: plus, target: nil, action: nil)
         super.init(frame: .zero)
 
@@ -575,7 +575,7 @@ final class TabBarView: NSView {
         addButton.translatesAutoresizingMaskIntoConstraints = false
         addButton.isBordered = false
         addButton.refusesFirstResponder = true
-        addButton.toolTip = "Nuova scheda (⌘T)"
+        addButton.toolTip = L("Nuova scheda (⌘T)")
         addButton.target = self
         addButton.action = #selector(addClicked(_:))
         addButton.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium)
@@ -650,14 +650,14 @@ private final class TabItemView: NSView {
             label.centerYAnchor.constraint(equalTo: centerYAnchor),
         ]
         if closable {
-            let image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Chiudi scheda") ?? NSImage()
+            let image = NSImage(systemSymbolName: "xmark", accessibilityDescription: L("Chiudi scheda")) ?? NSImage()
             let button = NSButton(image: image, target: self, action: #selector(closeClicked(_:)))
             button.translatesAutoresizingMaskIntoConstraints = false
             button.isBordered = false
             button.refusesFirstResponder = true
             button.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 8, weight: .bold)
             button.contentTintColor = .secondaryLabelColor
-            button.toolTip = "Chiudi scheda (⌘W)"
+            button.toolTip = L("Chiudi scheda (⌘W)")
             addSubview(button)
             closeButton = button
             constraints += [

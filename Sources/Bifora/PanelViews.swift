@@ -1,4 +1,5 @@
 import AppKit
+import BiforaCore
 
 /// Key codes of the keys handled directly by the file list.
 enum Key {
@@ -29,23 +30,6 @@ enum Key {
     static let f7: UInt16 = 98
     static let f8: UInt16 = 100
     static let f9: UInt16 = 101
-}
-
-enum Format {
-    static let size: ByteCountFormatter = {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        formatter.allowsNonnumericFormatting = false
-        return formatter
-    }()
-
-    static let date: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "dd/MM/yyyy HH:mm"
-        return formatter
-    }()
-
-    static func bytes(_ count: Int64) -> String { size.string(fromByteCount: count) }
 }
 
 /// The file list. The single selected row is the *cursor*; the
@@ -222,13 +206,13 @@ final class FunctionKeyBar: NSView {
     init() {
         super.init(frame: .zero)
         let definitions: [(String, Selector)] = [
-            ("F2 Aggiorna", #selector(MainWindowController.refresh(_:))),
-            ("F3 Visualizza", #selector(MainWindowController.viewFile(_:))),
-            ("F4 Modifica", #selector(MainWindowController.editFile(_:))),
-            ("F5 Copia", #selector(MainWindowController.copyFiles(_:))),
-            ("F6 Sposta", #selector(MainWindowController.moveFiles(_:))),
-            ("F7 Nuova cartella", #selector(MainWindowController.newFolder(_:))),
-            ("F8 Elimina", #selector(MainWindowController.trashFiles(_:))),
+            (L("F2 Aggiorna"), #selector(MainWindowController.refresh(_:))),
+            (L("F3 Visualizza"), #selector(MainWindowController.viewFile(_:))),
+            (L("F4 Modifica"), #selector(MainWindowController.editFile(_:))),
+            (L("F5 Copia"), #selector(MainWindowController.copyFiles(_:))),
+            (L("F6 Sposta"), #selector(MainWindowController.moveFiles(_:))),
+            (L("F7 Nuova cartella"), #selector(MainWindowController.newFolder(_:))),
+            (L("F8 Elimina"), #selector(MainWindowController.trashFiles(_:))),
         ]
         let buttons = definitions.map { title, action -> NSButton in
             let button = NSButton(title: title, target: nil, action: action)

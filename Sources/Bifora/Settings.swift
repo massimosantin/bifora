@@ -1,0 +1,280 @@
+import AppKit
+import BiforaCore
+
+/// One section of the settings window.
+struct SettingsSection {
+    let identifier: String
+    let title: String
+    /// SF Symbol shown in the toolbar of the window.
+    let symbol: String
+    let makeViewController: @MainActor () -> NSViewController
+}
+
+/// The settings window: one tab per section, as in the standard macOS
+/// settings windows.
+@MainActor
+final class SettingsWindowController: NSWindowController {
+    static let shared = SettingsWindowController()
+
+    /// Every section of the window. A new one only needs to be added here:
+    /// they are shown in the alphabetical order of their titles, in the
+    /// language of the interface.
+    static var sections: [SettingsSection] {
+        [
+            SettingsSection(identifier: "formats", title: L("Formati"), symbol: "textformat.123") {
+                FormatsSettingsViewController()
+            },
+            SettingsSection(identifier: "language", title: L("Lingua"), symbol: "globe") {
+                LanguageSettingsViewController()
+            },
+        ].sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+
+    private let tabs = NSTabViewController()
+
+    private init() {
+        tabs.tabStyle = .toolbar
+        for section in Self.sections {
+            let controller = section.makeViewController()
+            // The window takes the title of the section on show.
+            controller.title = section.title
+            let item = NSTabViewItem(viewController: controller)
+            item.identifier = section.identifier
+            item.label = section.title
+            item.image = NSImage(systemSymbolName: section.symbol, accessibilityDescription: section.title)
+            tabs.addTabViewItem(item)
+        }
+        let window = NSWindow(contentViewController: tabs)
+        window.styleMask = [.titled, .closable]
+        window.toolbarStyle = .preference
+        window.title = L("Impostazioni")
+        super.init(window: window)
+        window.center()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func show() {
+        showWindow(nil)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Shows the section with the given identifier.
+    func select(_ identifier: String) {
+        if let index = tabs.tabViewItems.firstIndex(where: { $0.identifier as? String == identifier }) {
+            tabs.selectedTabViewItemIndex = index
+        }
+    }
+}
+
+/// Common layout of a section: rows of "label: control".
+@MainActor
+class SettingsSectionViewController: NSViewController {
+    private var rows: [[NSView]] = []
+
+    func label(_ text: String) -> NSTextField {
+        let label = NSTextField(labelWithString: text)
+        label.alignment = .right
+        return label
+    }
+
+    func note(_ text: String) -> NSTextField {
+        let note = NSTextField(wrappingLabelWithString: text)
+        note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        note.textColor = .secondaryLabelColor
+        note.preferredMaxLayoutWidth = 360
+        return note
+    }
+
+    func popUp(_ titles: [String], action: Selector) -> NSPopUpButton {
+        let button = NSPopUpButton(frame: .zero, pullsDown: false)
+        button.addItems(withTitles: titles)
+        button.target = self
+        button.action = action
+        return button
+    }
+
+    func addRow(_ title: String?, _ control: NSView) {
+        rows.append([title.map { label($0) } ?? NSGridCell.emptyContentView, control])
+    }
+
+    /// Call at the end of `loadView`, after adding the rows.
+    func finishLayout(width: CGFloat) {
+        let grid = NSGridView(views: rows)
+        grid.translatesAutoresizingMaskIntoConstraints = false
+        grid.rowSpacing = 10
+        grid.columnSpacing = 10
+        grid.column(at: 0).xPlacement = .trailing
+        grid.column(at: 1).xPlacement = .leading
+        grid.rowAlignment = .firstBaseline
+        let root = NSView()
+        root.addSubview(grid)
+        NSLayoutConstraint.activate([
+            grid.topAnchor.constraint(equalTo: root.topAnchor, constant: 24),
+            grid.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -24),
+            grid.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            grid.leadingAnchor.constraint(greaterThanOrEqualTo: root.leadingAnchor, constant: 24),
+            grid.trailingAnchor.constraint(lessThanOrEqualTo: root.trailingAnchor, constant: -24),
+            root.widthAnchor.constraint(equalToConstant: width),
+        ])
+        view = root
+        // The window is as tall as the section needs, no more.
+        root.layoutSubtreeIfNeeded()
+        preferredContentSize = root.fittingSize
+    }
+}
+
+/// Dates, numbers and file sizes. These do not follow the language: an
+/// English interface can show dates the Italian way, and the other way round.
+final class FormatsSettingsViewController: SettingsSectionViewController, NSTextFieldDelegate {
+    private var datePopUp = NSPopUpButton()
+    private var numberPopUp = NSPopUpButton()
+    private var sizePopUp = NSPopUpButton()
+    private let patternField = NSTextField()
+    private let example = NSTextField(labelWithString: "")
+
+    /// Shown in the choices and in the example: a day above 12, so that
+    /// day and month cannot be mistaken, and an afternoon hour.
+    private let sampleDate: Date = {
+        var components = DateComponents(year: Calendar.current.component(.year, from: Date()), month: 12, day: 31)
+        components.hour = 23
+        components.minute = 59
+        return Calendar.current.date(from: components) ?? Date()
+    }()
+    private let sampleSize: Int64 = 1_234_567
+
+    override func loadView() {
+        datePopUp = popUp([], action: #selector(changed(_:)))
+        numberPopUp = popUp([], action: #selector(changed(_:)))
+        sizePopUp = popUp([], action: #selector(changed(_:)))
+        patternField.delegate = self
+        patternField.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        patternField.placeholderString = DateStyle.dayMonthYear.pattern
+        patternField.widthAnchor.constraint(equalToConstant: 220).isActive = true
+
+        addRow(L("Date:"), datePopUp)
+        addRow(L("Modello:"), patternField)
+        addRow(nil, note(L("Nel modello: d giorno, M mese, y anno, H ora (h con AM/PM, a), m minuti, s secondi.")))
+        addRow(L("Numeri:"), numberPopUp)
+        addRow(L("Dimensioni dei file:"), sizePopUp)
+        addRow(L("Esempio:"), example)
+        finishLayout(width: 560)
+        reload()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(formatsChanged(_:)), name: Preferences.formatsDidChange, object: nil)
+    }
+
+    @objc private func formatsChanged(_ notification: Notification) {
+        reload()
+    }
+
+    /// Rebuilds the choices, whose examples depend on the other choices,
+    /// and shows the current settings.
+    private func reload() {
+        let settings = Preferences.shared.formats
+
+        func dateExample(_ style: DateStyle) -> String {
+            var sample = settings
+            sample.dateStyle = style
+            return FileFormatter(sample, locale: Preferences.shared.formatter.locale).date(sampleDate)
+        }
+        datePopUp.removeAllItems()
+        for style in DateStyle.allCases {
+            switch style {
+            case .system: datePopUp.addItem(withTitle: L("Del sistema (%@)", dateExample(style)))
+            case .custom: datePopUp.addItem(withTitle: L("Personalizzato"))
+            default: datePopUp.addItem(withTitle: dateExample(style))
+            }
+        }
+        datePopUp.selectItem(at: DateStyle.allCases.firstIndex(of: settings.dateStyle) ?? 0)
+        patternField.isEnabled = settings.dateStyle == .custom
+        if patternField.currentEditor() == nil { patternField.stringValue = settings.customDatePattern }
+
+        func numberExample(_ style: NumberStyle) -> String {
+            var sample = settings
+            sample.numberStyle = style
+            return FileFormatter(sample, locale: Preferences.shared.formatter.locale).decimalNumber(1234.56, maxDecimals: 2)
+        }
+        numberPopUp.removeAllItems()
+        for style in NumberStyle.allCases {
+            numberPopUp.addItem(withTitle: style == .system ? L("Del sistema (%@)", numberExample(style)) : numberExample(style))
+        }
+        numberPopUp.selectItem(at: NumberStyle.allCases.firstIndex(of: settings.numberStyle) ?? 0)
+
+        func sizeExample(_ style: SizeStyle) -> String {
+            var sample = settings
+            sample.sizeStyle = style
+            return FileFormatter(sample, locale: Preferences.shared.formatter.locale).columnSize(sampleSize)
+        }
+        sizePopUp.removeAllItems()
+        sizePopUp.addItem(withTitle: L("Abbreviate (%@)", sizeExample(.abbreviated)))
+        sizePopUp.addItem(withTitle: L("In byte (%@)", sizeExample(.bytes)))
+        sizePopUp.selectItem(at: SizeStyle.allCases.firstIndex(of: settings.sizeStyle) ?? 0)
+
+        let formatter = Preferences.shared.formatter
+        example.stringValue = "\(formatter.date(sampleDate))   ·   \(formatter.size(sampleSize))"
+    }
+
+    @objc private func changed(_ sender: Any?) {
+        var settings = Preferences.shared.formats
+        settings.dateStyle = DateStyle.allCases[max(0, datePopUp.indexOfSelectedItem)]
+        settings.numberStyle = NumberStyle.allCases[max(0, numberPopUp.indexOfSelectedItem)]
+        settings.sizeStyle = SizeStyle.allCases[max(0, sizePopUp.indexOfSelectedItem)]
+        settings.customDatePattern = patternField.stringValue
+        Preferences.shared.formats = settings
+        reload()
+        if settings.dateStyle == .custom, sender as? NSPopUpButton === datePopUp {
+            view.window?.makeFirstResponder(patternField)
+        }
+    }
+
+    /// The pattern applies while it is typed.
+    func controlTextDidChange(_ notification: Notification) {
+        changed(patternField)
+    }
+}
+
+/// The language of the interface.
+final class LanguageSettingsViewController: SettingsSectionViewController {
+    private var languagePopUp = NSPopUpButton()
+    private let restartButton = NSButton(title: "", target: nil, action: nil)
+
+    /// Preference values, in the order of the choices. Languages are named
+    /// in the language itself, so they are not translated.
+    private let choices: [(value: String, title: String)] = [
+        (Localization.system, L("Lingua del sistema")),
+        ("en", "English"),
+        ("it", "Italiano"),
+    ]
+
+    override func loadView() {
+        languagePopUp = popUp(choices.map(\.title), action: #selector(changed(_:)))
+        restartButton.title = L("Riavvia ora")
+        restartButton.bezelStyle = .rounded
+        restartButton.target = self
+        restartButton.action = #selector(restart(_:))
+
+        addRow(L("Lingua:"), languagePopUp)
+        addRow(nil, note(L("La nuova lingua viene usata dal prossimo avvio di Bifora.")))
+        addRow(nil, restartButton)
+        finishLayout(width: 560)
+        reload()
+    }
+
+    private func reload() {
+        let current = Preferences.shared.language
+        languagePopUp.selectItem(at: choices.firstIndex { $0.value == current } ?? 0)
+        // Nothing to restart for until another language has been chosen.
+        restartButton.isEnabled = Preferences.shared.languageAfterRestart != Localization.language
+    }
+
+    @objc private func changed(_ sender: Any?) {
+        Preferences.shared.language = choices[max(0, languagePopUp.indexOfSelectedItem)].value
+        reload()
+    }
+
+    @objc private func restart(_ sender: Any?) {
+        (NSApp.delegate as? AppDelegate)?.relaunch()
+    }
+}

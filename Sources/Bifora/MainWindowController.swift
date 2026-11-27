@@ -125,6 +125,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         splitView.autosaveName = "MainSplit"
 
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(formatsChanged(_:)), name: Preferences.formatsDidChange, object: nil)
+
         stateReady = true
         activate(activePane)
         window.makeFirstResponder(active.table)
@@ -320,6 +323,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     @objc func refresh(_ sender: Any?) {
+        leftPane.refreshAll()
+        rightPane.refreshAll()
+    }
+
+    /// Dates and sizes are written anew in every list.
+    @objc private func formatsChanged(_ notification: Notification) {
         leftPane.refreshAll()
         rightPane.refreshAll()
     }
@@ -616,8 +625,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     @objc func goToFolder(_ sender: Any?) {
         guard let typed = Prompt.text(
-            title: "Vai alla cartella", message: "Percorso da aprire nel pannello attivo:",
-            defaultValue: active.currentURL.path, okTitle: "Vai")?
+            title: L("Vai alla cartella"), message: L("Percorso da aprire nel pannello attivo:"),
+            defaultValue: active.currentURL.path, okTitle: L("Vai"))?
             .trimmingCharacters(in: .whitespaces), !typed.isEmpty else { return }
         let expanded = (typed as NSString).expandingTildeInPath
         let url = expanded.hasPrefix("/")
@@ -643,9 +652,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     private func askPattern(select: Bool) {
         guard let pattern = Prompt.text(
-            title: select ? "Seleziona gruppo" : "Deseleziona gruppo",
-            message: "Modello dei nomi (per esempio *.jpg; *.png):",
-            defaultValue: "*.*", okTitle: select ? "Seleziona" : "Deseleziona") else { return }
+            title: select ? L("Seleziona gruppo") : L("Deseleziona gruppo"),
+            message: L("Modello dei nomi (per esempio *.jpg; *.png):"),
+            defaultValue: "*.*", okTitle: select ? L("Seleziona") : L("Deseleziona")) else { return }
         active.mark(matching: pattern, select: select)
     }
 
@@ -759,10 +768,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         if move, refusesChange(in: panel) { return }
         // Copying out of an archive is extracting.
-        let verb = move ? "Sposta" : panel.archive == nil ? "Copia" : "Estrai"
+        let verb = move ? L("Sposta") : panel.archive == nil ? L("Copia") : L("Estrai")
         guard let typed = Prompt.text(
-            title: move ? "Sposta/Rinomina" : verb,
-            message: "\(verb) \(describe(sources)) in:",
+            title: move ? L("Sposta/Rinomina") : verb,
+            message: L("%1$@ %2$@ in:", verb, describe(sources)),
             defaultValue: defaultDestination, okTitle: verb) else { return }
         do {
             let pairs = try TransferPlan.resolve(sources: sources, typed: typed, relativeTo: panel.workingDirectory)
@@ -770,7 +779,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             if let location = panel.archive {
                 extract(pairs, from: location, panel: panel)
             } else {
-                run(move ? .move(pairs) : .copy(pairs), title: move ? "Spostamento in corso" : "Copia in corso")
+                run(move ? .move(pairs) : .copy(pairs), title: move ? L("Spostamento in corso") : L("Copia in corso"))
             }
         } catch {
             Prompt.error(error)
@@ -806,8 +815,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         if refusesChange(in: active) { return }
         guard let newName = Prompt.text(
-            title: "Rinomina", message: "Nuovo nome per «\(item.name)»:",
-            defaultValue: item.name, okTitle: "Rinomina", selectBaseName: !item.isNavigable)?
+            title: L("Rinomina"), message: L("Nuovo nome per «%@»:", item.name),
+            defaultValue: item.name, okTitle: L("Rinomina"), selectBaseName: !item.isNavigable)?
             .trimmingCharacters(in: .whitespaces),
             !newName.isEmpty, newName != item.name else { return }
         guard !newName.contains("/") else {
@@ -816,7 +825,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         let panel = active
         let destination = panel.currentURL.appendingPathComponent(newName)
-        run(.move([TransferPair(source: item.url, destination: destination)]), title: "Rinomina in corso") { _ in
+        run(.move([TransferPair(source: item.url, destination: destination)]), title: L("Rinomina in corso")) { _ in
             panel.refresh(cursorOn: newName)
         }
     }
@@ -824,8 +833,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     @objc func newFolder(_ sender: Any?) {
         if refusesChange(in: active) { return }
         guard let typed = Prompt.text(
-            title: "Nuova cartella", message: "Nome della cartella da creare in \(active.currentURL.lastPathComponent):",
-            defaultValue: "", okTitle: "Crea")?
+            title: L("Nuova cartella"), message: L("Nome della cartella da creare in %@:", active.currentURL.lastPathComponent),
+            defaultValue: "", okTitle: L("Crea"))?
             .trimmingCharacters(in: .whitespaces), !typed.isEmpty else { return }
         let expanded = (typed as NSString).expandingTildeInPath
         let absolute = expanded.hasPrefix("/")
@@ -853,14 +862,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         if refusesChange(in: active) { return }
         let confirmed = toTrash
             ? Prompt.confirm(
-                title: "Spostare nel Cestino \(describe(urls))?",
-                message: listing(urls), okTitle: "Sposta nel Cestino")
+                title: L("Spostare nel Cestino %@?", describe(urls)),
+                message: listing(urls), okTitle: L("Sposta nel Cestino"))
             : Prompt.confirm(
-                title: "Eliminare definitivamente \(describe(urls))?",
-                message: listing(urls) + "\n\nL'operazione non può essere annullata.",
-                okTitle: "Elimina", destructive: true)
+                title: L("Eliminare definitivamente %@?", describe(urls)),
+                message: listing(urls) + "\n\n" + L("L'operazione non può essere annullata."),
+                okTitle: L("Elimina"), destructive: true)
         guard confirmed else { return }
-        run(.remove(urls, toTrash: toTrash), title: toTrash ? "Spostamento nel Cestino" : "Eliminazione in corso")
+        run(.remove(urls, toTrash: toTrash), title: toTrash ? L("Spostamento nel Cestino") : L("Eliminazione in corso"))
     }
 
     /// Cmd+C: puts the targeted files on the clipboard, as the Finder does.
@@ -886,7 +895,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         do {
             let pairs = try TransferPlan.resolve(
                 sources: urls, typed: active.currentURL.path + "/", relativeTo: active.currentURL)
-            run(.copy(pairs), title: "Copia in corso")
+            run(.copy(pairs), title: L("Copia in corso"))
         } catch {
             Prompt.error(error)
         }
@@ -903,7 +912,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         do {
             let pairs = try TransferPlan.resolve(sources: sources, typed: directory.path + "/", relativeTo: directory)
             try checkWritable(pairs.map(\.destination))
-            run(move ? .move(pairs) : .copy(pairs), title: move ? "Spostamento in corso" : "Copia in corso")
+            run(move ? .move(pairs) : .copy(pairs), title: move ? L("Spostamento in corso") : L("Copia in corso"))
         } catch {
             Prompt.error(error)
         }
@@ -921,12 +930,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         if refusesChange(in: panel) { return }
-        let folderName = panel.currentURL.path == "/" ? "Archivio" : panel.currentURL.lastPathComponent
+        let folderName = panel.currentURL.path == "/" ? L("Archivio") : panel.currentURL.lastPathComponent
         let defaultName = (sources.count == 1 ? sources[0].deletingPathExtension().lastPathComponent : folderName) + ".zip"
         guard let typed = Prompt.text(
-            title: "Comprimi",
-            message: "Comprimi \(describe(sources)) nell'archivio (.zip, .tar.gz, .7z…):",
-            defaultValue: defaultDestination + defaultName, okTitle: "Comprimi")?
+            title: L("Comprimi"),
+            message: L("Comprimi %@ nell'archivio (.zip, .tar.gz, .7z…):", describe(sources)),
+            defaultValue: defaultDestination + defaultName, okTitle: L("Comprimi"))?
             .trimmingCharacters(in: .whitespaces), !typed.isEmpty else { return }
 
         let expanded = (typed as NSString).expandingTildeInPath
@@ -945,9 +954,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             try checkWritable([target])
             if FileManager.default.fileExists(atPath: target.path) {
                 guard Prompt.confirm(
-                    title: "«\(target.lastPathComponent)» esiste già",
-                    message: "Il nuovo archivio prende il posto di quello esistente.",
-                    okTitle: "Sostituisci") else { return }
+                    title: L("«%@» esiste già", target.lastPathComponent),
+                    message: L("Il nuovo archivio prende il posto di quello esistente."),
+                    okTitle: L("Sostituisci")) else { return }
             }
             let folder = target.deletingLastPathComponent()
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -956,7 +965,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             let partial = folder.appendingPathComponent(
                 ".\(UUID().uuidString.prefix(8))-\(target.lastPathComponent)")
             let job = ArchiveJob.create(partial, from: panel.currentURL, names: sources.map(\.lastPathComponent))
-            run(job, title: "Compressione in corso") { [weak self] error in
+            run(job, title: L("Compressione in corso")) { [weak self] error in
                 guard let self else { return }
                 do {
                     if let error { throw error }
@@ -996,8 +1005,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         guard let typed = Prompt.text(
-            title: "Estrai", message: "Estrai \(describe(archives)) in:",
-            defaultValue: defaultDestination, okTitle: "Estrai")?
+            title: L("Estrai"), message: L("%1$@ %2$@ in:", L("Estrai"), describe(archives)),
+            defaultValue: defaultDestination, okTitle: L("Estrai"))?
             .trimmingCharacters(in: .whitespaces), !typed.isEmpty else { return }
         let expanded = (typed as NSString).expandingTildeInPath
         let directory = (expanded.hasPrefix("/")
@@ -1060,7 +1069,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         try? fm.createDirectory(at: staging, withIntermediateDirectories: true)
 
         let job = ArchiveJob.extract(archive, paths: members?.map(\.member), to: staging)
-        run(job, title: "Estrazione in corso") { [weak self] error in
+        run(job, title: L("Estrazione in corso")) { [weak self] error in
             guard let self else { return }
             if let error {
                 try? fm.removeItem(at: staging)
@@ -1084,7 +1093,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                 completion(true)
                 return
             }
-            self.run(.move(pairs), title: "Estrazione in corso", clearsMarks: false) { summary in
+            self.run(.move(pairs), title: L("Estrazione in corso"), clearsMarks: false) { summary in
                 try? fm.removeItem(at: staging)
                 completion(!summary.cancelled)
             }
@@ -1120,7 +1129,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         try? FileManager.default.createDirectory(at: copy.root, withIntermediateDirectories: true)
-        run(ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root), title: "Estrazione in corso") { error in
+        run(ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root), title: L("Estrazione in corso")) { error in
             if let error {
                 if error as? ArchiveError != .cancelled { Prompt.error(error) }
             } else {
@@ -1148,12 +1157,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     private func describe(_ urls: [URL]) -> String {
-        urls.count == 1 ? "«\(urls[0].lastPathComponent)»" : "\(urls.count) elementi"
+        urls.count == 1 ? "«\(urls[0].lastPathComponent)»" : L("%d elementi", urls.count)
     }
 
     private func listing(_ urls: [URL]) -> String {
         var lines = urls.prefix(8).map(\.lastPathComponent)
-        if urls.count > 8 { lines.append("… e altri \(urls.count - 8)") }
+        if urls.count > 8 { lines.append(L("… e altri %d", urls.count - 8)) }
         return lines.joined(separator: "\n")
     }
 

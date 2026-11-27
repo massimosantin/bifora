@@ -33,7 +33,7 @@ enum Prompt {
         alert.messageText = title
         alert.informativeText = message
         alert.addButton(withTitle: okTitle)
-        alert.addButton(withTitle: "Annulla")
+        alert.addButton(withTitle: L("Annulla"))
 
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 440, height: 24))
         field.stringValue = defaultValue
@@ -62,14 +62,14 @@ enum Prompt {
         alert.messageText = title
         alert.informativeText = message
         alert.addButton(withTitle: okTitle).hasDestructiveAction = destructive
-        alert.addButton(withTitle: "Annulla")
+        alert.addButton(withTitle: L("Annulla"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 
     static func error(_ error: Error) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Operazione non riuscita"
+        alert.messageText = L("Operazione non riuscita")
         alert.informativeText = error.localizedDescription
         alert.addButton(withTitle: "OK")
         alert.runModal()
@@ -78,19 +78,17 @@ enum Prompt {
     static func conflict(source: URL, destination: URL) -> FileOperation.ConflictChoice {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "«\(destination.lastPathComponent)» esiste già"
-        alert.informativeText = """
-            In \((destination.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)
-
-            Esistente: \(describe(destination))
-            Nuovo: \(describe(source))
-            """
+        alert.messageText = L("«%@» esiste già", destination.lastPathComponent)
+        alert.informativeText = L(
+            "In %@\n\nEsistente: %@\nNuovo: %@",
+            (destination.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath,
+            describe(destination), describe(source))
         let choices: [(String, FileOperation.ConflictChoice)] = [
-            ("Sovrascrivi", .overwrite),
-            ("Sovrascrivi tutti", .overwriteAll),
-            ("Salta", .skip),
-            ("Salta tutti", .skipAll),
-            ("Annulla", .cancel),
+            (L("Sovrascrivi"), .overwrite),
+            (L("Sovrascrivi tutti"), .overwriteAll),
+            (L("Salta"), .skip),
+            (L("Salta tutti"), .skipAll),
+            (L("Annulla"), .cancel),
         ]
         choices.forEach { alert.addButton(withTitle: $0.0) }
         let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
@@ -100,12 +98,12 @@ enum Prompt {
     static func operationError(url: URL, error: Error) -> FileOperation.ErrorChoice {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Errore su «\(url.lastPathComponent)»"
+        alert.messageText = L("Errore su «%@»", url.lastPathComponent)
         alert.informativeText = error.localizedDescription
         let choices: [(String, FileOperation.ErrorChoice)] = [
-            ("Salta", .skip),
-            ("Salta tutti", .skipAll),
-            ("Annulla", .cancel),
+            (L("Salta"), .skip),
+            (L("Salta tutti"), .skipAll),
+            (L("Annulla"), .cancel),
         ]
         choices.forEach { alert.addButton(withTitle: $0.0) }
         let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
@@ -116,12 +114,12 @@ enum Prompt {
         let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey, .isDirectoryKey])
         var parts: [String] = []
         if values?.isDirectory == true {
-            parts.append("cartella")
+            parts.append(L("cartella"))
         } else if let size = values?.fileSize {
             parts.append(Format.bytes(Int64(size)))
         }
         if let date = values?.contentModificationDate {
-            parts.append(Format.date.string(from: date))
+            parts.append(Format.date(date))
         }
         return parts.joined(separator: ", ")
     }
@@ -153,7 +151,7 @@ final class ProgressSheet: NSObject {
         bar.maxValue = 1
         bar.isIndeterminate = true
         bar.startAnimation(nil)
-        let cancel = NSButton(title: "Annulla", target: self, action: #selector(cancelClicked(_:)))
+        let cancel = NSButton(title: L("Annulla"), target: self, action: #selector(cancelClicked(_:)))
         cancel.keyEquivalent = "\u{1b}"
 
         let stack = NSStackView(views: [titleLabel, nameLabel, bar, cancel])
@@ -202,7 +200,7 @@ final class ProgressSheet: NSObject {
     }
 
     @objc private func cancelClicked(_ sender: Any?) {
-        nameLabel.stringValue = "Annullamento in corso…"
+        nameLabel.stringValue = L("Annullamento in corso…")
         onCancel()
     }
 }

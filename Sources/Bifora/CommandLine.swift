@@ -59,7 +59,7 @@ final class CommandLineView: NSView, NSTextFieldDelegate {
         field.cell?.wraps = false
         // Without the focus a long line shows its end, where typing lands.
         field.lineBreakMode = .byTruncatingHead
-        field.placeholderString = "Comando zsh"
+        field.placeholderString = L("Comando zsh")
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
@@ -154,7 +154,7 @@ final class ConsoleView: NSView {
 
     private let title = ElasticLabel(labelWithString: "")
     private let status = NSTextField(labelWithString: "")
-    private let stopButton = NSButton(title: "Interrompi", target: nil, action: nil)
+    private let stopButton = NSButton(title: L("Interrompi"), target: nil, action: nil)
     private let closeButton = NSButton()
     private let textView: NSTextView
     private let scrollView: NSScrollView
@@ -196,16 +196,16 @@ final class ConsoleView: NSView {
         stopButton.refusesFirstResponder = true
         stopButton.target = self
         stopButton.action = #selector(stopClicked(_:))
-        stopButton.toolTip = "Interrompe il comando in corso (⌃C)"
+        stopButton.toolTip = L("Interrompe il comando in corso (⌃C)")
         stopButton.isHidden = true
 
         closeButton.translatesAutoresizingMaskIntoConstraints = false
-        closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Chiudi l'output")
+        closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: L("Chiudi l'output"))
         closeButton.isBordered = false
         closeButton.refusesFirstResponder = true
         closeButton.target = self
         closeButton.action = #selector(closeClicked(_:))
-        closeButton.toolTip = "Nasconde l'output (Esc)"
+        closeButton.toolTip = L("Nasconde l'output (Esc)")
 
         let separator = NSBox()
         separator.boxType = .separator
@@ -252,7 +252,7 @@ final class ConsoleView: NSView {
         write("\(directory) ❯ \(command)\n", color: .controlAccentColor, font: Self.boldFont)
         title.stringValue = command
         title.toolTip = command
-        status.stringValue = "in esecuzione…"
+        status.stringValue = L("in esecuzione…")
         status.textColor = .secondaryLabelColor
         stopButton.isHidden = false
         isRunning = true
@@ -267,11 +267,11 @@ final class ConsoleView: NSView {
         isRunning = false
         stopButton.isHidden = true
         if interrupted {
-            setOutcome("interrotto", failed: true)
+            setOutcome(L("interrotto"), failed: true)
         } else if exitCode != 0 {
-            setOutcome("codice di uscita \(exitCode)", failed: true)
+            setOutcome(L("codice di uscita %d", Int(exitCode)), failed: true)
         } else {
-            status.stringValue = "completato"
+            status.stringValue = L("completato")
             status.textColor = .secondaryLabelColor
         }
     }

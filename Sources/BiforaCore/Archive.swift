@@ -36,17 +36,17 @@ public enum ArchiveError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .unreadable(let detail):
-            return "Non è possibile leggere l'archivio.\n\(detail)"
+            return L("Non è possibile leggere l'archivio.") + "\n" + detail
         case .notFound(let path):
-            return "«\(path)» non esiste nell'archivio."
+            return L("«%@» non esiste nell'archivio.", path)
         case .failed(let detail):
-            return detail.isEmpty ? "L'operazione sull'archivio non è riuscita." : detail
+            return detail.isEmpty ? L("L'operazione sull'archivio non è riuscita.") : detail
         case .cancelled:
-            return "Operazione annullata."
+            return L("Operazione annullata.")
         case .readOnly:
-            return "Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo."
+            return L("Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo.")
         case .unsupportedFormat(let name):
-            return "«\(name)»: formato non supportato. Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z."
+            return L("«%@»: formato non supportato. Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z.", name)
         }
     }
 }

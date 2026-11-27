@@ -18,11 +18,11 @@ public enum FileOperationError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .emptyDestination:
-            return "Nessuna destinazione specificata."
+            return L("Nessuna destinazione specificata.")
         case .sameFile(let name):
-            return "«\(name)»: origine e destinazione coincidono."
+            return L("«%@»: origine e destinazione coincidono.", name)
         case .intoItself(let name):
-            return "Non è possibile copiare o spostare la cartella «\(name)» dentro se stessa."
+            return L("Non è possibile copiare o spostare la cartella «%@» dentro se stessa.", name)
         }
     }
 }
