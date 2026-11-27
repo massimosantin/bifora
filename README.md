@@ -142,6 +142,17 @@ This is a young project at version 0.1.0. It is usable day to day, but see
 the known limitations in [TESTING.md](TESTING.md#known-limitations) before
 trusting it with files that matter.
 
+## Disclaimer
+
+Bifora is provided "as is", without warranty of any kind. It is a program
+that copies, moves, overwrites and deletes files, and it has not been tested
+exhaustively: use it at your own risk and keep backups of anything that
+matters.
+
+The author accepts no responsibility or liability for how the program works
+or fails to work, nor for any loss of data or other damage arising from its
+use. The full terms are in the [license](LICENSE).
+
 ## License
 
 Released under the [MIT License](LICENSE).
