@@ -36,7 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// presses a key by code (a fourth field gives its character, as in
     /// `key:35:control:p`), `toolbar:goBack` presses a toolbar button,
     /// `drop:copy::/a/file|/a/other` drops files on the active list
-    /// (`drop:move:Folder:/a/file` on one of its rows), `wait:2` pauses.
+    /// (`drop:move:Folder:/a/file` on one of its rows), `locations:` prints
+    /// the locations dropdown and `location:Title` picks one of its items,
+    /// `wait:2` pauses.
     @MainActor
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
@@ -115,6 +117,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let accepted = mainWindowController?.debugDrop(
                     urls, onItemNamed: fields[2].isEmpty ? nil : fields[2], move: fields[1] == "move") ?? false
                 FileHandle.standardError.write(Data("drop \(accepted ? "accettato" : "rifiutato")\n".utf8))
+            } else if action == "locations:" {
+                // Prints the locations dropdown of the active pane.
+                let listing = mainWindowController?.debugLocations() ?? ""
+                FileHandle.standardError.write(Data("\(listing)\n".utf8))
+            } else if action.hasPrefix("location:") {
+                let title = String(action.dropFirst(9))
+                if mainWindowController?.debugChooseLocation(titled: title) != true {
+                    FileHandle.standardError.write(Data("Posizione assente: \(title)\n".utf8))
+                }
             } else if action.hasPrefix("wait:") {
                 pause = Double(action.dropFirst(5)) ?? 1
             } else if !NSApp.sendAction(Selector(action), to: nil, from: nil) {

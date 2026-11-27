@@ -1,0 +1,74 @@
+import Foundation
+import Testing
+@testable import BiforaCore
+
+@Suite struct CloudDrivesTests {
+    @Test func namesProviderFolders() {
+        #expect(CloudDrives.title(forFolderNamed: "OneDrive-Personal") == "OneDrive – Personal")
+        #expect(CloudDrives.title(forFolderNamed: "ProtonDrive-anna@example.com-folder") == "Proton Drive – anna@example.com")
+        #expect(CloudDrives.title(forFolderNamed: "GoogleDrive-anna@example.com") == "Google Drive – anna@example.com")
+        #expect(CloudDrives.title(forFolderNamed: "Dropbox") == "Dropbox")
+        #expect(CloudDrives.title(forFolderNamed: "AltroServizio-Lavoro") == "AltroServizio – Lavoro")
+    }
+
+    @Test func findsTheDrivesOfAHome() throws {
+        let box = try Sandbox()
+        try box.dir("home/Library/Mobile Documents/com~apple~CloudDocs")
+        try box.dir("home/Library/CloudStorage/OneDrive-Personal/Documenti")
+        try box.dir("home/Library/CloudStorage/Dropbox")
+        try box.file("home/Library/CloudStorage/.DS_Store")
+        try box.file("home/Library/CloudStorage/a-file")
+        let drives = CloudDrives.find(home: box.url("home"))
+        #expect(drives.map(\.title) == ["iCloud Drive", "Dropbox", "OneDrive – Personal"])
+        #expect(drives[2].url.path == box.url("home/Library/CloudStorage/OneDrive-Personal").path)
+        #expect(CloudDrives.find(home: box.url("nobody")).isEmpty)
+    }
+
+    @Test func tellsWhichDriveAFolderIsIn() throws {
+        let box = try Sandbox()
+        try box.dir("home/Library/CloudStorage/OneDrive-Personal/Documenti/Lavoro")
+        try box.dir("home/Altro")
+        try FileManager.default.createSymbolicLink(
+            at: box.url("home/OneDrive"), withDestinationURL: box.url("home/Library/CloudStorage/OneDrive-Personal"))
+        let drives = CloudDrives.find(home: box.url("home"))
+        let inside = box.url("home/Library/CloudStorage/OneDrive-Personal/Documenti/Lavoro")
+        #expect(CloudDrives.drive(containing: inside, among: drives)?.title == "OneDrive – Personal")
+        #expect(CloudDrives.drive(containing: drives[0].url, among: drives)?.title == "OneDrive – Personal")
+        #expect(CloudDrives.drive(containing: box.url("home/OneDrive/Documenti"), among: drives)?.title == "OneDrive – Personal")
+        #expect(CloudDrives.drive(containing: box.url("home/Altro"), among: drives) == nil)
+        #expect(CloudDrives.drive(containing: box.url("home/Library/CloudStorage"), among: drives) == nil)
+    }
+}
+
+@Suite struct NetworkServerTests {
+    @Test func buildsTheBonjourAddress() {
+        #expect(NetworkServer(name: "NAS", serviceType: NetworkServer.smb).url?.absoluteString == "smb://NAS._smb._tcp.local")
+        #expect(NetworkServer(name: "Mac di Anna", serviceType: NetworkServer.afp).url?.absoluteString
+            == "afp://Mac%20di%20Anna._afpovertcp._tcp.local")
+    }
+
+    @Test func listsEachServerOnce() {
+        let found = [
+            NetworkServer(name: "NAS", serviceType: NetworkServer.afp),
+            NetworkServer(name: "Questo Mac", serviceType: NetworkServer.smb),
+            NetworkServer(name: "NAS", serviceType: NetworkServer.smb),
+            NetworkServer(name: "Archivio", serviceType: NetworkServer.afp),
+            NetworkServer(name: "NAS", serviceType: NetworkServer.afp),
+        ]
+        #expect(NetworkServer.merge(found, excluding: "Questo Mac") == [
+            NetworkServer(name: "Archivio", serviceType: NetworkServer.afp),
+            NetworkServer(name: "NAS", serviceType: NetworkServer.smb),
+        ])
+    }
+
+    @Test func readsTypedAddresses() {
+        #expect(NetworkServer.url(fromTyped: " smb://nas.local/dati ")?.absoluteString == "smb://nas.local/dati")
+        #expect(NetworkServer.url(fromTyped: "nas.local/Foto 2024")?.absoluteString == "smb://nas.local/Foto%202024")
+        #expect(NetworkServer.url(fromTyped: "\\\\server\\share")?.absoluteString == "smb://server/share")
+        #expect(NetworkServer.url(fromTyped: "afp://vecchio.local")?.scheme == "afp")
+        #expect(NetworkServer.url(fromTyped: "") == nil)
+        #expect(NetworkServer.url(fromTyped: "smb://") == nil)
+        #expect(NetworkServer.url(fromTyped: "file:///etc/passwd") == nil)
+        #expect(NetworkServer.url(fromTyped: "javascript://x/y") == nil)
+    }
+}

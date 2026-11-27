@@ -67,9 +67,13 @@ final class PaneController: NSViewController, PanelDelegate {
     private let volumePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let tabBar = TabBarView()
     private let container = NSView()
-    /// Last directory shown on each volume (by volume path), so that picking
-    /// a volume returns to where you were on it.
-    private var lastDirectoryByVolume: [String: URL] = [:]
+    /// Last directory shown on each volume or cloud drive (by its path), so
+    /// that picking one returns to where you were on it.
+    private var lastDirectoryByRoot: [String: URL] = [:]
+    private var cloudDrives: [CloudDrive] = []
+    /// Set when a server was asked to connect: the volume that mounts next
+    /// is shown in this pane.
+    private var connectionStarted: Date?
 
     init(tabs states: [TabState], selectedIndex: Int, showHidden: Bool) {
         precondition(!states.isEmpty, "A pane needs at least one tab")
@@ -100,7 +104,7 @@ final class PaneController: NSViewController, PanelDelegate {
         volumePopup.autoenablesItems = false
         volumePopup.target = self
         volumePopup.action = #selector(volumeChosen(_:))
-        volumePopup.toolTip = "Volumi"
+        volumePopup.toolTip = "Volumi, cloud, preferiti e rete"
         (volumePopup.cell as? NSPopUpButtonCell)?.lineBreakMode = .byTruncatingTail
 
         tabBar.translatesAutoresizingMaskIntoConstraints = false
@@ -141,13 +145,18 @@ final class PaneController: NSViewController, PanelDelegate {
         reloadTabBar()
         rebuildVolumes()
 
-        // Keep the list fresh: when it is about to open, and when disks come and go.
+        // Keep the list fresh: when it is about to open, when disks come and
+        // go, and when servers appear on the network.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(locationsWillShow(_:)),
+            name: NSPopUpButton.willPopUpNotification, object: volumePopup)
         NotificationCenter.default.addObserver(
             self, selector: #selector(volumesChanged(_:)),
-            name: NSPopUpButton.willPopUpNotification, object: volumePopup)
+            name: NetworkBrowser.didChangeNotification, object: nil)
         let workspace = NSWorkspace.shared.notificationCenter
-        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification,
-                     NSWorkspace.didRenameVolumeNotification] {
+        workspace.addObserver(
+            self, selector: #selector(volumeMounted(_:)), name: NSWorkspace.didMountNotification, object: nil)
+        for name in [NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
             workspace.addObserver(self, selector: #selector(volumesChanged(_:)), name: name, object: nil)
         }
     }
@@ -290,14 +299,44 @@ final class PaneController: NSViewController, PanelDelegate {
         closeOtherTabs(keeping: sender.tag)
     }
 
-    // MARK: - Volumes
+    // MARK: - Locations dropdown
+
+    /// What an item of the dropdown stands for.
+    private enum Location {
+        /// A volume or a cloud drive: the dropdown shows the one the panel is in.
+        case root(URL)
+        /// A favourite folder: just a place to go.
+        case place(URL)
+        case server(NetworkServer)
+        case connectToServer
+    }
+
+    private final class LocationBox: NSObject {
+        let location: Location
+        init(_ location: Location) { self.location = location }
+    }
 
     func showVolumeMenu() {
         volumePopup.performClick(nil)
     }
 
+    @objc private func locationsWillShow(_ notification: Notification) {
+        // The search for servers starts the first time the list is opened.
+        NetworkBrowser.shared.start()
+        rebuildVolumes()
+    }
+
     @objc private func volumesChanged(_ notification: Notification) {
         rebuildVolumes()
+    }
+
+    @objc private func volumeMounted(_ notification: Notification) {
+        rebuildVolumes()
+        // The server this pane asked to connect to has arrived.
+        guard let started = connectionStarted, Date().timeIntervalSince(started) < 300,
+              let volume = notification.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
+        connectionStarted = nil
+        current.navigate(to: volume, presentErrors: false)
     }
 
     private static let volumeKeys: [URLResourceKey] = [
@@ -305,27 +344,77 @@ final class PaneController: NSViewController, PanelDelegate {
         .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey,
     ]
 
+    /// Fills the dropdown the way the Finder's sidebar is laid out: disks,
+    /// cloud drives, favourite folders, the network.
     private func rebuildVolumes() {
-        let urls = FileManager.default.mountedVolumeURLs(
+        guard let menu = volumePopup.menu else { return }
+        menu.removeAllItems()
+
+        func add(_ title: String, _ location: Location, icon: NSImage?, detail: String? = nil, toolTip: String? = nil) {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.representedObject = LocationBox(location)
+            if let icon {
+                icon.size = NSSize(width: 16, height: 16)
+                item.image = icon
+            }
+            item.toolTip = toolTip
+            if let detail, #available(macOS 14.4, *) { item.subtitle = detail }
+            menu.addItem(item)
+        }
+        func symbol(_ name: String) -> NSImage? {
+            NSImage(systemSymbolName: name, accessibilityDescription: nil)
+        }
+
+        menu.addItem(.sectionHeader(title: "Volumi"))
+        let volumes = FileManager.default.mountedVolumeURLs(
             includingResourceValuesForKeys: Self.volumeKeys, options: [.skipHiddenVolumes]) ?? []
-        volumePopup.removeAllItems()
-        for url in urls {
+        for url in volumes {
             let values = try? url.resourceValues(forKeys: Set(Self.volumeKeys))
             if values?.volumeIsBrowsable == false { continue }
             let name = values?.volumeLocalizedName ?? values?.volumeName ?? url.lastPathComponent
-            let item = NSMenuItem(title: name, action: nil, keyEquivalent: "")
-            item.representedObject = url
-            let icon = NSWorkspace.shared.icon(forFile: url.path)
-            icon.size = NSSize(width: 16, height: 16)
-            item.image = icon
             var free = values?.volumeAvailableCapacityForImportantUsage ?? 0
             if free <= 0 { free = Int64(values?.volumeAvailableCapacity ?? 0) }
-            if free > 0 {
-                item.toolTip = "\(url.path) — \(Format.bytes(free)) liberi"
-                if #available(macOS 14.4, *) { item.subtitle = "\(Format.bytes(free)) liberi" }
-            }
-            volumePopup.menu?.addItem(item)
+            let detail = free > 0 ? "\(Format.bytes(free)) liberi" : nil
+            add(name, .root(url), icon: NSWorkspace.shared.icon(forFile: url.path), detail: detail,
+                toolTip: detail.map { "\(url.path) — \($0)" } ?? url.path)
         }
+
+        cloudDrives = CloudDrives.find()
+        if !cloudDrives.isEmpty {
+            menu.addItem(.sectionHeader(title: "Cloud"))
+            for drive in cloudDrives {
+                add(drive.title, .root(drive.url), icon: NSWorkspace.shared.icon(forFile: drive.url.path),
+                    toolTip: (drive.url.path as NSString).abbreviatingWithTildeInPath)
+            }
+        }
+
+        menu.addItem(.sectionHeader(title: "Preferiti"))
+        let fm = FileManager.default
+        var favourites: [(String, URL?)] = [("Inizio", fm.homeDirectoryForCurrentUser)]
+        favourites.append(("Scrivania", fm.urls(for: .desktopDirectory, in: .userDomainMask).first))
+        favourites.append(("Documenti", fm.urls(for: .documentDirectory, in: .userDomainMask).first))
+        favourites.append(("Download", fm.urls(for: .downloadsDirectory, in: .userDomainMask).first))
+        favourites.append(("Applicazioni", URL(fileURLWithPath: "/Applications")))
+        for (title, url) in favourites {
+            guard let url, fm.fileExists(atPath: url.path) else { continue }
+            add(title, .place(url), icon: NSWorkspace.shared.icon(forFile: url.path),
+                toolTip: (url.path as NSString).abbreviatingWithTildeInPath)
+        }
+
+        menu.addItem(.sectionHeader(title: "Rete"))
+        let browser = NetworkBrowser.shared
+        for server in browser.servers {
+            add(server.name, .server(server), icon: symbol("server.rack"),
+                toolTip: server.url?.absoluteString)
+        }
+        if browser.servers.isEmpty {
+            let note = NSMenuItem(
+                title: browser.isRunning ? "Nessun server trovato" : "Ricerca dei server…", action: nil, keyEquivalent: "")
+            note.isEnabled = false
+            menu.addItem(note)
+        }
+        add("Connetti al server…", .connectToServer, icon: symbol("network"))
+
         updateVolumeSelection()
     }
 
@@ -333,27 +422,96 @@ final class PaneController: NSViewController, PanelDelegate {
         (try? url.resourceValues(forKeys: [.volumeURLKey]))?.volume?.standardizedFileURL.path
     }
 
+    /// The volume or cloud drive a directory belongs to. A cloud drive
+    /// wins over the disk its folder happens to be on.
+    private func rootPath(of url: URL) -> String? {
+        CloudDrives.drive(containing: url, among: cloudDrives)?.url.standardizedFileURL.path
+            ?? Self.volumePath(of: url)
+    }
+
     private func updateVolumeSelection() {
         // Inside an archive, the volume the archive is on.
-        let currentVolume = Self.volumePath(of: current.workingDirectory)
-        let match = volumePopup.itemArray.first {
-            ($0.representedObject as? URL)?.standardizedFileURL.path == currentVolume
+        let currentRoot = rootPath(of: current.workingDirectory)
+        let match = volumePopup.itemArray.first { item in
+            guard case .root(let url)? = (item.representedObject as? LocationBox)?.location else { return false }
+            return url.standardizedFileURL.path == currentRoot
         }
         volumePopup.select(match)
     }
 
     @objc private func volumeChosen(_ sender: NSPopUpButton) {
-        guard let volume = (sender.selectedItem?.representedObject as? URL)?.standardizedFileURL else { return }
-        var target = volume
-        // Coming from another volume: go back to the last directory seen on this one.
-        if Self.volumePath(of: current.currentURL) != volume.path,
-           let last = lastDirectoryByVolume[volume.path],
-           (try? last.checkResourceIsReachable()) == true {
-            target = last
+        guard let location = (sender.selectedItem?.representedObject as? LocationBox)?.location else {
+            updateVolumeSelection()
+            return
         }
-        if !current.navigate(to: target) { updateVolumeSelection() }
+        choose(location)
+    }
+
+    private func choose(_ location: Location) {
+        switch location {
+        case .root(let url):
+            let root = url.standardizedFileURL
+            var target = root
+            // Coming from elsewhere: go back to the last directory seen there.
+            if rootPath(of: current.workingDirectory) != root.path,
+               let last = lastDirectoryByRoot[root.path],
+               (try? last.checkResourceIsReachable()) == true {
+                target = last
+            }
+            current.navigate(to: target)
+        case .place(let url):
+            current.navigate(to: url)
+        case .server(let server):
+            if let url = server.url { connect(to: url) }
+        case .connectToServer:
+            askServerAddress()
+        }
+        // The dropdown shows where the panel is, not the item just picked.
+        updateVolumeSelection()
         current.focus()
     }
+
+    private func askServerAddress() {
+        let defaults = UserDefaults.standard
+        guard let typed = Prompt.text(
+            title: "Connetti al server",
+            message: "Indirizzo del server, per esempio smb://server/condivisione:",
+            defaultValue: defaults.string(forKey: "lastServerAddress") ?? "smb://", okTitle: "Connetti") else { return }
+        guard let url = NetworkServer.url(fromTyped: typed) else {
+            NSSound.beep()
+            return
+        }
+        defaults.set(typed.trimmingCharacters(in: .whitespaces), forKey: "lastServerAddress")
+        connect(to: url)
+    }
+
+    /// Hands the address to the system, which asks for the password and the
+    /// share and mounts it; `volumeMounted` then shows it here.
+    private func connect(to url: URL) {
+        connectionStarted = Date()
+        NSWorkspace.shared.open(url)
+    }
+
+    #if DEBUG
+    /// For the scripted checks: the dropdown as text, one item per line.
+    func debugLocations() -> String {
+        NetworkBrowser.shared.start()
+        rebuildVolumes()
+        return volumePopup.itemArray.map { item in
+            let selected = item === volumePopup.selectedItem ? " ◀" : ""
+            return (item.isSectionHeader ? "[\(item.title)]" : "  \(item.title)") + selected
+        }.joined(separator: "\n")
+    }
+
+    /// Picks the item with the given title, as a click would.
+    func debugChooseLocation(titled title: String) -> Bool {
+        guard let item = volumePopup.itemArray.first(where: { $0.title == title && !$0.isSectionHeader }),
+              let box = item.representedObject as? LocationBox else { return false }
+        if case .server = box.location { return false }  // would open a login window
+        choose(box.location)
+        return true
+    }
+    #endif
 
     // MARK: - PanelDelegate
 
@@ -384,8 +542,8 @@ final class PaneController: NSViewController, PanelDelegate {
     }
 
     func panelDidNavigate(_ panel: PanelViewController) {
-        if let volume = Self.volumePath(of: panel.workingDirectory) {
-            lastDirectoryByVolume[volume] = panel.currentURL
+        if let root = rootPath(of: panel.workingDirectory) {
+            lastDirectoryByRoot[root] = panel.currentURL
         }
         guard isViewLoaded else { return }
         reloadTabBar()

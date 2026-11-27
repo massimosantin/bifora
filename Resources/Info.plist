@@ -38,5 +38,14 @@
     <string>Bifora mostra e gestisce i file dei dischi esterni.</string>
     <key>NSNetworkVolumesUsageDescription</key>
     <string>Bifora mostra e gestisce i file dei volumi di rete.</string>
+    <key>NSFileProviderDomainUsageDescription</key>
+    <string>Bifora mostra e gestisce i file dei tuoi servizi cloud.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Bifora cerca i server di file presenti sulla rete locale.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_smb._tcp</string>
+        <string>_afpovertcp._tcp</string>
+    </array>
 </dict>
 </plist>

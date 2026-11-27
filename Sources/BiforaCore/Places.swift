@@ -1,0 +1,123 @@
+import Foundation
+
+/// A folder kept in sync by a cloud service.
+public struct CloudDrive: Equatable, Sendable {
+    public let url: URL
+    public let title: String
+
+    public init(url: URL, title: String) {
+        self.url = url
+        self.title = title
+    }
+}
+
+/// The cloud folders of this Mac. macOS keeps iCloud Drive in
+/// `~/Library/Mobile Documents` and gives every other service (OneDrive,
+/// Proton Drive, Google Drive, Dropbox…) a folder in `~/Library/CloudStorage`.
+public enum CloudDrives {
+    private static let providerNames = [
+        "OneDrive": "OneDrive", "ProtonDrive": "Proton Drive", "GoogleDrive": "Google Drive",
+        "Dropbox": "Dropbox", "Box": "Box", "pCloud": "pCloud", "Nextcloud": "Nextcloud",
+        "MEGA": "MEGA", "SynologyDrive": "Synology Drive", "iCloudDrive": "iCloud Drive",
+    ]
+
+    /// A readable name for a folder of `~/Library/CloudStorage`, which is
+    /// called `Provider-Account`: `OneDrive-Personal` → `OneDrive – Personal`.
+    public static func title(forFolderNamed name: String) -> String {
+        let parts = name.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        let provider = providerNames[parts[0]] ?? parts[0]
+        guard parts.count > 1 else { return provider }
+        var account = parts[1]
+        if account.hasSuffix("-folder") { account.removeLast("-folder".count) }
+        return account.isEmpty ? provider : "\(provider) – \(account)"
+    }
+
+    /// The cloud folders found under a home directory: iCloud Drive first,
+    /// then the others by name.
+    public static func find(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [CloudDrive] {
+        let fm = FileManager.default
+        var drives: [CloudDrive] = []
+        let iCloud = home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
+        if isDirectory(iCloud) {
+            drives.append(CloudDrive(url: iCloud, title: "iCloud Drive"))
+        }
+        let storage = home.appendingPathComponent("Library/CloudStorage", isDirectory: true)
+        let names = (try? fm.contentsOfDirectory(atPath: storage.path)) ?? []
+        let others = names
+            .filter { !$0.hasPrefix(".") && isDirectory(storage.appendingPathComponent($0)) }
+            .map { CloudDrive(url: storage.appendingPathComponent($0, isDirectory: true), title: title(forFolderNamed: $0)) }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        return drives + others
+    }
+
+    /// The drive `url` is in, if any. Symbolic links are followed, so the
+    /// `~/OneDrive` shortcut counts as OneDrive.
+    public static func drive(containing url: URL, among drives: [CloudDrive]) -> CloudDrive? {
+        let path = url.resolvingSymlinksInPath().path
+        return drives
+            .filter { drive in
+                let root = drive.url.resolvingSymlinksInPath().path
+                return path == root || path.hasPrefix(root + "/")
+            }
+            .max { $0.url.path.count < $1.url.path.count }
+    }
+
+    private static func isDirectory(_ url: URL) -> Bool {
+        var flag: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &flag) && flag.boolValue
+    }
+}
+
+/// A file server announced on the local network.
+public struct NetworkServer: Hashable, Sendable {
+    public static let smb = "_smb._tcp"
+    public static let afp = "_afpovertcp._tcp"
+
+    public let name: String
+    /// The Bonjour service it was found as: `_smb._tcp` or `_afpovertcp._tcp`.
+    public let serviceType: String
+
+    public init(name: String, serviceType: String) {
+        self.name = name
+        self.serviceType = serviceType
+    }
+
+    /// The address that connects to it by its Bonjour name, as the Finder
+    /// does: `smb://Name._smb._tcp.local`.
+    public var url: URL? {
+        // Names often have spaces ("Mac di Anna"): they are percent-encoded
+        // by hand, because URLComponents refuses them in a host.
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-_.~")
+        guard let host = name.addingPercentEncoding(withAllowedCharacters: allowed) else { return nil }
+        let scheme = serviceType == Self.afp ? "afp" : "smb"
+        return URL(string: "\(scheme)://\(host).\(serviceType).local")
+    }
+
+    /// One entry per server, by name: a machine offering both protocols is
+    /// listed once, as SMB. The Mac itself is left out.
+    public static func merge(_ found: [NetworkServer], excluding localName: String?) -> [NetworkServer] {
+        var byName: [String: NetworkServer] = [:]
+        for server in found where server.name != localName {
+            if byName[server.name] == nil || server.serviceType == smb { byName[server.name] = server }
+        }
+        return byName.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// The address typed in "Connect to server": a full URL, or just
+    /// `server/share`, which is taken as SMB.
+    public static func url(fromTyped text: String) -> URL? {
+        var trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return nil }
+        // Windows style: \\server\share
+        if trimmed.hasPrefix("\\\\") {
+            trimmed = String(trimmed.dropFirst(2)).replacingOccurrences(of: "\\", with: "/")
+        }
+        if !trimmed.contains("://") { trimmed = "smb://" + trimmed }
+        let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed) ?? trimmed
+        guard let url = URL(string: encoded), let scheme = url.scheme?.lowercased(),
+              ["smb", "afp", "nfs", "ftp", "ftps", "http", "https", "cifs", "vnc"].contains(scheme),
+              url.host?.isEmpty == false else { return nil }
+        return url
+    }
+}

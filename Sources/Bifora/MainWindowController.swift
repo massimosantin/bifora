@@ -1130,6 +1130,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     #if DEBUG
+    func debugLocations() -> String { activePane.debugLocations() }
+    func debugChooseLocation(titled title: String) -> Bool { activePane.debugChooseLocation(titled: title) }
+
     /// For the scripted checks: drops files on the active panel, on the row
     /// with the given name or on the list itself.
     func debugDrop(_ urls: [URL], onItemNamed name: String?, move: Bool) -> Bool {
