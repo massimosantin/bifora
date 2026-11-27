@@ -156,6 +156,19 @@ enum MainMenu {
         menu.addItem(item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:)), fkey(3), [.option]))
         menu.addItem(item(L("Mostra file modificati"), #selector(MainWindowController.gitShowChanges(_:)), "g", [.control]))
         menu.addItem(item(L("Mostra cronologia"), #selector(MainWindowController.gitHistory(_:)), "l", [.control]))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Fetch"), #selector(MainWindowController.gitFetch(_:)), "", []))
+        menu.addItem(item(L("Pull"), #selector(MainWindowController.gitPull(_:)), "", []))
+        menu.addItem(item(L("Push"), #selector(MainWindowController.gitPush(_:)), "", []))
+        menu.addItem(.separator())
+        // Filled when opened, with what the repository has then.
+        for (title, list) in [(L("Branch"), GitMenuList.branches), (L("Stash"), .stashes), (L("Remote"), .remotes)] {
+            let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let submenu = NSMenu(title: title)
+            submenu.delegate = list
+            holder.submenu = submenu
+            menu.addItem(holder)
+        }
         return menu
     }
 

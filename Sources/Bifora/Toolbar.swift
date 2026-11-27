@@ -99,6 +99,13 @@ enum MainToolbar {
         ToolbarCommand("gitCommit", L("Commit"), L("Crea un commit (⇧⌘K)"),
                        "checkmark.seal", #selector(MainWindowController.gitCommit(_:))),
 
+        ToolbarCommand("gitFetch", L("Fetch"), L("Scarica le novità dai remote senza toccare i file"),
+                       "arrow.triangle.2.circlepath", #selector(MainWindowController.gitFetch(_:))),
+        ToolbarCommand("gitPull", L("Pull"), L("Scarica le novità e aggiorna il branch"),
+                       "arrow.down.circle", #selector(MainWindowController.gitPull(_:))),
+        ToolbarCommand("gitPush", L("Push"), L("Invia i commit del branch al remote"),
+                       "arrow.up.circle", #selector(MainWindowController.gitPush(_:))),
+
         ToolbarCommand("openTerminalHere", L("Terminale"), L("Apre il Terminale in questa cartella (⌥⌘T)"),
                        "terminal", #selector(MainWindowController.openTerminalHere(_:))),
         ToolbarCommand("toggleConsole", L("Output"), L("Mostra o nasconde l'output dei comandi (⌃O)"),
@@ -112,7 +119,7 @@ enum MainToolbar {
             "goBack", "goForward", "goParent", "goHome", "refresh", "findFiles", "-",
             "newPanelTab", "swapPanels", "syncPanels", "toggleHidden", "-",
             "viewFile", "editFile", "newFolder", "-",
-            "gitShowChanges", "gitHistory", "gitDiff", "gitStage", "gitCommit", "<->",
+            "gitShowChanges", "gitHistory", "gitDiff", "gitStage", "gitCommit", "gitPull", "gitPush", "<->",
             "openTerminalHere", "toggleConsole",
         ]
         return names.map { name -> NSToolbarItem.Identifier in

@@ -10,7 +10,10 @@ extension MainWindowController {
         guard !gitBusy, let status = active.gitStatus else { return false }
         switch action {
         case #selector(gitStage(_:)), #selector(gitUnstage(_:)): return !active.gitTargets().isEmpty
-        case #selector(gitStageAll(_:)), #selector(gitCommit(_:)): return status.changeCount > 0
+        case #selector(gitStageAll(_:)), #selector(gitCommit(_:)), #selector(gitStashPush(_:)):
+            return status.changeCount > 0
+        case #selector(gitFetch(_:)), #selector(gitPull(_:)), #selector(gitPush(_:)):
+            return !isOperationRunning
         default: return true
         }
     }

@@ -62,6 +62,10 @@ from, and the measure of the two lights.
   stages and unstages the marked files, shows what changed since the last
   commit as a coloured patch, lists every changed file of the repository in a
   panel, and commits.
+- **Remotes, branches, stash.** Fetch, pull and push from the Git menu, with
+  what git says in the output pane; a click on the branch in the header of a
+  panel, or the Branch menu, switches, creates and deletes branches; changes
+  can be put aside and taken back; remotes are added, changed and removed.
 - **History beside the files.** The history of the repository, of a folder
   or of a single file opens in the other panel, one row per commit. Return
   on a commit opens its files as they were, like a folder: F5 copies an old

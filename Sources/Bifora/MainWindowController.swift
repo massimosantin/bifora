@@ -260,7 +260,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(clearConsole(_:)): return !console.isEmpty
         case #selector(gitStage(_:)), #selector(gitUnstage(_:)), #selector(gitStageAll(_:)),
              #selector(gitCommit(_:)), #selector(gitDiff(_:)), #selector(gitShowChanges(_:)),
-             #selector(gitHistory(_:)):
+             #selector(gitHistory(_:)), #selector(gitFetch(_:)), #selector(gitPull(_:)),
+             #selector(gitPush(_:)), #selector(gitStashPush(_:)):
             return canPerformGit(action)
         // The rows of a history are commits: nothing to do to them as files.
         case #selector(copyFiles(_:)), #selector(viewFile(_:)), #selector(unpackFiles(_:)),
@@ -1320,7 +1321,24 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
-    private func beginOperation(title: String, onCancel: @escaping () -> Void) -> ProgressSheet {
+    /// True while a file operation, or a git command with its progress
+    /// sheet, is running.
+    var isOperationRunning: Bool { operationRunning }
+
+    /// Writes what a git command said to the output pane, as for a command
+    /// typed in the command line; the pane opens by itself if it failed.
+    func showInConsole(_ report: GitReport, directory: URL) {
+        console.begin(command: report.command, directory: (directory.path as NSString).abbreviatingWithTildeInPath)
+        if !report.output.isEmpty { console.append(report.output + "\n") }
+        console.finish(exitCode: report.succeeded ? 0 : 1, interrupted: false)
+        if !report.succeeded { setConsoleVisible(true) }
+    }
+
+    #if DEBUG
+    var debugConsole: String { console.transcript }
+    #endif
+
+    func beginOperation(title: String, onCancel: @escaping () -> Void) -> ProgressSheet {
         operationRunning = true
         let sheet = ProgressSheet(title: title, onCancel: onCancel)
         progressSheet = sheet
@@ -1331,7 +1349,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         return sheet
     }
 
-    private func endOperation(_ sheet: ProgressSheet) {
+    func endOperation(_ sheet: ProgressSheet) {
         operationRunning = false
         if progressSheet === sheet { progressSheet = nil }
         sheet.close()

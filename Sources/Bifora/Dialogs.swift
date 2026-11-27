@@ -56,7 +56,14 @@ enum Prompt {
         return field.stringValue
     }
 
-    static func confirm(title: String, message: String, okTitle: String, destructive: Bool = false) -> Bool {
+    /// `scriptable` lets the scripted checks answer it ("yes" confirms):
+    /// never for the questions about deleting files.
+    static func confirm(
+        title: String, message: String, okTitle: String, destructive: Bool = false, scriptable: Bool = false
+    ) -> Bool {
+        #if DEBUG
+        if scriptable, let scripted = DebugScript.nextAnswer(defaultValue: "yes") { return scripted == "yes" }
+        #endif
         let alert = NSAlert()
         alert.alertStyle = destructive ? .critical : .warning
         alert.messageText = title

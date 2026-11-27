@@ -73,6 +73,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `mark:a.txt|src` marks those rows, `gitDiffText:` prints what the
     /// differences window shows (the window is also saved as `…-diff.png`),
     /// `gitCommitDialog:` saves the commit dialog as `…-commit.png`,
+    /// `gitMenu:branches` (or `stashes`, `remotes`) prints a list of the
+    /// Git menu and `gitMenu:branches|name` chooses one of its items,
+    /// `console:` prints the output pane,
     /// `wait:2` pauses. The commit message comes from `BIFORA_ANSWERS`.
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
@@ -171,6 +174,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action == "git:" {
                 // Prints the git state of the active panel.
                 FileHandle.standardError.write(Data("\(mainWindowController?.debugGit() ?? "")\n".utf8))
+            } else if action.hasPrefix("gitMenu:") {
+                // gitMenu:branches prints that list of the Git menu;
+                // gitMenu:stashes|Riprendi chooses an item by the titles
+                // (or their beginnings) that lead to it.
+                let fields = action.dropFirst(8).split(separator: "|").map(String.init)
+                let kinds: [String: GitMenuList.Kind] = ["branches": .branches, "stashes": .stashes, "remotes": .remotes]
+                if let name = fields.first, let kind = kinds[name], let controller = mainWindowController {
+                    if fields.count == 1 {
+                        FileHandle.standardError.write(Data("\(name):\n\(controller.debugGitMenu(kind))\n".utf8))
+                    } else if !controller.debugGitChoose(kind, path: Array(fields.dropFirst())) {
+                        FileHandle.standardError.write(Data("Voce assente: \(action)\n".utf8))
+                    }
+                }
+            } else if action == "console:" {
+                // Prints the output pane.
+                FileHandle.standardError.write(Data("console:\n\(mainWindowController?.debugConsole ?? "")\n".utf8))
             } else if action.hasPrefix("cursor:") {
                 // cursor:name puts the cursor on that row of the active panel
                 // (in a history, on the commit whose short name it is).

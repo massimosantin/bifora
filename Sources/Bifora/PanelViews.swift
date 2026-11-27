@@ -154,6 +154,8 @@ final class PathHeaderView: NSView {
     private let gitIcon = NSImageView()
     private let gitLabel = NSTextField(labelWithString: "")
     var onClick: (() -> Void)?
+    /// A click on the branch, after `onClick`.
+    var onGitClick: (() -> Void)?
 
     var path: String = "" {
         didSet {
@@ -237,7 +239,16 @@ final class PathHeaderView: NSView {
         super.hitTest(point) == nil ? nil : self
     }
 
-    override func mouseDown(with event: NSEvent) { onClick?() }
+    override func mouseDown(with event: NSEvent) {
+        onClick?()
+        guard git != nil else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        let branch = gitIcon.convert(gitIcon.bounds, to: self).union(gitLabel.convert(gitLabel.bounds, to: self))
+        if branch.insetBy(dx: -4, dy: -4).contains(point) { onGitClick?() }
+    }
+
+    /// Where a menu about the branch opens: under its name.
+    var gitAnchor: NSView { gitLabel }
 }
 
 /// The F-key legend at the bottom of the window; every button is clickable.

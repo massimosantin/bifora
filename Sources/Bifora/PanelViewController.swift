@@ -91,6 +91,10 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
         header.translatesAutoresizingMaskIntoConstraints = false
         header.onClick = { [weak self] in self?.focus() }
+        header.onGitClick = { [weak self] in
+            guard let self else { return }
+            NSApp.sendAction(#selector(MainWindowController.showBranchMenu(_:)), to: nil, from: self.header.gitAnchor)
+        }
 
         table.panel = self
         table.dataSource = self

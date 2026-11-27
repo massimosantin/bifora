@@ -420,11 +420,11 @@ private let zeros = String(repeating: "0", count: 40)
 
     /// Identity and signing for the commits made through `Git.commit`,
     /// which reads them from the configuration of the repository.
-    private func configure(_ box: Sandbox) throws {
-        try git(box, "config", "user.name", "Test")
-        try git(box, "config", "user.email", "test@example.com")
-        try git(box, "config", "commit.gpgsign", "false")
-        try git(box, "config", "core.hooksPath", "/dev/null")
+    private func configure(_ box: Sandbox, in folder: String = "") throws {
+        try git(box, "config", "user.name", "Test", in: folder)
+        try git(box, "config", "user.email", "test@example.com", in: folder)
+        try git(box, "config", "commit.gpgsign", "false", in: folder)
+        try git(box, "config", "core.hooksPath", "/dev/null", in: folder)
     }
 
     @Test func commitsWhatIsStaged() throws {
@@ -558,6 +558,239 @@ private let zeros = String(repeating: "0", count: 40)
         let first = try Git.show(commits[2].hash, paths: ["a.txt"], in: box.root)
         #expect(first.contains("+++ b/a.txt"))
         #expect(!first.contains("src/b.txt"))
+    }
+
+    @Test func readsTheRemotes() {
+        let remotes = Git.parseRemotes("""
+            origin\tgit@example.com:me/project.git (fetch)
+            origin\tgit@example.com:me/project.git (push)
+            mirror\thttps://example.org/a b.git (fetch)
+            mirror\tssh://example.org/push.git (push)
+            nonsense
+
+            """)
+        #expect(remotes == [
+            GitRemote(name: "origin", url: "git@example.com:me/project.git", pushURL: nil),
+            GitRemote(name: "mirror", url: "https://example.org/a b.git", pushURL: "ssh://example.org/push.git"),
+        ])
+    }
+
+    @Test func managesRemotes() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        #expect(try Git.remotes(in: box.root).isEmpty)
+        try Git.addRemote("origin", url: "../origin.git", in: box.root)
+        try Git.addRemote(" backup ", url: "https://example.org/x.git", in: box.root)
+        #expect(try Git.remotes(in: box.root).map(\.name).sorted() == ["backup", "origin"])
+        try Git.setRemoteURL("backup", url: "https://example.org/y.git", in: box.root)
+        #expect(try Git.remotes(in: box.root).first { $0.name == "backup" }?.url == "https://example.org/y.git")
+        try Git.removeRemote("backup", in: box.root)
+        #expect(try Git.remotes(in: box.root).map(\.name) == ["origin"])
+
+        // Nothing typed may be read by git as an option.
+        #expect(throws: GitError.self) { try Git.addRemote("x", url: "--upload-pack=touch /tmp/x", in: box.root) }
+        #expect(throws: GitError.self) { try Git.addRemote("-x", url: "u", in: box.root) }
+        #expect(throws: GitError.self) { try Git.addRemote("", url: "u", in: box.root) }
+        #expect(throws: GitError.self) { try Git.addRemote("origin", url: "again", in: box.root) }
+    }
+
+    /// `work` with one commit and `origin.git`, an empty repository to push to.
+    private func makeWorkAndOrigin(_ box: Sandbox) throws {
+        try git(box, "init", "-q", "--bare", "origin.git")
+        try box.dir("work")
+        try git(box, "init", "-q", in: "work")
+        try configure(box, in: "work")
+        try box.file("work/a.txt", "one\n")
+        try git(box, "add", "-A", in: "work")
+        try git(box, "commit", "-q", "-m", "one", in: "work")
+        try Git.addRemote("origin", url: "../origin.git", in: box.url("work"))
+    }
+
+    @Test func pushesFetchesAndPulls() throws {
+        let box = try Sandbox()
+        try makeWorkAndOrigin(box)
+        let work = box.url("work")
+
+        // The first push makes the branch follow the remote one.
+        let first = try Git.push(in: work)
+        #expect(first.succeeded, "\(first.output)")
+        #expect(first.command == "git push -u origin main")
+        #expect(try Git.status(of: work).upstream == "origin/main")
+        try box.file("work/a.txt", "two\n")
+        try git(box, "commit", "-q", "-am", "two", in: "work")
+        #expect(try Git.status(of: work).ahead == 1)
+        let second = try Git.push(in: work)
+        #expect(second.succeeded)
+        #expect(second.command == "git push")
+        #expect(second.output.contains("main -> main"))
+        #expect(try Git.status(of: work).ahead == 0)
+
+        // Someone else pushes a commit.
+        try git(box, "clone", "-q", "origin.git", "other")
+        try configure(box, in: "other")
+        try box.file("other/b.txt", "theirs\n")
+        try git(box, "add", "-A", in: "other")
+        try git(box, "commit", "-q", "-m", "three", in: "other")
+        #expect(try Git.push(in: box.url("other")).succeeded)
+
+        // Fetch sees it; pull brings it in.
+        #expect(try Git.status(of: work).behind == 0)
+        #expect(try Git.fetch(in: work).succeeded)
+        #expect(try Git.status(of: work).behind == 1)
+        #expect(!box.exists("work/b.txt"))
+        let pull = try Git.pull(in: work)
+        #expect(pull.succeeded, "\(pull.output)")
+        #expect(box.read("work/b.txt") == "theirs\n")
+        #expect(try Git.status(of: work).behind == 0)
+    }
+
+    @Test func reportsAPushThatIsRefused() throws {
+        let box = try Sandbox()
+        try makeWorkAndOrigin(box)
+        let work = box.url("work")
+        #expect(try Git.push(in: work).succeeded)
+        try git(box, "clone", "-q", "origin.git", "other")
+        try configure(box, in: "other")
+        try box.file("other/b.txt", "theirs\n")
+        try git(box, "add", "-A", in: "other")
+        try git(box, "commit", "-q", "-m", "theirs", in: "other")
+        #expect(try Git.push(in: box.url("other")).succeeded)
+
+        // Behind the remote: git says so, and nothing is thrown.
+        try box.file("work/a.txt", "mine\n")
+        try git(box, "commit", "-q", "-am", "mine", in: "work")
+        let refused = try Git.push(in: work)
+        #expect(!refused.succeeded)
+        #expect(refused.output.contains("rejected"))
+    }
+
+    @Test func aPushNeedsARemoteToGoTo() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        #expect(throws: GitError.self) { try Git.push(in: box.root) }
+        // Two remotes, none called origin: which one is not ours to guess.
+        try Git.addRemote("one", url: "../one.git", in: box.root)
+        try Git.addRemote("two", url: "../two.git", in: box.root)
+        #expect(throws: GitError.self) { try Git.push(in: box.root) }
+    }
+
+    @Test func stopsACommandWhenCancelled() throws {
+        let box = try Sandbox()
+        try makeWorkAndOrigin(box)
+        let cancellation = GitCancellation()
+        cancellation.cancel()
+        #expect(cancellation.isCancelled)
+        #expect(throws: GitError.cancelled) { try Git.fetch(in: box.url("work"), cancellation: cancellation) }
+    }
+
+    @Test func listsCreatesSwitchesAndDeletesBranches() throws {
+        let box = try Sandbox()
+        try makeWorkAndOrigin(box)
+        let work = box.url("work")
+        #expect(try Git.push(in: work).succeeded)
+        #expect(try Git.branches(in: work) == [
+            GitBranch(name: "main", isRemote: false, isCurrent: true, upstream: "origin/main"),
+            GitBranch(name: "origin/main", isRemote: true, isCurrent: false, upstream: nil),
+        ])
+
+        try Git.createBranch("topic/new idea".replacingOccurrences(of: " ", with: "-"), in: work)
+        #expect(try Git.status(of: work).branch == "topic/new-idea")
+        #expect(try Git.branches(in: work).first { $0.isCurrent }?.name == "topic/new-idea")
+        try Git.switchBranch("main", in: work)
+        #expect(try Git.status(of: work).branch == "main")
+        // Nothing new on it: it goes without a question.
+        try Git.deleteBranch("topic/new-idea", in: work)
+
+        // A branch with a commit that is nowhere else is not thrown away
+        // unless asked twice.
+        try Git.createBranch("precious", in: work)
+        try box.file("work/a.txt", "precious\n")
+        try git(box, "commit", "-q", "-am", "precious", in: "work")
+        try Git.switchBranch("main", in: work)
+        #expect(box.read("work/a.txt") == "one\n")
+        do {
+            try Git.deleteBranch("precious", in: work)
+            Issue.record("an unmerged branch was deleted")
+        } catch {
+            #expect(Git.isUnmerged(error))
+        }
+        try Git.deleteBranch("precious", force: true, in: work)
+        #expect(try Git.branches(in: work).filter { !$0.isRemote }.map(\.name) == ["main"])
+
+        #expect(throws: GitError.self) { try Git.switchBranch("no-such-branch", in: work) }
+        #expect(throws: GitError.self) { try Git.createBranch("main", in: work) }
+        #expect(throws: GitError.self) { try Git.createBranch("--orphan", in: work) }
+        #expect(!Git.isUnmerged(GitError.failed("something else")))
+    }
+
+    @Test func refusesToSwitchOverChangesThatWouldBeLost() throws {
+        let box = try Sandbox()
+        try makeWorkAndOrigin(box)
+        let work = box.url("work")
+        try Git.createBranch("other", in: work)
+        try box.file("work/a.txt", "on other\n")
+        try git(box, "commit", "-q", "-am", "other", in: "work")
+        try Git.switchBranch("main", in: work)
+        try box.file("work/a.txt", "not committed\n")
+        #expect(throws: GitError.self) { try Git.switchBranch("other", in: work) }
+        #expect(box.read("work/a.txt") == "not committed\n")
+        #expect(try Git.status(of: work).branch == "main")
+    }
+
+    @Test func followsABranchOfTheRemote() throws {
+        let box = try Sandbox()
+        try makeWorkAndOrigin(box)
+        let work = box.url("work")
+        #expect(try Git.push(in: work).succeeded)
+        try Git.createBranch("topic", in: work)
+        #expect(try Git.push(in: work).succeeded)
+
+        try git(box, "clone", "-q", "origin.git", "other")
+        let other = box.url("other")
+        let remote = try Git.branches(in: other).filter(\.isRemote).map(\.name).sorted()
+        #expect(remote == ["origin/main", "origin/topic"])
+        try Git.trackBranch("origin/topic", in: other)
+        let current = try #require(try Git.branches(in: other).first { $0.isCurrent })
+        #expect(current.name == "topic")
+        #expect(current.upstream == "origin/topic")
+    }
+
+    @Test func putsChangesAsideAndBringsThemBack() throws {
+        let box = try Sandbox()
+        try makeWorkAndOrigin(box)
+        let work = box.url("work")
+        #expect(try Git.stashes(in: work).isEmpty)
+        try box.file("work/a.txt", "changed\n")
+        try box.file("work/new.txt", "new\n")
+
+        try Git.stash(message: "  half an idea ", in: work)
+        // The working tree is as the last commit: new files went too.
+        #expect(try Git.status(of: work).entries.isEmpty)
+        #expect(box.read("work/a.txt") == "one\n")
+        #expect(!box.exists("work/new.txt"))
+        let stashes = try Git.stashes(in: work)
+        #expect(stashes.map(\.name) == ["stash@{0}"])
+        #expect(stashes[0].message == "On main: half an idea")
+        #expect(abs(stashes[0].date.timeIntervalSinceNow) < 120)
+        let patch = try Git.showStash("stash@{0}", in: work)
+        #expect(patch.contains("+changed"))
+        #expect(patch.contains("new.txt"))
+
+        // Applied, it stays; dropped, it is gone.
+        try Git.applyStash("stash@{0}", keep: true, in: work)
+        #expect(box.read("work/a.txt") == "changed\n")
+        #expect(box.read("work/new.txt") == "new\n")
+        #expect(try Git.stashes(in: work).count == 1)
+        try Git.dropStash("stash@{0}", in: work)
+        #expect(try Git.stashes(in: work).isEmpty)
+
+        // Without a message, and popped: back and gone in one step.
+        try Git.stash(message: "", in: work)
+        #expect(try Git.stashes(in: work).first?.message.hasPrefix("WIP on main") == true)
+        try Git.applyStash("stash@{0}", keep: false, in: work)
+        #expect(box.read("work/a.txt") == "changed\n")
+        #expect(try Git.stashes(in: work).isEmpty)
+        #expect(throws: GitError.self) { try Git.applyStash("stash@{0}", keep: false, in: work) }
     }
 
     @Test func showsDifferences() throws {

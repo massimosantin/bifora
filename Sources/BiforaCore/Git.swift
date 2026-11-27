@@ -153,6 +153,70 @@ public struct GitCommit: Hashable, Sendable {
     }
 }
 
+/// A repository elsewhere that this one exchanges commits with.
+public struct GitRemote: Hashable, Sendable {
+    public let name: String
+    /// Where it fetches from.
+    public let url: String
+    /// Where it pushes to, when that is another address.
+    public let pushURL: String?
+}
+
+/// A branch of the repository, or one seen on a remote.
+public struct GitBranch: Hashable, Sendable {
+    /// `main` for a local branch, `origin/main` for one of a remote.
+    public let name: String
+    public let isRemote: Bool
+    /// True for the branch checked out.
+    public let isCurrent: Bool
+    /// The remote branch a local one follows.
+    public let upstream: String?
+}
+
+/// Changes put aside with `git stash`.
+public struct GitStash: Hashable, Sendable {
+    /// How git names it: `stash@{0}` is the latest.
+    public let name: String
+    /// What it says about itself: `On main: message`.
+    public let message: String
+    public let date: Date
+}
+
+/// What a git command that talks to a remote said, for the user to read.
+public struct GitReport: Equatable, Sendable {
+    /// The command as it would be typed.
+    public let command: String
+    public let output: String
+    public let succeeded: Bool
+}
+
+/// Stops a git command that is running: `cancel()` from any thread.
+public final class GitCancellation: @unchecked Sendable {
+    private let lock = NSLock()
+    private var process: Process?
+    private var cancelled = false
+
+    public init() {}
+
+    public var isCancelled: Bool { lock.withLock { cancelled } }
+
+    public func cancel() {
+        lock.withLock {
+            cancelled = true
+            if let process, process.isRunning { process.terminate() }
+        }
+    }
+
+    /// Ties the command to this object; ends it at once if `cancel()`
+    /// came first.
+    func attach(_ running: Process) {
+        lock.withLock {
+            process = running
+            if cancelled, running.isRunning { running.terminate() }
+        }
+    }
+}
+
 /// A directory seen as part of a git working tree.
 public struct GitLocation: Equatable, Sendable {
     /// The top directory of the working tree.
@@ -169,9 +233,12 @@ public enum GitError: Error, Equatable, LocalizedError {
     case unavailable
     /// git ended with an error; the text is what it said.
     case failed(String)
+    /// The user stopped the command.
+    case cancelled
 
     public var errorDescription: String? {
         switch self {
+        case .cancelled: return L("Operazione annullata.")
         case .unavailable: return L("Su questo Mac git non è installato.")
         case .failed(let message): return message.isEmpty ? L("git ha segnalato un errore.") : message
         }
@@ -295,7 +362,8 @@ public enum Git {
     /// git reads from its standard input.
     @discardableResult
     static func run(
-        _ arguments: [String], in directory: URL, input: Data? = nil, timeout: TimeInterval = Git.timeout
+        _ arguments: [String], in directory: URL, input: Data? = nil, timeout: TimeInterval = Git.timeout,
+        cancellation: GitCancellation? = nil
     ) throws -> ToolResult {
         guard let executable else { throw GitError.unavailable }
         let process = Process()
@@ -308,6 +376,9 @@ public enum Git {
         environment["LC_ALL"] = "C"
         environment["GIT_TERMINAL_PROMPT"] = "0"
         environment["GIT_OPTIONAL_LOCKS"] = "0"
+        // Nor an editor that nobody could see: merges keep their message.
+        environment["GIT_EDITOR"] = "true"
+        environment["GIT_MERGE_AUTOEDIT"] = "no"
         for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] { environment.removeValue(forKey: name) }
         process.environment = environment
         let feed = input.map { _ in Pipe() }
@@ -317,6 +388,7 @@ public enum Git {
         process.standardOutput = output
         process.standardError = errors
         try process.run()
+        cancellation?.attach(process)
         if let feed, let input {
             DispatchQueue.global(qos: .userInitiated).async {
                 // Fails only if git ended without reading: its error says why.
@@ -342,6 +414,7 @@ public enum Git {
         let outputData = output.fileHandleForReading.readDataToEndOfFile()
         reader.wait()
         process.waitUntilExit()
+        if cancellation?.isCancelled == true { throw GitError.cancelled }
         return ToolResult(
             status: process.terminationStatus, output: outputData,
             errors: String(decoding: errorData, as: UTF8.self))
@@ -420,6 +493,184 @@ public enum Git {
             throw GitError.failed(result.errors.trimmingCharacters(in: .whitespacesAndNewlines))
         }
         return String(decoding: result.output, as: UTF8.self)
+    }
+
+    // MARK: - Remotes
+
+    /// A name or an address typed by the user, given to git as an
+    /// argument: it must not be empty, nor read as an option.
+    private static func checked(_ value: String) throws -> String {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix("-") else {
+            throw GitError.failed(L("«%@» non è un nome valido.", trimmed))
+        }
+        return trimmed
+    }
+
+    public static func remotes(in root: URL) throws -> [GitRemote] {
+        parseRemotes(try succeed(["remote", "-v"], in: root))
+    }
+
+    /// Reads the output of `git remote -v`: `name<TAB>url (fetch)`.
+    static func parseRemotes(_ text: String) -> [GitRemote] {
+        var names: [String] = []
+        var fetch: [String: String] = [:]
+        var push: [String: String] = [:]
+        for line in text.split(separator: "\n") {
+            let parts = line.split(separator: "\t", maxSplits: 1)
+            guard parts.count == 2 else { continue }
+            let name = String(parts[0])
+            if !names.contains(name) { names.append(name) }
+            if parts[1].hasSuffix(" (fetch)") { fetch[name] = String(parts[1].dropLast(8)) }
+            if parts[1].hasSuffix(" (push)") { push[name] = String(parts[1].dropLast(7)) }
+        }
+        return names.map { name in
+            let url = fetch[name] ?? push[name] ?? ""
+            return GitRemote(name: name, url: url, pushURL: push[name].flatMap { $0 == url ? nil : $0 })
+        }
+    }
+
+    public static func addRemote(_ name: String, url: String, in root: URL) throws {
+        _ = try succeed(["remote", "add", try checked(name), try checked(url)], in: root)
+    }
+
+    public static func setRemoteURL(_ name: String, url: String, in root: URL) throws {
+        _ = try succeed(["remote", "set-url", try checked(name), try checked(url)], in: root)
+    }
+
+    public static func removeRemote(_ name: String, in root: URL) throws {
+        _ = try succeed(["remote", "remove", try checked(name)], in: root)
+    }
+
+    /// Longest a command that talks to a remote may take.
+    static let networkTimeout: TimeInterval = 1800
+
+    /// Runs a command whose words are worth showing: git reports what it
+    /// fetched or pushed on its error output even when all went well.
+    private static func report(
+        _ arguments: [String], in root: URL, cancellation: GitCancellation?
+    ) throws -> GitReport {
+        let result = try run(arguments, in: root, timeout: networkTimeout, cancellation: cancellation)
+        let text = (String(decoding: result.output, as: UTF8.self) + result.errors)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return GitReport(
+            command: (["git"] + arguments).joined(separator: " "), output: text, succeeded: result.status == 0)
+    }
+
+    /// Brings what every remote has, without touching the working tree.
+    public static func fetch(in root: URL, cancellation: GitCancellation? = nil) throws -> GitReport {
+        try report(["fetch", "--all"], in: root, cancellation: cancellation)
+    }
+
+    /// Fetches and brings the branch checked out up to date, the way the
+    /// user's configuration says (merge, rebase or fast-forward only).
+    public static func pull(in root: URL, cancellation: GitCancellation? = nil) throws -> GitReport {
+        try report(["pull", "--no-edit"], in: root, cancellation: cancellation)
+    }
+
+    /// Sends the branch checked out to the remote branch it follows. A
+    /// branch that follows none is sent to `origin`, or to the only remote
+    /// there is, and follows it from then on.
+    public static func push(in root: URL, cancellation: GitCancellation? = nil) throws -> GitReport {
+        if try run(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"], in: root).status == 0 {
+            return try report(["push"], in: root, cancellation: cancellation)
+        }
+        let branch = try succeed(["symbolic-ref", "--short", "-q", "HEAD"], in: root)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let names = try remotes(in: root).map(\.name)
+        guard let remote = names.contains("origin") ? "origin" : (names.count == 1 ? names.first : nil) else {
+            throw GitError.failed(names.isEmpty
+                ? L("Il repository non ha un remote a cui inviare.")
+                : L("Il branch non segue un branch remoto e i remote sono più di uno: invialo la prima volta dalla riga di comando."))
+        }
+        return try report(["push", "-u", remote, branch], in: root, cancellation: cancellation)
+    }
+
+    // MARK: - Branches
+
+    /// Local branches, then those of the remotes; the pointers of the
+    /// remotes to their default branch (`origin/HEAD`) are left out.
+    public static func branches(in root: URL) throws -> [GitBranch] {
+        let format = ["%(refname)", "%(HEAD)", "%(upstream:short)", "%(symref)"].joined(separator: "%09")
+        let text = try succeed(["for-each-ref", "--format=" + format, "refs/heads", "refs/remotes"], in: root)
+        return text.split(separator: "\n").compactMap { line -> GitBranch? in
+            let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
+            guard fields.count == 4, fields[3].isEmpty else { return nil }
+            let ref = fields[0]
+            let isRemote = ref.hasPrefix("refs/remotes/")
+            guard isRemote || ref.hasPrefix("refs/heads/") else { return nil }
+            return GitBranch(
+                name: String(ref.dropFirst(isRemote ? 13 : 11)), isRemote: isRemote,
+                isCurrent: fields[1] == "*", upstream: fields[2].isEmpty ? nil : String(fields[2]))
+        }
+    }
+
+    /// Checks out a local branch. Git refuses when changes not committed
+    /// would be lost.
+    public static func switchBranch(_ name: String, in root: URL) throws {
+        _ = try succeed(["switch", try checked(name)], in: root)
+    }
+
+    /// Makes a local branch that follows a branch of a remote
+    /// (`origin/topic` becomes `topic`) and checks it out.
+    public static func trackBranch(_ remoteBranch: String, in root: URL) throws {
+        _ = try succeed(["switch", "--track", try checked(remoteBranch)], in: root)
+    }
+
+    /// Makes a branch from the commit checked out and switches to it.
+    public static func createBranch(_ name: String, in root: URL) throws {
+        _ = try succeed(["switch", "-c", try checked(name)], in: root)
+    }
+
+    /// Deletes a local branch. Without `force` git refuses one whose
+    /// commits are nowhere else; `isUnmerged` tells that refusal apart.
+    public static func deleteBranch(_ name: String, force: Bool = false, in root: URL) throws {
+        _ = try succeed(["branch", force ? "-D" : "-d", try checked(name)], in: root)
+    }
+
+    /// True for the error of `deleteBranch` on a branch not merged.
+    public static func isUnmerged(_ error: Error) -> Bool {
+        if case GitError.failed(let message) = error { return message.contains("not fully merged") }
+        return false
+    }
+
+    // MARK: - Stash
+
+    public static func stashes(in root: URL) throws -> [GitStash] {
+        let text = try succeed(["stash", "list", "-z", "--format=%gd%x1f%gs%x1f%at"], in: root)
+        return text.split(separator: "\0").compactMap { record -> GitStash? in
+            let fields = record.split(separator: "\u{1F}", maxSplits: 2, omittingEmptySubsequences: false)
+            guard fields.count == 3, let seconds = TimeInterval(fields[2]) else { return nil }
+            return GitStash(
+                name: String(fields[0]), message: String(fields[1]), date: Date(timeIntervalSince1970: seconds))
+        }
+    }
+
+    /// Puts every change aside, new files included, and leaves the
+    /// working tree as the last commit.
+    public static func stash(message: String, in root: URL) throws {
+        var arguments = ["stash", "push", "--include-untracked"]
+        let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { arguments += ["-m", trimmed] }
+        _ = try succeed(arguments, in: root)
+    }
+
+    /// Brings the changes of a stash back. With `keep` the stash stays;
+    /// otherwise it is dropped, unless bringing it back met a conflict.
+    public static func applyStash(_ name: String, keep: Bool, in root: URL) throws {
+        _ = try succeed(["stash", keep ? "apply" : "pop", try checked(name)], in: root)
+    }
+
+    /// Throws a stash away, with the changes in it.
+    public static func dropStash(_ name: String, in root: URL) throws {
+        _ = try succeed(["stash", "drop", try checked(name)], in: root)
+    }
+
+    /// The changes of a stash as a patch.
+    public static func showStash(_ name: String, in root: URL) throws -> String {
+        try succeed(
+            ["stash", "show", "-p", "--include-untracked", "--no-color", "--no-ext-diff", try checked(name)],
+            in: root)
     }
 
     // MARK: - History

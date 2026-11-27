@@ -120,6 +120,8 @@ Steps:
 | `git:` | Prints the git state of the active panel: the branch line of the header, then mark, name and description of every row that has one (`git: -` outside a repository). |
 | `gitStatus=on` / `gitStatus=off` | Turns the git state on or off, as the Git section of the settings does. |
 | `mark:<name>\|<name>` | Marks exactly those rows of the active panel. |
+| `gitMenu:<list>` / `gitMenu:<list>\|<title>\|<title>` | Prints one of the lists of the Git menu (`branches`, `stashes`, `remotes`) as it would open / chooses one of its items by the titles, or their beginnings, that lead to it. Its questions are answered from `BIFORA_ANSWERS`: a text for a name, `yes` to confirm. |
+| `console:` | Prints the output pane. |
 | `cursor:<name>` | Puts the cursor of the active panel on that row; in a history, on the commit with that short name. |
 | `rows:` | Prints the header of the active panel, its rows (the cursor marked with `>`) and its status line. |
 | `menu:<title>` | Prints the items of a menu of the menu bar and whether each is available now (`menu:Git`). |
@@ -179,7 +181,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Localisation and formats | Language choice, every text has an English translation with the same arguments, date styles, thousands separators, sizes abbreviated and in bytes. |
 | Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
 | Bookmarks | Naming, no duplicates, move, rename, change path, remove, saving and loading. |
-| Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. Parsing of the log, history of the repository, of a file, of a folder and through a rename, a repository with no commits, a commit exported as an archive and read back, a commit as a patch. |
+| Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. Parsing of the log, history of the repository, of a file, of a folder and through a rename, a repository with no commits, a commit exported as an archive and read back, a commit as a patch. Remotes listed, added, changed, removed, and names that git would read as options refused; push (first, later, refused, with no remote to go to), fetch, pull, a command cancelled; branches listed, created, switched (also refused over changes), deleted (merged, unmerged, forced), a branch of a remote followed; changes stashed with new files, shown, applied, popped, dropped. |
 
 ## Manual test cases
 
@@ -452,6 +454,19 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-34 | With a history open, make a commit (from Bifora or a terminal) or switch branch. | The list follows within a couple of seconds. | never |
 | G-35 | Show the history of a repository with no commits. | An empty list. | auto (core only) |
 | G-36 | Quit with a tab inside a commit and relaunch within a week. | The tab opens inside the commit again. | never |
+| G-37 | Git → Push with commits to send; then Fetch and Pull. | A sheet appears if it takes more than a moment. What git said is in the output pane (Ctrl+O), which opens by itself only if git failed. After a push the header shows no commits to send. | scripted (a remote on disk; not the sheet) |
+| G-38 | Push a new branch that follows no remote branch. | It goes to `origin` (or to the only remote) and follows it from then on. | auto (core only) |
+| G-39 | Push, fetch or pull from a real server; press Cancel on the sheet during a long one. | The command works with the keys and passwords that work in the Terminal without typing anything; Cancel stops it and shows no error. | never |
+| G-40 | Pull when the remote has commits and so does the branch; pull with a conflict. | Git's own message in the output pane; with a conflict the files show `U` in the panel. | never |
+| G-41 | Open Git → Branch. Click the branch in the header of a panel. | The local branches, the current one ticked; branches of the remotes with no local one in a submenu; New Branch…; Delete Branch. The same menu opens under the header. | scripted (menu content; not the click) |
+| G-42 | Choose another branch; then a branch of a remote. | The panel shows the files of that branch and its name in the header. The remote branch becomes a local one that follows it. | scripted (local); auto (remote, core only) |
+| G-43 | Switch branch with changes that the other branch would overwrite. | Git's refusal is shown; nothing changes. | auto (core only) |
+| G-44 | New Branch… with a name; with an empty one; with `--x`. | The branch is made from the commit checked out and becomes the current one; empty cancels; the odd name is refused. | scripted (a name); auto (the others, core only) |
+| G-45 | Delete Branch on a merged branch; on one with commits of its own. | A question first; for the second a further, plainer one before its commits are lost. | scripted (merged); auto (the other, core only) |
+| G-46 | Git → Stash → Stash Changes…, with and without a description. | Every change, new files included, leaves the folder; ignored files stay. The stash is listed in the menu with its description and date. | scripted |
+| G-47 | Pop the Latest Stash; from the submenu of a stash: Apply and Keep, Pop, Show Diff, Delete…. | The changes come back (and the stash goes, or stays with Apply); Show Diff opens the patch; Delete asks first. | scripted (pop the latest) |
+| G-48 | Git → Remotes: Add Remote…, Change Address…, Remove…. | The list shows each remote with its address and follows every change; Remove asks first. | scripted (add, remove) |
+| G-49 | Open the Branch, Stash and Remotes submenus outside a repository. | Each has one dimmed line saying the active panel is not in a repository. | never |
 
 ## Known limitations
 
@@ -470,8 +485,17 @@ These are choices or gaps, not failures.
 - The Finder's own sidebar favourites are protected by macOS and are not read;
   the Favourites section lists the standard folders.
 - Bookmarks have no submenus and no paired folder for the other panel.
-- Git has no commands yet for remotes or branches, or to discard changes
-  or amend a commit; use the command line.
+- Git has no commands yet to make or clone a repository, to discard changes,
+  amend a commit, merge or rebase a branch, or for tags; use the command line.
+- Push, fetch and pull cannot ask for a password or a passphrase, nor
+  whether to trust a new server: they work when the same command works in
+  the Terminal without typing anything, and otherwise show git's error. Do
+  it once from the Terminal (Shift+Return in the command line).
+- A branch that follows no remote branch is pushed to `origin`, or to the
+  only remote; with several remotes and none called `origin` the first push
+  is for the command line.
+- Stash always takes new files too, and bringing a stash back does not
+  restore what was staged.
 - A history lists the 2000 most recent commits, in one line each, without
   the graph of branches and merges.
 - Opening a commit writes all its files to an archive in the caches folder
