@@ -33,7 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// (see `DebugScript`). Three more kinds of step drive the keyboard:
     /// `type:some text` presses those characters, `key:36:control+shift`
     /// presses a key by code (a fourth field gives its character, as in
-    /// `key:35:control:p`), `wait:2` pauses.
+    /// `key:35:control:p`), `toolbar:goBack` presses a toolbar button,
+    /// `wait:2` pauses.
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["BIFORA_SNAPSHOT"] else { return }
@@ -90,6 +91,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ]
                 pressKey(code: code, characters: fields.count > 3 ? fields[3] : known[code] ?? "", flags: flags)
                 pause = 0.2
+            } else if action.hasPrefix("toolbar:") {
+                // Presses a toolbar button, if it is there and enabled.
+                let toolbar = mainWindowController?.window?.toolbar
+                toolbar?.validateVisibleItems()
+                let wanted = String(action.dropFirst(8))
+                if let item = toolbar?.items.first(where: { $0.itemIdentifier.rawValue == wanted }), item.isEnabled {
+                    NSApp.sendAction(item.action!, to: item.target, from: item)
+                } else {
+                    FileHandle.standardError.write(Data("Pulsante assente o disattivato: \(wanted)\n".utf8))
+                }
             } else if action.hasPrefix("wait:") {
                 pause = Double(action.dropFirst(5)) ?? 1
             } else if !NSApp.sendAction(Selector(action), to: nil, from: nil) {
@@ -101,7 +112,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            guard let view = self?.mainWindowController?.window?.contentView,
+            // The frame view, so that title bar and toolbar are in the picture.
+            guard let content = self?.mainWindowController?.window?.contentView,
+                  let view = Optional(content.superview ?? content),
                   let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
                 exit(1)
             }

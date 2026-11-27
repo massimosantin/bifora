@@ -25,6 +25,7 @@ final class MainWindow: NSWindow {
 
 /// Owns the window with the two panels and implements every command.
 final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation,
+    NSToolbarDelegate, NSToolbarItemValidation,
     PaneDelegate, CommandLineDelegate, QLPreviewPanelDataSource, QLPreviewPanelDelegate
 {
     private enum Defaults {
@@ -98,6 +99,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window.tabbingMode = .disallowed
         super.init(window: window)
         window.delegate = self
+        // The path is already in the panel headers: without the title the
+        // buttons start at the left edge.
+        window.titleVisibility = .hidden
+        window.toolbarStyle = .unifiedCompact
+        window.toolbar = MainToolbar.make(delegate: self)
 
         leftPane.delegate = self
         rightPane.delegate = self
@@ -223,7 +229,26 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         commandLine.directory = path
     }
 
-    // MARK: - Menu validation
+    // MARK: - Menu and toolbar validation
+
+    /// Whether a command makes sense right now. Shared by the menus and
+    /// the toolbar, so a button is dimmed exactly when its menu item is.
+    private func canPerform(_ action: Selector?) -> Bool {
+        switch action {
+        case #selector(goBack(_:)): return active.canGoBack
+        case #selector(goForward(_:)): return active.canGoForward
+        case #selector(goParent(_:)): return active.currentURL.path != "/"
+        case #selector(unmarkAll(_:)): return active.hasMarks
+        case #selector(closePanelTab(_:)), #selector(closeOtherPanelTabs(_:)),
+             #selector(nextPanelTab(_:)), #selector(previousPanelTab(_:)):
+            return activePane.canCloseTab
+        case #selector(runCommandLine(_:)), #selector(runCommandLineInTerminal(_:)):
+            return !commandLine.isEmpty
+        case #selector(stopCommand(_:)): return runningCommand != nil
+        case #selector(clearConsole(_:)): return !console.isEmpty
+        default: return true
+        }
+    }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         func check(_ on: Bool) { menuItem.state = on ? .on : .off }
@@ -233,21 +258,36 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(sortByExt(_:)): check(active.sortOrder.key == .ext)
         case #selector(sortByDate(_:)): check(active.sortOrder.key == .date)
         case #selector(sortBySize(_:)): check(active.sortOrder.key == .size)
-        case #selector(goBack(_:)): return active.canGoBack
-        case #selector(goForward(_:)): return active.canGoForward
-        case #selector(unmarkAll(_:)): return active.hasMarks
-        case #selector(closePanelTab(_:)), #selector(closeOtherPanelTabs(_:)),
-             #selector(nextPanelTab(_:)), #selector(previousPanelTab(_:)):
-            return activePane.canCloseTab
         case #selector(toggleTypeToCommandLine(_:)): check(typeToCommandLine)
         case #selector(toggleConsole(_:)): check(!console.isHidden)
-        case #selector(runCommandLine(_:)), #selector(runCommandLineInTerminal(_:)):
-            return !commandLine.isEmpty
-        case #selector(stopCommand(_:)): return runningCommand != nil
-        case #selector(clearConsole(_:)): return !console.isEmpty
         default: break
         }
-        return true
+        return canPerform(menuItem.action)
+    }
+
+    func validateToolbarItem(_ item: NSToolbarItem) -> Bool {
+        if item.action == #selector(toggleHidden(_:)) {
+            // The icon tells whether hidden files are on show.
+            item.image = MainToolbar.image(MainToolbar.hiddenSymbol(shown: showHidden), description: item.label)
+        }
+        return canPerform(item.action)
+    }
+
+    // MARK: - Toolbar
+
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        MainToolbar.defaultItems
+    }
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        MainToolbar.allowedItems
+    }
+
+    func toolbar(
+        _ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
+        willBeInsertedIntoToolbar flag: Bool
+    ) -> NSToolbarItem? {
+        MainToolbar.makeItem(itemIdentifier, target: self)
     }
 
     // MARK: - Panels

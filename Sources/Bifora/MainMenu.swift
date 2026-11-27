@@ -90,6 +90,10 @@ enum MainMenu {
         menu.addItem(item("Scambia pannelli", #selector(MainWindowController.swapPanels(_:)), "u"))
         menu.addItem(item("Destinazione = origine", #selector(MainWindowController.syncPanels(_:)), "e"))
         menu.addItem(item("Cambia pannello", #selector(MainWindowController.switchPanel(_:)), "", []))
+        menu.addItem(.separator())
+        // AppKit renames this one to "Nascondi…" while the toolbar is visible.
+        menu.addItem(item("Mostra barra strumenti", #selector(NSWindow.toggleToolbarShown(_:)), "", []))
+        menu.addItem(item("Personalizza barra strumenti…", #selector(NSWindow.runToolbarCustomizationPalette(_:)), "", []))
         return menu
     }
 

@@ -1,0 +1,141 @@
+import AppKit
+
+/// One button of the toolbar: a command `MainWindowController` already
+/// implements for the menus and the keyboard.
+struct ToolbarCommand {
+    let identifier: NSToolbarItem.Identifier
+    /// Short name, shown under the icon and in the customisation sheet.
+    let label: String
+    /// What the button does, with its keyboard shortcut.
+    let toolTip: String
+    /// SF Symbol name.
+    let symbol: String
+    let action: Selector
+
+    init(_ identifier: String, _ label: String, _ toolTip: String, _ symbol: String, _ action: Selector) {
+        self.identifier = NSToolbarItem.Identifier(identifier)
+        self.label = label
+        self.toolTip = toolTip
+        self.symbol = symbol
+        self.action = action
+    }
+}
+
+/// The button bar at the top of the window. It is a standard macOS toolbar,
+/// so the user can rearrange it (right click → customise) and the system
+/// remembers the arrangement.
+@MainActor
+enum MainToolbar {
+    static let identifier = "MainToolbar"
+
+    static let commands: [ToolbarCommand] = [
+        ToolbarCommand("goBack", "Indietro", "Cartella precedente (⌥←)",
+                       "chevron.left", #selector(MainWindowController.goBack(_:))),
+        ToolbarCommand("goForward", "Avanti", "Cartella successiva (⌥→)",
+                       "chevron.right", #selector(MainWindowController.goForward(_:))),
+        ToolbarCommand("goParent", "Su", "Cartella superiore (⌘↑)",
+                       "arrow.up", #selector(MainWindowController.goParent(_:))),
+        ToolbarCommand("goHome", "Inizio", "Cartella Inizio (⇧⌘H)",
+                       "house", #selector(MainWindowController.goHome(_:))),
+        ToolbarCommand("goToFolder", "Vai a", "Vai alla cartella… (⇧⌘G)",
+                       "arrow.turn.down.right", #selector(MainWindowController.goToFolder(_:))),
+        ToolbarCommand("refresh", "Aggiorna", "Rilegge le cartelle (F2)",
+                       "arrow.clockwise", #selector(MainWindowController.refresh(_:))),
+
+        ToolbarCommand("newPanelTab", "Nuova scheda", "Nuova scheda sulla stessa cartella (⌘T)",
+                       "plus.rectangle.on.rectangle", #selector(MainWindowController.newPanelTab(_:))),
+        ToolbarCommand("swapPanels", "Scambia", "Scambia i due pannelli (⌘U)",
+                       "arrow.left.arrow.right", #selector(MainWindowController.swapPanels(_:))),
+        ToolbarCommand("syncPanels", "Uguaglia", "Apre nell'altro pannello la stessa cartella (⌘E)",
+                       "equal.circle", #selector(MainWindowController.syncPanels(_:))),
+        ToolbarCommand("toggleHidden", "File nascosti", "Mostra o nasconde i file nascosti (⇧⌘.)",
+                       hiddenSymbol(shown: false), #selector(MainWindowController.toggleHidden(_:))),
+
+        ToolbarCommand("viewFile", "Visualizza", "Anteprima del file (F3)",
+                       "doc.text.magnifyingglass", #selector(MainWindowController.viewFile(_:))),
+        ToolbarCommand("editFile", "Modifica", "Apre il file nell'editor (F4)",
+                       "pencil", #selector(MainWindowController.editFile(_:))),
+        ToolbarCommand("copyFiles", "Copia", "Copia nell'altro pannello (F5)",
+                       "doc.on.doc", #selector(MainWindowController.copyFiles(_:))),
+        ToolbarCommand("moveFiles", "Sposta", "Sposta o rinomina (F6)",
+                       "arrowshape.turn.up.right", #selector(MainWindowController.moveFiles(_:))),
+        ToolbarCommand("renameFile", "Rinomina", "Rinomina il file (⇧F6)",
+                       "character.cursor.ibeam", #selector(MainWindowController.renameFile(_:))),
+        ToolbarCommand("newFolder", "Nuova cartella", "Crea una cartella (F7)",
+                       "folder.badge.plus", #selector(MainWindowController.newFolder(_:))),
+        ToolbarCommand("trashFiles", "Elimina", "Sposta nel Cestino (F8)",
+                       "trash", #selector(MainWindowController.trashFiles(_:))),
+
+        ToolbarCommand("markAll", "Seleziona tutto", "Seleziona tutti i file (⌘A)",
+                       "checkmark.circle", #selector(MainWindowController.markAll(_:))),
+        ToolbarCommand("invertMarks", "Inverti", "Inverte la selezione (⌘*)",
+                       "circle.lefthalf.filled", #selector(MainWindowController.invertMarks(_:))),
+        ToolbarCommand("copyPath", "Copia percorso", "Copia il percorso negli appunti (⌥⌘C)",
+                       "link", #selector(MainWindowController.copyPath(_:))),
+        ToolbarCommand("revealInFinder", "Finder", "Mostra nel Finder (⇧⌘R)",
+                       "macwindow", #selector(MainWindowController.revealInFinder(_:))),
+
+        ToolbarCommand("openTerminalHere", "Terminale", "Apre il Terminale in questa cartella (⌥⌘T)",
+                       "terminal", #selector(MainWindowController.openTerminalHere(_:))),
+        ToolbarCommand("toggleConsole", "Output", "Mostra o nasconde l'output dei comandi (⌃O)",
+                       "rectangle.bottomthird.inset.filled", #selector(MainWindowController.toggleConsole(_:))),
+    ]
+
+    /// The buttons of a fresh installation. File operations are left to the
+    /// function key bar at the bottom, which is always visible.
+    static let defaultItems: [NSToolbarItem.Identifier] = {
+        let names = [
+            "goBack", "goForward", "goParent", "goHome", "refresh", "-",
+            "newPanelTab", "swapPanels", "syncPanels", "toggleHidden", "-",
+            "viewFile", "editFile", "newFolder", "<->",
+            "openTerminalHere", "toggleConsole",
+        ]
+        return names.map { name -> NSToolbarItem.Identifier in
+            switch name {
+            case "-": return .space
+            case "<->": return .flexibleSpace
+            default: return NSToolbarItem.Identifier(name)
+            }
+        }
+    }()
+
+    static var allowedItems: [NSToolbarItem.Identifier] {
+        commands.map(\.identifier) + [.space, .flexibleSpace]
+    }
+
+    static func hiddenSymbol(shown: Bool) -> String {
+        shown ? "eye" : "eye.slash"
+    }
+
+    static func image(_ symbol: String, description: String) -> NSImage {
+        if let image = NSImage(systemSymbolName: symbol, accessibilityDescription: description) {
+            return image
+        }
+        #if DEBUG
+        FileHandle.standardError.write(Data("Simbolo mancante: \(symbol)\n".utf8))
+        #endif
+        return NSImage(named: NSImage.actionTemplateName) ?? NSImage()
+    }
+
+    static func makeItem(_ identifier: NSToolbarItem.Identifier, target: AnyObject) -> NSToolbarItem? {
+        guard let command = commands.first(where: { $0.identifier == identifier }) else { return nil }
+        let item = NSToolbarItem(itemIdentifier: identifier)
+        item.label = command.label
+        item.paletteLabel = command.label
+        item.toolTip = command.toolTip
+        item.image = image(command.symbol, description: command.label)
+        item.isBordered = true
+        item.target = target
+        item.action = command.action
+        return item
+    }
+
+    static func make(delegate: NSToolbarDelegate) -> NSToolbar {
+        let toolbar = NSToolbar(identifier: identifier)
+        toolbar.delegate = delegate
+        toolbar.displayMode = .iconOnly
+        toolbar.allowsUserCustomization = true
+        toolbar.autosavesConfiguration = true
+        return toolbar
+    }
+}
