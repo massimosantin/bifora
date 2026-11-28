@@ -70,6 +70,8 @@ enum MainToolbar {
                        "doc.on.clipboard", #selector(MainWindowController.copyAsContext(_:))),
         ToolbarCommand("compareFiles", L("Confronta file"), L("Confronta due file riga per riga (⇧F3)"),
                        "rectangle.split.2x1", #selector(MainWindowController.compareFiles(_:))),
+        ToolbarCommand("openFolderInEditor", L("Progetto"), L("Apre la cartella nell'editor (⌥F4)"),
+                       "chevron.left.forwardslash.chevron.right", #selector(MainWindowController.openFolderInEditor(_:))),
         ToolbarCommand("editFile", L("Modifica"), L("Apre il file nell'editor (F4)"),
                        "pencil", #selector(MainWindowController.editFile(_:))),
         ToolbarCommand("copyFiles", L("Copia"), L("Copia nell'altro pannello (F5)"),

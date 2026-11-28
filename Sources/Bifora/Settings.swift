@@ -353,6 +353,10 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
     private let recentBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private var periodPopUp = NSPopUpButton()
     private var contextPopUp = NSPopUpButton()
+    private var editorPopUp = NSPopUpButton()
+    /// The editors in the order of the choices, nil for the one of the
+    /// system; "Other application…" follows them.
+    private var editors: [Editor?] = []
 
     private static func periodTitle(_ seconds: TimeInterval) -> String {
         switch seconds {
@@ -380,6 +384,9 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
         addRow(nil, numbersBox)
         addRow(nil, wrapBox)
         addRow(nil, note(L("Valgono nel visualizzatore e, tranne l'andare a capo, anche nel confronto dei file (File → Confronta file, ⇧F3). Con ⌘+ e ⌘− si cambia la dimensione del testo.")))
+        editorPopUp = popUp([], action: #selector(editorChanged(_:)))
+        addRow(L("Editor:"), editorPopUp)
+        addRow(nil, note(L("F4 apre nell'editor i file segnati, o quello sotto il cursore; ⌥F4 apre come progetto la cartella sotto il cursore, o il repository in cui si è. Nel visualizzatore e nel confronto F4 apre il file alla riga in cui si è, negli editor che lo permettono (Visual Studio Code, Cursor, Zed, Xcode, TextMate, Sublime Text, BBEdit, gli IDE JetBrains).")))
         recentBox.title = L("Evidenzia i file modificati da poco")
         recentBox.target = self
         recentBox.action = #selector(recentChanged(_:))
@@ -396,6 +403,65 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
             self, selector: #selector(preferencesChanged(_:)), name: Preferences.viewerDidChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(preferencesChanged(_:)), name: Preferences.recentChangesDidChange, object: nil)
+    }
+
+    override func viewWillAppear() {
+        super.viewWillAppear()
+        // Editors may have been installed or removed in the meantime.
+        reloadEditors()
+    }
+
+    private func reloadEditors() {
+        let current = EditorLauncher.chosen
+        editors = [nil] + EditorLauncher.installed
+        if let current, !editors.contains(where: { $0?.bundleIdentifier == current.bundleIdentifier }) {
+            editors.append(current)
+        }
+        editorPopUp.removeAllItems()
+        for editor in editors {
+            let application = editor.flatMap(EditorLauncher.url(of:)) ?? EditorLauncher.systemTextEditor
+            let name = editor?.name ?? L("Editor di testo del sistema (%@)",
+                FileManager.default.displayName(atPath: application.path).replacingOccurrences(of: ".app", with: ""))
+            editorPopUp.addItem(withTitle: name)
+            let icon = NSWorkspace.shared.icon(forFile: application.path)
+            icon.size = NSSize(width: 16, height: 16)
+            editorPopUp.lastItem?.image = icon
+        }
+        editorPopUp.menu?.addItem(.separator())
+        editorPopUp.addItem(withTitle: L("Altra applicazione…"))
+        editorPopUp.selectItem(at: editors.firstIndex { $0?.bundleIdentifier == current?.bundleIdentifier } ?? 0)
+    }
+
+    @objc private func editorChanged(_ sender: Any?) {
+        let index = editorPopUp.indexOfSelectedItem
+        guard editors.indices.contains(index) else {
+            chooseOtherEditor()
+            return
+        }
+        Preferences.shared.editorIdentifier = editors[index]?.bundleIdentifier
+        reloadEditors()
+    }
+
+    private func chooseOtherEditor() {
+        let panel = NSOpenPanel()
+        panel.title = L("Scegli l'editor")
+        panel.prompt = L("Scegli")
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.canChooseDirectories = false
+        guard let window = view.window else { return }
+        panel.beginSheetModal(for: window) { [weak self] response in
+            MainActor.assumeIsolated {
+                if response == .OK, let url = panel.url {
+                    if let identifier = Bundle(url: url)?.bundleIdentifier {
+                        Preferences.shared.editorIdentifier = identifier
+                    } else {
+                        NSSound.beep()
+                    }
+                }
+                self?.reloadEditors()
+            }
+        }
     }
 
     @objc private func contextChanged(_ sender: Any?) {
@@ -425,6 +491,7 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
         periodPopUp.selectItem(at: RecentChanges.periods.firstIndex(of: preferences.recentChangesPeriod) ?? 1)
         periodPopUp.isEnabled = preferences.highlightsRecentChanges
         contextPopUp.selectItem(at: preferences.contextFormat == .xml ? 1 : 0)
+        reloadEditors()
     }
 
     @objc private func preferencesChanged(_ notification: Notification) {

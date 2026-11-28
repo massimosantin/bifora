@@ -44,11 +44,13 @@
 "Applicazioni" = "Applications";
 "Apre il file nell'editor (F4)" = "Opens the file in the editor (F4)";
 "Apre il Terminale in questa cartella (⌥⌘T)" = "Opens Terminal in this folder (⌥⌘T)";
+"Apre la cartella nell'editor (⌥F4)" = "Opens the folder in the editor (⌥F4)";
 "Apre nell'altro pannello la stessa cartella (⌘E)" = "Opens the same folder in the other panel (⌘E)";
 "Apri cartella in una nuova scheda" = "Open Folder in a New Tab";
 "Apri il Terminale qui" = "Open Terminal Here";
 "Apri in una nuova scheda" = "Open in a New Tab";
 "Apri" = "Open";
+"Apri la cartella nell'editor" = "Open Folder in Editor";
 "Archivio" = "Archive";
 "Automatica (%@)" = "Automatic (%@)";
 "Avanti" = "Forward";
@@ -167,6 +169,8 @@
 "Documenti" = "Documents";
 "Download" = "Downloads";
 "Duplica scheda" = "Duplicate Tab";
+"Editor di testo del sistema (%@)" = "System text editor (%@)";
+"Editor:" = "Editor:";
 "Elimina branch" = "Delete Branch";
 "Elimina comunque" = "Delete Anyway";
 "Elimina definitivamente…" = "Delete Permanently…";
@@ -200,6 +204,7 @@
 "F2 Aggiorna" = "F2 Refresh";
 "F3 apre i file nel visualizzatore di Bifora" = "F3 opens files in Bifora's viewer";
 "F3 Visualizza" = "F3 View";
+"F4 apre nell'editor i file segnati, o quello sotto il cursore; ⌥F4 apre come progetto la cartella sotto il cursore, o il repository in cui si è. Nel visualizzatore e nel confronto F4 apre il file alla riga in cui si è, negli editor che lo permettono (Visual Studio Code, Cursor, Zed, Xcode, TextMate, Sublime Text, BBEdit, gli IDE JetBrains)." = "F4 opens the marked files, or the one under the cursor, in the editor; ⌥F4 opens as a project the folder under the cursor, or the repository you are in. In the viewer and in the comparison F4 opens the file at the line you are at, in the editors that allow it (Visual Studio Code, Cursor, Zed, Xcode, TextMate, Sublime Text, BBEdit, the JetBrains IDEs).";
 "F4 Modifica" = "F4 Edit";
 "F5 Copia" = "F5 Copy";
 "F6 Sposta" = "F6 Move";
@@ -341,6 +346,7 @@
 "nessun branch" = "no branch";
 "Nessun branch: commit %@" = "No branch: commit %@";
 "Nessun commit" = "No commits yet";
+"Nessun editor scelto" = "No editor chosen";
 "Nessun file di testo da copiare." = "No text files to copy.";
 "Nessun segnalibro" = "No bookmarks";
 "Nessun server trovato" = "No servers found";
@@ -394,6 +400,7 @@
 "più di %@" = "more than %@";
 "Preferiti" = "Favourites";
 "Preparazione del contesto…" = "Preparing the context…";
+"Progetto" = "Project";
 "Pull" = "Pull";
 "Pull in corso" = "Pulling";
 "Push" = "Push";
@@ -441,6 +448,8 @@
 "Scarica le novità e aggiorna il branch" = "Downloads what is new and updates the branch";
 "Scegli" = "Choose";
 "Scegli il terminale" = "Choose the Terminal";
+"Scegli l'editor" = "Choose the Editor";
+"Scegli l'editor in Impostazioni → Per sviluppatori: l'editor di testo del sistema non apre le cartelle." = "Choose the editor in Settings → For Developers: the system text editor does not open folders.";
 "Scheda precedente" = "Previous Tab";
 "Scheda successiva" = "Next Tab";
 "Schede" = "Tabs";

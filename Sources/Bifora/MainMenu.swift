@@ -41,6 +41,7 @@ enum MainMenu {
         menu.addItem(item(L("Visualizza con Bifora"), #selector(MainWindowController.viewFileInBifora(_:)), "", []))
         menu.addItem(item(L("Confronta file"), #selector(MainWindowController.compareFiles(_:)), fkey(3), [.shift]))
         menu.addItem(item(L("Modifica"), #selector(MainWindowController.editFile(_:)), fkey(4), []))
+        menu.addItem(item(L("Apri la cartella nell'editor"), #selector(MainWindowController.openFolderInEditor(_:)), fkey(4), [.option]))
         menu.addItem(item(L("Copia…"), #selector(MainWindowController.copyFiles(_:)), fkey(5), []))
         menu.addItem(item(L("Sposta/Rinomina…"), #selector(MainWindowController.moveFiles(_:)), fkey(6), []))
         menu.addItem(item(L("Rinomina…"), #selector(MainWindowController.renameFile(_:)), fkey(6), [.shift]))

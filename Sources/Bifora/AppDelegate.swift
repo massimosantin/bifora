@@ -124,10 +124,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `viewFileInBifora:` and `compareFiles:` open the viewer and the
     /// comparison of files (saved as `…-viewer.png` and `…-compare.png`),
     /// `viewerMode:1` changes the mode of the viewer, `viewerFollow:`
-    /// follows its file, `viewerFind:` searches it, `viewer:` and
+    /// follows its file, `viewerFind:` searches it, `viewerLine:30` selects a
+    /// line and `viewerEdit:` opens the editor there as F4 does, `viewer:` and
     /// `compare:` print their status lines, `builtInViewer=on` sets what
     /// F3 opens, `footer:` prints the status line of the active panel,
-    /// `pasteboard:` the text copied, `contextFormat=xml` sets the format
+    /// `pasteboard:` the text copied, `editor=<bundle id>` the editor of F4,
+    /// `contextFormat=xml` sets the format
     /// of Copy as Context, `recent=on` (off, mark, or a period in seconds) the
     /// highlighting of recent changes,
     /// `console:` prints the output pane, `gitStatusText:` prints the
@@ -330,6 +332,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ViewerWindowController.debugFrontmost?.debugSetMode(Int(action.dropFirst(11)) ?? 0)
             } else if action == "viewerFollow:" {
                 ViewerWindowController.debugFrontmost?.debugFollow()
+            } else if action == "viewerEdit:" {
+                ViewerWindowController.debugFrontmost?.debugEdit()
+            } else if action.hasPrefix("viewerLine:") {
+                ViewerWindowController.debugFrontmost?.debugSelectLine(Int(action.dropFirst(11)) ?? 1)
             } else if action == "viewerFind:" {
                 ViewerWindowController.debugFrontmost?.debugFind()
             } else if action == "footer:" {
@@ -338,6 +344,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action == "pasteboard:" {
                 // Prints the text on the pasteboard.
                 FileHandle.standardError.write(Data("pasteboard:\n\(NSPasteboard.general.string(forType: .string) ?? "")\n".utf8))
+            } else if action.hasPrefix("editor=") {
+                // editor=com.microsoft.VSCode (empty for the system's editor).
+                let identifier = String(action.dropFirst(7))
+                Preferences.shared.editorIdentifier = identifier.isEmpty ? nil : identifier
             } else if action.hasPrefix("contextFormat=") {
                 Preferences.shared.contextFormat = ContextFormat(rawValue: String(action.dropFirst(14))) ?? .markdown
             } else if action == "viewer:" {

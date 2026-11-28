@@ -700,6 +700,10 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
             window?.performClose(nil)
             return true
         }
+        if event.keyCode == Key.f4, flags.isEmpty {
+            EditorLauncher.open([url], line: currentLine())
+            return true
+        }
         guard flags == .command || flags == [.command, .shift] else { return false }
         let shift = flags.contains(.shift)
         switch event.charactersIgnoringModifiers?.lowercased() {
@@ -717,6 +721,27 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         default: return false
         }
         return true
+    }
+
+    /// The line the reader is at, from 1: where the selection is, else the
+    /// first one on screen. Nil in hexadecimal and laid out, whose rows are
+    /// not lines of the file.
+    func currentLine() -> Int? {
+        switch mode {
+        case .hex, .formatted:
+            return nil
+        case .text where showsText:
+            let selection = textView.selectedRange()
+            var location = selection.location
+            if selection.length == 0, location == 0, let layout = textView.layoutManager, let container = textView.textContainer {
+                let glyphs = layout.glyphRange(forBoundingRect: textView.visibleRect, in: container)
+                location = layout.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil).location
+            }
+            return ruler.line(containing: location) + 1
+        case .text:
+            let row = rowsTable.selectedRow >= 0 ? rowsTable.selectedRow : rowsTable.rows(in: rowsTable.visibleRect).location
+            return row + 1
+        }
     }
 
     private func changeFontSize(by step: CGFloat) {
@@ -888,6 +913,20 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     }
 
     func debugFind() { find() }
+
+    /// `viewerEdit:` does what F4 does: the file in the editor, at the line.
+    func debugEdit() {
+        EditorLauncher.open([url], line: currentLine())
+        FileHandle.standardError.write(Data("editor line: \(currentLine().map(String.init) ?? "none")\n".utf8))
+    }
+
+    /// `viewerLine:30` selects that line, as Go to Line does.
+    func debugSelectLine(_ number: Int) {
+        guard number >= 1, number <= ruler.lineCount else { return }
+        let start = ruler.starts[number - 1]
+        textView.setSelectedRange(NSRange(location: start, length: 0))
+        textView.scrollRangeToVisible(NSRange(location: start, length: 0))
+    }
 
     var debugStatus: String {
         var status = statusLabel.stringValue

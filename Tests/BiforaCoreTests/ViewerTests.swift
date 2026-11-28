@@ -386,3 +386,40 @@ import Testing
         #expect(ContextExport.language(of: "main.go") == "go")
     }
 }
+
+@Suite struct EditorTests {
+    private let file = URL(fileURLWithPath: "/work/My App/main.swift")
+    private let app = URL(fileURLWithPath: "/Applications/Editor.app")
+
+    @Test func opensAtALine() {
+        let code = Editor.with(bundleIdentifier: "com.microsoft.VSCode", name: "x")
+        #expect(code.name == "Visual Studio Code")
+        #expect(code.launch(file, line: 12, application: app) == .url(URL(string: "vscode://file/work/My%20App/main.swift:12")!))
+        #expect(code.launch(file, line: nil, application: app) == .open([file]))
+
+        let textMate = Editor.with(bundleIdentifier: "com.macromates.TextMate", name: "x")
+        #expect(textMate.launch(file, line: 3, application: app)
+            == .url(URL(string: "txmt://open?url=file:///work/My%2520App/main.swift&line=3")!))
+
+        let xcode = Editor.with(bundleIdentifier: "com.apple.dt.Xcode", name: "x")
+        #expect(xcode.launch(file, line: 7, application: app)
+            == .run(URL(fileURLWithPath: "/usr/bin/xed"), ["--line", "7", "/work/My App/main.swift"]))
+
+        let rider = Editor.with(bundleIdentifier: "com.jetbrains.rider", name: "x")
+        let executable = URL(fileURLWithPath: "/Applications/Rider.app/Contents/MacOS/rider")
+        #expect(rider.launch(file, line: 9, application: app, executable: executable)
+            == .run(executable, ["--line", "9", "/work/My App/main.swift"]))
+        #expect(rider.launch(file, line: 9, application: app) == .open([file]))
+
+        // A tool that is not in the bundle: the file is just opened.
+        let zed = Editor.with(bundleIdentifier: "dev.zed.Zed", name: "x")
+        #expect(zed.launch(file, line: 4, application: app) == .open([file]))
+    }
+
+    @Test func unknownEditorsGetTheFile() {
+        let other = Editor.with(bundleIdentifier: "org.example.Writer", name: "Writer")
+        #expect(other.name == "Writer")
+        #expect(other.lines == .none)
+        #expect(other.launch(file, line: 5, application: app) == .open([file]))
+    }
+}

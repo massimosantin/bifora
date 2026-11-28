@@ -508,8 +508,29 @@ final class CompareWindowController: NSWindowController, NSWindowDelegate {
         reload()
     }
 
+    /// F4: the file of the side with the keyboard, in the editor, at the
+    /// line of the cursor (or the nearest line above it, past a gap).
+    private func openInEditor() {
+        let right = window?.firstResponder === rightText
+        let text = right ? rightText : leftText
+        let labels = (right ? rightRuler : leftRuler)?.labels ?? []
+        var low = 0, high = text.rowStarts.count - 1
+        let location = text.selectedRange().location
+        while low < high {
+            let middle = (low + high + 1) / 2
+            if text.rowStarts[middle] <= location { low = middle } else { high = middle - 1 }
+        }
+        var row = min(low, labels.count - 1)
+        while row > 0, labels[row] == nil { row -= 1 }
+        EditorLauncher.open([right ? self.right : left], line: row >= 0 && row < labels.count ? labels[row] : nil)
+    }
+
     private func handleKey(_ event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.function, .numericPad, .capsLock])
+        if event.keyCode == Key.f4, flags.isEmpty {
+            openInEditor()
+            return true
+        }
         guard flags == .command || flags == [.command, .shift] else { return false }
         let shift = flags.contains(.shift)
         if !shift, event.keyCode == Key.down {

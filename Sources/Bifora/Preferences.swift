@@ -48,6 +48,7 @@ final class Preferences {
         static let recentPeriod = "recentChangesPeriod"
         static let recentMark = "recentChangesMark"
         static let contextFormat = "contextFormat"
+        static let editor = "editor"
         /// The system's own key: which language AppKit uses for this app.
         static let appleLanguages = "AppleLanguages"
     }
@@ -188,6 +189,15 @@ final class Preferences {
     var recentChangesMark: Date? {
         get { defaults.object(forKey: Key.recentMark) as? Date }
         set { setRecent(newValue, Key.recentMark) }
+    }
+
+    /// Bundle identifier of the editor of F4 and Option+F4; nil for the
+    /// editor of plain text of the system.
+    var editorIdentifier: String? {
+        get { defaults.string(forKey: Key.editor) }
+        set {
+            if let newValue { defaults.set(newValue, forKey: Key.editor) } else { defaults.removeObject(forKey: Key.editor) }
+        }
     }
 
     /// How Copy as Context writes the files: Markdown unless chosen.

@@ -120,6 +120,11 @@ from, and the measure of the two lights.
   `<document>` tags, ready to paste into a chat with a language model;
   folders bring the files git does not ignore, binary files stay out, and
   the status line says about how many tokens it makes.
+- **Your editor.** Choose Visual Studio Code, Cursor, Zed, Xcode, TextMate,
+  Sublime Text, BBEdit, a JetBrains IDE or any other application for F4,
+  which then opens the marked files in it; Option+F4 opens the folder (or
+  the repository you are in) as a project. In the viewer and in Compare
+  Files, F4 opens the file at the line you are reading.
 - **Worktrees.** Git → Worktree lists the working trees of the repository
   and opens each in a tab; it makes a new one for a branch, beside the
   repository, and removes those no longer needed.
@@ -155,7 +160,8 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Tab | Switch panel |
 | Return / Backspace | Open / go to the parent folder |
 | Space, Insert | Mark the file under the cursor |
-| F3, F4 | View (Quick Look, or Bifora's viewer if chosen), edit |
+| F3, F4 | View (Quick Look, or Bifora's viewer if chosen), edit (in the editor chosen) |
+| Option+F4 | Open the folder, or the repository, in the editor as a project |
 | Shift+F3 | Compare two files side by side |
 | F5, F6, Shift+F6 | Copy, move, rename |
 | F7, F8, Shift+F8 | New folder, move to Trash, delete permanently |

@@ -274,7 +274,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(gitInit(_:)), #selector(gitClone(_:)):
             return canMakeRepository(action)
         // The rows of a history are commits: nothing to do to them as files.
-        case #selector(copyFiles(_:)), #selector(viewFile(_:)), #selector(viewFileInBifora(_:)),
+        case #selector(copyFiles(_:)), #selector(viewFile(_:)), #selector(viewFileInBifora(_:)), #selector(openFolderInEditor(_:)),
              #selector(compareFiles(_:)), #selector(unpackFiles(_:)),
              #selector(revealInFinder(_:)), #selector(copyPath(_:)), #selector(copy(_:)),
              #selector(markAll(_:)), #selector(markGroup(_:)), #selector(unmarkGroup(_:)),
@@ -894,15 +894,37 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
+    /// F4: the marked files, or the one under the cursor, in the editor
+    /// chosen in the settings (the editor of plain text of the system
+    /// unless one is chosen).
     @objc func editFile(_ sender: Any?) {
-        guard active.archive == nil, !active.isShowingHistory,
-              let item = active.cursorItem, !item.isParentEntry, !item.isDirectory else {
+        let panel = active
+        let marked = panel.markedItems.filter { !$0.isDirectory }
+        let files = !marked.isEmpty ? marked.map(\.url)
+            : panel.cursorItem.flatMap { $0.isParentEntry || $0.isDirectory ? nil : [$0.url] } ?? []
+        guard panel.archive == nil, !panel.isShowingHistory, !files.isEmpty else {
             NSSound.beep()
             return
         }
-        let editor = NSWorkspace.shared.urlForApplication(toOpen: UTType.plainText)
-            ?? URL(fileURLWithPath: "/System/Applications/TextEdit.app")
-        NSWorkspace.shared.open([item.url], withApplicationAt: editor, configuration: NSWorkspace.OpenConfiguration())
+        EditorLauncher.open(files)
+    }
+
+    /// Option+F4: a folder as a project in the chosen editor: the one under
+    /// the cursor, else the repository the panel is in, else the folder shown.
+    @objc func openFolderInEditor(_ sender: Any?) {
+        let panel = active
+        var folder = panel.workingDirectory
+        if panel.archive == nil, !panel.isShowingResults, let item = panel.cursorItem, item.isDirectory, !item.isParentEntry {
+            folder = item.url
+        } else if let root = Git.executable == nil ? nil : Git.locate(folder)?.root {
+            folder = root
+        }
+        guard EditorLauncher.openFolder(folder) else {
+            Prompt.inform(
+                title: L("Nessun editor scelto"),
+                message: L("Scegli l'editor in Impostazioni → Per sviluppatori: l'editor di testo del sistema non apre le cartelle."))
+            return
+        }
     }
 
     @objc func revealInFinder(_ sender: Any?) {
