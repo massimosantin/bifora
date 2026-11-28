@@ -73,6 +73,7 @@
 "Annullamento in corso…" = "Cancelling…";
 "Annullato" = "Cancelled";
 "Anteprima del file (F3)" = "Previews the file (F3)";
+"Anteprima nell'altro pannello" = "Quick View in the Other Panel";
 "Applica e conserva" = "Apply and Keep";
 "Applicazioni" = "Applications";
 "apre il file nel visualizzatore, alla riga" = "opens the file in the viewer, at the line";
@@ -402,6 +403,7 @@
 "Ignorato da git" = "Ignored by git";
 "Il branch non segue un branch remoto e i remote sono più di uno: invialo la prima volta dalla riga di comando." = "The branch tracks no remote branch and there is more than one remote: push it the first time from the command line.";
 "Il comando usa il Bifora in primo piano, o l'ultimo usato, e lo apre se non è in esecuzione." = "The command uses the Bifora in front, or the one used last, and opens it if it is not running.";
+"Il file non c'è più" = "The file is gone";
 "Il file non è JSON valido." = "The file is not valid JSON.";
 "Il file non è una property list." = "The file is not a property list.";
 "Il nuovo archivio prende il posto di quello esistente." = "The new archive replaces the existing one.";
@@ -465,6 +467,7 @@
 "Inverti" = "Invert";
 "Invia i commit del branch al remote" = "Sends the commits of the branch to the remote";
 "JSON e property list impaginati (⌘3)" = "JSON and property lists laid out (⌘3)";
+"L'anteprima mostra i file di questo Mac: apri il file con F3." = "The quick view shows files of this Mac: open this one with F3.";
 "L'operazione continua nel pannello delle operazioni e la finestra torna libera" = "The operation goes on in the operations panel and the window is free again";
 "L'operazione non può essere annullata." = "This cannot be undone.";
 "L'operazione sull'archivio non è riuscita." = "The archive operation failed.";
@@ -539,6 +542,7 @@
 "Mostra tutte" = "Show All";
 "mostrati i primi %@" = "showing the first %@";
 "Mostrati i primi %d risultati: restringi la ricerca." = "Showing the first %d results: narrow the search.";
+"mostrato il primo MB" = "first MB shown";
 "Nasconde l'output (Esc)" = "Hides the output (Esc)";
 "Nascondi altre" = "Hide Others";
 "Nascondi Bifora" = "Hide Bifora";
@@ -559,6 +563,7 @@
 "Nessun file corrisponde." = "No file matches.";
 "Nessun file di progetto qui" = "No project files here";
 "Nessun file di testo da copiare." = "No text files to copy.";
+"Nessun file sotto il cursore" = "No file under the cursor";
 "Nessun segnalibro" = "No bookmarks";
 "Nessun server trovato" = "No servers found";
 "Nessuna cartella del PATH in cui scrivere" = "No folder of the PATH can be written to";

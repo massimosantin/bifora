@@ -83,6 +83,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     var debugConsoleMenu: String { console.debugMenu }
     var debugCommandLineMenu: String { commandLine.debugMenu }
     #endif
+    /// The side covered by the quick view, if it is on.
+    var quickViewPane: PaneController?
+    lazy var quickView = QuickViewView(frame: .zero)
     /// The project command run last, for Repeat (Ctrl+Cmd+R).
     var lastProjectCommand: ProjectCommand?
     var isCommandRunning: Bool { runningCommand != nil }
@@ -229,6 +232,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     // MARK: - PaneDelegate
 
     private func activate(_ pane: PaneController) {
+        // Going to the side of the quick view puts its files back.
+        if pane === quickViewPane { closeQuickView() }
         activePane = pane
         leftPane.isActive = pane === leftPane
         rightPane.isActive = pane === rightPane
@@ -260,6 +265,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         guard pane === activePane else { return }
         updateTitle()
         reloadPreview()
+        updateQuickView()
     }
 
     func paneWantsSwitch(_ pane: PaneController) {
@@ -338,6 +344,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(sortByDate(_:)): check(active.sortOrder.key == .date)
         case #selector(sortBySize(_:)): check(active.sortOrder.key == .size)
         case #selector(toggleTypeToCommandLine(_:)): check(typeToCommandLine)
+        case #selector(toggleQuickView(_:)): check(quickViewPane != nil)
         case #selector(toggleConsole(_:)): check(!console.isHidden)
         case #selector(toggleRecentMark(_:)):
             // The item says from when changes are highlighted, once a moment is marked.

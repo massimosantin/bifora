@@ -72,6 +72,9 @@ final class PaneController: NSViewController, PanelDelegate {
     private let bookmarksButton = NSButton()
     private let tabBar = TabBarView()
     private let container = NSView()
+    /// What covers the panels of this side (the quick view), if anything.
+    var coveringView: NSView?
+    var coverContainer: NSView { container }
     /// Last directory shown on each volume or cloud drive (by its path), so
     /// that picking one returns to where you were on it.
     private var lastDirectoryByRoot: [String: URL] = [:]

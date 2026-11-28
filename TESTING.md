@@ -760,6 +760,18 @@ Setup: a folder with `Forecast.swift`, `Station.swift`, `app.ts`, `notes.txt` an
 | V-02 | Right click on the path. | A Recent Folders submenu with the same list. | scripted |
 | V-03 | Clear the List; quit and open Bifora again. | The list is empty, then fills again; it survives a new launch. | never |
 
+### 12w. Quick view
+
+Setup: a folder with a Swift file, a PNG picture and a subfolder.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| W-01 | Cursor on the Swift file, View → Quick View in the Other Panel (Ctrl+Q). | The other panel shows the name, the folder and size, and the code with colours and line numbers; the two panels keep their widths. | scripted |
+| W-02 | Move to the picture, then to the folder. | Quick Look shows the picture, then the folder. | scripted (Quick Look chosen; its picture never) |
+| W-03 | A file inside an archive, on a server, a commit. | A note says the quick view shows files of this Mac. | never |
+| W-04 | Ctrl+Q again; or Tab to the other panel. | Its files come back. | never |
+| W-05 | A text file over 1 MB. | Its first MB, said so in the line under the name. | never |
+
 ### 13. Bookmarks
 
 | ID | Steps | Expected | Checked |

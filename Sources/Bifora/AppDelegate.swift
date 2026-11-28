@@ -351,6 +351,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 FileHandle.standardError.write(Data("userCommands:\n\(UserCommandsMenu.shared.debugText)\n".utf8))
             } else if action.hasPrefix("userCommand:") {
                 mainWindowController?.runUserCommand(at: (Int(action.dropFirst(12)) ?? 1) - 1)
+            } else if action == "quickView:" {
+                FileHandle.standardError.write(Data("quickView: \(mainWindowController?.quickViewPane == nil ? "off" : mainWindowController?.quickView.debugText ?? "")\n".utf8))
             } else if action.hasPrefix("quickFilter:") {
                 // quickFilter:text filters the active panel; quickFilter: closes it.
                 let text = String(action.dropFirst(12))

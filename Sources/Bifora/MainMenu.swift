@@ -99,6 +99,7 @@ enum MainMenu {
         let menu = NSMenu(title: L("Vista"))
         menu.addItem(item(L("Aggiorna"), #selector(MainWindowController.refresh(_:)), "r"))
         menu.addItem(item(L("Filtro rapido"), #selector(MainWindowController.toggleQuickFilter(_:)), "f", [.command, .option]))
+        menu.addItem(item(L("Anteprima nell'altro pannello"), #selector(MainWindowController.toggleQuickView(_:)), "q", [.control]))
         menu.addItem(item(L("Mostra file nascosti"), #selector(MainWindowController.toggleHidden(_:)), ".", [.command, .shift]))
         menu.addItem(item(L("Evidenzia le modifiche da adesso"), #selector(MainWindowController.toggleRecentMark(_:)), "", []))
         menu.addItem(.separator())

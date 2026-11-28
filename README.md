@@ -92,6 +92,11 @@ from, and the measure of the two lights.
   the list: what you type keeps only the names that contain it (or match
   it, with `*` and `?`), and the status line says how many are hidden.
   Return goes back to the rows, Esc closes it, another folder clears it.
+- **Quick view.** View → Quick View in the Other Panel (Ctrl+Q) turns the
+  other panel into a preview of the file under the cursor, following it as
+  you move: source code and logs with colours and line numbers, as in the
+  viewer; pictures, PDFs, media and folders through Quick Look. Ctrl+Q again,
+  or going to that panel, brings its files back.
 - **Recent folders.** Go → Recent Folders (Option+Down) lists the folders
   visited lately by both panels, servers included, the latest first; with
   Option a choice opens in the other panel. The list is also in the menu of
@@ -334,6 +339,7 @@ icon in the Dock, or given to `open -a Bifora`, open in new tabs too.
 | Ctrl+Cmd+R | Run the last project command again |
 | Option+Cmd+F | Quick filter of the active panel |
 | Option+Down | Recent folders |
+| Ctrl+Q | Quick view in the other panel |
 | Shift+F4 | New file, opened in your editor |
 | Shift+Cmd+T | Reopen the tab closed last |
 | Cmd+? | The manual |
