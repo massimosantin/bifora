@@ -511,6 +511,51 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         activePane.newTab(at: url)
     }
 
+    /// What `bifora` on the command line asks: each folder in a new tab of
+    /// its side (or in the tab shown), a file in its folder with the cursor
+    /// on it; the side of the last one becomes active. Then the viewer or
+    /// the comparison, if asked.
+    func openFromCommandLine(_ request: LaunchRequest) -> MCPToolResult {
+        var shown: [String] = []
+        for target in request.targets {
+            let pane = target.side == .left ? leftPane : target.side == .right ? rightPane : activePane
+            var folder: URL
+            var name: String?
+            if target.path.lowercased().hasPrefix(RemoteLocation.scheme + "://") {
+                guard let url = URL(string: target.path) else { continue }
+                folder = url
+            } else {
+                var isDirectory: ObjCBool = false
+                guard FileManager.default.fileExists(atPath: target.path, isDirectory: &isDirectory) else {
+                    return .failure("Nothing at \(target.path)")
+                }
+                folder = URL(fileURLWithPath: target.path, isDirectory: isDirectory.boolValue)
+                if !isDirectory.boolValue {
+                    name = folder.lastPathComponent
+                    folder = folder.deletingLastPathComponent()
+                }
+                if name?.hasPrefix(".") == true || folder.lastPathComponent.hasPrefix("."), !showHidden { toggleHidden(nil) }
+            }
+            if request.sameTab {
+                _ = pane.current.navigate(to: folder, cursorOn: name, presentErrors: false)
+            } else {
+                pane.newTab(at: folder)
+                if let name { _ = pane.current.navigate(to: folder, cursorOn: name, recordHistory: false, presentErrors: false) }
+            }
+            activate(pane)
+            shown.append(target.path)
+        }
+        if let view = request.view {
+            ViewerWindowController.show(URL(fileURLWithPath: view), line: request.viewLine)
+        }
+        if let compare = request.compare, compare.count == 2 {
+            CompareWindowController.show(left: URL(fileURLWithPath: compare[0]), right: URL(fileURLWithPath: compare[1]),
+                                         leftPath: compare[0], rightPath: compare[1])
+        }
+        if request.view == nil && request.compare == nil { active.focus() }
+        return MCPToolResult(shown.joined(separator: "\n"))
+    }
+
     @objc func openInNewTab(_ sender: Any?) {
         guard let item = active.cursorItem, item.isDirectory else {
             NSSound.beep()

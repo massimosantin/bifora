@@ -233,6 +233,27 @@ configuration instead.
 Because the signature is ad hoc, macOS asks again for the permissions it had
 granted (Desktop, Documents, local network…) after every rebuild.
 
+## From the command line
+
+Settings → Terminal → **Install the bifora Command…** puts a `bifora` link
+to the app in a folder of your PATH (`~/.local/bin`, `~/bin`, Homebrew's or
+`/usr/local/bin`, whichever you can write to). Then, from any terminal:
+
+```bash
+bifora -l                 # the current folder in a new tab on the left
+bifora -r ~/projects      # a folder in a new tab on the right
+bifora notes.txt          # its folder in a new tab of the active panel, the cursor on it
+bifora -s -l ..           # the left tab shown moves there instead
+bifora --view main.swift:42
+bifora --compare old.txt new.txt
+```
+
+The request goes to the Bifora in front, else to the one used last; when
+none is running, Bifora opens with it. The command hands the request over
+and ends at once: no other process stays running. Folders dropped on the
+icon in the Dock, or given to `open -a Bifora`, open in new tabs too.
+`bifora --help` lists the options.
+
 ## Main keys
 
 | Key | Action |

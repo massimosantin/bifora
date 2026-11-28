@@ -73,8 +73,126 @@ final class TerminalSettingsViewController: SettingsSectionViewController {
         addRow(L("Terminale:"), terminalPopUp)
         addRow(nil, missingNote)
         addRow(nil, note(L("Esegue i comandi di «Esegui nel Terminale» (⇧↩ nella riga di comando) e apre «Apri il Terminale qui» (⌥⌘T). Un'applicazione che Bifora non conosce riceve lo script da aprire, come quando lo si apre dal Finder.")))
+
+        installButton.title = L("Installa il comando bifora…")
+        installButton.bezelStyle = .rounded
+        installButton.target = self
+        installButton.action = #selector(installCommand(_:))
+        installButton.toolTip = L("Crea in una cartella del PATH il collegamento bifora a questa app. Poi, da un terminale, bifora -l apre la cartella corrente in una nuova scheda a sinistra, bifora -r a destra, bifora --help dice il resto.")
+        commandNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        commandNote.textColor = .secondaryLabelColor
+        commandNote.preferredMaxLayoutWidth = 360
+        addRow(L("Riga di comando:"), installButton)
+        addRow(nil, commandNote)
         finishLayout(width: 560)
         reload()
+        reloadCommand()
+    }
+
+    // MARK: - The bifora command
+
+    private let installButton = NSButton()
+    private let commandNote = NSTextField(wrappingLabelWithString: "")
+
+    private static var executable: String { Bundle.main.executableURL?.path ?? CommandLine.arguments[0] }
+
+    /// The PATH of the user's login shell: the app, opened from Finder, has
+    /// only the system's.
+    nonisolated static func loginShellPath() -> String {
+        let shell = ProcessInfo.processInfo.environment["SHELL"].flatMap { $0.isEmpty ? nil : $0 } ?? "/bin/zsh"
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: shell)
+        process.arguments = ["-l", "-i", "-c", "printf '\\n__BIFORA_PATH__%s\\n' \"$PATH\""]
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        process.standardInput = FileHandle.nullDevice
+        var path = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin"
+        guard (try? process.run()) != nil else { return path }
+        let deadline = Date().addingTimeInterval(8)
+        while process.isRunning && Date() < deadline { usleep(50_000) }
+        if process.isRunning { process.terminate() }
+        let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        if let line = text.components(separatedBy: "\n").last(where: { $0.hasPrefix("__BIFORA_PATH__") }) {
+            path = String(line.dropFirst("__BIFORA_PATH__".count))
+        }
+        return path
+    }
+
+    /// Says whether `bifora` is there and where it leads.
+    private func reloadCommand() {
+        let executable = Self.executable
+        commandNote.stringValue = L("Lettura del PATH…")
+        DispatchQueue.global(qos: .userInitiated).async {
+            let path = Self.loginShellPath()
+            let found = CommandLineTool.installed(path: path)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                if let found {
+                    let shown = (found.link as NSString).abbreviatingWithTildeInPath
+                    if found.target == nil {
+                        self.commandNote.stringValue = L("%@ non è un collegamento a Bifora: non viene toccato.", shown)
+                    } else if found.target == executable
+                        || found.target.map({ URL(fileURLWithPath: $0).resolvingSymlinksInPath().path }) == URL(fileURLWithPath: executable).resolvingSymlinksInPath().path {
+                        self.commandNote.stringValue = L("Installato in %@. Prova bifora --help nel terminale.", shown)
+                    } else {
+                        self.commandNote.stringValue = L("%@ porta a un'altra copia di Bifora: %@", shown,
+                                                         (found.target.map { ($0 as NSString).abbreviatingWithTildeInPath }) ?? "")
+                    }
+                    self.installButton.title = L("Reinstalla il comando bifora…")
+                } else {
+                    self.commandNote.stringValue = L("Con il comando, bifora -l apre la cartella del terminale in una nuova scheda a sinistra.")
+                    self.installButton.title = L("Installa il comando bifora…")
+                }
+                #if DEBUG
+                FileHandle.standardError.write(Data("bifora: \(self.commandNote.stringValue)\n".utf8))
+                #endif
+            }
+        }
+    }
+
+    @objc private func installCommand(_ sender: Any?) {
+        installButton.isEnabled = false
+        DispatchQueue.global(qos: .userInitiated).async {
+            let path = Self.loginShellPath()
+            let candidates = CommandLineTool.candidates(path: path, home: NSHomeDirectory()) { FileManager.default.isWritableFile(atPath: $0) }
+            DispatchQueue.main.async { [weak self] in
+                self?.installButton.isEnabled = true
+                self?.install(into: candidates)
+            }
+        }
+    }
+
+    private func install(into candidates: [String]) {
+        let executable = Self.executable
+        guard !candidates.isEmpty else {
+            let command = "sudo ln -sf " + ShellQuote.quote(executable) + " /usr/local/bin/bifora"
+            let alert = NSAlert()
+            alert.messageText = L("Nessuna cartella del PATH in cui scrivere")
+            alert.informativeText = L("Esegui nel Terminale, con la tua password:") + "\n\n" + command
+            alert.addButton(withTitle: L("Copia il comando"))
+            alert.addButton(withTitle: "OK")
+            if alert.runModal() == .alertFirstButtonReturn {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(command, forType: .string)
+            }
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = L("Installare il comando bifora?")
+        alert.informativeText = L("Viene creato un collegamento a questa copia di Bifora nella cartella scelta, che è nel tuo PATH.")
+        let folders = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 320, height: 26), pullsDown: false)
+        folders.addItems(withTitles: candidates.map { ($0 as NSString).abbreviatingWithTildeInPath })
+        alert.accessoryView = folders
+        alert.addButton(withTitle: L("Installa"))
+        alert.addButton(withTitle: L("Annulla"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try CommandLineTool.install(executable: executable, in: candidates[max(0, folders.indexOfSelectedItem)])
+        } catch {
+            Prompt.error(error)
+        }
+        reloadCommand()
     }
 
     override func viewWillAppear() {

@@ -17,13 +17,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.showWindow(nil)
         MCPService.shared.window = controller
         MCPService.shared.update()
+        LaunchControl.shared.window = controller
+        LaunchControl.shared.start()
         NSApp.activate(ignoringOtherApps: true)
+        // Opened by the `bifora` command: what it asked.
+        let arguments = CommandLine.arguments
+        if let index = arguments.firstIndex(of: "--from-cli"), index + 1 < arguments.count,
+           let request = LaunchRequest.decode(arguments[index + 1]) {
+            _ = controller.openFromCommandLine(request)
+        }
         #if DEBUG
         runSnapshotIfRequested()
         #endif
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    /// Folders dropped on the icon in the Dock, or given to `open -a
+    /// Bifora`: each in a new tab of the active panel; a file in its
+    /// folder, with the cursor on it.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let targets = urls.filter(\.isFileURL).map { LaunchRequest.Target(side: .active, path: $0.standardizedFileURL.path) }
+        guard let controller = mainWindowController, !targets.isEmpty else { return }
+        _ = controller.openFromCommandLine(LaunchRequest(targets: targets))
+    }
 
     /// Operations still running are stopped first, after asking: each one
     /// then removes what it leaves half done (a partial archive, the
@@ -50,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // A command still running would otherwise outlive the app.
         mainWindowController?.stopCommand(nil)
         MCPService.shared.stop()
+        LaunchControl.shared.stop()
         mainWindowController?.cleanUp()
         mainWindowController?.saveState()
     }

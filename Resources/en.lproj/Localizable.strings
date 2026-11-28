@@ -9,6 +9,8 @@
 "%@ liberi" = "%@ free";
 "%@ nel Terminale" = "%@ in the Terminal";
 "%@ non è installato su questo Mac: si usa Terminale." = "%@ is not installed on this Mac: Terminal is used.";
+"%@ non è un collegamento a Bifora: non viene toccato." = "%@ is not a link to Bifora: it is left alone.";
+"%@ porta a un'altra copia di Bifora: %@" = "%@ leads to another copy of Bifora: %@";
 "%@ su disco in %@ elementi" = "%@ on disk in %@ items";
 "%@ — cronologia" = "%@ — history";
 "%@ — file modificati" = "%@ — changed files";
@@ -19,6 +21,8 @@
 "%d trovati" = "%d found";
 "%d trovati, ricerca interrotta" = "%d found, search stopped";
 "(cartella sparita)" = "(folder gone)";
+"--compare vuole due file" = "--compare needs two files";
+"--view vuole un file" = "--view needs a file";
 "1 byte" = "1 byte";
 "[C] il contatore" = "[C] the counter";
 "[E] l'estensione" = "[E] the extension";
@@ -68,7 +72,11 @@
 "Anteprima del file (F3)" = "Previews the file (F3)";
 "Applica e conserva" = "Apply and Keep";
 "Applicazioni" = "Applications";
+"apre il file nel visualizzatore, alla riga" = "opens the file in the viewer, at the line";
 "Apre il file nell'editor (F4)" = "Opens the file in the editor (F4)";
+"apre il percorso in una nuova scheda del pannello attivo" = "opens the path in a new tab of the active panel";
+"apre il percorso, o la cartella corrente, a destra" = "opens the path, or the current folder, on the right";
+"apre il percorso, o la cartella corrente, a sinistra" = "opens the path, or the current folder, on the left";
 "Apre il Terminale in questa cartella (⌥⌘T)" = "Opens Terminal in this folder (⌥⌘T)";
 "Apre la cartella nell'editor (⌥F4)" = "Opens the folder in the editor (⌥F4)";
 "Apre nell'altro pannello la stessa cartella (⌘E)" = "Opens the same folder in the other panel (⌘E)";
@@ -88,6 +96,7 @@
 "Avvia l'agente qui" = "Launch Agent Here";
 "Avvia ricerca" = "Start Search";
 "Bifora fa da server MCP: un agente come Claude Code chiede quali file hai selezionato e in quali cartelle sei, e ti mostra una cartella, i file che ha cambiato, un file alla riga giusta o il confronto di due file. Non può modificare, spostare né cancellare file. L'agente avvia Bifora con --mcp; parla solo con questo utente del Mac." = "Bifora acts as an MCP server: an agent such as Claude Code asks which files you have selected and which folders you are in, and shows you a folder, the files it has changed, a file at the right line or the comparison of two files. It cannot change, move or delete files. The agent starts Bifora with --mcp; it talks only with this user of the Mac.";
+"Bifora non si è aperto in tempo." = "Bifora did not open in time.";
 "binario" = "binary";
 "Bloccato: git non lo rimuove né lo dimentica" = "Locked: git neither removes nor forgets it";
 "Blocchi di differenze: %@" = "Blocks of differences: %@";
@@ -96,12 +105,14 @@
 "Branch dei remote" = "Remote Branches";
 "Branch: %@" = "Branch: %@";
 "byte" = "bytes";
+"C'è già un file che non è un collegamento: %@" = "A file that is not a link is already there: %@";
 "Calcola le dimensioni delle cartelle" = "Calculate Folder Sizes";
 "Calcolo delle dimensioni di %d cartelle…" = "Calculating the sizes of %d folders…";
 "Calcolo: %@ di %@ file…" = "Computing: %@ of %@ files…";
 "Cambia" = "Change";
 "Cambia indirizzo" = "Change Address";
 "Cambia indirizzo…" = "Change Address…";
+"cambia la scheda mostrata invece di aprirne una nuova" = "changes the tab shown instead of opening a new one";
 "Cambia pannello" = "Switch Panel";
 "Cancella output" = "Clear Output";
 "Cartella del worktree, che non deve esistere:" = "Folder of the worktree, which must not exist:";
@@ -182,9 +193,11 @@
 "Comprimi" = "Pack";
 "Comprimi…" = "Pack…";
 "con file tenuti da git, lasciate stare: %@" = "with files kept by git, left alone: %@";
+"Con il comando, bifora -l apre la cartella del terminale in una nuova scheda a sinistra." = "With the command, bifora -l opens the folder of the terminal in a new tab on the left.";
 "Conflitti: %@ (in rosso)" = "Conflicts: %@ (in red)";
 "Confronta con il file dell'altro pannello" = "Compare with the File of the Other Panel";
 "Confronta con:" = "Compare with:";
+"confronta due file" = "compares two files";
 "Confronta due file riga per riga (⇧F3)" = "Compare two files line by line (⇧F3)";
 "Confronta file" = "Compare Files";
 "Confronto: %@ ↔ %@" = "Comparison: %@ ↔ %@";
@@ -212,6 +225,7 @@
 "Copia come contesto:" = "Copy as Context:";
 "Copia i checksum scelti, o tutti, come li scrive shasum" = "Copy the checksums chosen, or all, as shasum writes them";
 "Copia i file con il loro percorso, per una chat con un modello linguistico (⌥⇧⌘C)" = "Copy the files with their paths, for a chat with a language model (⌥⇧⌘C)";
+"Copia il comando" = "Copy the Command";
 "Copia il comando per Claude Code" = "Copy the Command for Claude Code";
 "Copia il percorso negli appunti (⌥⌘C)" = "Copies the path to the clipboard (⌥⌘C)";
 "Copia in corso" = "Copying";
@@ -232,6 +246,7 @@
 "Cosa è cambiato" = "What Changed";
 "Crea collegamento simbolico" = "Make Symbolic Link";
 "Crea collegamento simbolico…" = "Make Symbolic Link…";
+"Crea in una cartella del PATH il collegamento bifora a questa app. Poi, da un terminale, bifora -l apre la cartella corrente in una nuova scheda a sinistra, bifora -r a destra, bifora --help dice il resto." = "Makes the link bifora to this app in a folder of the PATH. Then, from a terminal, bifora -l opens the current folder in a new tab on the left, bifora -r on the right, and bifora --help tells the rest.";
 "Crea repository" = "Create Repository";
 "Crea repository…" = "Create Repository…";
 "Crea un commit (⇧⌘K)" = "Makes a commit (⇧⌘K)";
@@ -293,6 +308,7 @@
 "Esegue l'operazione in secondo piano, senza bloccare la finestra (⌥↩)" = "Runs the operation in the background, without blocking the window (⌥↩)";
 "Esegui nel Terminale" = "Run in Terminal";
 "Esegui" = "Run";
+"Esegui nel Terminale, con la tua password:" = "Run in Terminal, with your password:";
 "Eseguire «%@»?" = "Run “%@”?";
 "Esempio:" = "Example:";
 "Esito" = "Result";
@@ -324,6 +340,7 @@
 "ferma alle prime %@" = "stopped at the first %@";
 "Fetch" = "Fetch";
 "Fetch in corso" = "Fetching";
+"file" = "file";
 "File assente" = "File missing";
 "File binari: confrontati byte per byte." = "Binary files: compared byte by byte.";
 "File copiati come contesto: %@, circa %@ token" = "Files copied as context: %@, about %@ tokens";
@@ -358,6 +375,7 @@
 "Ignora gli spazi" = "Ignore whitespace";
 "Ignorato da git" = "Ignored by git";
 "Il branch non segue un branch remoto e i remote sono più di uno: invialo la prima volta dalla riga di comando." = "The branch tracks no remote branch and there is more than one remote: push it the first time from the command line.";
+"Il comando usa il Bifora in primo piano, o l'ultimo usato, e lo apre se non è in esecuzione." = "The command uses the Bifora in front, or the one used last, and opens it if it is not running.";
 "Il file non è JSON valido." = "The file is not valid JSON.";
 "Il file non è una property list." = "The file is not a property list.";
 "Il nuovo archivio prende il posto di quello esistente." = "The new archive replaces the existing one.";
@@ -405,6 +423,10 @@
 "Inserisci cartella corrente" = "Insert Current Folder";
 "Inserisci nome del file" = "Insert File Name";
 "Inserisci percorso del file" = "Insert File Path";
+"Installa" = "Install";
+"Installa il comando bifora…" = "Install the bifora Command…";
+"Installare il comando bifora?" = "Install the bifora command?";
+"Installato in %@. Prova bifora --help nel terminale." = "Installed in %@. Try bifora --help in a terminal.";
 "Interrompe il comando in corso (⌃C)" = "Stops the running command (⌃C)";
 "Interrompi comando" = "Stop Command";
 "Interrompi ed esci" = "Stop and Quit";
@@ -424,6 +446,7 @@
 "La cartella «%@» non esiste." = "The folder “%@” does not exist.";
 "La nuova lingua viene usata dal prossimo avvio di Bifora." = "The new language is used the next time Bifora starts.";
 "La radice del repository" = "The top of the repository";
+"la versione" = "the version";
 "Lasciali fuori" = "Leave Them Out";
 "Le cartelle di ~/Library/Developer/Xcode/DerivedData, una per progetto" = "The folders of ~/Library/Developer/Xcode/DerivedData, one per project";
 "Le modifiche messe da parte vanno perse." = "The stashed changes are lost.";
@@ -432,6 +455,7 @@
 "Lettere:" = "Letters:";
 "Lettura dal server" = "Reading from the server";
 "Lettura dei file…" = "Reading the files…";
+"Lettura del PATH…" = "Reading the PATH…";
 "Lettura delle righe…" = "Reading the lines…";
 "Lettura dello stato in corso…" = "Reading the status…";
 "Lettura…" = "Reading…";
@@ -507,6 +531,7 @@
 "Nessun file di testo da copiare." = "No text files to copy.";
 "Nessun segnalibro" = "No bookmarks";
 "Nessun server trovato" = "No servers found";
+"Nessuna cartella del PATH in cui scrivere" = "No folder of the PATH can be written to";
 "Nessuna cartella di build." = "No build folders.";
 "Nessuna destinazione specificata." = "No destination given.";
 "Nessuna differenza dall'ultimo commit." = "No changes since the last commit.";
@@ -524,6 +549,7 @@
 "Nome o modello, per esempio *.txt; relazione*" = "Name or pattern, for example *.txt; report*";
 "Nome" = "Name";
 "Nome:" = "Name:";
+"non esiste: %@" = "does not exist: %@";
 "Non in stage" = "Not staged";
 "Non in stage: %@" = "Not staged: %@";
 "Non più eseguibili: %@" = "No longer executable: %@";
@@ -557,6 +583,7 @@
 "Operazione annullata." = "Operation cancelled.";
 "Operazione non riuscita" = "The operation failed";
 "Operazioni in corso" = "Operations in Progress";
+"Opzione sconosciuta: %@" = "Unknown option: %@";
 "Ordina per data" = "Sort by Date";
 "Ordina per dimensione" = "Sort by Size";
 "Ordina per estensione" = "Sort by Extension";
@@ -568,6 +595,7 @@
 "Password per %@" = "Password for %@";
 "Per gli altri agenti (Claude Desktop, Cursor, Codex…), nella sezione mcpServers della loro configurazione:" = "For other agents (Claude Desktop, Cursor, Codex…), in the mcpServers section of their configuration:";
 "Per sviluppatori" = "For Developers";
+"percorso" = "path";
 "Percorso da aprire nel pannello attivo:" = "Path to open in the active panel:";
 "Percorso" = "Path";
 "Periodo:" = "Period:";
@@ -589,8 +617,10 @@
 "Quali file confronto?" = "Which files should be compared?";
 "Qualsiasi data" = "Any date";
 "Qualsiasi dimensione" = "Any size";
+"questo aiuto" = "this help";
 "Quota" = "Share";
 "Radice del disco" = "Disk Root";
+"Reinstalla il comando bifora…" = "Reinstall the bifora Command…";
 "Remote" = "Remotes";
 "Rendi eseguibile ed esegui" = "Make Executable and Run";
 "Rendi eseguibile o no" = "Make Executable or Not";
@@ -605,7 +635,9 @@
 "Ricerca…" = "Searching…";
 "Ricorda nel Portachiavi" = "Remember in the Keychain";
 "Ridimensiona" = "Zoom";
+"riga" = "line";
 "Riga di comando" = "Command Line";
+"Riga di comando:" = "Command line:";
 "Righe cambiate: %@, aggiunte: %@, tolte: %@" = "Lines changed: %@, added: %@, removed: %@";
 "Righe intorno: %@" = "Lines around: %@";
 "Righe trovate: %@ in %@ file; file letti: %@" = "Lines found: %@ in %@ files; files read: %@";
@@ -652,6 +684,7 @@
 "Scheda successiva" = "Next Tab";
 "Schede" = "Tabs";
 "Scrivania" = "Desktop";
+"Scrivi bifora --help per l'aiuto." = "Type bifora --help for help.";
 "Scrivi nella riga di comando dai pannelli" = "Type into the Command Line from the Panels";
 "Scrivi utente@server, utente@server:/cartella o sftp://utente@server/cartella." = "Type user@server, user@server:/folder or sftp://user@server/folder.";
 "Segna due file nel pannello attivo, oppure metti il cursore su un file in ciascun pannello." = "Mark two files in the active panel, or put the cursor on a file in each panel.";
@@ -741,7 +774,9 @@
 "Ultimo anno" = "Last year";
 "Un altro file della cartella avrebbe lo stesso nome." = "Another file of the folder would get the same name.";
 "Un file non può chiamarsi così." = "A file cannot have this name.";
+"Un file si apre nella sua cartella, con il cursore sopra; valgono anche gli indirizzi sftp://." = "A file opens in its folder, with the cursor on it; sftp:// addresses work too.";
 "Uscendo vengono interrotte; quello che hanno già fatto resta." = "Quitting stops them; what they have already done stays.";
+"Uso: bifora [opzioni] [percorso…]" = "Usage: bifora [options] [path…]";
 "Vai a" = "Go To";
 "Vai al file" = "Go to File";
 "Vai al file: qualche lettera del nome" = "Go to file: a few letters of the name";
@@ -756,6 +791,7 @@
 "Valore:" = "Value:";
 "variabili d'ambiente" = "environment variables";
 "Verifica di %@" = "Verification of %@";
+"Viene creato un collegamento a questa copia di Bifora nella cartella scelta, che è nel tuo PATH." = "A link to this copy of Bifora is made in the folder chosen, which is in your PATH.";
 "Viene eliminato solo qui, non sui remote." = "It is deleted only here, not on the remotes.";
 "Vista" = "View";
 "Visualizza" = "View";

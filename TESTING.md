@@ -209,6 +209,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
 | Secrets | Names of secrets (`.env` and its variants, SSH keys, certificates, credentials, password databases) and look-alikes that are not (`.env.example`, public keys, Keynote files); keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and private keys found in text; folders searched through with `.git` and dependencies left out; large files judged by their name only. |
+| Command line | The program told apart from the app (the `bifora` name, options short and long, a path, but not the `-Key value` pairs of AppKit and Xcode, nor `--mcp` and `--from-cli`); sides, paths relative to the folder of the terminal, `~`, `sftp://`, `--left=`, `--`, `-s`, `--view file:line`, `--compare`, help, version, wrong options and missing values; the request kept as JSON. The link: the folders of the PATH chosen in order, the link found, made, replaced, and a real file under its name left alone. |
 | User commands | Every placeholder filled and quoted (spaces, a quote in a path), `{{` and `}}` kept as braces, a lone `{` left alone; a question of `{ask:…}` asked once however often it appears, its cancel stopping the command; what is missing (no file, no other folder, no repository) and unknown placeholders named; a dotfile without an extension; the list kept as JSON. |
 | Project commands | The scripts of package.json in the order written (escaped quotes, other objects around them), the manager chosen by `packageManager` or by the lock file; Makefile targets with their `##` comments, without special targets, patterns, variables and recipes; justfile recipes with their comments, without settings, aliases, private ones and those that need arguments; the executables of a Package.swift; Cargo, Go (run only with main.go) and .NET (each project named when there are several); the groups of a folder and of those above it up to the top of the repository, only the folder without one. |
 | MCP | The protocol as an agent speaks it: the handshake with the version asked (or the latest), notifications without a reply, the list of the seven tools with their schemas, a call handed to the app and its failure given as a result, unknown tools and methods, bad JSON, the loop until the input ends. The socket: in a folder of this user with mode 700, itself 600, one call a connection, eight at once, nothing there once stopped; a folder of someone else refused. |
@@ -694,6 +695,21 @@ Setup: a folder with `a.txt` and `b c.txt`, the other panel on its subfolder `ot
 | U-06 | Settings → Commands: Add → an example; edit name, command, Runs, Ask; Move Up/Down; Remove. | The list and the menu follow at once; under the command, what it would run with the panels as they are, or why it cannot, in colour; ⌃⌥ numbers follow the order. | scripted (page shown) |
 | U-07 | A panel on an SFTP server. | My Commands are dimmed. | never |
 
+### 12r. Command line
+
+Setup: Settings → Terminal → Install the bifora Command…; folders `/tmp/bfcli/a` and `/tmp/bfcli/b` with `file.txt` and `righe.txt`.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| L-01 | Bifora not running; in `/tmp/bfcli/a`, `bifora -l`. | Bifora opens, not tied to the terminal, with a new tab on the left at `/tmp/bfcli/a`; the command ends at once with code 0. | scripted (through the program in the app) |
+| L-02 | Bifora running; in `/tmp/bfcli`, `bifora -r b/file.txt`. | A new tab on the right at `b`, the cursor on `file.txt`, the right panel active, Bifora in front; in about a tenth of a second. | scripted |
+| L-03 | `bifora -l /tmp/bfcli/a -r`; `bifora -s -l righe.txt`. | Tabs on both sides, the right one active; then the left tab shown moves to `b`, on `righe.txt`, no new tab. | scripted (through a link) |
+| L-04 | `bifora --view righe.txt:2`; `bifora --compare a b`. | The viewer opens at line 2; the comparison opens. | scripted (viewer) |
+| L-05 | `bifora -l /nope`; `bifora -x`; `bifora --help`; `bifora --version`. | "does not exist", code 1; "Unknown option", code 2; the help; the version. | scripted |
+| L-06 | Two copies of Bifora running; bring one to the front, `bifora -r …`; then the other. | Each time the tab opens in the copy in front. | scripted |
+| L-07 | Drop a folder on the icon in the Dock; `open -a Bifora /tmp/bfcli/a`. | A new tab in the active panel. | scripted (open -a) |
+| L-08 | Settings → Terminal. | The note says where `bifora` is and whether it leads to this copy; Install proposes the folders of the PATH you can write to, or gives the `sudo ln` command to copy. | scripted (note) |
+
 ### 13. Bookmarks
 
 | ID | Steps | Expected | Checked |
@@ -859,6 +875,10 @@ These are choices or gaps, not failures.
   there without checking whether someone else changed it meanwhile.
   Servers are reached with the `ssh` of macOS: keyboard-interactive logins
   other than a password and a passphrase are not supported.
+- `bifora` finds a running Bifora by a socket each one opens: a copy of 0.3.0 or
+  older has none, and the command then opens a new Bifora beside it.
+  Bifora is brought to the front through LaunchServices; on some versions
+  of macOS a window of another space may stay where it is.
 - The MCP server offers tools only, no resources or prompts, and answers
   one agent call at a time on the main thread. It reaches only the Bifora
   whose `--mcp` the agent starts: with two copies of the app, the one that
