@@ -142,6 +142,7 @@ enum MainMenu {
         altFind.allowsKeyEquivalentWhenHidden = true
         menu.addItem(altFind)
         menu.addItem(item(L("Cerca nel testo…"), #selector(MainWindowController.searchInFiles(_:)), "f", [.command, .shift]))
+        menu.addItem(item(L("Cerca con Spotlight…"), #selector(MainWindowController.findWithSpotlight(_:)), "f", [.command, .option, .shift]))
         menu.addItem(.separator())
         menu.addItem(item(L("Confronta cartelle"), #selector(MainWindowController.compareDirectories(_:)), fkey(2), [.shift]))
         menu.addItem(item(L("Sincronizza cartelle…"), #selector(MainWindowController.synchronizeDirectories(_:)), "s", [.command, .option]))

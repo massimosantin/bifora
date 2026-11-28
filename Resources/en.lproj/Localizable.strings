@@ -114,6 +114,7 @@
 "Bifora fa da server MCP: un agente come Claude Code chiede quali file hai selezionato e in quali cartelle sei, e ti mostra una cartella, i file che ha cambiato, un file alla riga giusta o il confronto di due file. Non può modificare, spostare né cancellare file. L'agente avvia Bifora con --mcp; parla solo con questo utente del Mac." = "Bifora acts as an MCP server: an agent such as Claude Code asks which files you have selected and which folders you are in, and shows you a folder, the files it has changed, a file at the right line or the comparison of two files. It cannot change, move or delete files. The agent starts Bifora with --mcp; it talks only with this user of the Mac.";
 "Bifora non si è aperto in tempo." = "Bifora did not open in time.";
 "Bifora su GitHub" = "Bifora on GitHub";
+"Bifora, nella cartella" = "Bifora, in the folder";
 "binario" = "binary";
 "Bloccato: git non lo rimuove né lo dimentica" = "Locked: git neither removes nor forgets it";
 "Blocchi di differenze: %@" = "Blocks of differences: %@";
@@ -151,6 +152,7 @@
 "Cartelle recenti…" = "Recent Folders…";
 "Cartelle: %@, %@ in tutto  ·  spuntate: %@, %@" = "Folders: %@, %@ in all  ·  ticked: %@, %@";
 "Cartelle: %d, in tutto %@" = "Folders: %d, %@ in all";
+"Cerca con Spotlight…" = "Find with Spotlight…";
 "Cerca file (⌘F)" = "Finds files (⌘F)";
 "Cerca file" = "Find Files";
 "Cerca file…" = "Find Files…";
@@ -217,6 +219,8 @@
 "Comprimi…" = "Pack…";
 "con file tenuti da git, lasciate stare: %@" = "with files kept by git, left alone: %@";
 "Con il comando, bifora -l apre la cartella del terminale in una nuova scheda a sinistra." = "With the command, bifora -l opens the folder of the terminal in a new tab on the left.";
+"Con Spotlight indica un nome o un testo da cercare." = "With Spotlight, give a name or a text to find.";
+"Con:" = "With:";
 "Conflitti: %@ (in rosso)" = "Conflicts: %@ (in red)";
 "Confronta con il file dell'altro pannello" = "Compare with the File of the Other Panel";
 "Confronta con:" = "Compare with:";
@@ -692,6 +696,7 @@
 "Riapri la scheda chiusa" = "Reopen Closed Tab";
 "Riavvia ora" = "Restart Now";
 "Ricarica" = "Reload";
+"Ricerca con Spotlight…" = "Searching with Spotlight…";
 "Ricerca dei server…" = "Looking for servers…";
 "Ricerca in %@…" = "Looking in %@…";
 "Ricerca in corso…" = "Searching…";
@@ -810,6 +815,9 @@
 "Spostare %@?" = "Move %@?";
 "Spostare nel Cestino %@?" = "Move %@ to the Trash?";
 "Spostare «%@» nel Cestino?" = "Move “%@” to the Trash?";
+"Spotlight cerca nel suo indice: è immediato anche su tutto il Mac, ma trova solo ciò che ha indicizzato e non i file nascosti." = "Spotlight searches its index: it is immediate even on the whole Mac, but finds only what it has indexed, and no hidden files.";
+"Spotlight, in tutto il Mac" = "Spotlight, on the whole Mac";
+"Spotlight, nella cartella" = "Spotlight, in the folder";
 "Stage" = "Stage";
 "Stash" = "Stash";
 "Stato" = "Status";

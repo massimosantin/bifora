@@ -49,6 +49,12 @@ public final class FileSearch: @unchecked Sendable {
         public var cancelled = false
         /// The search stopped at `maximumResults`.
         public var truncated = false
+
+        public init(found: Int = 0, cancelled: Bool = false, truncated: Bool = false) {
+            self.found = found
+            self.cancelled = cancelled
+            self.truncated = truncated
+        }
     }
 
     /// A search matching more than this stops: the list would be of no use.

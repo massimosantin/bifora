@@ -527,7 +527,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let fields = action.dropFirst(7).split(separator: "|", omittingEmptySubsequences: false).map(String.init)
                 SearchWindowController.shared.debugSearch(
                     name: fields[0], text: fields.count > 1 ? fields[1] : "",
-                    size: fields.count > 2 ? fields[2] : "", date: fields.count > 3 ? Int(fields[3]) ?? 0 : 0)
+                    size: fields.count > 2 ? fields[2] : "", date: fields.count > 3 ? Int(fields[3]) ?? 0 : 0,
+                    engine: fields.count > 4 ? Int(fields[4]) ?? 0 : 0)
+            } else if action == "searchResults:" {
+                FileHandle.standardError.write(Data("search: \(SearchWindowController.shared.debugStatus)\n\(SearchWindowController.shared.debugResults)\n".utf8))
             } else if action == "searchFeed:" {
                 SearchWindowController.shared.feedToPanel(nil)
             } else if action.hasPrefix("searchGo:") {

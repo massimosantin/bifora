@@ -938,6 +938,15 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         search.show(directory: active.workingDirectory, includeHidden: showHidden)
     }
 
+    /// Tools → Find with Spotlight (Option+Shift+Cmd+F): Find Files, set to
+    /// search Spotlight's index on the whole Mac.
+    @objc func findWithSpotlight(_ sender: Any?) {
+        let search = SearchWindowController.shared
+        search.onReveal = { [weak self] url in self?.reveal(url) }
+        search.onFeed = { [weak self] items, root in self?.showResults(items, in: root) }
+        search.show(directory: active.workingDirectory, includeHidden: showHidden, spotlight: true)
+    }
+
     /// Go → Go to File (Cmd+P): any file of the repository the active
     /// panel is in, or of its folder outside one, found by a few letters.
     @objc func quickOpen(_ sender: Any?) {

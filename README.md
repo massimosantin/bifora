@@ -92,6 +92,11 @@ from, and the measure of the two lights.
   the list: what you type keeps only the names that contain it (or match
   it, with `*` and `?`), and the status line says how many are hidden.
   Return goes back to the rows, Esc closes it, another folder clears it.
+- **Spotlight.** In Find Files, **With** chooses Bifora's own search in the
+  folder, or Spotlight's index in the folder or on the whole Mac, for names
+  and for text inside files, with the same size and date limits; Tools →
+  Find with Spotlight (Option+Shift+Cmd+F) opens it set for the whole Mac.
+  Spotlight answers at once but knows only what it has indexed.
 - **Change attributes.** Tools → Change Attributes (Cmd+I) sets the date
   modified and the date created, the permission bits (owner, group, others,
   with the octal value) and the Finder tags of the marked files, folders
@@ -346,6 +351,7 @@ icon in the Dock, or given to `open -a Bifora`, open in new tabs too.
 | Option+Down | Recent folders |
 | Ctrl+Q | Quick view in the other panel |
 | Cmd+I | Change attributes |
+| Option+Shift+Cmd+F | Find with Spotlight |
 | Shift+F4 | New file, opened in your editor |
 | Shift+Cmd+T | Reopen the tab closed last |
 | Cmd+? | The manual |

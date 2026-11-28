@@ -41,6 +41,12 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
 
     private(set) var results: [FileItem] = []
     private var search: FileSearch?
+    /// `mdfind`, while Spotlight searches.
+    private var spotlight: Process?
+    private var spotlightCancelled = false
+    private var isRunning: Bool { search != nil || spotlight != nil }
+    /// Bifora in the folder; Spotlight in the folder; Spotlight on the whole Mac.
+    private let engine = NSPopUpButton(frame: .zero, pullsDown: false)
     private var root = URL(fileURLWithPath: "/")
 
     private enum Column: String, CaseIterable {
@@ -128,9 +134,15 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
         options.orientation = .horizontal
         options.spacing = 16
 
+        engine.addItems(withTitles: [L("Bifora, nella cartella"), L("Spotlight, nella cartella"), L("Spotlight, in tutto il Mac")])
+        engine.target = self
+        engine.action = #selector(engineChanged(_:))
+        engine.toolTip = L("Spotlight cerca nel suo indice: è immediato anche su tutto il Mac, ma trova solo ciò che ha indicizzato e non i file nascosti.")
+
         let form = NSGridView(views: [
             [label(L("Cerca:")), nameField],
             [label(L("In:")), directoryField],
+            [label(L("Con:")), engine],
             [label(L("Testo contenuto:")), textField],
             [label(L("Dimensione:")), sizeRow],
             [label(L("Modificato:")), dateRow],
@@ -203,6 +215,7 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
         form.cell(for: sizeRow)?.xPlacement = .leading
         form.cell(for: dateRow)?.xPlacement = .leading
         form.cell(for: options)?.xPlacement = .leading
+        form.cell(for: engine)?.xPlacement = .leading
         filterModeChanged(nil)
         updateButtons()
     }
@@ -210,10 +223,14 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
     // MARK: - Showing
 
     /// Brings the window up, ready to search in `directory`.
-    func show(directory: URL, includeHidden: Bool) {
-        if search == nil {
+    func show(directory: URL, includeHidden: Bool, spotlight: Bool = false) {
+        if !isRunning {
             directoryField.stringValue = (directory.path as NSString).abbreviatingWithTildeInPath
             hidden.state = includeHidden ? .on : .off
+            if spotlight {
+                engine.selectItem(at: 2)
+                engineChanged(nil)
+            }
         }
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
@@ -222,7 +239,7 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
 
     /// Esc: stops a running search, else closes the window.
     override func cancelOperation(_ sender: Any?) {
-        if search != nil { stop() } else { close() }
+        if isRunning { stop() } else { close() }
     }
 
     // MARK: - Searching
@@ -282,14 +299,23 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
         if sized, sender as? NSPopUpButton === sizeMode { window?.makeFirstResponder(sizeField) }
     }
 
+    @objc private func engineChanged(_ sender: Any?) {
+        directoryField.isEnabled = engine.indexOfSelectedItem != 2
+        packages.isEnabled = engine.indexOfSelectedItem == 0
+    }
+
     @objc private func startOrStop(_ sender: Any?) {
-        if search != nil { stop() } else { start() }
+        if isRunning { stop() } else { start() }
     }
 
     func start() {
-        guard search == nil else { return }
+        guard !isRunning else { return }
         guard let criteria else {
             NSSound.beep()
+            return
+        }
+        if engine.indexOfSelectedItem > 0 {
+            startSpotlight(criteria, wholeMac: engine.indexOfSelectedItem == 2)
             return
         }
         root = criteria.directory
@@ -326,6 +352,104 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
 
     func stop() {
         search?.cancel()
+        if let spotlight {
+            spotlightCancelled = true
+            spotlight.terminate()
+        }
+    }
+
+    /// The same form through Spotlight's index, with `mdfind`.
+    private func startSpotlight(_ criteria: SearchCriteria, wholeMac: Bool) {
+        let arguments: [String]
+        do {
+            arguments = try SpotlightSearch.arguments(criteria, wholeMac: wholeMac)
+        } catch {
+            status.stringValue = error.localizedDescription
+            NSSound.beep()
+            return
+        }
+        root = wholeMac ? URL(fileURLWithPath: "/") : criteria.directory
+        results = []
+        table.reloadData()
+        status.stringValue = L("Ricerca con Spotlight…")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/mdfind")
+        process.arguments = arguments
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        spotlight = process
+        spotlightCancelled = false
+        updateButtons()
+        let limit = FileSearch.maximumResults
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            var summary = FileSearch.Summary()
+            var batch: [FileItem] = []
+            var pending = Data()
+            func deliver() {
+                let found = batch
+                batch = []
+                DispatchQueue.main.async {
+                    guard let self, self.spotlight === process else { return }
+                    self.results += found
+                    self.table.noteNumberOfRowsChanged()
+                    self.status.stringValue = L("%d trovati", self.results.count)
+                }
+            }
+            func take(_ line: Substring) {
+                let path = String(line)
+                guard !path.isEmpty, SpotlightSearch.keeps(path, criteria: criteria, wholeMac: wholeMac),
+                      let item = Self.item(at: path) else { return }
+                batch.append(item)
+                summary.found += 1
+                if batch.count >= 200 { deliver() }
+            }
+            do {
+                try process.run()
+            } catch {
+                DispatchQueue.main.async {
+                    self?.spotlight = nil
+                    self?.status.stringValue = error.localizedDescription
+                    self?.updateButtons()
+                }
+                return
+            }
+            let handle = output.fileHandleForReading
+            while summary.found < limit {
+                let chunk = handle.availableData
+                if chunk.isEmpty { break }
+                pending.append(chunk)
+                guard let last = pending.lastIndex(of: 10) else { continue }
+                let complete = pending[..<last]
+                pending = Data(pending[(last + 1)...])
+                for line in String(decoding: complete, as: UTF8.self).split(separator: "\n") where summary.found < limit { take(line) }
+            }
+            if summary.found >= limit {
+                summary.truncated = true
+                process.terminate()
+            } else if !pending.isEmpty {
+                take(Substring(String(decoding: pending, as: UTF8.self)))
+            }
+            process.waitUntilExit()
+            deliver()
+            DispatchQueue.main.async {
+                guard let self, self.spotlight === process else { return }
+                self.spotlight = nil
+                summary.cancelled = self.spotlightCancelled
+                self.finished(summary)
+            }
+        }
+    }
+
+    /// A row for a path Spotlight found; nil when it is gone.
+    nonisolated private static func item(at path: String) -> FileItem? {
+        let url = URL(fileURLWithPath: path)
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .isHiddenKey, .fileSizeKey, .contentModificationDateKey]
+        guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
+        let isDirectory = values.isDirectory ?? false
+        return FileItem(url: url, name: url.lastPathComponent, isDirectory: isDirectory, isPackage: values.isPackage ?? false,
+                        isSymlink: values.isSymbolicLink ?? false, isHidden: values.isHidden ?? false,
+                        size: isDirectory ? 0 : Int64(values.fileSize ?? 0), modified: values.contentModificationDate)
     }
 
     private func finished(_ summary: FileSearch.Summary) {
@@ -346,9 +470,9 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
     }
 
     private func updateButtons() {
-        startButton.title = search == nil ? L("Avvia ricerca") : L("Interrompi")
+        startButton.title = !isRunning ? L("Avvia ricerca") : L("Interrompi")
         revealButton.isEnabled = results.indices.contains(table.selectedRow)
-        feedButton.isEnabled = search == nil && !results.isEmpty
+        feedButton.isEnabled = !isRunning && !results.isEmpty
     }
 
     // MARK: - Results
@@ -473,7 +597,7 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
 
     /// Hands every file found to the active panel.
     @objc func feedToPanel(_ sender: Any?) {
-        guard search == nil, !results.isEmpty else {
+        guard !isRunning, !results.isEmpty else {
             NSSound.beep()
             return
         }
@@ -484,7 +608,9 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
     /// For the scripted checks: fills the form and starts. `size` is
     /// "mode:value:unit" by menu positions ("1:1,5:1" = at least 1,5 KB);
     /// `date` the position in the date menu.
-    func debugSearch(name: String, text: String, size: String = "", date: Int = 0) {
+    func debugSearch(name: String, text: String, size: String = "", date: Int = 0, engine index: Int = 0) {
+        engine.selectItem(at: index)
+        engineChanged(nil)
         nameField.stringValue = name
         textField.stringValue = text
         let parts = size.split(separator: ":").map(String.init)
@@ -504,5 +630,6 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
     }
 
     var debugStatus: String { status.stringValue }
+    var debugResults: String { results.map { "  " + $0.url.path }.joined(separator: "\n") }
     #endif
 }
