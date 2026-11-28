@@ -398,6 +398,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action == "compare:" {
                 // Prints the status line of the last comparison opened.
                 FileHandle.standardError.write(Data("compare: \(CompareWindowController.debugFrontmost?.debugStatus ?? "(nessuno)")\n".utf8))
+            } else if action.hasPrefix("developerPage:") {
+                // developerPage:1 shows that page of For Developers.
+                SettingsWindowController.shared.showDeveloperPage(Int(action.dropFirst(14)) ?? 0)
             } else if action.hasPrefix("settingsTab:") {
                 SettingsWindowController.shared.show()
                 SettingsWindowController.shared.select(String(action.dropFirst(12)))

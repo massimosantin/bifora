@@ -51,6 +51,7 @@
 "Almeno" = "At least";
 "Altra applicazione…" = "Other Application…";
 "Altro comando" = "Other command";
+"Anche nel confronto dei file; ⌘+ e ⌘− cambiano la dimensione." = "In the comparison of files too; ⌘+ and ⌘− change the size.";
 "Annulla azione" = "Undo";
 "Annulla" = "Cancel";
 "Annulla la rinomina" = "Undo Renaming";
@@ -236,6 +237,7 @@
 "Download" = "Downloads";
 "Duplica scheda" = "Duplicate Tab";
 "Editor di testo del sistema (%@)" = "System text editor (%@)";
+"Editor e agente" = "Editor and Agent";
 "Editor:" = "Editor:";
 "Elimina branch" = "Delete Branch";
 "Elimina comunque" = "Delete Anyway";
@@ -276,6 +278,7 @@
 "F2 Aggiorna" = "F2 Refresh";
 "F3 apre i file nel visualizzatore di Bifora" = "F3 opens files in Bifora's viewer";
 "F3 Visualizza" = "F3 View";
+"F4 apre i file, ⌥F4 la cartella come progetto; dal visualizzatore, alla riga giusta." = "F4 opens files, ⌥F4 the folder as a project; from the viewer, at the right line.";
 "F4 apre nell'editor i file segnati, o quello sotto il cursore; ⌥F4 apre come progetto la cartella sotto il cursore, o il repository in cui si è. Nel visualizzatore e nel confronto F4 apre il file alla riga in cui si è, negli editor che lo permettono (Visual Studio Code, Cursor, Zed, Xcode, TextMate, Sublime Text, BBEdit, gli IDE JetBrains)." = "F4 opens the marked files, or the one under the cursor, in the editor; ⌥F4 opens as a project the folder under the cursor, or the repository you are in. In the viewer and in the comparison F4 opens the file at the line you are at, in the editors that allow it (Visual Studio Code, Cursor, Zed, Xcode, TextMate, Sublime Text, BBEdit, the JetBrains IDEs).";
 "F4 Modifica" = "F4 Edit";
 "F5 Copia" = "F5 Copy";
@@ -332,6 +335,7 @@
 "Il testo è uguale; cambiano i byte (codifica, BOM o fine del file)." = "The text is the same; the bytes differ (encoding, BOM or end of file).";
 "illeggibile" = "unreadable";
 "illeggibili: %@" = "unreadable: %@";
+"Immagini, PDF, audio e video restano in Quick Look." = "Pictures, PDFs, audio and video stay in Quick Look.";
 "Impaginazione…" = "Laying out…";
 "Impossibile spostare «%@» nel Cestino" = "Cannot move “%@” to the Trash";
 "Impostazioni" = "Settings";
@@ -460,6 +464,7 @@
 "Nome del remote:" = "Name of the remote:";
 "Nome della cartella da creare in %@:" = "Name of the folder to create in %@:";
 "Nome della cartella:" = "Name of the folder:";
+"Nome in viola e una domanda prima che escano dal Mac o entrino in git." = "Name in purple, and a question before they leave the Mac or go into git.";
 "Nome nuovo" = "New Name";
 "Nome o modello, per esempio *.txt; relazione*" = "Name or pattern, for example *.txt; report*";
 "Nome" = "Name";
@@ -602,6 +607,7 @@
 "Selezionati %d di %d — %@ di %@" = "%d of %d selected — %@ of %@";
 "Selezione" = "Selection";
 "Server mai visto: %@" = "Server never seen: %@";
+"Sfondo giallo; Vista → Evidenzia le modifiche da adesso conta da quel momento." = "Yellow background; View → Highlight Changes from Now counts from that moment.";
 "Sostituisci" = "Replace";
 "Sostituisci con:" = "Replace with:";
 "Sottocartelle" = "Subfolders";
@@ -678,6 +684,7 @@
 "Visualizza" = "View";
 "Visualizza (F3)" = "View (F3)";
 "Visualizza con Bifora" = "View in Bifora";
+"Visualizzatore" = "Viewer";
 "Visualizzatore:" = "Viewer:";
 "Volumi del pannello destro" = "Volumes of the Right Panel";
 "Volumi del pannello sinistro" = "Volumes of the Left Panel";
@@ -815,3 +822,5 @@
 "Uguali" = "Equal";
 "Un file da una parte, una cartella dall'altra" = "A file on one side, a folder on the other";
 "↩ vai  ·  ⌘↩ editor  ·  ⌥↩ visualizzatore" = "↩ go  ·  ⌘↩ editor  ·  ⌥↩ viewer";
+"⌃⌘A lo avvia nel terminale scelto nella sezione Terminale." = "⌃⌘A launches it in the terminal chosen in the Terminal section.";
+"⌥⇧⌘C: i file segnati con il loro percorso, per una chat con un modello linguistico." = "⌥⇧⌘C: the marked files with their paths, for a chat with a language model.";

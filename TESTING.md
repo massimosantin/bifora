@@ -538,6 +538,7 @@ Left panel on `/tmp/mc-context/proj`. These tests replace the text on the clipbo
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
+| E-00 | Settings → For Developers: the three pages Viewer, Editor and Agent, Files. | Each page is short; the window takes its height; the page chosen is shown again next time; the long explanations are in the tooltips of the controls. | scripted |
 | E-01 | Settings → For Developers → Editor: the list. | The system text editor (with its name), then the known editors installed, each with its icon, then Other Application…. | scripted |
 | E-02 | Choose an editor; F4 on a file; mark three files and F4. | The file opens in that editor; the three marked files open together. With the system text editor chosen F4 works as before. | never |
 | E-03 | Option+F4 with the cursor on a folder; on a file inside a repository; outside a repository. | The folder under the cursor, the root of the repository, the folder shown: each opens as a project. With the system text editor a message says to choose an editor. | scripted (folder shown) |
