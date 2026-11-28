@@ -39,6 +39,12 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     private(set) var currentURL: URL
     /// Set while the panel shows the contents of an archive.
     private(set) var archive: ArchiveLocation?
+    /// Set while the panel shows a folder of an SFTP server: `currentURL`
+    /// is then its `sftp://` address and every row is on the server.
+    private(set) var remote: RemoteLocation?
+    var isRemote: Bool { remote != nil }
+    /// Tells apart the answers of two remote listings.
+    private var remoteToken = 0
     /// Set while the panel shows a list of files found by a search instead
     /// of the content of a directory. The files are real, from anywhere
     /// under `currentURL`; the name of each is its path from there, which
@@ -198,13 +204,16 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// A real directory for whatever needs one (running commands, opening
     /// a terminal): inside an archive, the directory the archive is in.
     var workingDirectory: URL {
-        archive?.archive.deletingLastPathComponent() ?? currentURL
+        // Commands and terminals run on this Mac: on a server, in the home folder.
+        if remote != nil { return FileManager.default.homeDirectoryForCurrentUser }
+        return archive?.archive.deletingLastPathComponent() ?? currentURL
     }
 
     /// Short name shown on the tab of this panel.
     var tabTitle: String {
         if history != nil { return L("Cronologia") }
         if results != nil { return showsGitChanges ? L("Modifiche") : L("Risultati") }
+        if let remote { return remote.name }
         return currentURL.path == "/" ? "/" : currentURL.lastPathComponent
     }
 
@@ -390,6 +399,11 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         to url: URL, cursorOn name: String? = nil,
         recordHistory: Bool = true, presentErrors: Bool = true
     ) -> Bool {
+        if url.scheme?.lowercased() == RemoteLocation.scheme {
+            guard let location = RemoteLocation(url: url) else { return false }
+            navigateRemote(location, cursorOn: name, recordHistory: recordHistory, presentErrors: presentErrors)
+            return true
+        }
         let target = url.standardizedFileURL
         let list: [FileItem]
         do {
@@ -404,6 +418,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         }
         currentURL = target
         archive = Archive.locate(target)
+        remote = nil
+        remoteToken += 1
         results = nil
         showsGitChanges = false
         history = nil
@@ -449,6 +465,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         forwardStack.removeAll()
         currentURL = base
         archive = nil
+        remote = nil
         results = rows
         showsGitChanges = gitChanges
         history = nil
@@ -529,6 +546,10 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Does nothing for a tab that has never been shown.
     func refresh(cursorOn name: String? = nil) {
         guard isViewLoaded else { return }
+        if let remote {
+            navigateRemote(remote, cursorOn: name ?? cursorItem?.name, recordHistory: false, presentErrors: false)
+            return
+        }
         var url = currentURL
         while url.path != "/" && !Self.isDirectory(url) && Archive.locate(url) == nil {
             url = url.deletingLastPathComponent()
@@ -558,7 +579,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Finds the repository of the directory shown and takes its state
     /// from the monitor of that repository. The caller reloads the rows.
     private func trackGit(readAgain: Bool) {
-        let wanted = archive == nil && Preferences.shared.showsGitStatus && Git.executable != nil
+        let wanted = archive == nil && remote == nil && Preferences.shared.showsGitStatus && Git.executable != nil
         let location = wanted ? Git.locate(currentURL) : nil
         gitLocation = location
         if location?.root != gitMonitor?.root {
@@ -832,6 +853,91 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &flag) && flag.boolValue
     }
 
+    // MARK: - SFTP
+
+    /// Shows a folder of a server. The listing comes in the background,
+    /// after connecting (and asking for a password) if needed;
+    /// `onFailure` runs instead of showing an error.
+    func navigateRemote(
+        _ location: RemoteLocation, cursorOn name: String? = nil, recordHistory: Bool = true,
+        presentErrors: Bool = true, onFailure: (() -> Void)? = nil
+    ) {
+        remoteToken += 1
+        let token = remoteToken
+        footer.stringValue = L("Connessione a %@…", location.title)
+        let connection = RemoteSessions.shared.connection(for: location)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let outcome = Result { () -> (RemoteLocation, [RemoteEntry]) in
+                try RemoteSessions.connect(connection)
+                var target = location
+                if target.path.isEmpty { target.path = try connection.home() }
+                return (target, try connection.list(target.path == "/" ? "/" : target.path + "/"))
+            }
+            DispatchQueue.main.async {
+                guard let self, token == self.remoteToken else { return }
+                switch outcome {
+                case .success(let (target, entries)):
+                    RemoteSessions.shared.remember(target)
+                    self.showRemote(target, entries, cursorOn: name, recordHistory: recordHistory)
+                case .failure(let error):
+                    self.updateFooter()
+                    if let onFailure {
+                        onFailure()
+                    } else if presentErrors, error as? SFTPError != .cancelled {
+                        Prompt.error(error)
+                    }
+                    // A tab that has never shown anything: home instead.
+                    if self.items.isEmpty {
+                        self.navigate(to: FileManager.default.homeDirectoryForCurrentUser, recordHistory: false, presentErrors: false)
+                    }
+                }
+            }
+        }
+    }
+
+    private func showRemote(_ location: RemoteLocation, _ entries: [RemoteEntry], cursorOn name: String?, recordHistory: Bool) {
+        let url = location.url
+        let sameFolder = url == currentURL
+        if recordHistory && !sameFolder {
+            backStack.append(currentURL)
+            forwardStack.removeAll()
+        }
+        let cursorName = name ?? (sameFolder ? cursorItem?.name : nil)
+        let row = table.selectedRow
+        currentURL = url
+        remote = location
+        archive = nil
+        results = nil
+        showsGitChanges = false
+        history = nil
+        commits = [:]
+        historyToken += 1
+        detailsRead = columns.detailColumns
+        let rows = entries
+            .filter { showHidden || !$0.name.hasPrefix(".") }
+            .map { entry in
+                FileItem(
+                    url: location.child(entry.name).url, name: entry.name, isDirectory: entry.isDirectory,
+                    isSymlink: entry.isSymlink, isHidden: entry.name.hasPrefix("."), size: entry.size, modified: entry.modified)
+            }
+        var list = DirectoryLoader.sort(rows, by: sortOrder)
+        if let parent = location.parent {
+            list.insert(FileItem(url: parent.url, name: "..", isDirectory: true, isParentEntry: true), at: 0)
+        }
+        items = list
+        let names = Set(list.map(\.name))
+        if sameFolder { marked.formIntersection(names) } else { marked.removeAll() }
+        computedSizes.removeAll()
+        watcher = nil
+        trackGit(readAgain: false)
+        table.reloadData()
+        restoreCursor(name: cursorName, fallbackRow: sameFolder ? row : 0)
+        header.path = location.url.absoluteString.removingPercentEncoding ?? location.url.absoluteString
+        updateFooter()
+        delegate?.panelDidNavigate(self)
+        delegate?.panelCursorDidChange(self)
+    }
+
     func goParent() {
         if let opened = openedCommit, let archive, archive.innerPath.isEmpty,
            archive.archive.path == opened.archive.path {
@@ -877,6 +983,17 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             goParent()
         } else if history != nil {
             if let commit = commits[item.name] { openCommit(commit, row: item.name) }
+        } else if remote != nil {
+            if item.isDirectory {
+                navigate(to: item.url)
+            } else if item.isSymlink, let location = RemoteLocation(url: item.url) {
+                // A link may lead to a folder: tried as one, else opened.
+                navigateRemote(location, presentErrors: false) { [weak self] in
+                    self?.send(#selector(MainWindowController.openRemoteFile(_:)))
+                }
+            } else {
+                send(#selector(MainWindowController.openRemoteFile(_:)))
+            }
         } else if item.isNavigable || (enterPackages && item.isDirectory) {
             navigate(to: item.url)
         } else if archive != nil {
@@ -982,6 +1099,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     }
 
     private func computeSize(of item: FileItem) {
+        // On a server the size of a folder would mean reading all of it.
+        guard remote == nil else { return }
         let url = item.url
         let name = item.name
         if let location = archive {
@@ -1187,7 +1306,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Rows can be dragged to the other panel or to other apps. Files in
     /// an archive cannot: they are not on disk yet.
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
-        guard archive == nil, history == nil, items.indices.contains(row), !items[row].isParentEntry else { return nil }
+        guard archive == nil, remote == nil, history == nil, items.indices.contains(row), !items[row].isParentEntry else { return nil }
         return items[row].url as NSURL
     }
 
@@ -1207,7 +1326,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// the directory shown. Nil when the drop makes no sense there.
     func dropDirectory(for urls: [URL], onRow row: Int?) -> URL? {
         // Neither an archive nor a result list is a place to put files in.
-        guard archive == nil, results == nil, !urls.isEmpty else { return nil }
+        guard archive == nil, remote == nil, results == nil, !urls.isEmpty else { return nil }
         if let row, items.indices.contains(row), items[row].isNavigable {
             let folder = items[row].url.standardizedFileURL
             // Not onto itself, nor where it already is.
@@ -1503,7 +1622,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// place changes without its folder telling.
     /// With `restart` a look already under way is dropped: the list changed.
     private func checkRecentChanges(restart: Bool = false) {
-        guard let threshold = recentThreshold, isViewLoaded else { return }
+        guard let threshold = recentThreshold, isViewLoaded, remote == nil else { return }
         if restart {
             recentScan?.stop()
             recentScan = nil

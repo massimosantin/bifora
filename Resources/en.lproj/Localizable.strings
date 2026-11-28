@@ -113,6 +113,7 @@
 "Chiudi le altre schede" = "Close Other Tabs";
 "Chiudi scheda (⌘W)" = "Close tab (⌘W)";
 "Chiudi scheda" = "Close Tab";
+"Ci sono già e vengono sostituiti: %@." = "Already there, and replaced: %@.";
 "Ci sono operazioni in corso" = "Some operations are still running";
 "cifre" = "digits";
 "Clona" = "Clone";
@@ -148,6 +149,11 @@
 "Confronta file" = "Compare Files";
 "Confronto: %@ ↔ %@" = "Comparison: %@ ↔ %@";
 "Confronto…" = "Comparing…";
+"Connessione a %@" = "Connecting to %@";
+"Connessione a %@…" = "Connecting to %@…";
+"Connettersi e ricordare la sua chiave?" = "Connect and remember its key?";
+"Connetti a un server SFTP" = "Connect to SFTP Server";
+"Connetti a un server SFTP…" = "Connect to SFTP Server…";
 "Connetti al server" = "Connect to Server";
 "Connetti al server…" = "Connect to Server…";
 "Connetti" = "Connect";
@@ -169,6 +175,7 @@
 "Copia nell'altro pannello (F5)" = "Copies to the other panel (F5)";
 "Copia percorso" = "Copy Path";
 "Copia" = "Copy";
+"Copiare %@?" = "Copy %@?";
 "copiato" = "copied";
 "Copia…" = "Copy…";
 "corrisponde" = "matches";
@@ -221,6 +228,7 @@
 "Elimina" = "Delete";
 "Eliminandolo quei commit vanno persi." = "Deleting it loses those commits.";
 "Eliminare %@?" = "Delete %@?";
+"Eliminare definitivamente %@ dal server?" = "Delete %@ from the server for good?";
 "Eliminare definitivamente %@?" = "Permanently delete %@?";
 "Eliminare il branch «%@»?" = "Delete the branch “%@”?";
 "eliminato" = "deleted";
@@ -301,6 +309,7 @@
 "Il pannello attivo non è in un repository git" = "The active panel is not in a git repository";
 "Il repository non ha un remote a cui inviare." = "The repository has no remote to push to.";
 "Il repository smette di conoscerlo; ciò che è sul remote resta com'è." = "The repository forgets it; what is on the remote stays as it is.";
+"Il server non ha risposto come atteso." = "The server did not answer as expected.";
 "Il testo è uguale, a parte gli spazi." = "The text is the same, whitespace aside.";
 "Il testo è uguale; cambia solo il modo di andare a capo (%@ e %@)." = "The text is the same; only the line endings differ (%@ and %@).";
 "Il testo è uguale; cambiano i byte (codifica, BOM o fine del file)." = "The text is the same; the bytes differ (encoding, BOM or end of file).";
@@ -310,6 +319,7 @@
 "Impossibile spostare «%@» nel Cestino" = "Cannot move “%@” to the Trash";
 "Impostazioni" = "Settings";
 "Impostazioni…" = "Settings…";
+"In %@." = "To %@.";
 "In %@\n\nEsistente: %@\nNuovo: %@" = "In %@\n\nExisting: %@\nNew: %@";
 "In byte (%@)" = "In bytes (%@)";
 "In conflitto" = "In conflict";
@@ -328,6 +338,8 @@
 "Indirizzo del repository da clonare (per esempio git@github.com:nome/progetto.git):" = "Address of the repository to clone (for example git@github.com:name/project.git):";
 "Indirizzo del server, per esempio smb://server/condivisione:" = "Server address, for example smb://server/share:";
 "Indirizzo di «%@» (per esempio git@github.com:nome/progetto.git):" = "Address of “%@” (for example git@github.com:name/project.git):";
+"Indirizzo non valido" = "Invalid address";
+"Indirizzo, per esempio utente@server:/cartella o sftp://utente@server:2222/cartella. Valgono anche gli host di ~/.ssh/config." = "Address, for example user@server:/folder or sftp://user@server:2222/folder. The hosts of ~/.ssh/config work too.";
 "Informazioni su Bifora" = "About Bifora";
 "Iniziale maiuscola" = "First letter capital";
 "Iniziali Delle Parole" = "Capitals For Each Word";
@@ -358,6 +370,7 @@
 "Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build." = "Files changed in the period, and folders that contain some, get a yellow background; the status line says how many. With View → Highlight Changes from Now only the changes made from that moment count: handy before letting an agent work or starting a build.";
 "Legge di nuovo i due file (⌘R)" = "Reads both files again (⌘R)";
 "Lettere:" = "Letters:";
+"Lettura dal server" = "Reading from the server";
 "Lettura dei file…" = "Reading the files…";
 "Lettura delle righe…" = "Reading the lines…";
 "Lettura dello stato in corso…" = "Reading the status…";
@@ -425,6 +438,7 @@
 "Nome del branch da creare a partire da %@:" = "Name of the branch to create from %@:";
 "Nome del remote:" = "Name of the remote:";
 "Nome della cartella da creare in %@:" = "Name of the folder to create in %@:";
+"Nome della cartella:" = "Name of the folder:";
 "Nome nuovo" = "New Name";
 "Nome o modello, per esempio *.txt; relazione*" = "Name or pattern, for example *.txt; report*";
 "Nome" = "Name";
@@ -449,6 +463,7 @@
 "Nuovo branch…" = "New Branch…";
 "Nuovo indirizzo di «%@»:" = "New address of “%@”:";
 "Nuovo nome per «%@»:" = "New name for “%@”:";
+"Nuovo nome:" = "New name:";
 "Nuovo worktree" = "New Worktree";
 "Nuovo worktree…" = "New Worktree…";
 "Offset in esadecimale:" = "Offset in hexadecimal:";
@@ -466,6 +481,7 @@
 "Parola intera" = "Whole word";
 "Parte da:" = "Starts in:";
 "passo" = "step";
+"Password per %@" = "Password for %@";
 "Per sviluppatori" = "For Developers";
 "Percorso da aprire nel pannello attivo:" = "Path to open in the active panel:";
 "Percorso" = "Path";
@@ -494,6 +510,7 @@
 "Ricerca dei server…" = "Looking for servers…";
 "Ricerca in corso…" = "Searching…";
 "Ricerca…" = "Searching…";
+"Ricorda nel Portachiavi" = "Remember in the Keychain";
 "Ridimensiona" = "Zoom";
 "Riga di comando" = "Command Line";
 "Righe cambiate: %@, aggiunte: %@, tolte: %@" = "Lines changed: %@, added: %@, removed: %@";
@@ -542,6 +559,7 @@
 "Schede" = "Tabs";
 "Scrivania" = "Desktop";
 "Scrivi nella riga di comando dai pannelli" = "Type into the Command Line from the Panels";
+"Scrivi utente@server, utente@server:/cartella o sftp://utente@server/cartella." = "Type user@server, user@server:/folder or sftp://user@server/folder.";
 "Segna due file nel pannello attivo, oppure metti il cursore su un file in ciascun pannello." = "Mark two files in the active panel, or put the cursor on a file in each panel.";
 "Segnalibri (⌃D)" = "Bookmarks (⌃D)";
 "Segnalibri" = "Bookmarks";
@@ -557,6 +575,7 @@
 "Seleziona" = "Select";
 "Selezionati %d di %d — %@ di %@" = "%d of %d selected — %@ of %@";
 "Selezione" = "Selection";
+"Server mai visto: %@" = "Server never seen: %@";
 "Sostituisci" = "Replace";
 "Sostituisci con:" = "Replace with:";
 "Sottocartelle" = "Subfolders";
@@ -572,6 +591,7 @@
 "Sposta/Rinomina…" = "Move/Rename…";
 "Spostamento in corso" = "Moving";
 "Spostamento nel Cestino" = "Moving to Trash";
+"Spostare %@?" = "Move %@?";
 "Spostare nel Cestino %@?" = "Move %@ to the Trash?";
 "Stage" = "Stage";
 "Stash" = "Stash";
@@ -582,6 +602,7 @@
 "Su questo Mac git non è installato." = "git is not installed on this Mac.";
 "Su questo Mac git non è installato: lo installano Xcode e i Command Line Tools di Apple." = "git is not installed on this Mac: Xcode and Apple's Command Line Tools install it.";
 "Su questo volume il Cestino potrebbe non esistere, come capita con i volumi di rete. Eliminarlo definitivamente? L'operazione non può essere annullata." = "This volume may have no Trash, as happens with network volumes. Delete it permanently? This cannot be undone.";
+"Su un server non c'è il Cestino." = "A server has no Trash.";
 "Taglia" = "Cut";
 "Terminale" = "Terminal";
 "Terminale:" = "Terminal:";

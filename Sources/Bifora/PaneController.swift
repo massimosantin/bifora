@@ -32,14 +32,16 @@ struct TabState {
     var url: URL
     var sort = FileSortOrder()
 
-    var encoded: [String: String] { ["path": url.path, "sort": sort.encoded] }
+    /// A folder of a server keeps its whole `sftp://` address.
+    var encoded: [String: String] { ["path": url.isFileURL ? url.path : url.absoluteString, "sort": sort.encoded] }
 
     static func decode(_ raw: Any?) -> [TabState] {
         guard let list = raw as? [[String: Any]] else { return [] }
         return list.compactMap { entry in
             guard let path = entry["path"] as? String, !path.isEmpty else { return nil }
+            let remote = path.lowercased().hasPrefix(RemoteLocation.scheme + "://") ? URL(string: path) : nil
             return TabState(
-                url: URL(fileURLWithPath: path),
+                url: remote ?? URL(fileURLWithPath: path),
                 sort: FileSortOrder(encoded: entry["sort"] as? String))
         }
     }
@@ -331,6 +333,9 @@ final class PaneController: NSViewController, PanelDelegate {
         case place(URL)
         case server(NetworkServer)
         case connectToServer
+        /// A server reached with SFTP: one used lately, or named in ~/.ssh/config.
+        case sftp(RemoteLocation)
+        case connectSFTP
     }
 
     private final class LocationBox: NSObject {
@@ -437,6 +442,17 @@ final class PaneController: NSViewController, PanelDelegate {
         }
         add(L("Connetti al server…"), .connectToServer, icon: symbol("network"))
 
+        menu.addItem(.sectionHeader(title: "SFTP"))
+        var servers = RemoteSessions.shared.recent
+        for host in RemoteSessions.configuredHosts where !servers.contains(where: { $0.host == host && $0.user == nil }) {
+            servers.append(RemoteLocation(host: host))
+        }
+        for server in servers {
+            add(server.title, .sftp(server), icon: symbol("externaldrive.connected.to.line.below"),
+                toolTip: server.path.isEmpty ? server.title : server.title + ":" + server.path)
+        }
+        add(L("Connetti a un server SFTP…"), .connectSFTP, icon: symbol("lock.shield"))
+
         updateVolumeSelection()
     }
 
@@ -452,6 +468,16 @@ final class PaneController: NSViewController, PanelDelegate {
     }
 
     private func updateVolumeSelection() {
+        // On a server: that server.
+        if let remote = current.remote {
+            let match = volumePopup.itemArray.first { item in
+                guard case .sftp(let server)? = (item.representedObject as? LocationBox)?.location else { return false }
+                return server.server == remote.server
+            }
+            volumePopup.select(match)
+            updateBookmarksButton()
+            return
+        }
         // Inside an archive, the volume the archive is on.
         let currentRoot = rootPath(of: current.workingDirectory)
         let match = volumePopup.itemArray.first { item in
@@ -464,7 +490,7 @@ final class PaneController: NSViewController, PanelDelegate {
 
     /// A full star when the directory shown is one of the bookmarks.
     @objc private func updateBookmarksButton() {
-        let bookmarked = BookmarkStore.shared.list.index(of: current.workingDirectory) != nil
+        let bookmarked = !current.isRemote && BookmarkStore.shared.list.index(of: current.workingDirectory) != nil
         bookmarksButton.image = NSImage(
             systemSymbolName: bookmarked ? "star.fill" : "star", accessibilityDescription: L("Segnalibri"))
     }
@@ -495,6 +521,10 @@ final class PaneController: NSViewController, PanelDelegate {
             if let url = server.url { connect(to: url) }
         case .connectToServer:
             askServerAddress()
+        case .sftp(let location):
+            current.navigate(to: location.url)
+        case .connectSFTP:
+            NSApp.sendAction(#selector(MainWindowController.connectSFTP(_:)), to: nil, from: self)
         }
         // The dropdown shows where the panel is, not the item just picked.
         updateVolumeSelection()
@@ -507,6 +537,10 @@ final class PaneController: NSViewController, PanelDelegate {
             title: L("Connetti al server"),
             message: L("Indirizzo del server, per esempio smb://server/condivisione:"),
             defaultValue: defaults.string(forKey: "lastServerAddress") ?? "smb://", okTitle: L("Connetti")) else { return }
+        if typed.lowercased().hasPrefix(RemoteLocation.scheme + "://"), let location = RemoteLocation.parse(typed) {
+            current.navigate(to: location.url)
+            return
+        }
         guard let url = NetworkServer.url(fromTyped: typed) else {
             NSSound.beep()
             return

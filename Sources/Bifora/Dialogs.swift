@@ -125,6 +125,13 @@ enum Prompt {
     }
 
     static func error(_ error: Error) {
+        #if DEBUG
+        // A scripted run has nobody to press OK: the message is printed.
+        if ProcessInfo.processInfo.environment["BIFORA_SNAPSHOT"] != nil {
+            FileHandle.standardError.write(Data("error: \(error.localizedDescription)\n".utf8))
+            return
+        }
+        #endif
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = L("Operazione non riuscita")

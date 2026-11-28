@@ -208,6 +208,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Recent changes | The moment from which changes count (period or mark), files changed after it, folders with a change deep inside, a file removed, changes inside `.git` left out, the limit of entries looked at. |
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
+| SFTP | Addresses typed in every form and as URLs, parent and child folders; listings of `sftp` with dates of this year and of others, links, hidden files; paths escaped so that spaces, quotes and `*`, `?`, `[` are taken literally. On a private ssh server started by the test: connecting, home folder, listing, download and upload of files and folders with awkward names, rename, new folder, deleting folders with what they hold, a missing folder; a passphrase asked through `SSH_ASKPASS`, and a connection refused without the right key. |
 | Agents | The known agents and their commands, a command with options not taken for one of them; the folder of the panel or the top of the repository; the script starts the command in the folder. |
 | Go to file | Letters in order and not, capitals and spaces ignored, letters across folders; the file name before the folders, letters in a row before scattered ones, a shorter path first; the limit of results. |
 | Checksums and utilities | MD5, SHA-1, SHA-256, SHA-512 of known texts and of an empty file, a file read in several pieces with progress, cancelled; checksums compared whatever their capitals and spaces; files of checksums in the GNU and BSD forms with comments and bad lines; executable bits added where reading is allowed and taken away; relative paths between folders. |
@@ -599,6 +600,25 @@ Left panel on `docs` of this repository.
 | A-02 | In a subfolder of a repository, Commands → Launch Agent Here (Ctrl+Cmd+A). | The terminal of the Terminal section opens in the folder of the panel and runs the command; with Starts in: the top of the repository, it opens there. | never |
 | A-03 | An agent that is not installed. | The terminal says the command is not found and stays open in the folder. | never |
 
+### 12l. SFTP panels
+
+Setup: a server you can reach with ssh. For a private one on this Mac,
+as in the automated tests: make a host key and a client key with
+`ssh-keygen`, write an `sshd_config` with `Port 2222`, `ListenAddress
+127.0.0.1`, `HostKey`, `AuthorizedKeysFile`, `UsePAM no`, `StrictModes no`,
+`Subsystem sftp internal-sftp`, and start `/usr/sbin/sshd -f` on it.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| F-01 | Go → Connect to SFTP Server (Ctrl+Cmd+K), `user@host:/folder`. | The panel shows the folder of the server: names (spaces, quotes, `*`, `[1]` included), sizes, dates; the header shows the `sftp://` address, the dropdown the server, the tab its folder. | scripted |
+| F-02 | A server seen for the first time; a key with a passphrase; a server that wants a password. | Bifora asks to confirm the key of the server, then the passphrase or the password in its own dialog; "Remember in the Keychain" keeps the password for the next time. Cancel leaves the panel where it was. | scripted (key, passphrase, cancel); password never |
+| F-03 | Mark a file and a folder on the server, F5 to a local panel; F5 a local file to the server. | Both are copied, folders with what they hold; names that exist are listed in the question before being replaced. | scripted |
+| F-04 | F7, Shift+F6, F8 on the server. | A folder is made; the file is renamed; after a question that says there is no Trash, it is deleted. | scripted |
+| F-05 | F3 and Return on a file of the server. | It is copied to this Mac and shown in the viewer, or opened in its application. | scripted (viewer) |
+| F-06 | F6 between two folders of the same server; F5 between two servers. | The move is a rename on the server; the copy goes through a folder of this Mac. | never |
+| F-07 | Quit with a tab on the server and open Bifora again. | The tab connects again to the same folder (asking for the password if not kept). | never |
+| F-08 | Commands that need files on this Mac (F4, pack, checksums, git…) with the cursor on the server. | They are dimmed. | scripted |
+
 ### 13. Bookmarks
 
 | ID | Steps | Expected | Checked |
@@ -757,6 +777,11 @@ These are choices or gaps, not failures.
   The comparison of files works line by line up to 16 MB a file; larger
   and binary files are compared byte by byte only, and nothing can be
   copied from one side to the other.
+- SFTP copies a whole folder in one go, without the progress of each file,
+  and replaces what has the same name without asking file by file; F4 on a
+  server does not edit (copy the file to this Mac first). Servers are
+  reached with the `ssh` of macOS: keyboard-interactive logins other than a
+  password and a passphrase are not supported.
 - The highlighting of recent changes looks into each folder of the list
   every five seconds, up to 20,000 entries a folder; changes deeper than
   that are not seen, and build folders (`node_modules`, `.build`) count like

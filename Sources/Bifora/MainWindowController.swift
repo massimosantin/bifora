@@ -56,7 +56,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     var other: PanelViewController { otherPane.current }
     private let splitView = NSSplitView()
     private var showHidden: Bool
-    private var operationRunning = false
+    var operationRunning = false
     /// The sheet of the operation holding the window: a delayed "show" must
     /// not bring up the sheet of an operation that has already ended.
     private var progressSheet: ProgressSheet?
@@ -251,6 +251,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// Whether a command makes sense right now. Shared by the menus and
     /// the toolbar, so a button is dimmed exactly when its menu item is.
     private func canPerform(_ action: Selector?) -> Bool {
+        // A folder on a server: only what can be done there over SFTP.
+        if let action, active.isRemote, Self.localOnly.contains(action) { return false }
+        if let action, other.isRemote, Self.needsLocalOther.contains(action) { return false }
         switch action {
         case #selector(goBack(_:)): return active.canGoBack
         case #selector(goForward(_:)): return active.canGoForward
@@ -916,6 +919,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// F3: Quick Look, or Bifora's viewer for text when it is chosen in
     /// the settings.
     @objc func viewFile(_ sender: Any?) {
+        if active.isRemote {
+            remoteView()
+            return
+        }
         if Preferences.shared.usesBuiltInViewer, let item = active.cursorItem, !item.isParentEntry, !item.isDirectory,
            !Self.readsBetterInQuickLook(item.name) {
             if QLPreviewPanel.sharedPreviewPanelExists(), let preview = QLPreviewPanel.shared(), preview.isVisible {
@@ -944,6 +951,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     /// File → View in Bifora: the viewer, whatever the file.
     @objc func viewFileInBifora(_ sender: Any?) {
+        if active.isRemote {
+            remoteView(inBifora: true)
+            return
+        }
         let panel = active
         guard !panel.isShowingHistory, let item = panel.cursorItem, !item.isParentEntry, !item.isDirectory else {
             NSSound.beep()
@@ -1166,6 +1177,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     @objc func moveFiles(_ sender: Any?) { askAndTransfer(move: true) }
 
     private func askAndTransfer(move: Bool) {
+        if active.isRemote || other.isRemote {
+            remoteTransfer(move: move)
+            return
+        }
         let panel = active
         let sources = panel.targets()
         guard !sources.isEmpty else {
@@ -1222,6 +1237,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     @objc func renameFile(_ sender: Any?) {
+        if active.isRemote {
+            remoteRename()
+            return
+        }
         guard !active.isShowingHistory, let item = active.cursorItem, !item.isParentEntry else {
             NSSound.beep()
             return
@@ -1248,6 +1267,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     @objc func newFolder(_ sender: Any?) {
+        if active.isRemote {
+            remoteNewFolder()
+            return
+        }
         if refusesChange(in: active) { return }
         guard let typed = Prompt.text(
             title: L("Nuova cartella"), message: L("Nome della cartella da creare in %@:", active.currentURL.lastPathComponent),
@@ -1271,6 +1294,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     @objc func deleteFiles(_ sender: Any?) { askAndRemove(toTrash: false) }
 
     private func askAndRemove(toTrash: Bool) {
+        if active.isRemote {
+            remoteDelete()
+            return
+        }
         let urls = active.targets()
         guard !urls.isEmpty else {
             NSSound.beep()
