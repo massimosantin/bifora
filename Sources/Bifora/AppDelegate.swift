@@ -115,6 +115,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// row, `syncDirection:leftToRight+delete` and `syncOption:content=on`
     /// set its choices, `syncStart:` presses Synchronize and `syncGo:path`
     /// shows a row in the panels,
+    /// `fkeyMenu:6` prints the right-click menu of the F6 button and
+    /// `fkeyChoose:6|Rinomina…` runs one of its items, `fkeyFlags:shift`
+    /// holds modifier keys down (`fkeyFlags:` lets them go) and prints the
+    /// labels of the F-key bar, `fkeyPress:6` clicks one of its buttons,
     /// `wait:2` pauses. The commit message comes from `BIFORA_ANSWERS`.
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
@@ -331,6 +335,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if !SyncWindowController.shared.debugReveal(path: String(action.dropFirst(7))) {
                     FileHandle.standardError.write(Data("Riga assente: \(action)\n".utf8))
                 }
+            } else if action.hasPrefix("fkeyMenu:") {
+                // fkeyMenu:6 prints the right-click menu of the F6 button
+                // and whether each item is available now.
+                if let menu = mainWindowController?.functionKeyBar.menu(forKey: Int(action.dropFirst(9)) ?? 0) {
+                    menu.update()
+                    let lines = menu.items.map { item -> String in
+                        item.isSeparatorItem ? "-" : "\(item.isEnabled ? "+" : "-") \(item.title)  [\(Self.describe(item.keyEquivalentModifierMask))F\((item.keyEquivalent.unicodeScalars.first.map { Int($0.value) } ?? NSF1FunctionKey) - NSF1FunctionKey + 1)]"
+                    }
+                    FileHandle.standardError.write(Data((lines.joined(separator: "\n") + "\n").utf8))
+                }
+            } else if action.hasPrefix("fkeyChoose:") {
+                // fkeyChoose:6|Rinomina… runs that item of the F6 menu as a click would.
+                let fields = action.dropFirst(11).split(separator: "|", maxSplits: 1).map(String.init)
+                let menu = mainWindowController?.functionKeyBar.menu(forKey: Int(fields[0]) ?? 0)
+                menu?.update()
+                if let menu, fields.count == 2, let index = menu.items.firstIndex(where: { $0.title == fields[1] }),
+                   menu.items[index].isEnabled {
+                    menu.performActionForItem(at: index)
+                } else {
+                    FileHandle.standardError.write(Data("Voce assente o disattivata: \(action)\n".utf8))
+                }
+            } else if action.hasPrefix("fkeyFlags:") {
+                // fkeyFlags:shift+option holds those keys down (fkeyFlags: lets
+                // them go) and prints the labels of the F-key bar.
+                var flags: NSEvent.ModifierFlags = []
+                for name in action.dropFirst(10).split(separator: "+") {
+                    switch name {
+                    case "control": flags.insert(.control)
+                    case "shift": flags.insert(.shift)
+                    case "option": flags.insert(.option)
+                    case "command": flags.insert(.command)
+                    default: break
+                    }
+                }
+                if let window = mainWindowController?.window,
+                   let event = NSEvent.keyEvent(
+                    with: .flagsChanged, location: .zero, modifierFlags: flags,
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                    context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 56) {
+                    NSApp.postEvent(event, atStart: false)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+                    let labels = self?.mainWindowController?.functionKeyBar.debugLabels ?? []
+                    let key = self?.mainWindowController?.window?.isKeyWindow == true ? "" : " (finestra non attiva)"
+                    FileHandle.standardError.write(Data("\(labels.joined(separator: " | "))\(key)\n".utf8))
+                }
+            } else if action.hasPrefix("fkeyPress:") {
+                // fkeyPress:6 clicks the F6 button with the labels as they are.
+                if mainWindowController?.functionKeyBar.debugPress(key: Int(action.dropFirst(10)) ?? 0) != true {
+                    FileHandle.standardError.write(Data("Pulsante disattivato: \(action)\n".utf8))
+                }
             } else if action.hasPrefix("wait:") {
                 pause = Double(action.dropFirst(5)) ?? 1
             } else {
@@ -423,6 +478,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Sends a key press the way AppKit does: shortcuts of the window, then
     /// of the menu bar, then the view with the keyboard focus.
+    private static func describe(_ flags: NSEvent.ModifierFlags) -> String {
+        (flags.contains(.control) ? "⌃" : "") + (flags.contains(.option) ? "⌥" : "")
+            + (flags.contains(.shift) ? "⇧" : "") + (flags.contains(.command) ? "⌘" : "")
+    }
+
     private func pressKey(code: UInt16, characters: String, flags: NSEvent.ModifierFlags = []) {
         guard let window = mainWindowController?.window,
               let event = NSEvent.keyEvent(

@@ -251,29 +251,54 @@ final class PathHeaderView: NSView {
     var gitAnchor: NSView { gitLabel }
 }
 
-/// The F-key legend at the bottom of the window; every button is clickable.
+/// The F-key legend at the bottom of the window. Every button is clickable.
+/// A right click on one lists what its key does alone and together with
+/// Shift, Option, Control and Command, and runs the one chosen. While Shift
+/// or Option is held, the labels show what the keys do with them and a
+/// click runs that; keys that do nothing then are dimmed.
 final class FunctionKeyBar: NSView {
+    private struct Button {
+        let number: Int
+        let title: String
+        let action: Selector
+        let view: FunctionKeyButton
+    }
+
+    /// What a function key does with some modifiers.
+    struct Command {
+        let title: String
+        let action: Selector
+        let modifiers: NSEvent.ModifierFlags
+    }
+
+    private var buttons: [Button] = []
+    private var monitor: Any?
+    private var observers: [NSObjectProtocol] = []
+    /// The modifiers the labels are showing.
+    private(set) var shownModifiers: NSEvent.ModifierFlags = []
+
     init() {
         super.init(frame: .zero)
-        let definitions: [(String, Selector)] = [
-            (L("F2 Aggiorna"), #selector(MainWindowController.refresh(_:))),
-            (L("F3 Visualizza"), #selector(MainWindowController.viewFile(_:))),
-            (L("F4 Modifica"), #selector(MainWindowController.editFile(_:))),
-            (L("F5 Copia"), #selector(MainWindowController.copyFiles(_:))),
-            (L("F6 Sposta"), #selector(MainWindowController.moveFiles(_:))),
-            (L("F7 Nuova cartella"), #selector(MainWindowController.newFolder(_:))),
-            (L("F8 Elimina"), #selector(MainWindowController.trashFiles(_:))),
+        let definitions: [(Int, String, Selector)] = [
+            (2, L("F2 Aggiorna"), #selector(MainWindowController.refresh(_:))),
+            (3, L("F3 Visualizza"), #selector(MainWindowController.viewFile(_:))),
+            (4, L("F4 Modifica"), #selector(MainWindowController.editFile(_:))),
+            (5, L("F5 Copia"), #selector(MainWindowController.copyFiles(_:))),
+            (6, L("F6 Sposta"), #selector(MainWindowController.moveFiles(_:))),
+            (7, L("F7 Nuova cartella"), #selector(MainWindowController.newFolder(_:))),
+            (8, L("F8 Elimina"), #selector(MainWindowController.trashFiles(_:))),
         ]
-        let buttons = definitions.map { title, action -> NSButton in
-            let button = NSButton(title: title, target: nil, action: action)
-            button.bezelStyle = .smallSquare
-            button.font = .systemFont(ofSize: 12)
-            button.refusesFirstResponder = true
-            button.lineBreakMode = .byTruncatingTail
-            button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            return button
+        for (number, title, action) in definitions {
+            let view = FunctionKeyButton(title: title, target: nil, action: action)
+            view.bezelStyle = .smallSquare
+            view.font = .systemFont(ofSize: 12)
+            view.refusesFirstResponder = true
+            view.lineBreakMode = .byTruncatingTail
+            view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            view.menuProvider = { [weak self] in self?.menu(forKey: number) }
+            buttons.append(Button(number: number, title: title, action: action, view: view))
         }
-        let stack = NSStackView(views: buttons)
+        let stack = NSStackView(views: buttons.map(\.view))
         stack.orientation = .horizontal
         stack.distribution = .fillEqually
         stack.spacing = 4
@@ -286,10 +311,135 @@ final class FunctionKeyBar: NSView {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
             stack.heightAnchor.constraint(equalToConstant: 24),
         ])
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            self?.followModifiers(event.modifierFlags)
+            return event
+        }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    deinit {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        observers.forEach(NotificationCenter.default.removeObserver)
+    }
+
+    /// The labels go back to normal when the window stops being the one
+    /// that gets the keys (a sheet, another window, another app).
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        guard let window else { return }
+        for name in [NSWindow.didResignKeyNotification, NSWindow.didBecomeKeyNotification] {
+            observers.append(NotificationCenter.default.addObserver(
+                forName: name, object: window, queue: .main
+            ) { [weak self] _ in
+                self?.followModifiers(NSEvent.modifierFlags)
+            })
+        }
+    }
+
+    private func followModifiers(_ flags: NSEvent.ModifierFlags) {
+        show(modifiers: window?.isKeyWindow == true ? flags : [])
+    }
+
+    /// Shows the labels for `flags`. Only Shift and Option change them:
+    /// Command is held for the menu shortcuts, and Control with a click is a
+    /// right click.
+    func show(modifiers flags: NSEvent.ModifierFlags) {
+        var modifiers = flags.intersection([.shift, .option, .control, .command])
+        if !modifiers.isDisjoint(with: [.control, .command]) { modifiers = [] }
+        guard modifiers != shownModifiers else { return }
+        shownModifiers = modifiers
+        for button in buttons {
+            if modifiers.isEmpty {
+                button.view.title = button.title
+                button.view.action = button.action
+                button.view.isEnabled = true
+            } else if let command = commands(forKey: button.number).first(where: { $0.modifiers == modifiers }) {
+                var title = command.title
+                if title.hasSuffix("…") { title.removeLast() }
+                button.view.title = "F\(button.number) \(title)"
+                button.view.action = command.action
+                button.view.isEnabled = true
+            } else {
+                button.view.title = "F\(button.number)"
+                button.view.isEnabled = false
+            }
+        }
+    }
+
+    /// What function key `number` does, alone first: read from the menu
+    /// bar, so that it always matches the shortcuts there.
+    func commands(forKey number: Int) -> [Command] {
+        guard let button = buttons.first(where: { $0.number == number }),
+              let scalar = UnicodeScalar(NSF1FunctionKey + number - 1) else { return [] }
+        let key = String(Character(scalar))
+        let relevant: NSEvent.ModifierFlags = [.shift, .option, .control, .command]
+        var found: [Command] = []
+        var titleOfMain: String?
+        func collect(_ menu: NSMenu) {
+            for item in menu.items {
+                if let submenu = item.submenu { collect(submenu) }
+                guard let action = item.action else { continue }
+                if action == button.action, titleOfMain == nil { titleOfMain = item.title }
+                guard item.keyEquivalent == key else { continue }
+                let modifiers = item.keyEquivalentModifierMask.intersection(relevant)
+                if !found.contains(where: { $0.modifiers == modifiers }) {
+                    found.append(Command(title: item.title, action: action, modifiers: modifiers))
+                }
+            }
+        }
+        if let main = NSApp.mainMenu { collect(main) }
+        // The file list handles some keys itself, F2 for one.
+        if !found.contains(where: { $0.modifiers.isEmpty }) {
+            let title = titleOfMain ?? String(button.title.drop { $0 != " " }.dropFirst())
+            found.append(Command(title: title, action: button.action, modifiers: []))
+        }
+        func rank(_ flags: NSEvent.ModifierFlags) -> Int {
+            (flags.contains(.shift) ? 1 : 0) + (flags.contains(.option) ? 2 : 0)
+                + (flags.contains(.control) ? 4 : 0) + (flags.contains(.command) ? 8 : 0)
+        }
+        return found.sorted { rank($0.modifiers) < rank($1.modifiers) }
+    }
+
+    /// The menu of a button: the key alone, then with Shift and Option,
+    /// then with Control and Command, each group apart.
+    func menu(forKey number: Int) -> NSMenu {
+        let menu = NSMenu()
+        guard let scalar = UnicodeScalar(NSF1FunctionKey + number - 1) else { return menu }
+        var group = -1
+        for command in commands(forKey: number) {
+            let thisGroup = command.modifiers.isEmpty ? 0
+                : command.modifiers.isDisjoint(with: [.control, .command]) ? 1 : 2
+            if group >= 0, thisGroup != group { menu.addItem(.separator()) }
+            group = thisGroup
+            let item = NSMenuItem(title: command.title, action: command.action, keyEquivalent: String(Character(scalar)))
+            item.keyEquivalentModifierMask = command.modifiers
+            menu.addItem(item)
+        }
+        return menu
+    }
+
+    /// Presses a button as a click would, with the labels as they are.
+    func debugPress(key number: Int) -> Bool {
+        guard let button = buttons.first(where: { $0.number == number }), button.view.isEnabled else { return false }
+        button.view.performClick(nil)
+        return true
+    }
+
+    var debugLabels: [String] { buttons.map { $0.view.isEnabled ? $0.view.title : "(\($0.view.title))" } }
+}
+
+/// A button of the F-key bar: its right-click menu is made when it opens.
+final class FunctionKeyButton: NSButton {
+    var menuProvider: (() -> NSMenu?)?
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        menuProvider?() ?? super.menu(for: event)
+    }
 }
 
 /// Calls `onChange` (throttled) when entries are added to, removed from or

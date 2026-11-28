@@ -59,7 +59,7 @@ Dall'alto in basso la finestra contiene:
 4. **Riga di stato** (una per pannello) – quanti file e cartelle contiene la cartella e la loro dimensione totale, oppure, se ci sono file selezionati, "Selezionati *n* di *m* — *dimensione* di *dimensione*". Mostra anche lo spazio libero sul volume.
 5. **Pannello dell'output** – compare quando un comando della riga di comando stampa qualcosa. Ctrl+O lo mostra o lo nasconde; Esc lo nasconde.
 6. **Riga di comando** – un prompt `zsh` nella cartella del pannello attivo (sezione 9).
-7. **Barra dei tasti funzione** – F2 Aggiorna, F3 Visualizza, F4 Modifica, F5 Copia, F6 Sposta, F7 Nuova cartella, F8 Elimina. Ognuno è anche un pulsante cliccabile.
+7. **Barra dei tasti funzione** – F2 Aggiorna, F3 Visualizza, F4 Modifica, F5 Copia, F6 Sposta, F7 Nuova cartella, F8 Elimina. Ognuno è anche un pulsante cliccabile. Il clic destro (o Ctrl+clic) su un pulsante elenca cosa fa il suo tasto da solo e insieme a Maiusc, Opzione e Ctrl, per esempio Rinomina (Maiusc+F6) e Ordina per dimensione (Ctrl+F6) su F6; scegli una voce per eseguirla. Mentre tieni premuto Maiusc o Opzione i pulsanti mostrano cosa fanno i tasti con quel modificatore (F6 Rinomina, F8 Elimina definitivamente…) e il clic esegue quello; i tasti che non fanno nulla appaiono attenuati.
 
 ### Pannello attivo e pannello inattivo
 

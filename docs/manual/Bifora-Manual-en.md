@@ -55,7 +55,7 @@ From top to bottom the window holds:
 4. **Status line** (one per panel) – how many files and folders the folder holds and their total size, or, while files are marked, "*n* of *m* selected — *size* of *size*". It also shows the free space on the volume.
 5. **Output pane** – appears when a command from the command line prints something. Ctrl+O shows or hides it; Esc hides it.
 6. **Command line** – a `zsh` prompt in the folder of the active panel (section 9).
-7. **Function-key bar** – F2 Refresh, F3 View, F4 Edit, F5 Copy, F6 Move, F7 New Folder, F8 Delete. Each one is also a button you can click.
+7. **Function-key bar** – F2 Refresh, F3 View, F4 Edit, F5 Copy, F6 Move, F7 New Folder, F8 Delete. Each one is also a button you can click. A right click (or Control-click) on a button lists what its key does alone and with Shift, Option and Control, for example Rename (Shift+F6) and Sort by Size (Control+F6) on F6; choose an item to run it. While you hold Shift or Option the buttons show what the keys do with it (F6 Rename, F8 Delete Permanently…), and clicking runs that; keys that do nothing with it are dimmed.
 
 ### Active and inactive panel
 

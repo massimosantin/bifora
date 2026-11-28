@@ -132,6 +132,10 @@ Steps:
 | `format:<key>=<value>` | Changes a format (`format:dateStyle=iso`). |
 | `operations:` | Prints the operations running in the background, one per line. While open, the operations panel is also saved as `out-operations.png`. |
 | `debugSendToBackground:` | Presses "In Background" on the progress sheet of the operation holding the window. A sheet still on the window at the end is saved as `out-sheet.png`. |
+| `fkeyMenu:<n>` | Prints the right-click menu of the F*n* button: each item with its shortcut, `+` if available now, `-` if not; a lone `-` is a separator. |
+| `fkeyChoose:<n>\|<title>` | Runs that item of the F*n* menu, as choosing it would (`fkeyChoose:6\|Rinomina…`). |
+| `fkeyFlags:<mods>` | Holds those modifiers down as a real key press would (`fkeyFlags:shift+option`; `fkeyFlags:` lets them go) and prints the labels of the F-key bar, dimmed ones in brackets. |
+| `fkeyPress:<n>` | Clicks the F*n* button with the labels as they are. |
 | `wait:<seconds>` / `terminate:` | Pauses / quits through the normal quit path. |
 | `quit:` | Quits as the menu does. Use it rather than `terminate:` while operations are running: `terminate:` runs inside a block of the main queue, where the wait for them to stop never ends. Asking to stop them takes `yes` from `BIFORA_ANSWERS`. |
 
@@ -282,6 +286,8 @@ Unless stated, the destination is the folder of the other panel.
 | F-16 | File → Show in Finder; File → Copy Path. | The Finder shows the item; the clipboard holds its full path. | never |
 | F-17 | Right-click a file. | A context menu with the same commands appears and works. | never |
 | F-18 | Click each F-key button at the bottom. | Same effect as the key. | never |
+| F-18a | Right-click each F-key button (and Control-click one). | A menu with what the key does alone, then with Shift and Option, then with Control: F2 Refresh, Compare Folders (⇧F2), Volumes of the Right Panel (⌥F2); F6 Move/Rename, Rename (⇧F6), Sort by Size (⌃F6) and so on. Items that cannot be used now are dimmed; choosing one runs it. | scripted |
+| F-18b | Hold Shift, then Option, then both, then Command; click F6 while holding Shift. | With Shift the bar reads F2 Compare Folders, F6 Rename, F8 Delete Permanently and the other keys are dimmed; with Option F2 Volumes of the Right Panel, F3 Show Diff, F5 Pack, F7 Find Files; with both all dimmed; Command and Control leave the labels alone. Shift+click on F6 renames. Letting go restores the labels, also when a dialog opened meanwhile. | scripted (keys pressed by hand: never) |
 | F-19 | F8 on a file of a volume without a Trash (a network share, or a FAT disk image with a plain file called `.Trashes` at its root). | After the usual question, a second one: the item cannot go to the Trash; Skip (the default, Return), Delete, Delete All, Cancel. Skip leaves the file; Delete All does not ask again for the other items. | auto (core) |
 | F-20 | Copy and move across volumes a folder of about 25,000 items in nested folders with hidden files, links, a hard link, a named pipe, a read-only folder, a locked file, an app bundle and names with accents and emoji. | The copy is identical (contents, permissions, dates of files and folders, extended attributes, flags). The move leaves behind only what cannot be removed (the locked file, the contents of the read-only folder), with an error each. | scripted |
 | F-21 | Copy onto a volume with too little space. | An error "No space left on device" for the file that does not fit, with Skip, Skip All, Cancel; no truncated file stays behind. | scripted (core) |

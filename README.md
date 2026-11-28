@@ -106,7 +106,7 @@ from, and the measure of the two lights.
   on a commit opens its files as they were, like a folder: F5 copies an old
   version back, Option+F3 shows what the commit changed.
 - **Drag and drop** between the panels and with other apps.
-- **Customisable toolbar**, and a clickable row of function keys.
+- **Customisable toolbar**, and a clickable row of function keys: a right click on one lists what it does with Shift, Option and Control, and while Shift or Option is held the buttons show and run those commands.
 - **English and Italian**, chosen in the settings independently of the formats
   of dates, numbers and file sizes.
 

@@ -71,6 +71,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     private let commandLine = CommandLineView()
     private let console = ConsoleView()
+    let functionKeyBar = FunctionKeyBar()
     private var consoleHidden: NSLayoutConstraint?
     private var consoleShown: NSLayoutConstraint?
     private var runningCommand: ShellCommand?
@@ -152,7 +153,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         splitView.addArrangedSubview(leftPane.view)
         splitView.addArrangedSubview(rightPane.view)
 
-        let bar = FunctionKeyBar()
+        let bar = functionKeyBar
         bar.translatesAutoresizingMaskIntoConstraints = false
 
         console.translatesAutoresizingMaskIntoConstraints = false
