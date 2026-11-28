@@ -14,6 +14,7 @@ public enum FileOperationError: LocalizedError, Equatable {
     case emptyDestination
     case sameFile(String)
     case intoItself(String)
+    case specialFile(String)
 
     public var errorDescription: String? {
         switch self {
@@ -23,6 +24,8 @@ public enum FileOperationError: LocalizedError, Equatable {
             return L("«%@»: origine e destinazione coincidono.", name)
         case .intoItself(let name):
             return L("Non è possibile copiare o spostare la cartella «%@» dentro se stessa.", name)
+        case .specialFile(let name):
+            return L("«%@» è un file speciale (socket o dispositivo) e non può essere copiato.", name)
         }
     }
 }
@@ -55,8 +58,27 @@ public enum TransferPlan {
             let from = source.standardizedFileURL.path
             let to = destination.standardizedFileURL.path
             if from == to { throw FileOperationError.sameFile(source.lastPathComponent) }
-            if to.hasPrefix(from + "/") { throw FileOperationError.intoItself(source.lastPathComponent) }
+            if to.hasPrefix(from + "/") || lies(destination, inside: source) {
+                throw FileOperationError.intoItself(source.lastPathComponent)
+            }
             return TransferPair(source: source, destination: destination)
+        }
+    }
+
+    /// True when one of the folders above `destination` is the folder
+    /// `source` itself, even if reached by another spelling: through a
+    /// symbolic link, or with other capitals on a case-insensitive volume.
+    static func lies(_ destination: URL, inside source: URL) -> Bool {
+        var info = stat()
+        guard lstat(source.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else { return false }
+        var folder = destination.standardizedFileURL.path as NSString
+        while true {
+            folder = folder.deletingLastPathComponent as NSString
+            var above = stat()
+            if stat(folder as String, &above) == 0 && above.st_dev == info.st_dev && above.st_ino == info.st_ino {
+                return true
+            }
+            if folder.length <= 1 { return false }
         }
     }
 }

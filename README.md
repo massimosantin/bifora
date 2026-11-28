@@ -39,8 +39,9 @@ from, and the measure of the two lights.
   sort order and history. Tabs, folders and window layout are restored at the
   next launch.
 - **Keyboard first.** F3 view, F4 edit, F5 copy, F6 move, F7 new folder, F8
-  trash; Insert and Space to mark files; `+`, `-`, `*` on the keypad to mark by
-  pattern.
+  trash (where there is no Trash, as on network shares, it asks before
+  deleting for good); Insert and Space to mark files; `+`, `-`, `*` on the
+  keypad to mark by pattern.
 - **Command line.** Commands run in a real `zsh` with your own configuration,
   in the folder of the active panel. `cd` moves the panel; Ctrl+Return inserts
   the file under the cursor; output appears in a pane inside the window.

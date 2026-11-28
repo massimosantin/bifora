@@ -157,6 +157,18 @@ final class Sandbox {
             try TransferPlan.resolve(sources: [file], typed: "  ", relativeTo: box.root)
         }
     }
+
+    @Test func rejectsSelfNestingThroughALink() throws {
+        let box = try Sandbox()
+        let dir = try box.dir("folder/sub")
+        try FileManager.default.createSymbolicLink(at: box.url("alias"), withDestinationURL: box.url("folder"))
+        // The path typed does not start with the folder's own path.
+        #expect(throws: FileOperationError.intoItself("folder")) {
+            try TransferPlan.resolve(sources: [box.url("folder")], typed: "alias/sub/", relativeTo: box.root)
+        }
+        // Into a sibling is fine.
+        #expect(try TransferPlan.resolve(sources: [dir], typed: "alias/", relativeTo: box.root).count == 1)
+    }
 }
 
 @Suite struct FileOperationTests {
@@ -302,6 +314,107 @@ final class Sandbox {
         op.cancel()
         #expect(op.run().cancelled)
         #expect(box.exists("a.txt"))
+    }
+
+    @Test func asksBeforeDeletingWhatCannotGoToTheTrash() throws {
+        let box = try Sandbox()
+        for name in ["a.txt", "b.txt", "c.txt", "d.txt"] { try box.file(name) }
+        let op = FileOperation.remove(["a.txt", "b.txt", "c.txt", "d.txt"].map(box.url), toTrash: true)
+        op.moveToTrash = { _ in throw CocoaError(.featureUnsupported) }
+        var answers: [FileOperation.TrashChoice] = [.skip, .delete, .deleteAll]
+        var asked: [String] = []
+        op.onTrashFailed = { url, _ in
+            asked.append(url.lastPathComponent)
+            return answers.removeFirst()
+        }
+        let summary = op.run()
+        #expect(summary.failures.isEmpty)
+        // "Delete all" answers for the ones after it too.
+        #expect(asked == ["a.txt", "b.txt", "c.txt"])
+        #expect(box.names() == ["a.txt"])
+    }
+
+    @Test func trashFailureWithoutAQuestionDeletesNothing() throws {
+        let box = try Sandbox()
+        try box.file("a.txt")
+        let op = FileOperation.remove([box.url("a.txt")], toTrash: true)
+        op.moveToTrash = { _ in throw CocoaError(.featureUnsupported) }
+        #expect(op.run().failures.count == 1)
+        #expect(box.exists("a.txt"))
+    }
+
+    @Test func cancellingTheTrashQuestionStops() throws {
+        let box = try Sandbox()
+        try box.file("a.txt")
+        try box.file("b.txt")
+        let op = FileOperation.remove([box.url("a.txt"), box.url("b.txt")], toTrash: true)
+        op.moveToTrash = { _ in throw CocoaError(.featureUnsupported) }
+        op.onTrashFailed = { _, _ in .cancel }
+        #expect(op.run().cancelled)
+        #expect(box.names() == ["a.txt", "b.txt"])
+    }
+
+    @Test func copiesALargeTree() throws {
+        let box = try Sandbox()
+        var expected: [String: String] = [:]
+        for top in 0..<8 {
+            var path = "src/top\(top)"
+            for depth in 0..<(top % 5 + 1) {
+                path += "/level \(depth)"
+                for n in 0..<25 {
+                    let name = "\(path)/file\(n).txt"
+                    let content = String(repeating: "\(top)-\(depth)-\(n);", count: n * 40)
+                    try box.file(name, content)
+                    expected[name] = content
+                }
+            }
+        }
+        try box.dir("src/empty/inside")
+        try box.file("src/.hidden", "h")
+        try FileManager.default.createSymbolicLink(atPath: box.url("src/link").path, withDestinationPath: "top0")
+        let op = FileOperation.copy([TransferPair(source: box.url("src"), destination: box.url("dst"))])
+        var fractions: [Double] = []
+        op.onProgress = { if let f = $0.fraction { fractions.append(f) } }
+        let summary = op.run()
+        #expect(summary.failures.isEmpty)
+        for (name, content) in expected {
+            #expect(box.read("dst" + name.dropFirst(3)) == content)
+        }
+        #expect(box.names("dst/empty") == ["inside"])
+        #expect(box.read("dst/.hidden") == "h")
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: box.url("dst/link").path) == "top0")
+        #expect(fractions == fractions.sorted())
+        #expect(fractions.last == 1)
+    }
+
+    @Test func movingKeepsTheFoldersDates() throws {
+        let box = try Sandbox()
+        try box.file("src/sub/a.txt")
+        let old = Date(timeIntervalSince1970: 1_000_000_000)
+        for path in ["src/sub", "src"] {
+            try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: box.url(path).path)
+        }
+        // Not a rename: the same way as across volumes, one item at a time.
+        let op = FileOperation.move([TransferPair(source: box.url("src"), destination: box.url("dst"))])
+        op.forcesCopy = true
+        #expect(op.run().failures.isEmpty)
+        #expect(!box.exists("src"))
+        for path in ["dst/sub", "dst"] {
+            let date = try FileManager.default.attributesOfItem(atPath: box.url(path).path)[.modificationDate] as? Date
+            #expect(date == old)
+        }
+    }
+
+    @Test func remakesNamedPipes() throws {
+        let box = try Sandbox()
+        try box.dir("src")
+        #expect(mkfifo(box.url("src/pipe").path, 0o640) == 0)
+        let summary = FileOperation.copy([TransferPair(source: box.url("src"), destination: box.url("dst"))]).run()
+        #expect(summary.failures.isEmpty)
+        var info = stat()
+        #expect(lstat(box.url("dst/pipe").path, &info) == 0)
+        #expect(info.st_mode & S_IFMT == S_IFIFO)
+        #expect(info.st_mode & 0o777 == 0o640)
     }
 
     @Test func measuresTreeSize() throws {

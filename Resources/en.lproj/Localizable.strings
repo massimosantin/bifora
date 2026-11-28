@@ -139,6 +139,7 @@
 "Elimina branch" = "Delete Branch";
 "Elimina comunque" = "Delete Anyway";
 "Elimina definitivamente…" = "Delete Permanently…";
+"Elimina tutti" = "Delete All";
 "Elimina" = "Delete";
 "Eliminandolo quei commit vanno persi." = "Deleting it loses those commits.";
 "Eliminare %@?" = "Delete %@?";
@@ -191,6 +192,7 @@
 "Il pannello attivo non è in un repository git" = "The active panel is not in a git repository";
 "Il repository non ha un remote a cui inviare." = "The repository has no remote to push to.";
 "Il repository smette di conoscerlo; ciò che è sul remote resta com'è." = "The repository forgets it; what is on the remote stays as it is.";
+"Impossibile spostare «%@» nel Cestino" = "Cannot move “%@” to the Trash";
 "Impostazioni" = "Settings";
 "Impostazioni…" = "Settings…";
 "In %@\n\nEsistente: %@\nNuovo: %@" = "In %@\n\nExisting: %@\nNew: %@";
@@ -391,6 +393,7 @@
 "Su" = "Up";
 "Su questo Mac git non è installato." = "git is not installed on this Mac.";
 "Su questo Mac git non è installato: lo installano Xcode e i Command Line Tools di Apple." = "git is not installed on this Mac: Xcode and Apple's Command Line Tools install it.";
+"Su questo volume il Cestino potrebbe non esistere, come capita con i volumi di rete. Eliminarlo definitivamente? L'operazione non può essere annullata." = "This volume may have no Trash, as happens with network volumes. Delete it permanently? This cannot be undone.";
 "Taglia" = "Cut";
 "Terminale" = "Terminal";
 "Terminale:" = "Terminal:";
@@ -423,6 +426,7 @@
 "«%@» ha commit che non sono in nessun altro branch" = "“%@” has commits that are in no other branch";
 "«%@» non esiste nell'archivio." = "“%@” is not in the archive.";
 "«%@» non è un nome valido." = "“%@” is not a valid name.";
+"«%@» è un file speciale (socket o dispositivo) e non può essere copiato." = "“%@” is a special file (a socket or a device) and cannot be copied.";
 "«%@»: formato non supportato. Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z." = "“%@”: unsupported format. Use .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz or .7z.";
 "«%@»: origine e destinazione coincidono." = "“%@”: source and destination are the same.";
 "… e altri %d" = "… and %d more";

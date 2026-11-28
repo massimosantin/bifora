@@ -165,7 +165,15 @@ Things an agent must know:
   `exit(0)` even while operations are running, leaving a hidden partial
   archive (`.XXXXXXXX-name.tar.xz`) next to the destination: delete it.
 - **Do not script deletion.** A panel whose folder cannot be opened falls
-  back to an ancestor, possibly the home folder.
+  back to an ancestor, possibly the home folder. For the same reason the
+  question for an item that cannot go to the Trash is answered "Skip" in a
+  scripted run, with a `cestino:` line on stderr.
+- **A network share that stopped answering hangs any command touching it**,
+  even `ls`. Check with `timeout 5 ls /Volumes/<share>` first.
+- **Copies are slower the first time a file is read** on a Mac with an
+  endpoint security product (Microsoft Defender): each file is scanned when
+  Bifora opens it. Apple's own tools such as `ditto` are not, so they are no
+  fair benchmark.
 - **Some folders are off limits** to a process started from a sandboxed or
   unprivileged session: `~/Library/CloudStorage` (OneDrive, Proton Drive…)
   and the Finder's sidebar lists return "Operation not permitted".
@@ -184,8 +192,8 @@ Expected: every test passes. They cover the core module (no user interface):
 | Area | What is checked |
 |---|---|
 | File items and directory loading | Names and extensions, hidden files, sorting with folders first, wildcards. |
-| Transfer plan | Destination typed as folder, new name or relative path; refusing a copy onto itself or into itself. |
-| File operations | Copy, move, rename (also case-only), merge of folders, conflicts (skip, overwrite, all, cancel), errors, trash, permanent delete, cancellation, tree size. |
+| Transfer plan | Destination typed as folder, new name or relative path; refusing a copy onto itself or into itself, also through a symbolic link. |
+| File operations | Copy, move, rename (also case-only), merge of folders, conflicts (skip, overwrite, all, cancel), errors, trash, permanent delete, cancellation, tree size. A tree of hundreds of files in nested folders with an empty folder, a hidden file and a link, with progress that never goes back and ends at 100%; named pipes made anew; a move done file by file (as across volumes) keeping the dates of the folders. An item that cannot go to the Trash: the question (skip, delete, delete all, cancel) and nothing deleted without one. |
 | Shell | Quoting of names, plain text from terminal output, running a command, exit codes, `cd` tracking, syntax errors, empty standard input, large and non-ASCII output, stopping a command, background jobs, command history, the script for "run in Terminal" and how each known terminal is started on it. |
 | Archives | Recognising archives, parsing listings, missing folders, create/list/extract for zip, tar, tar.gz and 7z with awkward names, path inside an archive, cache refresh, failures and cancellation. |
 | Places | Names of cloud folders, finding them, which drive a folder is in, network server addresses, typed server addresses. |
@@ -268,6 +276,9 @@ Unless stated, the destination is the folder of the other panel.
 | F-16 | File → Show in Finder; File → Copy Path. | The Finder shows the item; the clipboard holds its full path. | never |
 | F-17 | Right-click a file. | A context menu with the same commands appears and works. | never |
 | F-18 | Click each F-key button at the bottom. | Same effect as the key. | never |
+| F-19 | F8 on a file of a volume without a Trash (a network share, or a FAT disk image with a plain file called `.Trashes` at its root). | After the usual question, a second one: the item cannot go to the Trash; Skip (the default, Return), Delete, Delete All, Cancel. Skip leaves the file; Delete All does not ask again for the other items. | auto (core) |
+| F-20 | Copy and move across volumes a folder of about 25,000 items in nested folders with hidden files, links, a hard link, a named pipe, a read-only folder, a locked file, an app bundle and names with accents and emoji. | The copy is identical (contents, permissions, dates of files and folders, extended attributes, flags). The move leaves behind only what cannot be removed (the locked file, the contents of the read-only folder), with an error each. | scripted |
+| F-21 | Copy onto a volume with too little space. | An error "No space left on device" for the file that does not fit, with Skip, Skip All, Cancel; no truncated file stays behind. | scripted (core) |
 
 ### 6. Tabs and saved state
 
@@ -520,6 +531,9 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 These are choices or gaps, not failures.
 
 - Archives are read-only; changing one means unpacking and packing again.
+- Copies do not check the free space first: a destination that fills up
+  gives an error for each file that no longer fits. Sockets and devices are
+  not copied (an error each); hard links are copied as separate files.
 - An operation in the background still asks its questions (a file that
   already exists, an error) in a dialog that holds the whole app until it is
   answered. Operations in the background are not coordinated with each

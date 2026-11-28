@@ -1306,6 +1306,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         operation.onError = { url, error in
             DispatchQueue.main.sync { Prompt.operationError(url: url, error: error) }
         }
+        operation.onTrashFailed = { url, error in
+            DispatchQueue.main.sync { Prompt.trashFailed(url: url, error: error) }
+        }
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let summary = operation.run()

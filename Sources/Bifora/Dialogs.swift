@@ -168,6 +168,43 @@ enum Prompt {
         return choices.indices.contains(index) ? choices[index].1 : .cancel
     }
 
+    /// Moving to the Trash failed, usually because the volume has none (a
+    /// network share): deleting for good needs an explicit yes.
+    static func trashFailed(url: URL, error: Error) -> FileOperation.TrashChoice {
+        #if DEBUG
+        // Scripted runs never delete for good: they leave the file there.
+        if ProcessInfo.processInfo.environment["BIFORA_SNAPSHOT"] != nil {
+            FileHandle.standardError.write(Data("cestino: \(url.lastPathComponent) — \(error.localizedDescription)\n".utf8))
+            return .skip
+        }
+        #endif
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = L("Impossibile spostare «%@» nel Cestino", url.lastPathComponent)
+        // The generic failures only repeat the title: the reason is shown
+        // when there is one, as missing permissions.
+        let generic = (error as NSError).domain == NSCocoaErrorDomain
+            && [CocoaError.fileWriteUnknown.rawValue, CocoaError.featureUnsupported.rawValue].contains((error as NSError).code)
+        alert.informativeText = (generic ? "" : error.localizedDescription + "\n\n") + L(
+            "Su questo volume il Cestino potrebbe non esistere, come capita con i volumi di rete. Eliminarlo definitivamente? L'operazione non può essere annullata.")
+        let choices: [(String, FileOperation.TrashChoice)] = [
+            (L("Elimina"), .delete),
+            (L("Elimina tutti"), .deleteAll),
+            (L("Salta"), .skip),
+            (L("Annulla"), .cancel),
+        ]
+        for (title, choice) in choices {
+            let button = alert.addButton(withTitle: title)
+            if choice == .delete || choice == .deleteAll { button.hasDestructiveAction = true }
+        }
+        // Return must not delete: the default is to leave the file there.
+        alert.buttons[0].keyEquivalent = ""
+        alert.buttons[2].keyEquivalent = "\r"
+        alert.buttons[3].keyEquivalent = "\u{1b}"
+        let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+        return choices.indices.contains(index) ? choices[index].1 : .cancel
+    }
+
     private static func describe(_ url: URL) -> String {
         let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey, .isDirectoryKey])
         var parts: [String] = []
