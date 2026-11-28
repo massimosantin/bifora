@@ -33,7 +33,7 @@ extension MainWindowController {
     /// An absolute path, `~` allowed; an `sftp://` address is kept as it is.
     private func agentURL(_ value: Any?) -> URL? {
         guard let text = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
-        if text.lowercased().hasPrefix(RemoteLocation.scheme + "://") { return URL(string: text) }
+        if RemoteLocation.isAddress(text) { return URL(string: text) }
         let expanded = (text as NSString).expandingTildeInPath
         guard expanded.hasPrefix("/") else { return nil }
         return URL(fileURLWithPath: expanded).standardizedFileURL
@@ -63,7 +63,7 @@ extension MainWindowController {
         } else if panel.isShowingResults {
             kind = "list of files"
         } else if let remote = panel.remote {
-            kind = "sftp"
+            kind = remote.scheme
             location = remote.url.absoluteString
         } else if let archive = panel.archive {
             kind = "archive"

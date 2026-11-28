@@ -10,7 +10,8 @@ final class RemoteEdits {
     private struct Watched {
         /// The server and the path of the file there.
         let location: RemoteLocation
-        let options: [String]
+        /// Made like a new connection for each upload.
+        let connection: RemoteFileSystem
         weak var panel: PanelViewController?
         /// The date of the copy when it last matched the server.
         var synced: Date?
@@ -24,7 +25,7 @@ final class RemoteEdits {
     static func cacheURL(for location: RemoteLocation) -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("Bifora-edit", isDirectory: true)
-            .appendingPathComponent(location.title.replacingOccurrences(of: "/", with: "-"), isDirectory: true)
+            .appendingPathComponent(location.scheme + "-" + location.title.replacingOccurrences(of: "/", with: "-"), isDirectory: true)
             .appendingPathComponent(String(location.path.drop { $0 == "/" }))
     }
 
@@ -40,8 +41,8 @@ final class RemoteEdits {
     }
 
     /// Starts following the saves of `local`, a copy of `location`.
-    func watch(_ local: URL, location: RemoteLocation, options: [String], panel: PanelViewController?) {
-        var entry = watched[local] ?? Watched(location: location, options: options, panel: panel)
+    func watch(_ local: URL, location: RemoteLocation, connection: RemoteFileSystem, panel: PanelViewController?) {
+        var entry = watched[local] ?? Watched(location: location, connection: connection, panel: panel)
         entry.panel = panel
         if !entry.uploading, needsDownload(local) || watched[local] == nil { entry.synced = Self.date(local) }
         watched[local] = entry
@@ -62,14 +63,13 @@ final class RemoteEdits {
 
     private func upload(_ local: URL, entry: Watched, date: Date) {
         watched[local]?.uploading = true
-        let connection = SFTPConnection(server: entry.location.server)
-        connection.extraOptions = entry.options
+        let connection = entry.connection.sibling()
         let step = TransferStep(kind: .upload, source: local.path, target: entry.location.path)
         DispatchQueue.global(qos: .userInitiated).async {
             var failure: Error?
             do {
                 try RemoteSessions.connect(connection)
-                _ = try connection.run([SFTPTransfer.command(for: step)!])
+                try connection.perform([step]) { _, _ in }
             } catch {
                 failure = error
             }

@@ -41,7 +41,7 @@ struct TabState {
         guard let list = raw as? [[String: Any]] else { return [] }
         return list.compactMap { entry in
             guard let path = entry["path"] as? String, !path.isEmpty else { return nil }
-            let remote = path.lowercased().hasPrefix(RemoteLocation.scheme + "://") ? URL(string: path) : nil
+            let remote = RemoteLocation.isAddress(path) ? URL(string: path) : nil
             return TabState(
                 url: remote ?? URL(fileURLWithPath: path),
                 sort: FileSortOrder(encoded: entry["sort"] as? String))
@@ -179,6 +179,9 @@ final class PaneController: NSViewController, PanelDelegate {
         NotificationCenter.default.addObserver(
             self, selector: #selector(volumesChanged(_:)),
             name: NetworkBrowser.didChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(volumesChanged(_:)),
+            name: DockerContainers.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(updateBookmarksButton), name: BookmarkStore.didChangeNotification, object: nil)
         let workspace = NSWorkspace.shared.notificationCenter
@@ -401,6 +404,9 @@ final class PaneController: NSViewController, PanelDelegate {
         /// A server reached with SFTP: one used lately, or named in ~/.ssh/config.
         case sftp(RemoteLocation)
         case connectSFTP
+        /// A running container of Docker or Podman.
+        case container(RemoteLocation)
+        case connectContainer
     }
 
     private final class LocationBox: NSObject {
@@ -415,6 +421,7 @@ final class PaneController: NSViewController, PanelDelegate {
     @objc private func locationsWillShow(_ notification: Notification) {
         // The search for servers starts the first time the list is opened.
         NetworkBrowser.shared.start()
+        DockerContainers.shared.refresh()
         rebuildVolumes()
     }
 
@@ -518,6 +525,26 @@ final class PaneController: NSViewController, PanelDelegate {
         }
         add(L("Connetti a un server SFTP…"), .connectSFTP, icon: symbol("lock.shield"))
 
+        // Containers only where docker or podman is there.
+        let containers = DockerContainers.shared
+        if containers.isAvailable {
+            if !containers.hasRead { containers.refresh() }
+            menu.addItem(.sectionHeader(title: L("Contenitori")))
+            for container in containers.list {
+                add(container.name, .container(container.location), icon: symbol("shippingbox"),
+                    detail: container.image, toolTip: container.image + " — " + container.status)
+            }
+            if containers.list.isEmpty {
+                let note = NSMenuItem(title: containers.isReading ? L("Ricerca dei contenitori…")
+                                      : containers.problem.map { _ in L("Docker non risponde") } ?? L("Nessun contenitore in esecuzione"),
+                                      action: nil, keyEquivalent: "")
+                note.isEnabled = false
+                note.toolTip = containers.problem
+                menu.addItem(note)
+            }
+            add(L("Apri un contenitore…"), .connectContainer, icon: symbol("shippingbox.circle"))
+        }
+
         updateVolumeSelection()
     }
 
@@ -536,8 +563,10 @@ final class PaneController: NSViewController, PanelDelegate {
         // On a server: that server.
         if let remote = current.remote {
             let match = volumePopup.itemArray.first { item in
-                guard case .sftp(let server)? = (item.representedObject as? LocationBox)?.location else { return false }
-                return server.server == remote.server
+                switch (item.representedObject as? LocationBox)?.location {
+                case .sftp(let server)?, .container(let server)?: return server.server == remote.server
+                default: return false
+                }
             }
             volumePopup.select(match)
             updateBookmarksButton()
@@ -590,6 +619,10 @@ final class PaneController: NSViewController, PanelDelegate {
             current.navigate(to: location.url)
         case .connectSFTP:
             NSApp.sendAction(#selector(MainWindowController.connectSFTP(_:)), to: nil, from: self)
+        case .container(let location):
+            current.navigate(to: location.url)
+        case .connectContainer:
+            NSApp.sendAction(#selector(MainWindowController.openContainer(_:)), to: nil, from: self)
         }
         // The dropdown shows where the panel is, not the item just picked.
         updateVolumeSelection()
@@ -602,7 +635,7 @@ final class PaneController: NSViewController, PanelDelegate {
             title: L("Connetti al server"),
             message: L("Indirizzo del server, per esempio smb://server/condivisione:"),
             defaultValue: defaults.string(forKey: "lastServerAddress") ?? "smb://", okTitle: L("Connetti")) else { return }
-        if typed.lowercased().hasPrefix(RemoteLocation.scheme + "://"), let location = RemoteLocation.parse(typed) {
+        if RemoteLocation.isAddress(typed), let location = RemoteLocation.parse(typed) {
             current.navigate(to: location.url)
             return
         }

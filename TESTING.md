@@ -210,6 +210,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
 | Secrets | Names of secrets (`.env` and its variants, SSH keys, certificates, credentials, password databases) and look-alikes that are not (`.env.example`, public keys, Keynote files); keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and private keys found in text; folders searched through with `.git` and dependencies left out; large files judged by their name only. |
 | Merge conflicts | Conflicts read from git's markers, with the common ancestor when git writes it (diff3), their labels and the text around them; a file without markers or with one never closed refused; each conflict resolved with ours, theirs or both in either order, those not chosen keeping their markers; Windows line endings and the last newline kept. |
+| Docker | `docker://` addresses read and written, told apart from a server of the same name; listings of GNU and BusyBox `ls` with links (their target left out), devices, spaces, dates of this year and older; a whole tree from `ls -R` with odd names (`:` inside and at the end); running containers from `ps`, one name of several; the time zone of this Mac for a container without zone files; `docker` found before `podman` in the PATH and where the apps put it, a link left by an app removed not taken. |
 | Git compare | A branch, tag or commit found by name, a wrong one refused; the files changed, removed and added since it, untracked ones included, under a folder or in all the repository; a file as it was there, or none when it was not. |
 | Spotlight | The query of the form: a name anywhere or as a pattern, several names, the text inside (with or without case), size and dates; nothing to find refused; in a folder or on the whole Mac; hidden paths and subfolders filtered as the form says. |
 | Attributes | Bits set and cleared, the others kept; tags added and removed in their order; what files share (dates, each bit, the tags of all and of some); dates, bits and tags written, into folders only when asked, inside first. |
@@ -632,6 +633,21 @@ as in the automated tests: make a host key and a client key with
 | F-07 | Quit with a tab on the server and open Bifora again. | The tab connects again to the same folder (asking for the password if not kept). | never |
 | F-08 | Commands that need files on this Mac (pack, checksums, git…) with the cursor on the server. | They are dimmed. | scripted |
 | F-09 | F4 on a file of the server; change it in the editor and save twice. | The file opens in the chosen editor (a copy in the temporary folder); a second after each save the copy goes back to the server, and the status line of the panel says so. A failed upload shows an error and is tried again at the next save. | scripted (saves made from the shell) |
+
+### 12l2. Docker containers
+
+Setup: Docker or Podman running; a throwaway container, for example `podman run -d --rm --name bifora-test --entrypoint sleep docker.io/library/redis:6 infinity`, with `/srv/app` holding `a file.txt`, `sub dir/b.txt` and a link to `sub dir`; a local folder with `up.txt` and `upfolder/x.txt`.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| DK-01 | The locations dropdown. | A Containers section lists `bifora-test` (image and state in its tip) and Open a Container…; with the panel in it, it is the one marked. Without docker or podman the section is not there. | scripted |
+| DK-02 | Go → Open Docker Container…, `bifora-test`, folder empty; then `/srv/app`. | The working folder of the container (`/data`); then `/srv/app` with its names, the link and the folder; Return enters `sub dir`. | scripted |
+| DK-03 | F5 of `sub dir` and F6 of `a file.txt` to the local panel; F5 of `up.txt` and F6 of `upfolder` from it. | Copied with their dates, the moved file gone from the container, the moved folder in the Trash of this Mac; both panels show it. | scripted |
+| DK-04 | Shift+F6 `up.txt` to `renamed.txt`, F7 `made`, F8 `upfolder`. | Renamed; the folder is made; after a question that says a container has no Trash, it is deleted. A name taken is refused, not moved inside the folder. | scripted |
+| DK-05 | F3 and F4 on `renamed.txt`; change it in the editor and save. | The viewer shows it; the save goes back into the container ("saved to bifora-test"). | scripted |
+| DK-06 | Go → Open Docker Container with a container stopped (or by its address). | "The container … is not running."; the panel stays where it was. | scripted |
+| DK-07 | Docker installed but not started. | The section says Docker does not answer, with the reason in the tip. | never |
+| DK-08 | An Alpine (BusyBox) container. | Listing, copies and dates as with Debian. | never |
 
 ### 12m. Secrets
 

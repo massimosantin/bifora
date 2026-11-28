@@ -557,7 +557,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             let pane = target.side == .left ? leftPane : target.side == .right ? rightPane : activePane
             var folder: URL
             var name: String?
-            if target.path.lowercased().hasPrefix(RemoteLocation.scheme + "://") {
+            if RemoteLocation.isAddress(target.path) {
                 guard let url = URL(string: target.path) else { continue }
                 folder = url
             } else {

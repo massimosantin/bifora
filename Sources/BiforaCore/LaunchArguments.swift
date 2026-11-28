@@ -8,7 +8,7 @@ public struct LaunchRequest: Codable, Equatable, Sendable {
     /// A folder (or a file: its folder, with the cursor on it) for a side.
     public struct Target: Codable, Equatable, Sendable {
         public let side: Side
-        /// Absolute, or an `sftp://` address.
+        /// Absolute, or an `sftp://` or `docker://` address.
         public let path: String
 
         public init(side: Side, path: String) {
@@ -88,7 +88,7 @@ public enum LaunchArguments {
         var index = 0
         var onlyPaths = false
         func resolve(_ path: String) -> String {
-            if path.lowercased().hasPrefix(RemoteLocation.scheme + "://") { return path }
+            if RemoteLocation.isAddress(path) { return path }
             var expanded = (path as NSString).expandingTildeInPath
             if !expanded.hasPrefix("/") { expanded = (workingDirectory as NSString).appendingPathComponent(expanded) }
             let standard = (expanded as NSString).standardizingPath
@@ -162,7 +162,7 @@ public enum LaunchArguments {
         let width = options.map(\.0.count).max() ?? 0
         var lines = [L("Uso: bifora [opzioni] [percorso…]"), ""]
         lines += options.map { "  " + $0.0.padding(toLength: width + 2, withPad: " ", startingAt: 0) + $0.1 }
-        lines += ["", L("Un file si apre nella sua cartella, con il cursore sopra; valgono anche gli indirizzi sftp://."),
+        lines += ["", L("Un file si apre nella sua cartella, con il cursore sopra; valgono anche gli indirizzi sftp:// e docker://."),
                   L("Il comando usa il Bifora in primo piano, o l'ultimo usato, e lo apre se non è in esecuzione.")]
         return lines.joined(separator: "\n")
     }

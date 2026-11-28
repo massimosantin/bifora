@@ -45,17 +45,66 @@ extension MainWindowController {
         active.navigate(to: location.url)
     }
 
+    /// Go → Open a Docker Container: one of those running, and a folder
+    /// in it (its working folder when none is given).
+    @objc func openContainer(_ sender: Any?) {
+        let containers = DockerContainers.shared
+        guard containers.isAvailable else {
+            Prompt.inform(title: L("Docker non trovato"),
+                          message: L("Bifora usa il comando docker, o podman, installato da Docker Desktop, OrbStack, Rancher Desktop, Podman o Homebrew."))
+            return
+        }
+        let panel = active
+        containers.refresh { [weak self] in
+            guard self != nil else { return }
+            guard !containers.list.isEmpty else {
+                Prompt.inform(title: L("Nessun contenitore in esecuzione"),
+                              message: containers.problem ?? L("Avvia un contenitore, poi riprova."))
+                return
+            }
+            #if DEBUG
+            if let scripted = DebugScript.nextAnswer(defaultValue: "") {
+                if let location = RemoteLocation.parse(scripted.contains("://") ? scripted : "docker://" + scripted) {
+                    panel.navigate(to: location.url)
+                }
+                return
+            }
+            #endif
+            let alert = NSAlert()
+            alert.messageText = L("Apri un contenitore")
+            alert.informativeText = L("I file del contenitore si sfogliano, si copiano e si modificano come quelli di un server SFTP.")
+            let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 320, height: 26), pullsDown: false)
+            for container in containers.list {
+                popup.addItem(withTitle: container.name)
+                popup.lastItem?.toolTip = container.image + " — " + container.status
+            }
+            let folder = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
+            folder.placeholderString = L("Cartella (vuoto: quella di lavoro)")
+            let stack = NSStackView(views: [popup, folder])
+            stack.orientation = .vertical
+            stack.alignment = .leading
+            stack.frame = NSRect(x: 0, y: 0, width: 320, height: 58)
+            alert.accessoryView = stack
+            alert.addButton(withTitle: L("Apri"))
+            alert.addButton(withTitle: L("Annulla")).keyEquivalent = "\u{1b}"
+            guard alert.runModal() == .alertFirstButtonReturn, let name = popup.titleOfSelectedItem else { return }
+            let path = folder.stringValue.trimmingCharacters(in: .whitespaces)
+            var location = RemoteLocation(scheme: RemoteLocation.dockerScheme, host: name)
+            if path.hasPrefix("/") { location.path = path }
+            panel.navigate(to: location.url)
+        }
+    }
+
     // MARK: - Running
 
     /// Stops the connections a remote job is using.
     final class RemoteControl: @unchecked Sendable {
         private let lock = NSLock()
-        private var connections: [SFTPConnection] = []
+        private var connections: [RemoteFileSystem] = []
 
         /// A connection of its own to the server of `location`, ready to use.
-        func connection(for location: RemoteLocation, like shared: SFTPConnection) throws -> SFTPConnection {
-            let connection = SFTPConnection(server: location)
-            connection.extraOptions = shared.extraOptions
+        func connection(for location: RemoteLocation, like shared: RemoteFileSystem) throws -> RemoteFileSystem {
+            let connection = shared.sibling()
             lock.withLock { connections.append(connection) }
             try RemoteSessions.connect(connection)
             return connection
@@ -109,7 +158,7 @@ extension MainWindowController {
         }
     }
 
-    private func sharedConnection(_ location: RemoteLocation) -> SFTPConnection {
+    private func sharedConnection(_ location: RemoteLocation) -> RemoteFileSystem {
         RemoteSessions.shared.connection(for: location)
     }
 
@@ -165,7 +214,7 @@ extension MainWindowController {
 
     /// The steps that copy items of a server, folders with all they hold.
     private nonisolated static func downloadPlan(
-        _ items: [RemoteTreeEntry], connection: SFTPConnection, into folder: URL, report: RemoteReport
+        _ items: [RemoteTreeEntry], connection: RemoteFileSystem, into folder: URL, report: RemoteReport
     ) throws -> [TransferStep] {
         var trees: [String: [RemoteTreeEntry]] = [:]
         for item in items where item.isDirectory {
@@ -240,8 +289,7 @@ extension MainWindowController {
                 let resolved = try SFTPTransfer.resolve(plan, existing: FileFacts.local, decide: decide)
                 blocked.add(resolved.blocked)
                 try connection.perform(resolved.steps) { step, fraction in report.step(step.name, fraction) }
-                let removals = SFTPTransfer.removalCommands(for: resolved.steps)
-                if move, !removals.isEmpty { try connection.run(removals) }
+                if move { try connection.removeSources(of: resolved.steps) }
             case (nil, let to?):
                 let connection = try control.connection(for: to, like: toShared!)
                 let plan = SFTPTransfer.uploadSteps(localSources, into: to.path)
@@ -260,7 +308,7 @@ extension MainWindowController {
                     let free = picked.filter { !taken.contains($0.relative) }
                     if !free.isEmpty {
                         report.name(free[0].relative)
-                        try reader.run(free.map { SFTPCommand.rename($0.path, to.child($0.relative).path) })
+                        try reader.rename(free.map { ($0.path, to.child($0.relative).path) })
                     }
                     rest = picked.filter { taken.contains($0.relative) }
                     if rest.isEmpty { return }
@@ -279,8 +327,7 @@ extension MainWindowController {
                 let needed = downloads.filter { wanted.contains($0.target) }
                 try reader.perform(needed) { step, fraction in report.step(step.name, fraction / 2) }
                 try writer.perform(resolved.steps) { step, fraction in report.step(step.name, 0.5 + fraction / 2) }
-                let removals = SFTPTransfer.removalCommands(for: needed)
-                if move, !removals.isEmpty { try reader.run(removals) }
+                if move { try reader.removeSources(of: needed) }
             case (nil, nil):
                 break
             }
@@ -306,7 +353,7 @@ extension MainWindowController {
     /// Where a remote file is copied to be viewed or opened.
     private func cacheURL(for item: FileItem) -> URL? {
         guard let location = RemoteLocation(url: item.url) else { return nil }
-        let folder = location.title.replacingOccurrences(of: "/", with: "-")
+        let folder = location.scheme + "-" + location.title.replacingOccurrences(of: "/", with: "-")
         return FileManager.default.temporaryDirectory
             .appendingPathComponent("Bifora-remote", isDirectory: true)
             .appendingPathComponent(folder, isDirectory: true)
@@ -377,7 +424,7 @@ extension MainWindowController {
         } completion: { error in
             guard error == nil else { return }
             for file in files {
-                RemoteEdits.shared.watch(file.local, location: file.location, options: shared.extraOptions, panel: panel)
+                RemoteEdits.shared.watch(file.local, location: file.location, connection: shared, panel: panel)
             }
             #if DEBUG
             // Scripted runs open no editor.
@@ -401,7 +448,7 @@ extension MainWindowController {
         let shared = sharedConnection(location)
         let panel = active
         runRemote(title: L("Nuova cartella"), marks: nil) { control, _ in
-            try control.connection(for: location, like: shared).run([SFTPCommand.makeDirectory(location.child(name).path)])
+            try control.connection(for: location, like: shared).makeDirectory(location.child(name).path)
         } completion: { error in
             if error == nil { panel.refresh(cursorOn: name) }
         }
@@ -416,7 +463,7 @@ extension MainWindowController {
         let shared = sharedConnection(location)
         let from = path(of: item)
         runRemote(title: L("Rinomina"), marks: nil) { control, _ in
-            try control.connection(for: location, like: shared).run([SFTPCommand.rename(from, location.child(name).path)])
+            try control.connection(for: location, like: shared).rename([(from, location.child(name).path)])
         } completion: { error in
             if error == nil { panel.refresh(cursorOn: name) }
         }
@@ -430,8 +477,10 @@ extension MainWindowController {
             return
         }
         guard Prompt.confirm(
-            title: L("Eliminare definitivamente %@ dal server?", describeItems(items)),
-            message: L("Su un server non c'è il Cestino.") + "\n\n" + L("L'operazione non può essere annullata."),
+            title: location.isContainer ? L("Eliminare definitivamente %@ dal contenitore?", describeItems(items))
+                : L("Eliminare definitivamente %@ dal server?", describeItems(items)),
+            message: (location.isContainer ? L("In un contenitore non c'è il Cestino.") : L("Su un server non c'è il Cestino."))
+                + "\n\n" + L("L'operazione non può essere annullata."),
             okTitle: L("Elimina"), destructive: true, scriptable: true) else { return }
         let shared = sharedConnection(location)
         let targets = items.map { (path: path(of: $0), isDirectory: $0.isDirectory) }

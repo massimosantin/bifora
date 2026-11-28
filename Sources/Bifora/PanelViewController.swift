@@ -448,7 +448,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         to url: URL, cursorOn name: String? = nil,
         recordHistory: Bool = true, presentErrors: Bool = true
     ) -> Bool {
-        if url.scheme?.lowercased() == RemoteLocation.scheme {
+        if let scheme = url.scheme?.lowercased(), RemoteLocation.schemes.contains(scheme) {
             guard let location = RemoteLocation(url: url) else { return false }
             navigateRemote(location, cursorOn: name, recordHistory: recordHistory, presentErrors: presentErrors)
             return true

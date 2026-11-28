@@ -1,14 +1,18 @@
 import Foundation
 
-/// A folder on a server reached with SFTP: `sftp://user@host:port/path`.
+/// A folder on a server reached with SFTP, `sftp://user@host:port/path`,
+/// or in a container of Docker or Podman, `docker://container/path`.
 public struct RemoteLocation: Hashable, Sendable {
+    /// `sftp` or `docker`.
+    public var scheme: String
     public var user: String?
     public var host: String
     public var port: Int?
     /// Absolute; empty for the home folder of the user, until it is known.
     public var path: String
 
-    public init(user: String? = nil, host: String, port: Int? = nil, path: String = "") {
+    public init(scheme: String = RemoteLocation.scheme, user: String? = nil, host: String, port: Int? = nil, path: String = "") {
+        self.scheme = scheme
         self.user = user?.isEmpty == true ? nil : user
         self.host = host
         self.port = port
@@ -16,22 +20,34 @@ public struct RemoteLocation: Hashable, Sendable {
     }
 
     public static let scheme = "sftp"
+    public static let dockerScheme = "docker"
+    public static let schemes: Set<String> = [scheme, dockerScheme]
+
+    /// Whether a typed text is the address of a server or of a container.
+    public static func isAddress(_ text: String) -> Bool {
+        schemes.contains { text.lowercased().hasPrefix($0 + "://") }
+    }
+
+    public var isContainer: Bool { scheme == Self.dockerScheme }
 
     public init?(url: URL) {
-        guard url.scheme?.lowercased() == Self.scheme, let host = url.host, !host.isEmpty else { return nil }
+        guard let scheme = url.scheme?.lowercased(), Self.schemes.contains(scheme),
+              let host = url.host, !host.isEmpty else { return nil }
         let path = url.path
-        self.init(user: url.user, host: host, port: url.port, path: path == "/" && url.absoluteString.hasSuffix(host) ? "" : path)
+        let isContainer = scheme == Self.dockerScheme
+        self.init(scheme: scheme, user: isContainer ? nil : url.user, host: host, port: isContainer ? nil : url.port,
+                  path: path == "/" && url.absoluteString.hasSuffix(host) ? "" : path)
     }
 
     /// The address as a URL, which is what a panel and its tabs keep.
     public var url: URL {
         var components = URLComponents()
-        components.scheme = Self.scheme
+        components.scheme = scheme
         components.user = user
         components.host = host
         components.port = port
         components.path = path
-        return components.url ?? URL(string: "\(Self.scheme)://\(host)")!
+        return components.url ?? URL(string: "\(scheme)://\(host)")!
     }
 
     /// What was typed to reach a server: `sftp://user@host:22/path`,
@@ -39,9 +55,11 @@ public struct RemoteLocation: Hashable, Sendable {
     /// name of `~/.ssh/config` too).
     public static func parse(_ typed: String) -> RemoteLocation? {
         let text = typed.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty, !text.contains(" ") || text.lowercased().hasPrefix("sftp://") else { return nil }
-        if text.lowercased().hasPrefix("sftp://") {
+        guard !text.isEmpty, !text.contains(" ") || isAddress(text) else { return nil }
+        if isAddress(text) {
             return URL(string: text).flatMap(RemoteLocation.init(url:))
+                ?? URL(string: text.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed) ?? text)
+                    .flatMap(RemoteLocation.init(url:))
         }
         var rest = Substring(text)
         var user: String?
@@ -74,7 +92,7 @@ public struct RemoteLocation: Hashable, Sendable {
     public var title: String { destination + (port.map { ":\($0)" } ?? "") }
 
     /// The same server, with no folder.
-    public var server: RemoteLocation { RemoteLocation(user: user, host: host, port: port) }
+    public var server: RemoteLocation { RemoteLocation(scheme: scheme, user: user, host: host, port: port) }
 
     public var name: String {
         let last = (path as NSString).lastPathComponent
@@ -678,22 +696,6 @@ public enum SFTPTransfer {
 }
 
 extension SFTPConnection {
-    /// What is in `folder` under each of `names`, and under those that are
-    /// folders all they hold, by path: the places a copy into `folder` may
-    /// find taken.
-    public func existing(in folder: String, names: Set<String>) throws -> [String: FileFacts] {
-        var found: [String: FileFacts] = [:]
-        for entry in try list(folder) where names.contains(entry.name) {
-            let path = SFTPTransfer.join(folder, entry.name)
-            found[path] = FileFacts(isDirectory: entry.isDirectory, size: entry.size, modified: entry.modified)
-            guard entry.isDirectory else { continue }
-            for inner in try tree(path) {
-                found[inner.path] = FileFacts(isDirectory: inner.isDirectory, size: inner.size, modified: inner.modified)
-            }
-        }
-        return found
-    }
-
     /// Runs the steps that copy (folders on this Mac are made first),
     /// telling which one has started and how far the bytes have got.
     public func perform(_ steps: [TransferStep], onProgress: @escaping (TransferStep, Double) -> Void) throws {

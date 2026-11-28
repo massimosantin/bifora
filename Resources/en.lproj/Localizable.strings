@@ -102,6 +102,9 @@
 "Apri nell'editor (↩)" = "Open in Editor (↩)";
 "Apri nell'editor a questa riga" = "Open in Editor at This Line";
 "Apri questo lato nell'editor" = "Open This Side in Editor";
+"Apri un contenitore" = "Open a Container";
+"Apri un contenitore Docker…" = "Open Docker Container…";
+"Apri un contenitore…" = "Open a Container…";
 "Archivio" = "Archive";
 "archivio di password" = "password database";
 "Archivio tar.gz" = "tar.gz Archive";
@@ -112,9 +115,11 @@
 "Avvia l'agente nel terminale, in questa cartella (⌃⌘A)" = "Launch the agent in the terminal, in this folder (⌃⌘A)";
 "Avvia l'agente qui" = "Launch Agent Here";
 "Avvia ricerca" = "Start Search";
+"Avvia un contenitore, poi riprova." = "Start a container, then try again.";
 "Bifora fa da server MCP: un agente come Claude Code chiede quali file hai selezionato e in quali cartelle sei, e ti mostra una cartella, i file che ha cambiato, un file alla riga giusta o il confronto di due file. Non può modificare, spostare né cancellare file. L'agente avvia Bifora con --mcp; parla solo con questo utente del Mac." = "Bifora acts as an MCP server: an agent such as Claude Code asks which files you have selected and which folders you are in, and shows you a folder, the files it has changed, a file at the right line or the comparison of two files. It cannot change, move or delete files. The agent starts Bifora with --mcp; it talks only with this user of the Mac.";
 "Bifora non si è aperto in tempo." = "Bifora did not open in time.";
 "Bifora su GitHub" = "Bifora on GitHub";
+"Bifora usa il comando docker, o podman, installato da Docker Desktop, OrbStack, Rancher Desktop, Podman o Homebrew." = "Bifora uses the docker command, or podman, as installed by Docker Desktop, OrbStack, Rancher Desktop, Podman or Homebrew.";
 "Bifora, nella cartella" = "Bifora, in the folder";
 "binario" = "binary";
 "Bloccato: git non lo rimuove né lo dimentica" = "Locked: git neither removes nor forgets it";
@@ -135,6 +140,7 @@
 "cambia la scheda mostrata invece di aprirne una nuova" = "changes the tab shown instead of opening a new one";
 "Cambia pannello" = "Switch Panel";
 "Cancella output" = "Clear Output";
+"Cartella (vuoto: quella di lavoro)" = "Folder (empty: the working one)";
 "Cartella del worktree, che non deve esistere:" = "Folder of the worktree, which must not exist:";
 "Cartella Inizio (⇧⌘H)" = "Home folder (⇧⌘H)";
 "Cartella non tracciata: %@" = "Untracked folder: %@";
@@ -247,6 +253,7 @@
 "Connetti al server…" = "Connect to Server…";
 "Connetti" = "Connect";
 "Contatore:" = "Counter:";
+"Contenitori" = "Containers";
 "Contesto" = "Context";
 "Contiene conflitti" = "Contains conflicts";
 "Contiene file modificati da poco" = "Contains files changed lately";
@@ -324,6 +331,8 @@
 "Dimentica i worktree spariti" = "Forget Worktrees That Are Gone";
 "Distingui maiuscole e minuscole" = "Match case";
 "diverso" = "different";
+"Docker non risponde" = "Docker does not answer";
+"Docker non trovato" = "Docker not found";
 "Documenti" = "Documents";
 "Download" = "Downloads";
 "Duplica scheda" = "Duplicate Tab";
@@ -338,6 +347,7 @@
 "Elimina" = "Delete";
 "Eliminandolo quei commit vanno persi." = "Deleting it loses those commits.";
 "Eliminare %@?" = "Delete %@?";
+"Eliminare definitivamente %@ dal contenitore?" = "Permanently delete %@ from the container?";
 "Eliminare definitivamente %@ dal server?" = "Delete %@ from the server for good?";
 "Eliminare definitivamente %@?" = "Permanently delete %@?";
 "Eliminare il branch «%@»?" = "Delete the branch “%@”?";
@@ -418,6 +428,7 @@
 "Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo." = "Archives can only be read. To change what is in one, unpack it, edit it and pack it again.";
 "I %d commit più recenti" = "The %d most recent commits";
 "I file come .env, le chiavi private, i certificati e le credenziali hanno il nome in viola. Prima di copiarli come contesto, mandarli su un server SFTP, metterli in un archivio o aggiungerli allo stage di git, Bifora chiede conferma; nei file piccoli riconosce anche chiavi e token di AWS, GitHub, OpenAI, Anthropic, Slack, Google e Stripe." = "Files such as .env, private keys, certificates and credentials have their name in purple. Before copying them as context, sending them to an SFTP server, putting them in an archive or staging them in git, Bifora asks first; in small files it also recognises keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google and Stripe.";
+"I file del contenitore si sfogliano, si copiano e si modificano come quelli di un server SFTP." = "The files of the container are browsed, copied and edited like those of an SFTP server.";
 "I file restano come sono: viene aggiunta la cartella nascosta .git e, se manca, un file .gitignore che lascia fuori i .DS_Store del Finder." = "The files stay as they are: the hidden .git folder is added and, if there is none, a .gitignore file that leaves out the Finder's .DS_Store files.";
 "I file sono diversi dal byte %@ (0x%@)." = "The files differ from byte %@ (0x%@).";
 "I file sono diversi." = "The files differ.";
@@ -428,6 +439,7 @@
 "Ignorato da git" = "Ignored by git";
 "Il branch non segue un branch remoto e i remote sono più di uno: invialo la prima volta dalla riga di comando." = "The branch tracks no remote branch and there is more than one remote: push it the first time from the command line.";
 "Il comando usa il Bifora in primo piano, o l'ultimo usato, e lo apre se non è in esecuzione." = "The command uses the Bifora in front, or the one used last, and opens it if it is not running.";
+"Il contenitore «%@» non è in esecuzione." = "The container “%@” is not running.";
 "Il file che ne risulta:" = "The resulting file:";
 "Il file non c'è più" = "The file is gone";
 "Il file non è JSON valido." = "The file is not valid JSON.";
@@ -460,6 +472,7 @@
 "In stage" = "Staged";
 "In stage: %@" = "Staged: %@";
 "In stage: %d · Non in stage: %d · Non tracciati: %d" = "Staged: %d · Not staged: %d · Untracked: %d";
+"In un contenitore non c'è il Cestino." = "A container has no Trash.";
 "In:" = "In:";
 "Includi tutte le modifiche, anche i file nuovi" = "Include every change, new files too";
 "Includili comunque" = "Include Them Anyway";
@@ -591,6 +604,7 @@
 "Nessun comando personale" = "No commands of your own";
 "Nessun comando: Aggiungi ne crea uno, anche da un esempio." = "No commands: Add makes one, also from an example.";
 "Nessun commit" = "No commits yet";
+"Nessun contenitore in esecuzione" = "No containers running";
 "Nessun editor scelto" = "No editor chosen";
 "Nessun file corrisponde." = "No file matches.";
 "Nessun file di progetto qui" = "No project files here";
@@ -626,6 +640,7 @@
 "Non segue un branch remoto" = "Tracks no remote branch";
 "Non tracciati" = "Untracked";
 "Non tracciato" = "Untracked";
+"Non trovo docker né podman su questo Mac." = "Neither docker nor podman is on this Mac.";
 "Non è possibile copiare o spostare la cartella «%@» dentro se stessa." = "The folder “%@” cannot be copied or moved into itself.";
 "Non è possibile leggere l'archivio." = "The archive cannot be read.";
 "Novità di questa versione" = "What's New in This Version";
@@ -714,6 +729,7 @@
 "Riavvia ora" = "Restart Now";
 "Ricarica" = "Reload";
 "Ricerca con Spotlight…" = "Searching with Spotlight…";
+"Ricerca dei contenitori…" = "Looking for containers…";
 "Ricerca dei server…" = "Looking for servers…";
 "Ricerca in %@…" = "Looking in %@…";
 "Ricerca in corso…" = "Searching…";
@@ -887,7 +903,7 @@
 "Un altro file della cartella avrebbe lo stesso nome." = "Another file of the folder would get the same name.";
 "Un branch, un tag o un commit (per esempio main, v1.0, HEAD~3): i file della cartella sono confrontati con com'erano lì." = "A branch, a tag or a commit (for example main, v1.0, HEAD~3): the files of the folder are compared with how they were there.";
 "Un file non può chiamarsi così." = "A file cannot have this name.";
-"Un file si apre nella sua cartella, con il cursore sopra; valgono anche gli indirizzi sftp://." = "A file opens in its folder, with the cursor on it; sftp:// addresses work too.";
+"Un file si apre nella sua cartella, con il cursore sopra; valgono anche gli indirizzi sftp:// e docker://." = "A file opens in its folder, with the cursor on it; sftp:// and docker:// addresses work too.";
 "Usa la loro" = "Use Theirs";
 "Usa la nostra" = "Use Ours";
 "Uscendo vengono interrotte; quello che hanno già fatto resta." = "Quitting stops them; what they have already done stays.";
@@ -923,6 +939,7 @@
 "XML, con i tag <document>" = "XML, with <document> tags";
 "«%@» eseguito" = "“%@” done";
 "«%@» esiste già" = "“%@” already exists";
+"«%@» esiste già." = "“%@” already exists.";
 "«%@» ha commit che non sono in nessun altro branch" = "“%@” has commits that are in no other branch";
 "«%@» in esecuzione…" = "“%@” running…";
 "«%@» non esiste nell'archivio." = "“%@” is not in the archive.";

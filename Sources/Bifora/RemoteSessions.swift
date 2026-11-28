@@ -11,12 +11,19 @@ final class RemoteSessions {
     static let shared = RemoteSessions()
     private static let recentKey = "sftpServers"
 
-    private var connections: [String: SFTPConnection] = [:]
+    private var connections: [String: RemoteFileSystem] = [:]
 
-    /// The connection to the server of `location`, made the first time.
-    func connection(for location: RemoteLocation) -> SFTPConnection {
+    /// The connection to the server (or container) of `location`, made the
+    /// first time.
+    func connection(for location: RemoteLocation) -> RemoteFileSystem {
         let server = location.server
-        if let known = connections[server.title] { return known }
+        let key = server.url.absoluteString
+        if let known = connections[key] { return known }
+        if server.isContainer {
+            let connection = DockerConnection(container: server)
+            connections[key] = connection
+            return connection
+        }
         let connection = SFTPConnection(server: server)
         #if DEBUG
         // For the scripted checks: the key and the server of the test.
@@ -24,7 +31,7 @@ final class RemoteSessions {
             connection.extraOptions = options.split(separator: " ").map(String.init)
         }
         #endif
-        connections[server.title] = connection
+        connections[key] = connection
         return connection
     }
 
@@ -37,6 +44,7 @@ final class RemoteSessions {
     }
 
     func remember(_ location: RemoteLocation) {
+        guard !location.isContainer else { return }
         let server = location.server.url.absoluteString
         var list = UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? []
         list.removeAll { $0 == server }
@@ -64,7 +72,8 @@ final class RemoteSessions {
     /// Opens the master connection of `connection`, answering what ssh
     /// asks: the Keychain first for a password, then the user. Runs on a
     /// background thread; the dialogs on the main one.
-    nonisolated static func connect(_ connection: SFTPConnection) throws {
+    nonisolated static func connect(_ remote: RemoteFileSystem) throws {
+        guard let connection = remote as? SFTPConnection else { return try remote.connect() }
         guard !connection.isConnected() else { return }
         let server = connection.server
         let bridge = try AskpassBridge()
@@ -234,5 +243,47 @@ enum Keychain {
         item[kSecValueData as String] = Data(password.utf8)
         item[kSecAttrLabel as String] = "Bifora SFTP: \(server.title)"
         SecItemAdd(item as CFDictionary, nil)
+    }
+}
+
+/// The running containers, for the list of locations: read again in the
+/// background each time it opens, since `docker ps` may take a while.
+@MainActor
+final class DockerContainers {
+    static let shared = DockerContainers()
+    static let didChangeNotification = Notification.Name("Bifora.DockerContainersDidChange")
+
+    private(set) var list: [DockerContainer] = []
+    private(set) var isReading = false
+    /// Whether `docker ps` has answered once.
+    private(set) var hasRead = false
+    /// Why the last reading failed (Docker not started, say).
+    private(set) var problem: String?
+
+    var isAvailable: Bool { DockerTool.executable != nil }
+
+    func refresh(then done: (() -> Void)? = nil) {
+        guard isAvailable, !isReading else { return }
+        isReading = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = Result { try DockerConnection.containers() }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    let shared = DockerContainers.shared
+                    shared.isReading = false
+                    shared.hasRead = true
+                    switch result {
+                    case .success(let list):
+                        shared.list = list
+                        shared.problem = nil
+                    case .failure(let error):
+                        shared.list = []
+                        shared.problem = error.localizedDescription
+                    }
+                    NotificationCenter.default.post(name: Self.didChangeNotification, object: shared)
+                    done?()
+                }
+            }
+        }
     }
 }

@@ -88,6 +88,14 @@ from, and the measure of the two lights.
   same for all). F4 opens a file of the server in your editor and sends
   each save back to the server. F3 views, Return opens, F7 makes a folder,
   Shift+F6 renames, F8 deletes.
+- **Docker containers.** A panel can show the files of a running container
+  of Docker or Podman, `docker://container/folder` (Go → Open Docker
+  Container, or the Containers section of the locations dropdown, which
+  lists those running). It opens in the working folder of the container
+  and works like an SFTP panel: F5 and F6 both ways file by file, F3, F4
+  with each save sent back, F7, Shift+F6, F8. Bifora uses the `docker`
+  command (Docker Desktop, OrbStack, Rancher Desktop, Homebrew) or else
+  `podman`; the container needs `ls`, `mkdir`, `mv` and `rm`.
 - **Quick filter.** View → Quick Filter (Option+Cmd+F) opens a field above
   the list: what you type keeps only the names that contain it (or match
   it, with `*` and `?`), and the status line says how many are hidden.
