@@ -80,6 +80,8 @@ enum MainToolbar {
                        "arrowshape.turn.up.right", #selector(MainWindowController.moveFiles(_:))),
         ToolbarCommand("renameFile", L("Rinomina"), L("Rinomina il file (⇧F6)"),
                        "character.cursor.ibeam", #selector(MainWindowController.renameFile(_:))),
+        ToolbarCommand("multiRename", L("Rinomina multipla"), L("Rinomina più file insieme, con un'anteprima (⌃M)"),
+                       "character.textbox", #selector(MainWindowController.multiRename(_:))),
         ToolbarCommand("newFolder", L("Nuova cartella"), L("Crea una cartella (F7)"),
                        "folder.badge.plus", #selector(MainWindowController.newFolder(_:))),
         ToolbarCommand("trashFiles", L("Elimina"), L("Sposta nel Cestino (F8)"),

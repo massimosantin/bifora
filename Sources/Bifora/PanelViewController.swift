@@ -1158,6 +1158,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             (L("Copia…"), #selector(MainWindowController.copyFiles(_:))),
             (L("Sposta/Rinomina…"), #selector(MainWindowController.moveFiles(_:))),
             (L("Rinomina…"), #selector(MainWindowController.renameFile(_:))),
+            (L("Rinomina multipla…"), #selector(MainWindowController.multiRename(_:))),
             (L("Sposta nel Cestino"), #selector(MainWindowController.trashFiles(_:))),
             nil,
             (L("Comprimi…"), #selector(MainWindowController.packFiles(_:))),

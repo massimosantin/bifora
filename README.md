@@ -120,6 +120,12 @@ from, and the measure of the two lights.
   `<document>` tags, ready to paste into a chat with a language model;
   folders bring the files git does not ignore, binary files stay out, and
   the status line says about how many tokens it makes.
+- **Multi-Rename** (Ctrl+M), as in Total Commander: the marked files, or
+  all those of the list, renamed together from masks for the name and the
+  extension (`[N]`, `[N2-5]`, `[E]`, a counter `[C]`, the folder `[P]`, the
+  date), search and replace with regular expressions, and capitals. A
+  preview shows every new name and the conflicts in red before anything is
+  touched; names swapped between files work, and the renaming can be undone.
 - **Your editor.** Choose Visual Studio Code, Cursor, Zed, Xcode, TextMate,
   Sublime Text, BBEdit, a JetBrains IDE or any other application for F4,
   which then opens the marked files in it; Option+F4 opens the folder (or
@@ -164,6 +170,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Option+F4 | Open the folder, or the repository, in the editor as a project |
 | Shift+F3 | Compare two files side by side |
 | F5, F6, Shift+F6 | Copy, move, rename |
+| Ctrl+M | Multi-rename the marked files, with a preview |
 | F7, F8, Shift+F8 | New folder, move to Trash, delete permanently |
 | Option+F5, Option+F9 | Pack, unpack |
 | Option+Shift+Cmd+C | Copy the marked files as context for a language model |

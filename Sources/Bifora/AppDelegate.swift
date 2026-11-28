@@ -129,6 +129,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `compare:` print their status lines, `builtInViewer=on` sets what
     /// F3 opens, `footer:` prints the status line of the active panel,
     /// `pasteboard:` the text copied, `editor=<bundle id>` the editor of F4,
+    /// `multiRename:` opens the multi-rename sheet, `renameSet:…` fills it,
+    /// `renamePlan:` prints it, `renameGo:` and `renameUndo:` press its buttons,
     /// `contextFormat=xml` sets the format
     /// of Copy as Context, `recent=on` (off, mark, or a period in seconds) the
     /// highlighting of recent changes,
@@ -332,6 +334,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ViewerWindowController.debugFrontmost?.debugSetMode(Int(action.dropFirst(11)) ?? 0)
             } else if action == "viewerFollow:" {
                 ViewerWindowController.debugFrontmost?.debugFollow()
+            } else if action.hasPrefix("renameSet:") {
+                // renameSet:mask|ext|search|replace|regex|case|start|step|digits
+                MultiRenameController.debugCurrent?.debugSet(
+                    action.dropFirst(10).split(separator: "|", omittingEmptySubsequences: false).map(String.init))
+            } else if action == "renamePlan:" {
+                FileHandle.standardError.write(Data("rename:\n\(MultiRenameController.debugCurrent?.debugText ?? "(no sheet)")\n".utf8))
+            } else if action == "renameGo:" {
+                MultiRenameController.debugCurrent?.debugRename()
+            } else if action == "renameUndo:" {
+                MultiRenameController.debugCurrent?.debugUndo()
             } else if action == "viewerEdit:" {
                 ViewerWindowController.debugFrontmost?.debugEdit()
             } else if action.hasPrefix("viewerLine:") {

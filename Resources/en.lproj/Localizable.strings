@@ -16,6 +16,14 @@
 "%d trovati, ricerca interrotta" = "%d found, search stopped";
 "(cartella sparita)" = "(folder gone)";
 "1 byte" = "1 byte";
+"[C] il contatore" = "[C] the counter";
+"[E] l'estensione" = "[E] the extension";
+"[h].[m].[s] l'ora di modifica" = "[h].[m].[s] the time modified";
+"[N1-3] le lettere da 1 a 3 del nome" = "[N1-3] letters 1 to 3 of the name";
+"[N4-] il nome dalla quarta lettera" = "[N4-] the name from the fourth letter";
+"[N] il nome" = "[N] the name";
+"[P] la cartella" = "[P] the folder";
+"[Y]-[M]-[D] la data di modifica" = "[Y]-[M]-[D] the date modified";
 "A capo" = "Wrap";
 "Abbreviate (%@)" = "Abbreviated (%@)";
 "Aggiorna" = "Refresh";
@@ -38,6 +46,7 @@
 "Altra applicazione…" = "Other Application…";
 "Annulla azione" = "Undo";
 "Annulla" = "Cancel";
+"Annulla la rinomina" = "Undo Renaming";
 "Annullamento in corso…" = "Cancelling…";
 "Anteprima del file (F3)" = "Previews the file (F3)";
 "Applica e conserva" = "Apply and Keep";
@@ -87,6 +96,7 @@
 "Chiudi scheda (⌘W)" = "Close tab (⌘W)";
 "Chiudi scheda" = "Close Tab";
 "Ci sono operazioni in corso" = "Some operations are still running";
+"cifre" = "digits";
 "Clona" = "Clone";
 "Clona repository" = "Clone Repository";
 "Clona repository…" = "Clone Repository…";
@@ -98,6 +108,7 @@
 "Colori della sintassi" = "Syntax colours";
 "Comandi" = "Commands";
 "Comando zsh" = "zsh command";
+"Come sono" = "As they are";
 "Commit" = "Commit";
 "commit %@" = "commit %@";
 "Commit su %@" = "Commit to %@";
@@ -110,6 +121,7 @@
 "Comprimi %@ nell'archivio (.zip, .tar.gz, .7z…):" = "Pack %@ into the archive (.zip, .tar.gz, .7z…):";
 "Comprimi" = "Pack";
 "Comprimi…" = "Pack…";
+"Conflitti: %@ (in rosso)" = "Conflicts: %@ (in red)";
 "Confronta due file riga per riga (⇧F3)" = "Compare two files line by line (⇧F3)";
 "Confronta file" = "Compare Files";
 "Confronto: %@ ↔ %@" = "Comparison: %@ ↔ %@";
@@ -117,6 +129,7 @@
 "Connetti al server" = "Connect to Server";
 "Connetti al server…" = "Connect to Server…";
 "Connetti" = "Connect";
+"Contatore:" = "Counter:";
 "Contesto" = "Context";
 "Contiene conflitti" = "Contains conflicts";
 "Contiene file modificati da poco" = "Contains files changed lately";
@@ -143,6 +156,7 @@
 "Crea" = "Create";
 "Creare un repository git in «%@»?" = "Create a git repository in “%@”?";
 "Cronologia" = "History";
+"da" = "from";
 "Da adesso" = "From Now";
 "Data" = "Date";
 "Date:" = "Dates:";
@@ -193,7 +207,10 @@
 "Esegui nel Terminale" = "Run in Terminal";
 "Esegui" = "Run";
 "Esempio:" = "Example:";
+"Espressione regolare ($1 nella sostituzione)" = "Regular expression ($1 in the replacement)";
+"Espressione regolare non valida: %@" = "Invalid regular expression: %@";
 "Est." = "Ext.";
+"Estensione:" = "Extension:";
 "Estrae l'archivio (⌥F9)" = "Unpacks the archive (⌥F9)";
 "Estrai" = "Extract";
 "Estrai…" = "Unpack…";
@@ -223,7 +240,9 @@
 "File" = "File";
 "File troppo grandi per il confronto riga per riga: confrontati byte per byte." = "Files too large to compare line by line: compared byte by byte.";
 "File → Copia come contesto (⌥⇧⌘C) mette negli appunti i file segnati con il loro percorso, pronti da incollare in una chat con un modello linguistico. Le cartelle portano i file che contengono: in un repository quelli che git non ignora, altrove tutti tranne i nascosti e le cartelle delle dipendenze e delle build. Restano fuori i file binari e quelli oltre 256 KB; il testo si ferma a 1 MB." = "File → Copy as Context (⌥⇧⌘C) puts the marked files on the clipboard with their paths, ready to paste into a chat with a language model. Folders bring the files they contain: in a repository those git does not ignore, elsewhere all but hidden ones and the folders of dependencies and builds. Binary files and files over 256 KB are left out; the text stops at 1 MB.";
+"File: %@; cambiano nome: %@" = "Files: %@; renamed: %@";
 "Finder" = "Finder";
+"Fine" = "Done";
 "Finestra" = "Window";
 "Formati" = "Formats";
 "Formattato" = "Formatted";
@@ -273,6 +292,8 @@
 "Indirizzo del server, per esempio smb://server/condivisione:" = "Server address, for example smb://server/share:";
 "Indirizzo di «%@» (per esempio git@github.com:nome/progetto.git):" = "Address of “%@” (for example git@github.com:name/project.git):";
 "Informazioni su Bifora" = "About Bifora";
+"Iniziale maiuscola" = "First letter capital";
+"Iniziali Delle Parole" = "Capitals For Each Word";
 "Inizio" = "Home";
 "Inserisci cartella corrente" = "Insert Current Folder";
 "Inserisci nome del file" = "Insert File Name";
@@ -296,11 +317,13 @@
 "Le modifiche messe da parte vanno perse." = "The stashed changes are lost.";
 "Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build." = "Files changed in the period, and folders that contain some, get a yellow background; the status line says how many. With View → Highlight Changes from Now only the changes made from that moment count: handy before letting an agent work or starting a build.";
 "Legge di nuovo i due file (⌘R)" = "Reads both files again (⌘R)";
+"Lettere:" = "Letters:";
 "Lettura delle righe…" = "Reading the lines…";
 "Lettura dello stato in corso…" = "Reading the status…";
 "Lingua del sistema" = "System language";
 "Lingua" = "Language";
 "Lingua:" = "Language:";
+"Maiuscole e minuscole distinte" = "Match case";
 "Manda a capo le righe lunghe" = "Wrap long lines";
 "Markdown" = "Markdown";
 "Metti da parte" = "Stash";
@@ -342,6 +365,7 @@
 "Nascondi altre" = "Hide Others";
 "Nascondi Bifora" = "Hide Bifora";
 "Nel modello: d giorno, M mese, y anno, H ora (h con AM/PM, a), m minuti, s secondi." = "In the pattern: d day, M month, y year, H hour (h with AM/PM, a), m minutes, s seconds.";
+"Nella cartella c'è già un file con questo nome." = "The folder already has a file with this name.";
 "Nelle cartelle di un repository: il branch accanto al percorso, una colonna con lo stato di ogni file e i file ignorati attenuati." = "In the folders of a repository: the branch next to the path, a column with the state of each file, and ignored files dimmed.";
 "nessun branch" = "no branch";
 "Nessun branch: commit %@" = "No branch: commit %@";
@@ -354,11 +378,14 @@
 "Nessuna differenza dall'ultimo commit." = "No changes since the last commit.";
 "Nessuna modifica: la cartella di lavoro è pulita." = "No changes: the working tree is clean.";
 "Nessuna operazione in corso" = "No operations in progress";
+"Nome attuale" = "Current Name";
 "Nome del branch da creare a partire da %@:" = "Name of the branch to create from %@:";
 "Nome del remote:" = "Name of the remote:";
 "Nome della cartella da creare in %@:" = "Name of the folder to create in %@:";
+"Nome nuovo" = "New Name";
 "Nome o modello, per esempio *.txt; relazione*" = "Name or pattern, for example *.txt; report*";
 "Nome" = "Name";
+"Nome:" = "Name:";
 "Non in stage" = "Not staged";
 "Non in stage: %@" = "Not staged: %@";
 "Non segue un branch remoto" = "Tracks no remote branch";
@@ -391,6 +418,7 @@
 "Ordina per estensione" = "Sort by Extension";
 "Ordina per nome" = "Sort by Name";
 "Output" = "Output";
+"passo" = "step";
 "Per sviluppatori" = "For Developers";
 "Percorso da aprire nel pannello attivo:" = "Path to open in the active panel:";
 "Percorso" = "Path";
@@ -433,6 +461,11 @@
 "Rinomina il file (⇧F6)" = "Renames the file (⇧F6)";
 "Rinomina in corso" = "Renaming";
 "Rinomina" = "Rename";
+"Rinomina multipla" = "Multi-Rename";
+"Rinomina multipla…" = "Multi-Rename…";
+"Rinomina più file insieme, con un'anteprima (⌃M)" = "Rename many files at once, with a preview (⌃M)";
+"Rinominati: %@." = "Renamed: %@.";
+"Rinominati: %@; non rinominati: %@." = "Renamed: %@; not renamed: %@.";
 "rinominato" = "renamed";
 "Rinomina…" = "Rename…";
 "Riprendi" = "Pop";
@@ -458,6 +491,7 @@
 "Segna due file nel pannello attivo, oppure metti il cursore su un file in ciascun pannello." = "Mark two files in the active panel, or put the cursor on a file in each panel.";
 "Segnalibri (⌃D)" = "Bookmarks (⌃D)";
 "Segnalibri" = "Bookmarks";
+"Segnaposto" = "Placeholders";
 "Segue %@" = "Tracks %@";
 "Segue %@: %d da inviare, %d da ricevere" = "Tracks %@: %d to push, %d to pull";
 "Segue il file mentre cresce, come tail -f" = "Follows the file as it grows, like tail -f";
@@ -470,6 +504,7 @@
 "Selezionati %d di %d — %@ di %@" = "%d of %d selected — %@ of %@";
 "Selezione" = "Selection";
 "Sostituisci" = "Replace";
+"Sostituisci con:" = "Replace with:";
 "Sottocartelle" = "Subfolders";
 "Sovrascrivi tutti" = "Overwrite All";
 "Sovrascrivi" = "Overwrite";
@@ -507,6 +542,8 @@
 "Toglie i file dallo stage (⌃U)" = "Unstages the files (⌃U)";
 "Tra due date" = "Between two dates";
 "Tutte le modifiche, anche i file nuovi, vengono tolte dalla cartella e conservate: si riprendono dal menu Stash. Descrizione (facoltativa):" = "Every change, new files too, is taken out of the folder and kept: take them back from the Stash menu. Description (optional):";
+"TUTTE MAIUSCOLE" = "ALL CAPITALS";
+"tutte minuscole" = "all small";
 "Uguaglia" = "Match";
 "Ultima ora" = "Last hour";
 "Ultime %d ore" = "Last %d hours";
@@ -515,6 +552,8 @@
 "Ultimi 30 giorni" = "Last 30 days";
 "Ultimi 7 giorni" = "Last 7 days";
 "Ultimo anno" = "Last year";
+"Un altro file della cartella avrebbe lo stesso nome." = "Another file of the folder would get the same name.";
+"Un file non può chiamarsi così." = "A file cannot have this name.";
 "Uscendo vengono interrotte; quello che hanno già fatto resta." = "Quitting stops them; what they have already done stays.";
 "Vai a" = "Go To";
 "Vai al file" = "Go to File";

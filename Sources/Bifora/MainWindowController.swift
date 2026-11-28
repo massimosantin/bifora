@@ -282,6 +282,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return !active.isShowingHistory
         // Archives are read-only.
         case #selector(moveFiles(_:)), #selector(renameFile(_:)), #selector(newFolder(_:)), #selector(copyAsContext(_:)),
+             #selector(multiRename(_:)),
              #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)),
              #selector(packFiles(_:)), #selector(paste(_:)):
             return active.archive == nil && !active.isShowingHistory
@@ -388,6 +389,25 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         } else {
             preferences.recentChangesMark = Date()
             preferences.highlightsRecentChanges = true
+        }
+    }
+
+    /// File → Multi-Rename (Ctrl+M): the marked files, or all those of the
+    /// list, renamed together after a preview.
+    @objc func multiRename(_ sender: Any?) {
+        let panel = active
+        guard panel.archive == nil, !panel.isShowingHistory, let window else {
+            NSSound.beep()
+            return
+        }
+        let marked = panel.markedItems
+        let items = (marked.isEmpty ? panel.items : marked).filter { !$0.isParentEntry }
+        guard !items.isEmpty else {
+            NSSound.beep()
+            return
+        }
+        MultiRenameController.show(items.map { RenameEntry(url: $0.url, modified: $0.modified) }, on: window) { [weak self] in
+            self?.refresh(nil)
         }
     }
 

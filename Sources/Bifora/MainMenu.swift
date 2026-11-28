@@ -45,6 +45,7 @@ enum MainMenu {
         menu.addItem(item(L("Copia…"), #selector(MainWindowController.copyFiles(_:)), fkey(5), []))
         menu.addItem(item(L("Sposta/Rinomina…"), #selector(MainWindowController.moveFiles(_:)), fkey(6), []))
         menu.addItem(item(L("Rinomina…"), #selector(MainWindowController.renameFile(_:)), fkey(6), [.shift]))
+        menu.addItem(item(L("Rinomina multipla…"), #selector(MainWindowController.multiRename(_:)), "m", [.control]))
         menu.addItem(item(L("Nuova cartella…"), #selector(MainWindowController.newFolder(_:)), fkey(7), []))
         menu.addItem(.separator())
         menu.addItem(item(L("Comprimi…"), #selector(MainWindowController.packFiles(_:)), fkey(5), [.option]))
