@@ -79,6 +79,7 @@ extension PanelViewController {
                 M.item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:))),
                 M.item(L("Mostra cronologia"), #selector(MainWindowController.gitHistory(_:))),
                 M.item(L("Aggiungi a .gitignore"), #selector(MainWindowController.gitIgnore(_:))),
+                M.item(L("Risolvi conflitto…"), #selector(MainWindowController.gitResolveConflict(_:))),
             ]))
         }
         let commands = Preferences.shared.userCommands

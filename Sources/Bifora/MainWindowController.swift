@@ -312,6 +312,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
              #selector(gitPush(_:)), #selector(gitStashPush(_:)), #selector(gitIgnore(_:)),
              #selector(gitShowStatus(_:)), #selector(gitCompareWithRef(_:)):
             return canPerformGit(action)
+        case #selector(gitResolveConflict(_:)):
+            return !gitBusy && conflictedTarget() != nil
         case #selector(compareDirectories(_:)):
             return !leftPane.current.isShowingHistory && !rightPane.current.isShowingHistory
         case #selector(gitInit(_:)), #selector(gitClone(_:)):

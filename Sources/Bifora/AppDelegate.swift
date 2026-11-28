@@ -357,6 +357,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 FileHandle.standardError.write(Data("attributes: \(AttributesSheetController.debugCurrent?.debugText ?? "(no sheet)")\n".utf8))
             } else if action == "attributesApply:" {
                 AttributesSheetController.debugCurrent?.debugApply()
+            } else if action.hasPrefix("mergeChoose:") {
+                MergeWindowController.debugFrontmost?.debugChoose(Int(action.dropFirst(12)) ?? 0)
+            } else if action == "mergeText:" {
+                FileHandle.standardError.write(Data("merge: \(MergeWindowController.debugFrontmost?.debugText ?? "(none)")\n".utf8))
+            } else if action == "mergeSave:" {
+                MergeWindowController.debugFrontmost?.debugSave()
             } else if action == "quickView:" {
                 FileHandle.standardError.write(Data("quickView: \(mainWindowController?.quickViewPane == nil ? "off" : mainWindowController?.quickView.debugText ?? "")\n".utf8))
             } else if action.hasPrefix("quickFilter:") {
@@ -704,6 +710,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 (CodeSearchWindowController.shared.window, "-codesearch.png"),
                 (ChecksumWindowController.debugFrontmost?.window, "-checksum.png"),
                 (DiskUsageWindowController.debugFrontmost?.window, "-space.png"),
+                (MergeWindowController.debugFrontmost?.window, "-merge.png"),
                 (ShortcutsWindowController.shared.window, "-shortcuts.png"),
                 (CleanupWindowController.debugFrontmost?.window, "-cleanup.png"),
                 (QuickOpenController.shared.window, "-quick.png"),

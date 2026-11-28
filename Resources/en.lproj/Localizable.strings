@@ -223,6 +223,12 @@
 "Con Spotlight indica un nome o un testo da cercare." = "With Spotlight, give a name or a text to find.";
 "Con:" = "With:";
 "Conflitti: %@ (in rosso)" = "Conflicts: %@ (in red)";
+"Conflitto %1$d di %2$d" = "Conflict %1$d of %2$d";
+"Conflitto precedente" = "Previous Conflict";
+"Conflitto precedente (⌘↑)" = "Previous conflict (⌘↑)";
+"Conflitto successivo" = "Next Conflict";
+"Conflitto successivo (⌘↓)" = "Next conflict (⌘↓)";
+"Conflitto: %@" = "Conflict: %@";
 "Confronta con il file dell'altro pannello" = "Compare with the File of the Other Panel";
 "Confronta con un branch o un commit" = "Compare with a Branch or Commit";
 "Confronta con un branch o un commit…" = "Compare with Branch or Commit…";
@@ -338,6 +344,8 @@
 "eliminato" = "deleted";
 "Eliminazione in corso" = "Deleting";
 "Elimina…" = "Delete…";
+"Entrambe, prima la loro" = "Both, Theirs First";
+"Entrambe, prima la nostra" = "Both, Ours First";
 "Errore su «%@»" = "Error on “%@”";
 "Esadecimale" = "Hex";
 "Esadecimale (⌘2)" = "Hexadecimal (⌘2)";
@@ -420,6 +428,7 @@
 "Ignorato da git" = "Ignored by git";
 "Il branch non segue un branch remoto e i remote sono più di uno: invialo la prima volta dalla riga di comando." = "The branch tracks no remote branch and there is more than one remote: push it the first time from the command line.";
 "Il comando usa il Bifora in primo piano, o l'ultimo usato, e lo apre se non è in esecuzione." = "The command uses the Bifora in front, or the one used last, and opens it if it is not running.";
+"Il file che ne risulta:" = "The resulting file:";
 "Il file non c'è più" = "The file is gone";
 "Il file non è JSON valido." = "The file is not valid JSON.";
 "Il file non è una property list." = "The file is not a property list.";
@@ -492,6 +501,8 @@
 "La cartella del pannello" = "The folder of the panel";
 "La cartella viene eliminata; il branch e i suoi commit restano nel repository." = "The folder is deleted; the branch and its commits stay in the repository.";
 "La cartella «%@» non esiste." = "The folder “%@” does not exist.";
+"La loro (%@)" = "Theirs (%@)";
+"La nostra (%@)" = "Ours (%@)";
 "La nuova lingua viene usata dal prossimo avvio di Bifora." = "The new language is used the next time Bifora starts.";
 "La radice del repository" = "The top of the repository";
 "la versione" = "the version";
@@ -586,6 +597,7 @@
 "Nessun file di testo da copiare." = "No text files to copy.";
 "Nessun file sotto il cursore" = "No file under the cursor";
 "Nessun segnalibro" = "No bookmarks";
+"Nessun segno di conflitto in «%@»" = "No conflict markers in “%@”";
 "Nessun server trovato" = "No servers found";
 "Nessuna cartella del PATH in cui scrivere" = "No folder of the PATH can be written to";
 "Nessuna cartella di build." = "No build folders.";
@@ -662,6 +674,7 @@
 "Per dimensione" = "By size";
 "Per estensione" = "By extension";
 "Per gli altri agenti (Claude Desktop, Cursor, Codex…), nella sezione mcpServers della loro configurazione:" = "For other agents (Claude Desktop, Cursor, Codex…), in the mcpServers section of their configuration:";
+"Per risolvere a mano: il file com'è, con i suoi segni di conflitto." = "To resolve by hand: the file as it is, with its conflict markers.";
 "Per sviluppatori" = "For Developers";
 "percorso" = "path";
 "Percorso da aprire nel pannello attivo:" = "Path to open in the active panel:";
@@ -739,11 +752,14 @@
 "Riprendi" = "Pop";
 "Riprendi le ultime messe da parte" = "Pop the Latest Stash";
 "Ripristina" = "Redo";
+"Risolti: %1$d di %2$d" = "Resolved: %1$d of %2$d";
+"Risolvi conflitto…" = "Resolve Conflict…";
 "Rispetto a %1$@: %2$d file diversi, di cui %3$d nuovi; %4$d tolti (sono nell'altro pannello)" = "Compared with %1$@: %2$d files differ, %3$d of them new; %4$d removed (they are in the other panel)";
 "Risultati" = "Results";
 "Salta i file che git ignora (fuori da un repository: nascosti, dipendenze, build)" = "Skip the files git ignores (outside a repository: hidden ones, dependencies, builds)";
 "Salta tutti" = "Skip All";
 "Salta" = "Skip";
+"Salva e segna risolto" = "Save and Mark Resolved";
 "Salva i checksum in un file, come li scrive shasum" = "Save the checksums to a file, as shasum writes them";
 "Salva l'output…" = "Save Output…";
 "Salva…" = "Save…";
@@ -766,6 +782,7 @@
 "Scrivi bifora --help per l'aiuto." = "Type bifora --help for help.";
 "Scrivi nella riga di comando dai pannelli" = "Type into the Command Line from the Panels";
 "Scrivi utente@server, utente@server:/cartella o sftp://utente@server/cartella." = "Type user@server, user@server:/folder or sftp://user@server/folder.";
+"Se l'hai già sistemato, aggiungilo allo stage (⌃S) per segnarlo risolto." = "If you have already fixed it, stage it (⌃S) to mark it resolved.";
 "Segna due file nel pannello attivo, oppure metti il cursore su un file in ciascun pannello." = "Mark two files in the active panel, or put the cursor on a file in each panel.";
 "Segnala i file con segreti e avvisa prima che escano da qui" = "Mark files with secrets and warn before they leave this Mac";
 "Segnala un problema…" = "Report a Problem…";
@@ -871,6 +888,8 @@
 "Un branch, un tag o un commit (per esempio main, v1.0, HEAD~3): i file della cartella sono confrontati con com'erano lì." = "A branch, a tag or a commit (for example main, v1.0, HEAD~3): the files of the folder are compared with how they were there.";
 "Un file non può chiamarsi così." = "A file cannot have this name.";
 "Un file si apre nella sua cartella, con il cursore sopra; valgono anche gli indirizzi sftp://." = "A file opens in its folder, with the cursor on it; sftp:// addresses work too.";
+"Usa la loro" = "Use Theirs";
+"Usa la nostra" = "Use Ours";
 "Uscendo vengono interrotte; quello che hanno già fatto resta." = "Quitting stops them; what they have already done stays.";
 "Uso: bifora [opzioni] [percorso…]" = "Usage: bifora [options] [path…]";
 "Vai a" = "Go To";

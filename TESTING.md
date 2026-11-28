@@ -209,6 +209,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
 | Secrets | Names of secrets (`.env` and its variants, SSH keys, certificates, credentials, password databases) and look-alikes that are not (`.env.example`, public keys, Keynote files); keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and private keys found in text; folders searched through with `.git` and dependencies left out; large files judged by their name only. |
+| Merge conflicts | Conflicts read from git's markers, with the common ancestor when git writes it (diff3), their labels and the text around them; a file without markers or with one never closed refused; each conflict resolved with ours, theirs or both in either order, those not chosen keeping their markers; Windows line endings and the last newline kept. |
 | Git compare | A branch, tag or commit found by name, a wrong one refused; the files changed, removed and added since it, untracked ones included, under a folder or in all the repository; a file as it was there, or none when it was not. |
 | Spotlight | The query of the form: a name anywhere or as a pattern, several names, the text inside (with or without case), size and dates; nothing to find refused; in a folder or on the whole Mac; hidden paths and subfolders filtered as the form says. |
 | Attributes | Bits set and cleared, the others kept; tags added and removed in their order; what files share (dates, each bit, the tags of all and of some); dates, bits and tags written, into folders only when asked, inside first. |
@@ -808,6 +809,20 @@ Setup: a repository tagged `v1`; then `a.txt` changed, `b.txt` removed, `docs/ne
 | B-03 | Shift+F3 on `docs/new.md`. | "“new.md” is new". | never |
 | B-04 | A name that is no branch, tag or commit. | The error says so; the panels stay. | never |
 | B-05 | F5 from the other panel. | An old version is copied back. | never |
+
+### 12za. Resolve a merge conflict
+
+Setup: a repository where `main` and `feature` both changed lines 2 and 18 of `app.swift`; `git merge feature` stopped in conflict.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| MC-01 | Cursor on `app.swift`; the Git menu and the Git submenu of the file. | Resolve Conflict… is there and enabled; on a file not in conflict it is disabled. | scripted |
+| MC-02 | Git → Resolve Conflict…. | "Conflict 1 of 2", "Ours (HEAD)" and "Theirs (feature)" side by side; the resulting file below with the conflict marked and in view; Save and Mark Resolved disabled. | scripted |
+| MC-03 | Use Ours, then Both, Theirs First. | The window moves to the next conflict by itself; the result shows the lines chosen; "Resolved: 2 of 2"; Save and Mark Resolved enabled. | scripted |
+| MC-04 | Save and Mark Resolved. | The file is written as shown; `git status` shows it staged (`M `), no longer in conflict; the window closes and the panel shows the new state. | scripted |
+| MC-05 | Cmd+↑, Cmd+↓, Cmd+1…4, Esc. | Move between conflicts, choose, close without writing. | never |
+| MC-06 | A file in conflict whose markers were already removed by hand. | "No conflict markers in …" suggests staging it. | never |
+| MC-07 | Open in Editor. | The file opens in the chosen editor with its markers. | never |
 
 ### 13. Bookmarks
 

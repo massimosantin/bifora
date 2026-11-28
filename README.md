@@ -141,6 +141,11 @@ from, and the measure of the two lights.
   included, and opens that folder as it was there in the other panel, so
   Compare Folders, F3 and F5 work across; Shift+F3 on a file compares it
   with its version there.
+- **Merge conflicts.** On a file left in conflict by a merge, Git → Resolve
+  Conflict… shows one conflict at a time, ours and theirs side by side; each
+  takes one side, the other, or both in either order (Cmd+1…4), and the
+  resulting file is shown as it grows. Save and Mark Resolved writes it and
+  stages it; Open in Editor is there to finish by hand.
 - **History beside the files.** The history of the repository, of a folder
   or of a single file opens in the other panel, one row per commit. Return
   on a commit opens its files as they were, like a folder: F5 copies an old
