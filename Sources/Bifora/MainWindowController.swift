@@ -911,6 +911,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         activePane.showBookmarksMenu()
     }
 
+    func showRecentFoldersMenu() {
+        activePane.showRecentFoldersMenu()
+    }
+
     /// Cmd+D: adds the directory of the active panel to the bookmarks.
     @objc func addBookmark(_ sender: Any?) {
         if !activePane.bookmarkCurrentDirectory() { NSSound.beep() }

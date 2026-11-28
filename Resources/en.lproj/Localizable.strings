@@ -140,6 +140,8 @@
 "Cartelle che gli strumenti rifanno da soli: node_modules accanto a package.json, .build accanto a Package.swift, target accanto a Cargo.toml o pom.xml, bin e obj accanto a un progetto .NET, e altre. Vanno nel Cestino." = "Folders that tools make again by themselves: node_modules next to package.json, .build next to Package.swift, target next to Cargo.toml or pom.xml, bin and obj next to a .NET project, and others. They go to the Trash.";
 "Cartelle di build in %@" = "Build Folders in %@";
 "cartelle lette: %@" = "folders read: %@";
+"Cartelle recenti" = "Recent Folders";
+"Cartelle recenti…" = "Recent Folders…";
 "Cartelle: %@, %@ in tutto  ·  spuntate: %@, %@" = "Folders: %@, %@ in all  ·  ticked: %@, %@";
 "Cartelle: %d, in tutto %@" = "Folders: %d, %@ in all";
 "Cerca file (⌘F)" = "Finds files (⌘F)";
@@ -561,6 +563,7 @@
 "Nessun server trovato" = "No servers found";
 "Nessuna cartella del PATH in cui scrivere" = "No folder of the PATH can be written to";
 "Nessuna cartella di build." = "No build folders.";
+"Nessuna cartella recente" = "No recent folders";
 "Nessuna destinazione specificata." = "No destination given.";
 "Nessuna differenza dall'ultimo commit." = "No changes since the last commit.";
 "Nessuna modifica: la cartella di lavoro è pulita." = "No changes: the working tree is clean.";
@@ -799,6 +802,7 @@
 "Su questo Mac git non è installato: lo installano Xcode e i Command Line Tools di Apple." = "git is not installed on this Mac: Xcode and Apple's Command Line Tools install it.";
 "Su questo volume il Cestino potrebbe non esistere, come capita con i volumi di rete. Eliminarlo definitivamente? L'operazione non può essere annullata." = "This volume may have no Trash, as happens with network volumes. Delete it permanently? This cannot be undone.";
 "Su un server non c'è il Cestino." = "A server has no Trash.";
+"Svuota l'elenco" = "Clear the List";
 "Svuota la riga" = "Clear the Line";
 "Svuota la riga di comando, poi nasconde l'output" = "Clear the command line, then hide the output";
 "Taglia" = "Cut";

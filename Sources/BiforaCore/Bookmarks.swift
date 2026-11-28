@@ -91,3 +91,35 @@ public struct BookmarkList: Equatable, Sendable {
         items[index].path = URL(fileURLWithPath: expanded).standardizedFileURL.path
     }
 }
+
+/// The folders visited lately, by both panels and every tab: the latest
+/// first, each once, up to `limit`. Local folders by path, others (a
+/// server) by their address.
+public struct FolderHistory: Equatable, Sendable {
+    public private(set) var entries: [String]
+    public let limit: Int
+
+    public init(entries: [String] = [], limit: Int = 40) {
+        self.limit = limit
+        self.entries = Array(entries.prefix(limit))
+    }
+
+    /// Notes a visit: the folder moves to the top.
+    public mutating func add(_ url: URL) {
+        let entry = Self.entry(for: url)
+        entries.removeAll { $0 == entry }
+        entries.insert(entry, at: 0)
+        if entries.count > limit { entries.removeLast(entries.count - limit) }
+    }
+
+    public mutating func clear() { entries.removeAll() }
+
+    public static func entry(for url: URL) -> String {
+        url.isFileURL ? url.standardizedFileURL.path : url.absoluteString
+    }
+
+    /// The URL an entry stands for.
+    public static func url(of entry: String) -> URL? {
+        entry.hasPrefix("/") ? URL(fileURLWithPath: entry, isDirectory: true) : URL(string: entry)
+    }
+}

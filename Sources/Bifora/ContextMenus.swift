@@ -209,6 +209,10 @@ extension PanelViewController {
             menu.addItem(other)
         }
         menu.addItem(.separator())
+        let recent = NSMenuItem(title: L("Cartelle recenti"), action: nil, keyEquivalent: "")
+        recent.submenu = RecentFolders.shared.menu(current: remote?.url ?? currentURL)
+        menu.addItem(recent)
+        menu.addItem(.separator())
         for item in [
             M.item(L("Copia il percorso della cartella"), #selector(MainWindowController.copyFolderPath(_:))),
             M.item(L("Apri nell'altro pannello"), #selector(MainWindowController.openURLInOtherPanel(_:)), represented: remote?.url ?? currentURL),

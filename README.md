@@ -92,6 +92,10 @@ from, and the measure of the two lights.
   the list: what you type keeps only the names that contain it (or match
   it, with `*` and `?`), and the status line says how many are hidden.
   Return goes back to the rows, Esc closes it, another folder clears it.
+- **Recent folders.** Go → Recent Folders (Option+Down) lists the folders
+  visited lately by both panels, servers included, the latest first; with
+  Option a choice opens in the other panel. The list is also in the menu of
+  the path above each panel, and it is kept between launches.
 - **Bookmarks.** A list of folders one keystroke away (Ctrl+D), shared by both
   panels.
 - **Git at a glance.** Inside a repository the panel shows the branch next to
@@ -329,6 +333,7 @@ icon in the Dock, or given to `open -a Bifora`, open in new tabs too.
 | Option+Cmd+Return | Calculate the sizes of all folders in the panel |
 | Ctrl+Cmd+R | Run the last project command again |
 | Option+Cmd+F | Quick filter of the active panel |
+| Option+Down | Recent folders |
 | Shift+F4 | New file, opened in your editor |
 | Shift+Cmd+T | Reopen the tab closed last |
 | Cmd+? | The manual |

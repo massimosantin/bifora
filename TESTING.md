@@ -209,6 +209,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
 | Secrets | Names of secrets (`.env` and its variants, SSH keys, certificates, credentials, password databases) and look-alikes that are not (`.env.example`, public keys, Keynote files); keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and private keys found in text; folders searched through with `.git` and dependencies left out; large files judged by their name only. |
+| Recent folders | The latest first, each once, up to the limit; paths made standard; servers by their address and back to a URL; the list cleared. |
 | Quick filter | A text found anywhere in the name, whatever the capitals and accents; `*`, `?` and `;` as patterns; an empty filter keeps everything. |
 | Command line | The program told apart from the app (the `bifora` name, options short and long, a path, but not the `-Key value` pairs of AppKit and Xcode, nor `--mcp` and `--from-cli`); sides, paths relative to the folder of the terminal, `~`, `sftp://`, `--left=`, `--`, `-s`, `--view file:line`, `--compare`, help, version, wrong options and missing values; the request kept as JSON. The link: the folders of the PATH chosen in order, the link found, made, replaced, and a real file under its name left alone. |
 | User commands | Every placeholder filled and quoted (spaces, a quote in a path), `{{` and `}}` kept as braces, a lone `{` left alone; a question of `{ask:…}` asked once however often it appears, its cancel stopping the command; what is missing (no file, no other folder, no repository) and unknown placeholders named; a dotfile without an extension; the list kept as JSON. |
@@ -750,6 +751,14 @@ Setup: a folder with `Forecast.swift`, `Station.swift`, `app.ts`, `notes.txt` an
 | Q-03 | Return; F5. | The rows have the keyboard; only the marked files shown are copied. | never |
 | Q-04 | Esc in the field (or Option+Cmd+F again). | Every row again, both marks back. | scripted (closed) |
 | Q-05 | Enter `sub`, come back. | The filter is gone. | never |
+
+### 12v. Recent folders
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| V-01 | Visit `/tmp/bfqf`, its `sub`, back up; Go → Recent Folders (Option+Down). | A menu under the header of the active panel: `/tmp/bfqf`, `/tmp/bfqf/sub`, then the earlier ones, the folder shown ticked; a choice goes there; with Option, in the other panel. | scripted (in the path menu) |
+| V-02 | Right click on the path. | A Recent Folders submenu with the same list. | scripted |
+| V-03 | Clear the List; quit and open Bifora again. | The list is empty, then fills again; it survives a new launch. | never |
 
 ### 13. Bookmarks
 

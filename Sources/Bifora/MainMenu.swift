@@ -243,6 +243,7 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.addItem(item(L("Vai alla cartella…"), #selector(MainWindowController.goToFolder(_:)), "g", [.command, .shift]))
         menu.addItem(item(L("Vai al file…"), #selector(MainWindowController.quickOpen(_:)), "p"))
+        menu.addItem(item(L("Cartelle recenti…"), #selector(MainWindowController.showRecentFolders(_:)), arrow(NSDownArrowFunctionKey), [.option]))
         menu.addItem(item(L("Connetti a un server SFTP…"), #selector(MainWindowController.connectSFTP(_:)), "k", [.command, .control]))
         menu.addItem(.separator())
         menu.addItem(item(L("Segnalibri"), #selector(MainWindowController.showBookmarks(_:)), "d", [.control]))

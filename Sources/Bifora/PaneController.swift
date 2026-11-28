@@ -651,6 +651,13 @@ final class PaneController: NSViewController, PanelDelegate {
     }
 
     /// Ctrl+D: the bookmarks, under the star.
+    /// Go → Recent Folders (Option+Down): the list, under the header of
+    /// this panel.
+    func showRecentFoldersMenu() {
+        let menu = RecentFolders.shared.menu(current: current.remote?.url ?? current.currentURL)
+        menu.popUp(positioning: menu.items.first, at: NSPoint(x: 8, y: bookmarksButton.bounds.height + 4), in: bookmarksButton)
+    }
+
     func showBookmarksMenu() {
         let menu = bookmarksMenu()
         // The first bookmark starts highlighted, ready for the arrow keys.
@@ -775,6 +782,9 @@ final class PaneController: NSViewController, PanelDelegate {
     }
 
     func panelDidNavigate(_ panel: PanelViewController) {
+        if !panel.isShowingResults, !panel.isShowingHistory {
+            RecentFolders.shared.add(panel.remote?.url ?? panel.currentURL)
+        }
         if let root = rootPath(of: panel.workingDirectory) {
             lastDirectoryByRoot[root] = panel.currentURL
         }
