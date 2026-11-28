@@ -198,7 +198,7 @@ author, who chose what to build and how it should behave.
 
 ## Status
 
-This is a young project at version 0.1.0. It is usable day to day, but see
+This is a young project at version 0.2.0. It is usable day to day, but see
 the known limitations in [TESTING.md](TESTING.md#known-limitations) before
 trusting it with files that matter.
 
