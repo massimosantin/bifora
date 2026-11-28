@@ -85,3 +85,24 @@ import Testing
         #expect(path("/other/x", "/work/deep/er") == "../../../other/x")
     }
 }
+
+@Suite struct AgentTests {
+    @Test func knowsTheAgents() {
+        #expect(AgentPreset.preset(for: " claude ")?.name == "Claude Code")
+        #expect(AgentPreset.preset(for: "claude --continue") == nil)
+        #expect(AgentPreset.known.contains { $0.command == AgentPreset.defaultCommand })
+    }
+
+    @Test func choosesTheFolder() {
+        let folder = URL(fileURLWithPath: "/work/app/src")
+        let root = URL(fileURLWithPath: "/work/app")
+        #expect(AgentFolder.panel.resolve(folder, repositoryRoot: root) == folder)
+        #expect(AgentFolder.repository.resolve(folder, repositoryRoot: root) == root)
+        #expect(AgentFolder.repository.resolve(folder, repositoryRoot: nil) == folder)
+    }
+
+    @Test func runsTheCommandInTheFolder() {
+        let script = TerminalScript.make(command: "claude", directory: URL(fileURLWithPath: "/work/My App"))
+        #expect(script.contains("builtin cd -- '/work/My App' || exit 1\nclaude\n"))
+    }
+}

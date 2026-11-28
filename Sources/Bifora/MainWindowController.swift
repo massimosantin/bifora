@@ -612,6 +612,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         openInTerminal("", directory: active.workingDirectory)
     }
 
+    /// Commands → Launch Agent Here (Ctrl+Cmd+A): the coding agent chosen in
+    /// the settings (`claude` unless changed) in the chosen terminal, in the
+    /// folder of the active panel or at the top of its repository.
+    @objc func launchAgent(_ sender: Any?) {
+        let folder = active.workingDirectory
+        let root = Git.executable == nil ? nil : Git.locate(folder)?.root
+        let directory = Preferences.shared.agentFolder.resolve(folder, repositoryRoot: root)
+        openInTerminal(Preferences.shared.agentCommand, directory: directory)
+    }
+
     @objc func stopCommand(_ sender: Any?) {
         runningCommand?.terminate()
     }

@@ -208,6 +208,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Recent changes | The moment from which changes count (period or mark), files changed after it, folders with a change deep inside, a file removed, changes inside `.git` left out, the limit of entries looked at. |
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
+| Agents | The known agents and their commands, a command with options not taken for one of them; the folder of the panel or the top of the repository; the script starts the command in the folder. |
 | Go to file | Letters in order and not, capitals and spaces ignored, letters across folders; the file name before the folders, letters in a row before scattered ones, a shorter path first; the limit of results. |
 | Checksums and utilities | MD5, SHA-1, SHA-256, SHA-512 of known texts and of an empty file, a file read in several pieces with progress, cancelled; checksums compared whatever their capitals and spaces; files of checksums in the GNU and BSD forms with comments and bad lines; executable bits added where reading is allowed and taken away; relative paths between folders. |
 | Multi-rename | Masks with the name, letters of it, the extension, the counter (start, step, digits, negative), the folder and the date; unknown and unclosed placeholders left as written; plain and regular-expression replacement with groups, case and its absence; small, capital, first-letter and word capitals; conflicts between new names, with files on disk, with names that cannot be, a broken regular expression; names swapped, capitals changed, undo, a file gone in the meantime. |
@@ -589,6 +590,14 @@ Left panel on `docs` of this repository.
 | J-02 | Type `ckwin`, Return. | The box closes; the panel goes to `Sources/Bifora` with the cursor on `ChecksumWindow.swift`. | scripted |
 | J-03 | ↓ and ↑, Cmd+Return, Option+Return, Esc, a click elsewhere. | The selection moves; the editor opens the file; the viewer opens it; Esc and a click elsewhere close the box. | never |
 | J-04 | Cmd+P outside a repository, in the home folder. | The files of the folder and below, hidden ones and dependency folders left out, up to 100,000. | never |
+
+### 12k. Launch Agent Here
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| A-01 | Settings → For Developers → Agent: the list; choose Codex; type `claude --continue` in Command. | Claude Code, Codex, Gemini CLI, Aider, OpenCode and Other command; Command follows the choice; a command typed by hand shows Other command. | scripted (list) |
+| A-02 | In a subfolder of a repository, Commands → Launch Agent Here (Ctrl+Cmd+A). | The terminal of the Terminal section opens in the folder of the panel and runs the command; with Starts in: the top of the repository, it opens there. | never |
+| A-03 | An agent that is not installed. | The terminal says the command is not found and stays open in the folder. | never |
 
 ### 13. Bookmarks
 

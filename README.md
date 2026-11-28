@@ -120,6 +120,10 @@ from, and the measure of the two lights.
   `<document>` tags, ready to paste into a chat with a language model;
   folders bring the files git does not ignore, binary files stay out, and
   the status line says about how many tokens it makes.
+- **Launch Agent Here** (Ctrl+Cmd+A): Claude Code, Codex, Gemini CLI,
+  Aider, OpenCode or any command chosen in the settings, started in the
+  terminal of choice, in the folder of the panel or at the top of its
+  repository.
 - **Go to File** (Cmd+P), as the quick open of an editor: a few letters of
   the name find any file of the repository the panel is in (or of its
   folder outside one); Return takes the panel there, Cmd+Return opens the
@@ -205,6 +209,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Option+F1, Option+F2 | Locations of the left and right panel |
 | Cmd+L, Ctrl+Return | Command line, insert the file name into it |
 | Shift+Return | Run the command in the terminal chosen in the settings |
+| Ctrl+Cmd+A | Launch the coding agent (claude unless chosen) here |
 | Cmd+, | Settings |
 
 Every command is also in the menu bar, with its shortcut.

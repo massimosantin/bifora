@@ -345,7 +345,7 @@ final class LanguageSettingsViewController: SettingsSectionViewController {
 
 /// What is there for whoever writes software. Each feature that changes
 /// how Bifora behaves is turned on here.
-final class DeveloperSettingsViewController: SettingsSectionViewController {
+final class DeveloperSettingsViewController: SettingsSectionViewController, NSTextFieldDelegate {
     private let viewerBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let coloursBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let numbersBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
@@ -354,6 +354,9 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
     private var periodPopUp = NSPopUpButton()
     private var contextPopUp = NSPopUpButton()
     private var editorPopUp = NSPopUpButton()
+    private var agentPopUp = NSPopUpButton()
+    private let agentField = NSTextField()
+    private var agentFolderPopUp = NSPopUpButton()
     /// The editors in the order of the choices, nil for the one of the
     /// system; "Other application…" follows them.
     private var editors: [Editor?] = []
@@ -387,6 +390,18 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
         editorPopUp = popUp([], action: #selector(editorChanged(_:)))
         addRow(L("Editor:"), editorPopUp)
         addRow(nil, note(L("F4 apre nell'editor i file segnati, o quello sotto il cursore; ⌥F4 apre come progetto la cartella sotto il cursore, o il repository in cui si è. Nel visualizzatore e nel confronto F4 apre il file alla riga in cui si è, negli editor che lo permettono (Visual Studio Code, Cursor, Zed, Xcode, TextMate, Sublime Text, BBEdit, gli IDE JetBrains).")))
+        agentPopUp = popUp(AgentPreset.known.map { "\($0.name) (\($0.command))" } + [L("Altro comando")],
+                           action: #selector(agentChosen(_:)))
+        agentField.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        agentField.target = self
+        agentField.delegate = self
+        agentField.action = #selector(agentTyped(_:))
+        agentField.widthAnchor.constraint(equalToConstant: 260).isActive = true
+        agentFolderPopUp = popUp([L("La cartella del pannello"), L("La radice del repository")], action: #selector(agentFolderChosen(_:)))
+        addRow(L("Agente:"), agentPopUp)
+        addRow(L("Comando:"), agentField)
+        addRow(L("Parte da:"), agentFolderPopUp)
+        addRow(nil, note(L("Comandi → Avvia l'agente qui (⌃⌘A) esegue il comando nel terminale scelto nella sezione Terminale, con la configurazione della tua shell, come se lo scrivessi tu: l'agente deve essere installato. Nel comando si possono aggiungere opzioni, per esempio claude --continue.")))
         recentBox.title = L("Evidenzia i file modificati da poco")
         recentBox.target = self
         recentBox.action = #selector(recentChanged(_:))
@@ -464,6 +479,40 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
         }
     }
 
+    private func reloadAgent() {
+        let command = Preferences.shared.agentCommand
+        if agentField.currentEditor() == nil { agentField.stringValue = command }
+        if let preset = AgentPreset.preset(for: command), let index = AgentPreset.known.firstIndex(of: preset) {
+            agentPopUp.selectItem(at: index)
+        } else {
+            agentPopUp.selectItem(at: AgentPreset.known.count)
+        }
+        agentFolderPopUp.selectItem(at: Preferences.shared.agentFolder == .repository ? 1 : 0)
+    }
+
+    @objc private func agentChosen(_ sender: Any?) {
+        let index = agentPopUp.indexOfSelectedItem
+        if AgentPreset.known.indices.contains(index) {
+            Preferences.shared.agentCommand = AgentPreset.known[index].command
+            reloadAgent()
+        } else {
+            view.window?.makeFirstResponder(agentField)
+        }
+    }
+
+    @objc private func agentTyped(_ sender: Any?) {
+        Preferences.shared.agentCommand = agentField.stringValue
+        reloadAgent()
+    }
+
+    func controlTextDidEndEditing(_ notification: Notification) {
+        if (notification.object as? NSTextField) === agentField { agentTyped(nil) }
+    }
+
+    @objc private func agentFolderChosen(_ sender: Any?) {
+        Preferences.shared.agentFolder = agentFolderPopUp.indexOfSelectedItem == 1 ? .repository : .panel
+    }
+
     @objc private func contextChanged(_ sender: Any?) {
         Preferences.shared.contextFormat = contextPopUp.indexOfSelectedItem == 1 ? .xml : .markdown
     }
@@ -492,6 +541,7 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
         periodPopUp.isEnabled = preferences.highlightsRecentChanges
         contextPopUp.selectItem(at: preferences.contextFormat == .xml ? 1 : 0)
         reloadEditors()
+        reloadAgent()
     }
 
     @objc private func preferencesChanged(_ notification: Notification) {

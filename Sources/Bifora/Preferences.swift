@@ -49,6 +49,8 @@ final class Preferences {
         static let recentMark = "recentChangesMark"
         static let contextFormat = "contextFormat"
         static let editor = "editor"
+        static let agentCommand = "agentCommand"
+        static let agentFolder = "agentFolder"
         /// The system's own key: which language AppKit uses for this app.
         static let appleLanguages = "AppleLanguages"
     }
@@ -198,6 +200,21 @@ final class Preferences {
         set {
             if let newValue { defaults.set(newValue, forKey: Key.editor) } else { defaults.removeObject(forKey: Key.editor) }
         }
+    }
+
+    /// The command of Launch Agent Here: `claude` unless changed.
+    var agentCommand: String {
+        get {
+            let command = defaults.string(forKey: Key.agentCommand)?.trimmingCharacters(in: .whitespaces) ?? ""
+            return command.isEmpty ? AgentPreset.defaultCommand : command
+        }
+        set { defaults.set(newValue, forKey: Key.agentCommand) }
+    }
+
+    /// Where the agent starts: the folder of the panel unless chosen.
+    var agentFolder: AgentFolder {
+        get { defaults.string(forKey: Key.agentFolder).flatMap(AgentFolder.init(rawValue:)) ?? .panel }
+        set { defaults.set(newValue.rawValue, forKey: Key.agentFolder) }
     }
 
     /// How Copy as Context writes the files: Markdown unless chosen.

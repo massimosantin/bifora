@@ -152,6 +152,7 @@ enum MainMenu {
         menu.addItem(item(L("Cancella output"), #selector(MainWindowController.clearConsole(_:)), "k"))
         menu.addItem(.separator())
         menu.addItem(item(L("Apri il Terminale qui"), #selector(MainWindowController.openTerminalHere(_:)), "t", [.command, .option]))
+        menu.addItem(item(L("Avvia l'agente qui"), #selector(MainWindowController.launchAgent(_:)), "a", [.command, .control]))
         menu.addItem(.separator())
         menu.addItem(item(L("Scrivi nella riga di comando dai pannelli"), #selector(MainWindowController.toggleTypeToCommandLine(_:)), "", []))
         return menu

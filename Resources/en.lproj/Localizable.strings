@@ -27,6 +27,8 @@
 "[Y]-[M]-[D] la data di modifica" = "[Y]-[M]-[D] the date modified";
 "A capo" = "Wrap";
 "Abbreviate (%@)" = "Abbreviated (%@)";
+"Agente" = "Agent";
+"Agente:" = "Agent:";
 "Aggiorna" = "Refresh";
 "Aggiunge i file a .gitignore" = "Adds the files to .gitignore";
 "Aggiunge i file allo stage (⌃S)" = "Stages the files (⌃S)";
@@ -46,6 +48,7 @@
 "Algoritmo:" = "Algorithm:";
 "Almeno" = "At least";
 "Altra applicazione…" = "Other Application…";
+"Altro comando" = "Other command";
 "Annulla azione" = "Undo";
 "Annulla" = "Cancel";
 "Annulla la rinomina" = "Undo Renaming";
@@ -66,6 +69,8 @@
 "Archivio" = "Archive";
 "Automatica (%@)" = "Automatic (%@)";
 "Avanti" = "Forward";
+"Avvia l'agente nel terminale, in questa cartella (⌃⌘A)" = "Launch the agent in the terminal, in this folder (⌃⌘A)";
+"Avvia l'agente qui" = "Launch Agent Here";
 "Avvia ricerca" = "Start Search";
 "binario" = "binary";
 "Bloccato: git non lo rimuove né lo dimentica" = "Locked: git neither removes nor forgets it";
@@ -121,7 +126,9 @@
 "Colori" = "Colours";
 "Colori della sintassi" = "Syntax colours";
 "Comandi" = "Commands";
+"Comandi → Avvia l'agente qui (⌃⌘A) esegue il comando nel terminale scelto nella sezione Terminale, con la configurazione della tua shell, come se lo scrivessi tu: l'agente deve essere installato. Nel comando si possono aggiungere opzioni, per esempio claude --continue." = "Commands → Launch Agent Here (⌃⌘A) runs the command in the terminal chosen in the Terminal section, with the configuration of your shell, as if you typed it: the agent must be installed. Options can be added to the command, for example claude --continue.";
 "Comando zsh" = "zsh command";
+"Comando:" = "Command:";
 "Come sono" = "As they are";
 "Commit" = "Commit";
 "commit %@" = "commit %@";
@@ -342,9 +349,11 @@
 "L'operazione continua nel pannello delle operazioni e la finestra torna libera" = "The operation goes on in the operations panel and the window is free again";
 "L'operazione non può essere annullata." = "This cannot be undone.";
 "L'operazione sull'archivio non è riuscita." = "The archive operation failed.";
+"La cartella del pannello" = "The folder of the panel";
 "La cartella viene eliminata; il branch e i suoi commit restano nel repository." = "The folder is deleted; the branch and its commits stay in the repository.";
 "La cartella «%@» non esiste." = "The folder “%@” does not exist.";
 "La nuova lingua viene usata dal prossimo avvio di Bifora." = "The new language is used the next time Bifora starts.";
+"La radice del repository" = "The top of the repository";
 "Le modifiche messe da parte vanno perse." = "The stashed changes are lost.";
 "Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build." = "Files changed in the period, and folders that contain some, get a yellow background; the status line says how many. With View → Highlight Changes from Now only the changes made from that moment count: handy before letting an agent work or starting a build.";
 "Legge di nuovo i due file (⌘R)" = "Reads both files again (⌘R)";
@@ -455,6 +464,7 @@
 "Ordina per nome" = "Sort by Name";
 "Output" = "Output";
 "Parola intera" = "Whole word";
+"Parte da:" = "Starts in:";
 "passo" = "step";
 "Per sviluppatori" = "For Developers";
 "Percorso da aprire nel pannello attivo:" = "Path to open in the active panel:";

@@ -131,6 +131,8 @@ enum MainToolbar {
         ToolbarCommand("gitPush", L("Push"), L("Invia i commit del branch al remote"),
                        "arrow.up.circle", #selector(MainWindowController.gitPush(_:))),
 
+        ToolbarCommand("launchAgent", L("Agente"), L("Avvia l'agente nel terminale, in questa cartella (⌃⌘A)"),
+                       "sparkles", #selector(MainWindowController.launchAgent(_:))),
         ToolbarCommand("openTerminalHere", L("Terminale"), L("Apre il Terminale in questa cartella (⌥⌘T)"),
                        "terminal", #selector(MainWindowController.openTerminalHere(_:))),
         ToolbarCommand("toggleConsole", L("Output"), L("Mostra o nasconde l'output dei comandi (⌃O)"),
