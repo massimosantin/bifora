@@ -54,6 +54,11 @@ extension MainWindowController {
             return
         }
         let panel = active
+        if Preferences.shared.protectsSecrets,
+           SecretsWarning.ask(SecretsWarning.find(paths.map { root.appendingPathComponent($0) }),
+                              before: L("aggiungerli allo stage di git"), offersExclude: false) == .cancel {
+            return
+        }
         runGit({ try Git.stage(paths, in: root) }, completion: { panel.clearMarks() })
     }
 
@@ -79,7 +84,17 @@ extension MainWindowController {
 
     @objc func gitStageAll(_ sender: Any?) {
         guard let root = active.gitRoot else { return }
+        guard changedFilesHaveNoSecrets(in: root) else { return }
         runGit({ try Git.stageAll(in: root) }, completion: {})
+    }
+
+    /// The files git sees changed or new, looked at for secrets before they
+    /// all go into the index. False when the user stops there.
+    private func changedFilesHaveNoSecrets(in root: URL) -> Bool {
+        guard Preferences.shared.protectsSecrets, let status = active.gitStatus else { return true }
+        let files = status.entries.map { root.appendingPathComponent($0.path) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+        return SecretsWarning.ask(SecretsWarning.find(files), before: L("aggiungerli allo stage di git"), offersExclude: false) != .cancel
     }
 
     /// Cmd+Shift+K: asks for a message and commits what is in the index,
@@ -87,6 +102,7 @@ extension MainWindowController {
     @objc func gitCommit(_ sender: Any?) {
         guard let root = active.gitRoot, let status = active.gitStatus else { return }
         guard let answer = CommitDialog.ask(status: status) else { return }
+        if answer.includeAll, !changedFilesHaveNoSecrets(in: root) { return }
         runGit({
             if answer.includeAll { try Git.stageAll(in: root) }
             return try Git.commit(message: answer.message, in: root)

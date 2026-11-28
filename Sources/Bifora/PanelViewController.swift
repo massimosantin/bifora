@@ -1451,6 +1451,12 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             cell.textField?.textColor = dimmed ? .secondaryLabelColor : .labelColor
         }
         if key == .name, isRecent(item) { cell.toolTip = recentDescription(of: item) }
+        // A file that probably holds secrets: in purple, the tooltip says why.
+        if key == .name, !item.isParentEntry, !item.isDirectory, Preferences.shared.protectsSecrets,
+           !marked.contains(item.name), let kind = Secrets.kind(ofName: (item.name as NSString).lastPathComponent) {
+            cell.textField?.textColor = .systemPurple
+            cell.toolTip = L("Probabilmente contiene segreti: %@", kind)
+        }
         // Long values are cut: the tooltip has them whole.
         switch key {
         case .linkTarget: cell.toolTip = broken ? L("Link interrotto: %@", text) : (text.isEmpty ? nil : text)

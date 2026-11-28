@@ -208,6 +208,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Recent changes | The moment from which changes count (period or mark), files changed after it, folders with a change deep inside, a file removed, changes inside `.git` left out, the limit of entries looked at. |
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
+| Secrets | Names of secrets (`.env` and its variants, SSH keys, certificates, credentials, password databases) and look-alikes that are not (`.env.example`, public keys, Keynote files); keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and private keys found in text; folders searched through with `.git` and dependencies left out; large files judged by their name only. |
 | SFTP | Addresses typed in every form and as URLs, parent and child folders; listings of `sftp` with dates of this year and of others, links, hidden files; paths escaped so that spaces, quotes and `*`, `?`, `[` are taken literally. On a private ssh server started by the test: connecting, home folder, listing, download and upload of files and folders with awkward names, rename, new folder, deleting folders with what they hold, a missing folder; a passphrase asked through `SSH_ASKPASS`, and a connection refused without the right key. |
 | Agents | The known agents and their commands, a command with options not taken for one of them; the folder of the panel or the top of the repository; the script starts the command in the folder. |
 | Go to file | Letters in order and not, capitals and spaces ignored, letters across folders; the file name before the folders, letters in a row before scattered ones, a shorter path first; the limit of results. |
@@ -618,6 +619,18 @@ as in the automated tests: make a host key and a client key with
 | F-06 | F6 between two folders of the same server; F5 between two servers. | The move is a rename on the server; the copy goes through a folder of this Mac. | never |
 | F-07 | Quit with a tab on the server and open Bifora again. | The tab connects again to the same folder (asking for the password if not kept). | never |
 | F-08 | Commands that need files on this Mac (F4, pack, checksums, git…) with the cursor on the server. | They are dimmed. | scripted |
+
+### 12m. Secrets
+
+Setup: a repository with `.env`, a `config.swift` holding `AKIAIOSFODNN7EXAMPLE`, and a `main.swift`; hidden files shown.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| Z-01 | Look at the panel. | `.env` has its name in purple, with a tooltip saying why; `config.swift` does not (the panels judge by name). | scripted |
+| Z-02 | Mark all three, Copy as Context; "Leave Them Out". | The question lists `.env` and `config.swift` with their reasons; only `main.swift` is copied. "Include Them Anyway" copies all three; Cancel copies nothing. | scripted (leave out) |
+| Z-03 | Pack `.env`; stage `.env` in git; Stage All; Commit with "all changes". | The question comes first each time; Cancel stops there, Go On Anyway goes on. | scripted (pack, stage) |
+| Z-04 | F5 of `.env` to an SFTP panel. | The question comes before the copy. | never |
+| Z-05 | Settings → For Developers → untick Secrets. | No purple, no questions. | never |
 
 ### 13. Bookmarks
 

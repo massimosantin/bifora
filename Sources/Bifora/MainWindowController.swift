@@ -1082,8 +1082,30 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let base = gitRoot ?? panel.currentURL
         let format = Preferences.shared.contextFormat
         panel.showNotice(L("Preparazione del contesto…"))
+        let protects = Preferences.shared.protectsSecrets
         DispatchQueue.global(qos: .userInitiated).async {
-            let files = ContextExport.collect(urls, base: base, gitRoot: gitRoot)
+            var files = ContextExport.collect(urls, base: base, gitRoot: gitRoot)
+            if protects {
+                // Secrets are not handed to a language model without a word.
+                let found = files.compactMap { file in Secrets.check(file.url).map { SecretFile(url: file.url, reason: $0) } }
+                if !found.isEmpty {
+                    let choice = DispatchQueue.main.sync {
+                        MainActor.assumeIsolated {
+                            SecretsWarning.ask(found, before: L("copiarli come contesto"), offersExclude: true)
+                        }
+                    }
+                    switch choice {
+                    case .cancel:
+                        DispatchQueue.main.async { panel.showNotice(L("Copia come contesto annullata.")) }
+                        return
+                    case .exclude:
+                        let left = Set(found.map(\.url))
+                        files.removeAll { left.contains($0.url) }
+                    case .proceed:
+                        break
+                    }
+                }
+            }
             let result = ContextExport.make(files, format: format)
             DispatchQueue.main.async {
                 let formatter = Preferences.shared.formatter
@@ -1376,6 +1398,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         if refusesChange(in: panel) { return }
+        if Preferences.shared.protectsSecrets,
+           SecretsWarning.ask(SecretsWarning.find(sources), before: L("metterli in un archivio"), offersExclude: false) == .cancel {
+            return
+        }
         let folderName = panel.currentURL.path == "/" ? L("Archivio") : panel.currentURL.lastPathComponent
         let defaultName = (sources.count == 1 ? sources[0].deletingPathExtension().lastPathComponent : folderName) + ".zip"
         guard let (answer, background) = Prompt.textOrBackground(

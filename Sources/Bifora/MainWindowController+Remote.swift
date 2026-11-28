@@ -125,6 +125,10 @@ extension MainWindowController {
         if !clashes.isEmpty {
             message += "\n\n" + L("Ci sono già e vengono sostituiti: %@.", clashes.prefix(8).joined(separator: ", "))
         }
+        if source.remote == nil, Preferences.shared.protectsSecrets,
+           SecretsWarning.ask(SecretsWarning.find(items.map(\.url)), before: L("mandarli sul server"), offersExclude: false) == .cancel {
+            return
+        }
         guard Prompt.confirm(
             title: move ? L("Spostare %@?", describeItems(items)) : L("Copiare %@?", describeItems(items)),
             message: message, okTitle: move ? L("Sposta") : L("Copia"), scriptable: true) else { return }

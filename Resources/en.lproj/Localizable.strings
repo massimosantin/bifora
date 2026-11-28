@@ -4,6 +4,7 @@
 "%1$@ — cronologia di %2$@" = "%1$@ — history of %2$@";
 "%@ byte" = "%@ bytes";
 "%@ file in %@" = "%@ files in %@";
+"%@ file potrebbero contenere segreti" = "%@ files may hold secrets";
 "%@ ha modifiche non in un commit o file nuovi" = "%@ has changes not committed or new files";
 "%@ liberi" = "%@ free";
 "%@ non è installato su questo Mac: si usa Terminale." = "%@ is not installed on this Mac: Terminal is used.";
@@ -33,6 +34,7 @@
 "Aggiunge i file a .gitignore" = "Adds the files to .gitignore";
 "Aggiunge i file allo stage (⌃S)" = "Stages the files (⌃S)";
 "Aggiungerli a .gitignore non basta: git continua a seguirli finché non li togli dal repository con git rm --cached." = "Adding them to .gitignore is not enough: git goes on tracking them until you take them out of the repository with git rm --cached.";
+"aggiungerli allo stage di git" = "staging them in git";
 "Aggiungi a .gitignore" = "Add to .gitignore";
 "Aggiungi ai segnalibri" = "Add to Bookmarks";
 "Aggiungi allo stage" = "Stage";
@@ -67,6 +69,7 @@
 "Apri la cartella nell'editor" = "Open Folder in Editor";
 "Apri nell'editor (↩)" = "Open in Editor (↩)";
 "Archivio" = "Archive";
+"archivio di password" = "password database";
 "Automatica (%@)" = "Automatic (%@)";
 "Avanti" = "Forward";
 "Avvia l'agente nel terminale, in questa cartella (⌃⌘A)" = "Launch the agent in the terminal, in this folder (⌃⌘A)";
@@ -109,6 +112,15 @@
 "Checksum di %@" = "Checksums of %@";
 "Checksum di %@ file" = "Checksums of %@ Files";
 "Checksum…" = "Checksums…";
+"chiave delle API di Google" = "Google API key";
+"chiave di accesso AWS" = "AWS access key";
+"chiave di Anthropic" = "Anthropic key";
+"chiave di OpenAI" = "OpenAI key";
+"chiave di Stripe" = "Stripe key";
+"chiave di un account di servizio" = "service account key";
+"chiave o certificato" = "key or certificate";
+"chiave privata" = "private key";
+"chiave privata SSH" = "SSH private key";
 "Chiudi l'output" = "Close the output";
 "Chiudi le altre schede" = "Close Other Tabs";
 "Chiudi scheda (⌘W)" = "Close tab (⌘W)";
@@ -165,8 +177,10 @@
 "Contiene modifiche in stage e non in stage" = "Contains staged and unstaged changes";
 "Contiene modifiche non in stage" = "Contains changes not staged";
 "Continua" = "Continue";
+"Continua comunque" = "Go On Anyway";
 "Contrai" = "Minimize";
 "Copia come contesto" = "Copy as Context";
+"Copia come contesto annullata." = "Copy as Context cancelled.";
 "Copia come contesto:" = "Copy as Context:";
 "Copia i checksum scelti, o tutti, come li scrive shasum" = "Copy the checksums chosen, or all, as shasum writes them";
 "Copia i file con il loro percorso, per una chat con un modello linguistico (⌥⇧⌘C)" = "Copy the files with their paths, for a chat with a language model (⌥⇧⌘C)";
@@ -176,6 +190,7 @@
 "Copia percorso" = "Copy Path";
 "Copia" = "Copy";
 "Copiare %@?" = "Copy %@?";
+"copiarli come contesto" = "copying them as context";
 "copiato" = "copied";
 "Copia…" = "Copy…";
 "corrisponde" = "matches";
@@ -190,6 +205,7 @@
 "Crea una cartella (F7)" = "Creates a folder (F7)";
 "Crea" = "Create";
 "Creare un repository git in «%@»?" = "Create a git repository in “%@”?";
+"credenziali" = "credentials";
 "Cronologia" = "History";
 "da" = "from";
 "Da adesso" = "From Now";
@@ -294,6 +310,7 @@
 "Già seguiti da git: %d" = "Already tracked by git: %d";
 "Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo." = "Archives can only be read. To change what is in one, unpack it, edit it and pack it again.";
 "I %d commit più recenti" = "The %d most recent commits";
+"I file come .env, le chiavi private, i certificati e le credenziali hanno il nome in viola. Prima di copiarli come contesto, mandarli su un server SFTP, metterli in un archivio o aggiungerli allo stage di git, Bifora chiede conferma; nei file piccoli riconosce anche chiavi e token di AWS, GitHub, OpenAI, Anthropic, Slack, Google e Stripe." = "Files such as .env, private keys, certificates and credentials have their name in purple. Before copying them as context, sending them to an SFTP server, putting them in an archive or staging them in git, Bifora asks first; in small files it also recognises keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google and Stripe.";
 "I file restano come sono: viene aggiunta la cartella nascosta .git e, se manca, un file .gitignore che lascia fuori i .DS_Store del Finder." = "The files stay as they are: the hidden .git folder is added and, if there is none, a .gitignore file that leaves out the Finder's .DS_Store files.";
 "I file sono diversi dal byte %@ (0x%@)." = "The files differ from byte %@ (0x%@).";
 "I file sono diversi." = "The files differ.";
@@ -331,6 +348,7 @@
 "In stage: %d · Non in stage: %d · Non tracciati: %d" = "Staged: %d · Not staged: %d · Untracked: %d";
 "In:" = "In:";
 "Includi tutte le modifiche, anche i file nuovi" = "Include every change, new files too";
+"Includili comunque" = "Include Them Anyway";
 "Incolla" = "Paste";
 "Incolla qui il checksum atteso" = "Paste the expected checksum here";
 "Indica una dimensione valida." = "Enter a valid size.";
@@ -366,6 +384,7 @@
 "La cartella «%@» non esiste." = "The folder “%@” does not exist.";
 "La nuova lingua viene usata dal prossimo avvio di Bifora." = "The new language is used the next time Bifora starts.";
 "La radice del repository" = "The top of the repository";
+"Lasciali fuori" = "Leave Them Out";
 "Le modifiche messe da parte vanno perse." = "The stashed changes are lost.";
 "Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build." = "Files changed in the period, and folders that contain some, get a yellow background; the status line says how many. With View → Highlight Changes from Now only the changes made from that moment count: handy before letting an agent work or starting a build.";
 "Legge di nuovo i due file (⌘R)" = "Reads both files again (⌘R)";
@@ -379,7 +398,9 @@
 "Lingua:" = "Language:";
 "Maiuscole e minuscole distinte" = "Match case";
 "Manda a capo le righe lunghe" = "Wrap long lines";
+"mandarli sul server" = "sending them to the server";
 "Markdown" = "Markdown";
+"metterli in un archivio" = "putting them in an archive";
 "Metti da parte" = "Stash";
 "Metti da parte le modifiche" = "Stash Changes";
 "Metti da parte le modifiche…" = "Stash Changes…";
@@ -491,6 +512,8 @@
 "più di %@" = "more than %@";
 "Preferiti" = "Favourites";
 "Preparazione del contesto…" = "Preparing the context…";
+"Prima di %@, controlla che possano davvero uscire da qui." = "Before %@, check that they can really leave this Mac.";
+"Probabilmente contiene segreti: %@" = "Probably holds secrets: %@";
 "Progetto" = "Project";
 "Pull" = "Pull";
 "Pull in corso" = "Pulling";
@@ -561,9 +584,12 @@
 "Scrivi nella riga di comando dai pannelli" = "Type into the Command Line from the Panels";
 "Scrivi utente@server, utente@server:/cartella o sftp://utente@server/cartella." = "Type user@server, user@server:/folder or sftp://user@server/folder.";
 "Segna due file nel pannello attivo, oppure metti il cursore su un file in ciascun pannello." = "Mark two files in the active panel, or put the cursor on a file in each panel.";
+"Segnala i file con segreti e avvisa prima che escano da qui" = "Mark files with secrets and warn before they leave this Mac";
 "Segnalibri (⌃D)" = "Bookmarks (⌃D)";
 "Segnalibri" = "Bookmarks";
 "Segnaposto" = "Placeholders";
+"segreti" = "secrets";
+"Segreti:" = "Secrets:";
 "Segue %@" = "Tracks %@";
 "Segue %@: %d da inviare, %d da ricevere" = "Tracks %@: %d to push, %d to pull";
 "Segue il file mentre cresce, come tail -f" = "Follows the file as it grows, like tail -f";
@@ -616,6 +642,8 @@
 "Togli" = "Unstage";
 "Togli dallo stage" = "Unstage";
 "Toglie i file dallo stage (⌃U)" = "Unstages the files (⌃U)";
+"token di GitHub" = "GitHub token";
+"token di Slack" = "Slack token";
 "Tra due date" = "Between two dates";
 "Tutte le modifiche, anche i file nuovi, vengono tolte dalla cartella e conservate: si riprendono dal menu Stash. Descrizione (facoltativa):" = "Every change, new files too, is taken out of the folder and kept: take them back from the Stash menu. Description (optional):";
 "TUTTE MAIUSCOLE" = "ALL CAPITALS";
@@ -643,6 +671,7 @@
 "Vai" = "Go";
 "Vai alla riga" = "Go to Line";
 "Valgono nel visualizzatore e, tranne l'andare a capo, anche nel confronto dei file (File → Confronta file, ⇧F3). Con ⌘+ e ⌘− si cambia la dimensione del testo." = "They apply in the viewer and, wrapping aside, in the comparison of files too (File → Compare Files, ⇧F3). ⌘+ and ⌘− change the size of the text.";
+"variabili d'ambiente" = "environment variables";
 "Verifica di %@" = "Verification of %@";
 "Viene eliminato solo qui, non sui remote." = "It is deleted only here, not on the remotes.";
 "Vista" = "View";
@@ -661,6 +690,7 @@
 "«%@» non esiste nell'archivio." = "“%@” is not in the archive.";
 "«%@» non trovato" = "“%@” not found";
 "«%@» non è un nome valido." = "“%@” is not a valid name.";
+"«%@» potrebbe contenere segreti" = "“%@” may hold secrets";
 "«%@» è un file speciale (socket o dispositivo) e non può essere copiato." = "“%@” is a special file (a socket or a device) and cannot be copied.";
 "«%@»: formato non supportato. Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z." = "“%@”: unsupported format. Use .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz or .7z.";
 "«%@»: origine e destinazione coincidono." = "“%@”: source and destination are the same.";

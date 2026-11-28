@@ -152,6 +152,11 @@ from, and the measure of the two lights.
   `SHA256SUMS` file it checks the files listed. Make Symbolic Link
   (Ctrl+Shift+F5) links the file under the cursor into the other panel;
   Make Executable or Not sets or clears the executable bits.
+- **Secrets kept in.** Files such as `.env`, private keys, certificates
+  and credentials have their name in purple; before they are copied as
+  context, sent to an SFTP server, packed or staged in git, Bifora asks
+  first, and in small files it also recognises keys and tokens of AWS,
+  GitHub, OpenAI, Anthropic, Slack, Google and Stripe.
 - **Your editor.** Choose Visual Studio Code, Cursor, Zed, Xcode, TextMate,
   Sublime Text, BBEdit, a JetBrains IDE or any other application for F4,
   which then opens the marked files in it; Option+F4 opens the folder (or

@@ -388,6 +388,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // editor=com.microsoft.VSCode (empty for the system's editor).
                 let identifier = String(action.dropFirst(7))
                 Preferences.shared.editorIdentifier = identifier.isEmpty ? nil : identifier
+            } else if action.hasPrefix("secrets=") {
+                Preferences.shared.protectsSecrets = action.hasSuffix("=on")
             } else if action.hasPrefix("contextFormat=") {
                 Preferences.shared.contextFormat = ContextFormat(rawValue: String(action.dropFirst(14))) ?? .markdown
             } else if action == "viewer:" {

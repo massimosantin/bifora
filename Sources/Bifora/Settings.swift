@@ -351,6 +351,7 @@ final class DeveloperSettingsViewController: SettingsSectionViewController, NSTe
     private let numbersBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let wrapBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let recentBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let secretsBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private var periodPopUp = NSPopUpButton()
     private var contextPopUp = NSPopUpButton()
     private var editorPopUp = NSPopUpButton()
@@ -402,6 +403,11 @@ final class DeveloperSettingsViewController: SettingsSectionViewController, NSTe
         addRow(L("Comando:"), agentField)
         addRow(L("Parte da:"), agentFolderPopUp)
         addRow(nil, note(L("Comandi → Avvia l'agente qui (⌃⌘A) esegue il comando nel terminale scelto nella sezione Terminale, con la configurazione della tua shell, come se lo scrivessi tu: l'agente deve essere installato. Nel comando si possono aggiungere opzioni, per esempio claude --continue.")))
+        secretsBox.title = L("Segnala i file con segreti e avvisa prima che escano da qui")
+        secretsBox.target = self
+        secretsBox.action = #selector(secretsChanged(_:))
+        addRow(L("Segreti:"), secretsBox)
+        addRow(nil, note(L("I file come .env, le chiavi private, i certificati e le credenziali hanno il nome in viola. Prima di copiarli come contesto, mandarli su un server SFTP, metterli in un archivio o aggiungerli allo stage di git, Bifora chiede conferma; nei file piccoli riconosce anche chiavi e token di AWS, GitHub, OpenAI, Anthropic, Slack, Google e Stripe.")))
         recentBox.title = L("Evidenzia i file modificati da poco")
         recentBox.target = self
         recentBox.action = #selector(recentChanged(_:))
@@ -513,6 +519,10 @@ final class DeveloperSettingsViewController: SettingsSectionViewController, NSTe
         Preferences.shared.agentFolder = agentFolderPopUp.indexOfSelectedItem == 1 ? .repository : .panel
     }
 
+    @objc private func secretsChanged(_ sender: Any?) {
+        Preferences.shared.protectsSecrets = secretsBox.state == .on
+    }
+
     @objc private func contextChanged(_ sender: Any?) {
         Preferences.shared.contextFormat = contextPopUp.indexOfSelectedItem == 1 ? .xml : .markdown
     }
@@ -540,6 +550,7 @@ final class DeveloperSettingsViewController: SettingsSectionViewController, NSTe
         periodPopUp.selectItem(at: RecentChanges.periods.firstIndex(of: preferences.recentChangesPeriod) ?? 1)
         periodPopUp.isEnabled = preferences.highlightsRecentChanges
         contextPopUp.selectItem(at: preferences.contextFormat == .xml ? 1 : 0)
+        secretsBox.state = preferences.protectsSecrets ? .on : .off
         reloadEditors()
         reloadAgent()
     }

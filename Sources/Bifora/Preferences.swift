@@ -51,6 +51,7 @@ final class Preferences {
         static let editor = "editor"
         static let agentCommand = "agentCommand"
         static let agentFolder = "agentFolder"
+        static let protectsSecrets = "protectsSecrets"
         /// The system's own key: which language AppKit uses for this app.
         static let appleLanguages = "AppleLanguages"
     }
@@ -215,6 +216,18 @@ final class Preferences {
     var agentFolder: AgentFolder {
         get { defaults.string(forKey: Key.agentFolder).flatMap(AgentFolder.init(rawValue:)) ?? .panel }
         set { defaults.set(newValue.rawValue, forKey: Key.agentFolder) }
+    }
+
+    /// Files that probably hold secrets are marked in the panels, and a
+    /// question comes before they leave this Mac or go into git. On unless
+    /// turned off.
+    var protectsSecrets: Bool {
+        get { defaults.object(forKey: Key.protectsSecrets) as? Bool ?? true }
+        set {
+            defaults.set(newValue, forKey: Key.protectsSecrets)
+            // The panels draw their rows again.
+            NotificationCenter.default.post(name: Self.formatsDidChange, object: self)
+        }
     }
 
     /// How Copy as Context writes the files: Markdown unless chosen.
