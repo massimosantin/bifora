@@ -57,6 +57,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SettingsWindowController.shared.show()
     }
 
+    /// Bifora → About Bifora: the standard panel, with the address of the
+    /// repository underneath as a link.
+    @objc func showAbout(_ sender: Any?) {
+        let centred = NSMutableParagraphStyle()
+        centred.alignment = .center
+        let credits = NSAttributedString(string: "github.com/massimosantin/bifora", attributes: [
+            .link: URL(string: "https://github.com/massimosantin/bifora")!,
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            .paragraphStyle: centred,
+        ])
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+    }
+
     /// Window → Operations in Progress: the panel of those in the background.
     @objc func showOperations(_ sender: Any?) {
         OperationsPanel.shared.show()
@@ -107,6 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// panel is saved as `…-operations.png`), `debugSendToBackground:`
     /// presses the background button of the progress sheet (a sheet on
     /// the window is saved as `…-sheet.png`),
+    /// `showAbout:` opens the About panel (saved as `…-about.png`),
     /// `console:` prints the output pane, `gitStatusText:` prints the
     /// status window (also saved as `…-status.png`), `gitStatusFill:`
     /// presses its button and `gitStatusGo:path` goes to one of its files,
@@ -462,6 +476,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
                 frame.cacheDisplay(in: frame.bounds, to: image)
                 let path = (snapshotPath as NSString).deletingPathExtension + "-operations.png"
+                try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            }
+            // The About panel too, when it is open: AppKit's own panel, the
+            // only one without a title.
+            if let about = NSApp.windows.first(where: { $0.isVisible && $0 is NSPanel && $0.title.isEmpty }),
+               let frame = about.contentView?.superview,
+               let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+                frame.cacheDisplay(in: frame.bounds, to: image)
+                let path = (snapshotPath as NSString).deletingPathExtension + "-about.png"
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
             // The settings window too, when it is open.
