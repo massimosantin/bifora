@@ -126,7 +126,7 @@ from, and the measure of the two lights.
   folders with such files inside, can get a yellow background: in the last
   minutes or hours, or since a moment marked with View → Highlight Changes
   from Now, to see at a glance what a build or an agent has touched.
-- **Copy as Context.** File → Copy as Context (Option+Shift+Cmd+C) puts
+- **Copy as Context.** File → Copy to Clipboard → Copy as Context (Option+Shift+Cmd+C) puts
   the marked files on the clipboard with their paths, in Markdown or in
   `<document>` tags, ready to paste into a chat with a language model;
   folders bring the files git does not ignore, binary files stay out, and
@@ -150,7 +150,7 @@ from, and the measure of the two lights.
   date), search and replace with regular expressions, and capitals. A
   preview shows every new name and the conflicts in red before anything is
   touched; names swapped between files work, and the renaming can be undone.
-- **Checksums and small tools.** File → Checksums computes MD5, SHA-1,
+- **Checksums and small tools.** Tools → Checksums computes MD5, SHA-1,
   SHA-256 and SHA-512 of the marked files, compares them with a value
   pasted in, copies or saves them as `shasum` does; on a `.sha256` or
   `SHA256SUMS` file it checks the files listed. Make Symbolic Link
@@ -191,10 +191,10 @@ from, and the measure of the two lights.
   your user can open, and opens Bifora if it is not running.
 - **Disk space.** View → Calculate Folder Sizes (Option+Cmd+Return)
   measures every folder of the panel, and sorting by size then orders the
-  folders too. Commands → What Takes Space reads the folder of the panel
+  folders too. Tools → What Takes Space reads the folder of the panel
   once and shows what it holds, largest first, with its share of the
   whole: Return goes into a folder, Backspace comes back up, and an item
-  can be shown in the panel or moved to the Trash. Commands → Clean Up
+  can be shown in the panel or moved to the Trash. Tools → Clean Up
   Build Folders finds what tools make again by themselves (`node_modules`,
   `.build`, `target`, `bin` and `obj`, `__pycache__`, `.venv`, Gradle and
   Flutter builds, `Pods`, and Xcode's DerivedData if asked), each only
@@ -232,6 +232,18 @@ configuration instead.
 
 Because the signature is ad hoc, macOS asks again for the permissions it had
 granted (Desktop, Documents, local network…) after every rebuild.
+
+## Menus and help
+
+The menus follow what you work on: **File** for the files of the active
+panel (with the Archive and Copy to Clipboard submenus), **Selection**,
+**View**, **Panels** for the two panels and their tabs, **Tools** for
+searching, comparing, disk space and checksums, **Commands** for the command
+line, your own and the project's commands, the terminal and the agent,
+**Git** and **Go**. **Help** opens the manual inside the app (Cmd+?),
+**Keyboard Shortcuts** lists every key of the menus and of the file list,
+searchable, and the release notes, the repository and a new issue are a
+click away.
 
 ## From the command line
 

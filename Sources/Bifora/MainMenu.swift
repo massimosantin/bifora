@@ -8,7 +8,7 @@ import BiforaCore
 enum MainMenu {
     static func build() -> NSMenu {
         let main = NSMenu()
-        for menu in [appMenu(), fileMenu(), editMenu(), markMenu(), viewMenu(), tabsMenu(), commandsMenu(), gitMenu(), goMenu(), windowMenu()] {
+        for menu in [appMenu(), fileMenu(), editMenu(), markMenu(), viewMenu(), panelsMenu(), toolsMenu(), commandsMenu(), gitMenu(), goMenu(), windowMenu(), helpMenu()] {
             let holder = NSMenuItem()
             holder.submenu = menu
             main.addItem(holder)
@@ -32,6 +32,8 @@ enum MainMenu {
         return menu
     }
 
+    /// What is done with the files of the active panel: open and look,
+    /// copy, move and rename, delete, archives, the clipboard.
     private static func fileMenu() -> NSMenu {
         let menu = NSMenu(title: L("File"))
         menu.addItem(item(L("Apri"), #selector(MainWindowController.openItem(_:)), arrow(NSDownArrowFunctionKey)))
@@ -42,14 +44,12 @@ enum MainMenu {
         menu.addItem(item(L("Confronta file"), #selector(MainWindowController.compareFiles(_:)), fkey(3), [.shift]))
         menu.addItem(item(L("Modifica"), #selector(MainWindowController.editFile(_:)), fkey(4), []))
         menu.addItem(item(L("Apri la cartella nell'editor"), #selector(MainWindowController.openFolderInEditor(_:)), fkey(4), [.option]))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Nuova cartella…"), #selector(MainWindowController.newFolder(_:)), fkey(7), []))
         menu.addItem(item(L("Copia…"), #selector(MainWindowController.copyFiles(_:)), fkey(5), []))
         menu.addItem(item(L("Sposta/Rinomina…"), #selector(MainWindowController.moveFiles(_:)), fkey(6), []))
         menu.addItem(item(L("Rinomina…"), #selector(MainWindowController.renameFile(_:)), fkey(6), [.shift]))
         menu.addItem(item(L("Rinomina multipla…"), #selector(MainWindowController.multiRename(_:)), "m", [.control]))
-        menu.addItem(item(L("Nuova cartella…"), #selector(MainWindowController.newFolder(_:)), fkey(7), []))
-        menu.addItem(.separator())
-        menu.addItem(item(L("Comprimi…"), #selector(MainWindowController.packFiles(_:)), fkey(5), [.option]))
-        menu.addItem(item(L("Estrai…"), #selector(MainWindowController.unpackFiles(_:)), fkey(9), [.option]))
         menu.addItem(.separator())
         menu.addItem(item(L("Sposta nel Cestino"), #selector(MainWindowController.trashFiles(_:)), fkey(8), []))
         let altTrash = item(L("Sposta nel Cestino"), #selector(MainWindowController.trashFiles(_:)), "\u{8}")
@@ -59,13 +59,15 @@ enum MainMenu {
         menu.addItem(altTrash)
         menu.addItem(item(L("Elimina definitivamente…"), #selector(MainWindowController.deleteFiles(_:)), fkey(8), [.shift]))
         menu.addItem(.separator())
+        menu.addItem(submenu(L("Archivio"), [
+            item(L("Comprimi…"), #selector(MainWindowController.packFiles(_:)), fkey(5), [.option]),
+            item(L("Estrai…"), #selector(MainWindowController.unpackFiles(_:)), fkey(9), [.option]),
+        ]))
+        menu.addItem(submenu(L("Copia negli appunti"), [
+            item(L("Copia percorso"), #selector(MainWindowController.copyPath(_:)), "c", [.command, .option]),
+            item(L("Copia come contesto"), #selector(MainWindowController.copyAsContext(_:)), "c", [.command, .option, .shift]),
+        ]))
         menu.addItem(item(L("Mostra nel Finder"), #selector(MainWindowController.revealInFinder(_:)), "r", [.command, .shift]))
-        menu.addItem(item(L("Copia percorso"), #selector(MainWindowController.copyPath(_:)), "c", [.command, .option]))
-        menu.addItem(item(L("Copia come contesto"), #selector(MainWindowController.copyAsContext(_:)), "c", [.command, .option, .shift]))
-        menu.addItem(.separator())
-        menu.addItem(item(L("Checksum…"), #selector(MainWindowController.showChecksums(_:)), "", []))
-        menu.addItem(item(L("Crea collegamento simbolico…"), #selector(MainWindowController.makeSymbolicLink(_:)), fkey(5), [.control, .shift]))
-        menu.addItem(item(L("Rendi eseguibile o no"), #selector(MainWindowController.toggleExecutable(_:)), "", []))
         return menu
     }
 
@@ -89,8 +91,6 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.addItem(item(L("Seleziona tutto"), #selector(MainWindowController.markAll(_:)), "", []))
         menu.addItem(item(L("Deseleziona tutto"), #selector(MainWindowController.unmarkAll(_:)), "a", [.command, .shift]))
-        menu.addItem(.separator())
-        menu.addItem(item(L("Confronta cartelle"), #selector(MainWindowController.compareDirectories(_:)), fkey(2), [.shift]))
         return menu
     }
 
@@ -106,31 +106,31 @@ enum MainMenu {
         menu.addItem(item(L("Ordina per dimensione"), #selector(MainWindowController.sortBySize(_:)), fkey(6), [.control]))
         menu.addItem(item(L("Calcola le dimensioni delle cartelle"), #selector(MainWindowController.calculateFolderSizes(_:)), "\r", [.command, .option]))
         menu.addItem(.separator())
-        menu.addItem(item(L("Scambia pannelli"), #selector(MainWindowController.swapPanels(_:)), "u"))
-        menu.addItem(item(L("Destinazione = origine"), #selector(MainWindowController.syncPanels(_:)), "e"))
-        menu.addItem(item(L("Cambia pannello"), #selector(MainWindowController.switchPanel(_:)), "", []))
-        menu.addItem(.separator())
         // AppKit renames this one to "Nascondi…" while the toolbar is visible.
         menu.addItem(item(L("Mostra barra strumenti"), #selector(NSWindow.toggleToolbarShown(_:)), "", []))
         menu.addItem(item(L("Personalizza barra strumenti…"), #selector(NSWindow.runToolbarCustomizationPalette(_:)), "", []))
         return menu
     }
 
-    private static func tabsMenu() -> NSMenu {
-        let menu = NSMenu(title: L("Schede"))
+    /// The two panels and their tabs.
+    private static func panelsMenu() -> NSMenu {
+        let menu = NSMenu(title: L("Pannelli"))
         menu.addItem(item(L("Nuova scheda"), #selector(MainWindowController.newPanelTab(_:)), "t"))
         menu.addItem(item(L("Apri cartella in una nuova scheda"), #selector(MainWindowController.openInNewTab(_:)), "\r"))
-        menu.addItem(.separator())
         menu.addItem(item(L("Chiudi scheda"), #selector(MainWindowController.closePanelTab(_:)), "w"))
         menu.addItem(item(L("Chiudi le altre schede"), #selector(MainWindowController.closeOtherPanelTabs(_:)), "w", [.command, .option]))
-        menu.addItem(.separator())
         menu.addItem(item(L("Scheda successiva"), #selector(MainWindowController.nextPanelTab(_:)), "\t", [.control]))
         menu.addItem(item(L("Scheda precedente"), #selector(MainWindowController.previousPanelTab(_:)), "\t", [.control, .shift]))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Cambia pannello"), #selector(MainWindowController.switchPanel(_:)), "", []))
+        menu.addItem(item(L("Scambia pannelli"), #selector(MainWindowController.swapPanels(_:)), "u"))
+        menu.addItem(item(L("Destinazione = origine"), #selector(MainWindowController.syncPanels(_:)), "e"))
         return menu
     }
 
-    private static func commandsMenu() -> NSMenu {
-        let menu = NSMenu(title: L("Comandi"))
+    /// Searching, comparing, disk space and the small tools on files.
+    private static func toolsMenu() -> NSMenu {
+        let menu = NSMenu(title: L("Strumenti"))
         menu.addItem(item(L("Cerca file…"), #selector(MainWindowController.findFiles(_:)), "f"))
         // Option+F7 opens it too.
         let altFind = item(L("Cerca file…"), #selector(MainWindowController.findFiles(_:)), fkey(7), [.option])
@@ -138,11 +138,21 @@ enum MainMenu {
         altFind.allowsKeyEquivalentWhenHidden = true
         menu.addItem(altFind)
         menu.addItem(item(L("Cerca nel testo…"), #selector(MainWindowController.searchInFiles(_:)), "f", [.command, .shift]))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Confronta cartelle"), #selector(MainWindowController.compareDirectories(_:)), fkey(2), [.shift]))
         menu.addItem(item(L("Sincronizza cartelle…"), #selector(MainWindowController.synchronizeDirectories(_:)), "s", [.command, .option]))
         menu.addItem(.separator())
         menu.addItem(item(L("Cosa occupa spazio…"), #selector(MainWindowController.showDiskUsage(_:)), "", []))
         menu.addItem(item(L("Pulisci le cartelle di build…"), #selector(MainWindowController.cleanUpBuildFolders(_:)), "", []))
         menu.addItem(.separator())
+        menu.addItem(item(L("Checksum…"), #selector(MainWindowController.showChecksums(_:)), "", []))
+        menu.addItem(item(L("Crea collegamento simbolico…"), #selector(MainWindowController.makeSymbolicLink(_:)), fkey(5), [.control, .shift]))
+        menu.addItem(item(L("Rendi eseguibile o no"), #selector(MainWindowController.toggleExecutable(_:)), "", []))
+        return menu
+    }
+
+    private static func commandsMenu() -> NSMenu {
+        let menu = NSMenu(title: L("Comandi"))
         menu.addItem(item(L("Riga di comando"), #selector(MainWindowController.focusCommandLine(_:)), "l"))
         menu.addItem(item(L("Inserisci nome del file"), #selector(MainWindowController.insertNameIntoCommandLine(_:)), "\r", [.control]))
         menu.addItem(item(L("Inserisci percorso del file"), #selector(MainWindowController.insertPathIntoCommandLine(_:)), "\r", [.control, .shift]))
@@ -243,11 +253,35 @@ enum MainMenu {
         menu.addItem(item(L("Ridimensiona"), #selector(NSWindow.performZoom(_:)), "", []))
         menu.addItem(.separator())
         menu.addItem(item(L("Operazioni in corso"), #selector(AppDelegate.showOperations(_:)), "o", [.command, .option]))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Porta tutto in primo piano"), #selector(NSApplication.arrangeInFront(_:)), "", []))
         NSApp.windowsMenu = menu
         return menu
     }
 
+    /// The manual, the keys, what is new, and the project.
+    private static func helpMenu() -> NSMenu {
+        let menu = NSMenu(title: L("Aiuto"))
+        menu.addItem(item(L("Manuale di Bifora"), #selector(AppDelegate.showManual(_:)), "?"))
+        menu.addItem(item(L("Scorciatoie da tastiera"), #selector(AppDelegate.showShortcuts(_:)), "", []))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Novità di questa versione"), #selector(AppDelegate.showReleaseNotes(_:)), "", []))
+        menu.addItem(item(L("Bifora su GitHub"), #selector(AppDelegate.showRepository(_:)), "", []))
+        menu.addItem(item(L("Segnala un problema…"), #selector(AppDelegate.reportIssue(_:)), "", []))
+        NSApp.helpMenu = menu
+        return menu
+    }
+
     // MARK: - Helpers
+
+    /// An item that opens a submenu of `items`.
+    private static func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
+        let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        let menu = NSMenu(title: title)
+        items.forEach(menu.addItem)
+        holder.submenu = menu
+        return holder
+    }
 
     private static func item(
         _ title: String, _ action: Selector?, _ key: String = "",

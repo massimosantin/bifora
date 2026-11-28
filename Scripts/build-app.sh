@@ -31,6 +31,8 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 # Translations: one .lproj folder per language.
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
+# The manual, opened from Help → Bifora Manual.
+cp docs/manual/Bifora-Manual-en.pdf docs/manual/Bifora-Manuale-it.pdf "$APP/Contents/Resources/"
 codesign --force --sign - "$APP" >/dev/null 2>&1
 
 echo "Creato $APP"

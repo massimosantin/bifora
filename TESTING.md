@@ -247,7 +247,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | N-07 | Press Return on `App.app`; then Ctrl+Page Down on it. | Return launches it as an app would (or does nothing harmful); Ctrl+Page Down enters it as a folder. | never |
 | N-08 | Go → Home, Desktop, Documents, Downloads, Applications, Volumes, Disk Root. | Each goes to that folder (macOS may ask permission the first time). | never |
 | N-09 | Go → Go to Folder…, type `~/Library` and a path to a file. | A folder is opened; a file opens its folder with the cursor on it. A wrong path shows an error and the panel stays where it was. | never |
-| N-10 | View → Swap Panels (Cmd+U); View → Target = Source (Cmd+E). | Folders are exchanged; the other panel shows the same folder as the active one. | never |
+| N-10 | Panels → Swap Panels (Cmd+U); Panels → Target = Source (Cmd+E). | Folders are exchanged; the other panel shows the same folder as the active one. | never |
 | N-11 | Create a file in the shown folder from the Terminal. | The list updates by itself within a second. | never |
 | N-12 | Delete the shown folder from the Terminal. | The panel falls back to the nearest existing ancestor. | scripted |
 | N-13 | Press Return on `link-to-report`. | Opens the target of the link. | never |
@@ -299,7 +299,7 @@ Unless stated, the destination is the folder of the other panel.
 | F-13 | F3 on a file; move the cursor with the arrows. | A Quick Look preview opens and follows the cursor. F3 again closes it. | never |
 | F-14 | F4 on a text file. | It opens in the default text editor. | never |
 | F-15 | Cmd+C on files, then Cmd+V in the other panel. | The files are copied there. They can also be pasted in the Finder. | never |
-| F-16 | File → Show in Finder; File → Copy Path. | The Finder shows the item; the clipboard holds its full path. | never |
+| F-16 | File → Show in Finder; File → Copy to Clipboard → Copy Path. | The Finder shows the item; the clipboard holds its full path. | never |
 | F-17 | Right-click a file. | A context menu with the same commands appears and works. | never |
 | F-18 | Click each F-key button at the bottom. | Same effect as the key. | never |
 | F-18a | Right-click each F-key button (and Control-click one). | A menu with what the key does alone, then with Shift and Option, then with Control: F2 Refresh, Compare Folders (⇧F2), Volumes of the Right Panel (⌥F2); F6 Move/Rename, Rename (⇧F6), Sort by Size (⌃F6) and so on. Items that cannot be used now are dimmed; choosing one runs it. | scripted |
@@ -446,9 +446,9 @@ Left panel on `/tmp/mc-sync/L`, right panel on `/tmp/mc-sync/R`.
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| Y-01 | Selection → Compare Folders (Shift+F2). | Left: `newdir`, `newer.txt`, `only-left.txt`, `size.txt` marked. Right: `olddir`, `only-right.txt`, `size.txt` marked. `docs` and `same.txt` are not. | scripted |
+| Y-01 | Tools → Compare Folders (Shift+F2). | Left: `newdir`, `newer.txt`, `only-left.txt`, `size.txt` marked. Right: `olddir`, `only-right.txt`, `size.txt` marked. `docs` and `same.txt` are not. | scripted |
 | Y-02 | Shift+F2 with both panels on the same folder. | A message says the panels hold the same files; nothing is marked. | never |
-| Y-03 | Commands → Synchronize Folders… (Option+Cmd+S). | The window opens on the two folders and lists `docs/deep`, `docs/deep/b.txt`, `newdir`, `newdir/x.txt` and `only-left.txt` with →, `olddir`, `olddir/o.txt` and `only-right.txt` with ←, `newer.txt` with → and `size.txt` with ≠. Equal files are hidden; Show → Equal shows `same.txt` and `docs/a.txt` with =. | scripted |
+| Y-03 | Tools → Synchronize Folders… (Option+Cmd+S). | The window opens on the two folders and lists `docs/deep`, `docs/deep/b.txt`, `newdir`, `newdir/x.txt` and `only-left.txt` with →, `olddir`, `olddir/o.txt` and `only-right.txt` with ←, `newer.txt` with → and `size.txt` with ≠. Equal files are hidden; Show → Equal shows `same.txt` and `docs/a.txt` with =. | scripted |
 | Y-04 | Direction Left to right; then tick Delete from the destination…. | Right-only rows lose their arrow; `size.txt` gets →. With the box ticked the right-only rows get ✕ and their right side is struck through. | scripted |
 | Y-05 | Select a row and press ←, →, =, Space; click the middle column; right-click. | The action changes accordingly; Space goes back to the proposed one; the click cycles →, ←, none; the menu offers every action. On `newdir` the action goes to `newdir/x.txt` too. | scripted (keys and clicks never) |
 | Y-06 | Back to Both ways, set `only-right.txt` to = and `size.txt` to →, press Synchronize…, confirm. | The files are copied both ways, `docs/deep` and `newdir` appear on the right and `olddir` on the left; `only-right.txt` stays only on the right. The list is compared again and both panels refresh. | scripted |
@@ -533,7 +533,7 @@ Left panel on `/tmp/mc-context/proj`. These tests replace the text on the clipbo
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| X-01 | Cursor on `src`, File → Copy as Context (Option+Shift+Cmd+C); paste into a text editor. | `## src/greet.swift` and its code in a ```` ```swift ```` block. The status line says one file copied, about how many tokens, one left out; its tooltip says `src/icon.bin — binary`. `run.log` is not there. | scripted |
+| X-01 | Cursor on `src`, File → Copy to Clipboard → Copy as Context (Option+Shift+Cmd+C); paste into a text editor. | `## src/greet.swift` and its code in a ```` ```swift ```` block. The status line says one file copied, about how many tokens, one left out; its tooltip says `src/icon.bin — binary`. `run.log` is not there. | scripted |
 | X-02 | Settings → For Developers → Copy as Context: XML; mark `README.md` and `src`; copy. | `<documents>` with a `<document>` for each, `<source>` with the path, `<document_content>` with the text. | scripted |
 | X-03 | Mark `src/run.log` itself and copy. | It is copied: a file chosen by hand counts even when git ignores it. | never |
 | X-04 | Copy a folder outside any repository with a `.env`, `node_modules` and a file over 256 KB. | The `.env` and `node_modules` are left out; the large file is left out with its reason in the tooltip. | never |
@@ -570,7 +570,7 @@ Left panel on the `Sources` folder of this repository.
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| T-01 | Commands → Search in Files (Shift+Cmd+F); `LineNumberGutter`, files `*.swift`, Match case, lines around 1; Find. | Results grouped by file with the count, the word highlighted, one line of context above and below in grey; the status line counts lines, files with them and files read. | scripted |
+| T-01 | Tools → Search in Files (Shift+Cmd+F); `LineNumberGutter`, files `*.swift`, Match case, lines around 1; Find. | Results grouped by file with the count, the word highlighted, one line of context above and below in grey; the status line counts lines, files with them and files read. | scripted |
 | T-02 | Tick Regular expression and search `LineNumberGutter(`. | The status line says the expression is not valid, in red. | scripted |
 | T-03 | Select a result and press F3; Return; Show in Panel. | The viewer opens on that line, selected; the editor of the settings opens at the line; the active panel goes to the file. | scripted (F3) |
 | T-04 | Search a common word in a large tree (your home folder) and press Esc or Stop. | Results appear file by file while it runs; it stops at once, "stopped" in the status line. | never |
@@ -582,7 +582,7 @@ Setup: in a test folder `abc.txt` containing `abc`, `b.txt`, a `run.sh` with per
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| K-01 | Mark `abc.txt` and `b.txt`, File → Checksums…; paste `BA7816BF…15AD` in Compare with. | A window computes them (SHA-256 shown; MD5, SHA-1, SHA-512 a menu away); `abc.txt` matches in green, `b.txt` differs in red; the status line says one of two matches. | scripted |
+| K-01 | Mark `abc.txt` and `b.txt`, Tools → Checksums…; paste `BA7816BF…15AD` in Compare with. | A window computes them (SHA-256 shown; MD5, SHA-1, SHA-512 a menu away); `abc.txt` matches in green, `b.txt` differs in red; the status line says one of two matches. | scripted |
 | K-02 | Copy; Save…. | The clipboard and the saved file hold `hash  name` lines, as `shasum -a 256` writes them; the name proposed is `SHA256SUMS`, or `name.sha256` for one file. | never |
 | K-03 | Checksums on `SHA256SUMS`. | A verification: `abc.txt` matches, `b.txt` differs, `missing.txt` is missing; the status line in red counts them. | scripted |
 | K-04 | Make Executable or Not on `run.sh`, twice. | `rwxr-xr-x`, then `rw-r--r--`; the status line says which. | scripted (first time) |
@@ -646,10 +646,10 @@ Setup: a folder with `web/package.json` and `web/node_modules`, `tool/Package.sw
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
 | D-01 | Sort by size, then View → Calculate Folder Sizes (Option+Cmd+Return). | Each folder shows its size as it is measured; at the end the folders are sorted by it and the status line gives their number and total. | scripted |
-| D-02 | Commands → What Takes Space. | "Reading… N folders" while it reads, then what the folder holds, largest first, with sizes on disk and a bar of the share of each. | scripted |
+| D-02 | Tools → What Takes Space. | "Reading… N folders" while it reads, then what the folder holds, largest first, with sizes on disk and a bar of the share of each. | scripted |
 | D-03 | Return on `web`, then Backspace; double-click a folder; the button with the arrow. | Into the folder and back, the cursor on the folder left. | scripted (Return and Backspace by name) |
 | D-04 | Choose `other`, Move to Trash, confirm; Show in Panel on another row. | It goes to the Trash and the sizes above it shrink; the panel goes to the item. | scripted (trash) |
-| D-05 | Commands → Clean Up Build Folders. | `web/node_modules` (Node.js) and `tool/.build` (Swift Package Manager) are ticked, largest first, with size and date; `repo/target` is dimmed and cannot be ticked (git keeps files in it); `notes/target` is not there. | scripted |
+| D-05 | Tools → Clean Up Build Folders. | `web/node_modules` (Node.js) and `tool/.build` (Swift Package Manager) are ticked, largest first, with size and date; `repo/target` is dimmed and cannot be ticked (git keeps files in it); `notes/target` is not there. | scripted |
 | D-06 | Untick `tool`, Move to Trash, confirm. | Only `node_modules` goes to the Trash and leaves the list; the totals follow. | scripted |
 | D-07 | Tick "Xcode's DerivedData too". | The folders of `~/Library/Developer/Xcode/DerivedData` are added, named after their projects; the choice is remembered. | never |
 
@@ -709,6 +709,17 @@ Setup: Settings → Terminal → Install the bifora Command…; folders `/tmp/bf
 | L-06 | Two copies of Bifora running; bring one to the front, `bifora -r …`; then the other. | Each time the tab opens in the copy in front. | scripted |
 | L-07 | Drop a folder on the icon in the Dock; `open -a Bifora /tmp/bfcli/a`. | A new tab in the active panel. | scripted (open -a) |
 | L-08 | Settings → Terminal. | The note says where `bifora` is and whether it leads to this copy; Install proposes the folders of the PATH you can write to, or gives the `sudo ln` command to copy. | scripted (note) |
+
+### 12s. Menus and help
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| H-01 | Look at the menu bar. | Bifora, File, Edit, Selection, View, Panels, Tools, Commands, Git, Go, Window, Help. File has the Archive and Copy to Clipboard submenus; Panels the tabs and Swap Panels, Target = Source, Switch Panel; Tools the searches, Compare and Synchronize Folders, disk space, checksums, links and the executable bit. | scripted (Panels, Tools, Help, File) |
+| H-02 | Every shortcut of the menus. | The same keys as before the menus moved; no two items share one. | scripted |
+| H-03 | Help → Bifora Manual (Cmd+?). | The PDF of the manual in the language of the interface opens; without it in the app, the manual on GitHub. | never |
+| H-04 | Help → Keyboard Shortcuts; type `tab`. | Every key of the menus with its menu (and submenu), and the keys of the file list; typing filters the list. | scripted (list) |
+| H-05 | Help → What's New, Bifora on GitHub, Report a Problem. | The release of this version, the repository, a new issue with the versions of Bifora and macOS written in it. | never |
+| H-06 | Help, the search field at the top. | macOS searches the menus by name. | never |
 
 ### 13. Bookmarks
 

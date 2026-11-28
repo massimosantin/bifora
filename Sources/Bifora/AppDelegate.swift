@@ -316,6 +316,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 FileHandle.standardError.write(Data("userCommands:\n\(UserCommandsMenu.shared.debugText)\n".utf8))
             } else if action.hasPrefix("userCommand:") {
                 mainWindowController?.runUserCommand(at: (Int(action.dropFirst(12)) ?? 1) - 1)
+            } else if action == "shortcuts:" {
+                ShortcutsWindowController.shared.show()
+                FileHandle.standardError.write(Data("shortcuts:\n\(ShortcutsWindowController.shared.debugText)\n".utf8))
             } else if action == "projectCommands:" {
                 FileHandle.standardError.write(Data("projectCommands:\n\(mainWindowController?.debugProjectCommands ?? "")\n".utf8))
             } else if action.hasPrefix("projectRun:") {
@@ -644,6 +647,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 (CodeSearchWindowController.shared.window, "-codesearch.png"),
                 (ChecksumWindowController.debugFrontmost?.window, "-checksum.png"),
                 (DiskUsageWindowController.debugFrontmost?.window, "-space.png"),
+                (ShortcutsWindowController.shared.window, "-shortcuts.png"),
                 (CleanupWindowController.debugFrontmost?.window, "-cleanup.png"),
                 (QuickOpenController.shared.window, "-quick.png"),
             ] {

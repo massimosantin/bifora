@@ -54,6 +54,7 @@
 "Aggiungi" = "Add";
 "Aggiungi…" = "Add…";
 "aggiunto" = "added";
+"Aiuto" = "Help";
 "Al loro posto c'è una cartella dove andrebbe un file, o un file dove andrebbe una cartella: %@." = "Where they go there is a folder in place of a file, or a file in place of a folder: %@.";
 "Al massimo" = "At most";
 "Al posto di Quick Look: il testo con i colori della sintassi e i numeri di riga, la vista esadecimale, JSON e property list impaginati, i file che crescono seguiti come con tail -f. Immagini, PDF, audio e video restano in Quick Look. Il visualizzatore si apre anche dal menu File, con Visualizza con Bifora." = "Instead of Quick Look: text with syntax colours and line numbers, a hexadecimal view, JSON and property lists laid out, growing files followed as with tail -f. Pictures, PDFs, audio and video stay in Quick Look. The viewer also opens from the File menu, with View in Bifora.";
@@ -97,6 +98,7 @@
 "Avvia ricerca" = "Start Search";
 "Bifora fa da server MCP: un agente come Claude Code chiede quali file hai selezionato e in quali cartelle sei, e ti mostra una cartella, i file che ha cambiato, un file alla riga giusta o il confronto di due file. Non può modificare, spostare né cancellare file. L'agente avvia Bifora con --mcp; parla solo con questo utente del Mac." = "Bifora acts as an MCP server: an agent such as Claude Code asks which files you have selected and which folders you are in, and shows you a folder, the files it has changed, a file at the right line or the comparison of two files. It cannot change, move or delete files. The agent starts Bifora with --mcp; it talks only with this user of the Mac.";
 "Bifora non si è aperto in tempo." = "Bifora did not open in time.";
+"Bifora su GitHub" = "Bifora on GitHub";
 "binario" = "binary";
 "Bloccato: git non lo rimuove né lo dimentica" = "Locked: git neither removes nor forgets it";
 "Blocchi di differenze: %@" = "Blocks of differences: %@";
@@ -137,6 +139,7 @@
 "Cerca" = "Find";
 "Cerca nel testo" = "Search in Files";
 "Cerca nel testo…" = "Search in Files…";
+"Cerca un comando o un tasto" = "Search for a command or a key";
 "Cerca un testo nelle righe dei file (⇧⌘F)" = "Search for a text in the lines of the files (⇧⌘F)";
 "Cerca:" = "Find:";
 "Checksum" = "Checksum";
@@ -230,6 +233,7 @@
 "Copia il percorso negli appunti (⌥⌘C)" = "Copies the path to the clipboard (⌥⌘C)";
 "Copia in corso" = "Copying";
 "Copia la voce JSON" = "Copy the JSON Entry";
+"Copia negli appunti" = "Copy to Clipboard";
 "Copia nell'altro pannello (F5)" = "Copies to the other panel (F5)";
 "Copia nell'altro pannello con rsync" = "Copy to the Other Panel with rsync";
 "Copia percorso" = "Copy Path";
@@ -286,6 +290,7 @@
 "Editor di testo del sistema (%@)" = "System text editor (%@)";
 "Editor e agente" = "Editor and Agent";
 "Editor:" = "Editor:";
+"Elenco dei file" = "File list";
 "Elimina branch" = "Delete Branch";
 "Elimina comunque" = "Delete Anyway";
 "Elimina definitivamente…" = "Delete Permanently…";
@@ -468,7 +473,9 @@
 "Maiuscole e minuscole distinte" = "Match case";
 "Manda a capo le righe lunghe" = "Wrap long lines";
 "mandarli sul server" = "sending them to the server";
+"Manuale di Bifora" = "Bifora Manual";
 "Markdown" = "Markdown";
+"Menu" = "Menu";
 "metterli in un archivio" = "putting them in an archive";
 "Metti da parte" = "Stash";
 "Metti da parte le modifiche" = "Stash Changes";
@@ -558,6 +565,7 @@
 "Non tracciato" = "Untracked";
 "Non è possibile copiare o spostare la cartella «%@» dentro se stessa." = "The folder “%@” cannot be copied or moved into itself.";
 "Non è possibile leggere l'archivio." = "The archive cannot be read.";
+"Novità di questa versione" = "What's New in This Version";
 "Numeri di riga" = "Line numbers";
 "Numeri:" = "Numbers:";
 "Numero della riga, da 1 a %@:" = "Line number, from 1 to %@:";
@@ -589,6 +597,8 @@
 "Ordina per estensione" = "Sort by Extension";
 "Ordina per nome" = "Sort by Name";
 "Output" = "Output";
+"Pagina su e giù" = "Page up and down";
+"Pannelli" = "Panels";
 "Parola intera" = "Whole word";
 "Parte da:" = "Starts in:";
 "passo" = "step";
@@ -604,9 +614,11 @@
 "più di %@" = "more than %@";
 "Porta il pannello attivo sull'elemento scelto" = "Takes the active panel to the chosen item";
 "Porta il pannello attivo sulla cartella scelta" = "Takes the active panel to the chosen folder";
+"Porta tutto in primo piano" = "Bring All to Front";
 "Preferiti" = "Favourites";
 "Preparazione del contesto…" = "Preparing the context…";
 "Prima di %@, controlla che possano davvero uscire da qui." = "Before %@, check that they can really leave this Mac.";
+"Prima e ultima riga" = "First and last row";
 "Probabilmente contiene segreti: %@" = "Probably holds secrets: %@";
 "Progetto" = "Project";
 "Pulisci le cartelle di build…" = "Clean Up Build Folders…";
@@ -682,13 +694,14 @@
 "Scegli l'editor in Impostazioni → Per sviluppatori: l'editor di testo del sistema non apre le cartelle." = "Choose the editor in Settings → For Developers: the system text editor does not open folders.";
 "Scheda precedente" = "Previous Tab";
 "Scheda successiva" = "Next Tab";
-"Schede" = "Tabs";
+"Scorciatoie da tastiera" = "Keyboard Shortcuts";
 "Scrivania" = "Desktop";
 "Scrivi bifora --help per l'aiuto." = "Type bifora --help for help.";
 "Scrivi nella riga di comando dai pannelli" = "Type into the Command Line from the Panels";
 "Scrivi utente@server, utente@server:/cartella o sftp://utente@server/cartella." = "Type user@server, user@server:/folder or sftp://user@server/folder.";
 "Segna due file nel pannello attivo, oppure metti il cursore su un file in ciascun pannello." = "Mark two files in the active panel, or put the cursor on a file in each panel.";
 "Segnala i file con segreti e avvisa prima che escano da qui" = "Mark files with secrets and warn before they leave this Mac";
+"Segnala un problema…" = "Report a Problem…";
 "Segnalibri (⌃D)" = "Bookmarks (⌃D)";
 "Segnalibri" = "Bookmarks";
 "Segnaposto" = "Placeholders";
@@ -701,8 +714,11 @@
 "Segue %@: %d da inviare, %d da ricevere" = "Tracks %@: %d to push, %d to pull";
 "Segue il file mentre cresce, come tail -f" = "Follows the file as it grows, like tail -f";
 "Segui" = "Follow";
+"Seleziona e resta (e misura una cartella)" = "Mark and stay (and size a folder)";
+"Seleziona e scendi" = "Mark and move down";
 "Seleziona gruppo" = "Select Group";
 "Seleziona gruppo…" = "Select Group…";
+"Seleziona salendo o scendendo" = "Mark moving up or down";
 "Seleziona tutti i file (⌘A)" = "Selects every file (⌘A)";
 "Seleziona tutto" = "Select All";
 "Seleziona" = "Select";
@@ -717,6 +733,7 @@
 "Sottocartelle" = "Subfolders";
 "Sovrascrivi tutti" = "Overwrite All";
 "Sovrascrivi" = "Overwrite";
+"Spazio" = "Space";
 "Sposta giù" = "Move Down";
 "Sposta nel Cestino (F8)" = "Moves to the Trash (F8)";
 "Sposta nel Cestino" = "Move to Trash";
@@ -738,13 +755,16 @@
 "Stato" = "Status";
 "Stato del file nel repository git" = "State of the file in the git repository";
 "Stato — %@" = "Status — %@";
+"Strumenti" = "Tools";
 "Strumento" = "Tool";
 "Su" = "Up";
 "Su questo Mac git non è installato." = "git is not installed on this Mac.";
 "Su questo Mac git non è installato: lo installano Xcode e i Command Line Tools di Apple." = "git is not installed on this Mac: Xcode and Apple's Command Line Tools install it.";
 "Su questo volume il Cestino potrebbe non esistere, come capita con i volumi di rete. Eliminarlo definitivamente? L'operazione non può essere annullata." = "This volume may have no Trash, as happens with network volumes. Delete it permanently? This cannot be undone.";
 "Su un server non c'è il Cestino." = "A server has no Trash.";
+"Svuota la riga di comando, poi nasconde l'output" = "Clear the command line, then hide the output";
 "Taglia" = "Cut";
+"Tasti" = "Keys";
 "Terminale" = "Terminal";
 "Terminale:" = "Terminal:";
 "Testo" = "Text";
