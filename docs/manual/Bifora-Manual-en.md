@@ -20,6 +20,7 @@ It is a native app written in Swift with AppKit, with no third-party dependencie
 - Tools for developers: a viewer with syntax colours, file comparison, your editor on F4, search in files, Go to File, multi-rename and checksums.
 - Help for working with AI agents: files copied as context for a language model, an agent launched in the folder, Bifora as an MCP server, and a warning before secrets leave the Mac.
 - Project commands from `package.json`, Makefiles and other project files, and commands of your own.
+- A `bifora` command, to open a folder of the terminal in a panel.
 - What takes disk space, and a cleanup of build folders.
 
 ### Requirements
@@ -77,13 +78,54 @@ Each panel can hold several tabs. A tab keeps its own folder, cursor, marks, sor
 | Open the folder under the cursor in a new tab | Cmd+Return |
 | Close the tab | Cmd+W |
 | Close the other tabs | Option+Cmd+W |
+| Reopen the tab closed last | Shift+Cmd+T |
 | Next / previous tab | Ctrl+Tab / Ctrl+Shift+Tab |
 
-Right-click a tab to duplicate or close it. Tabs, folders and the window layout come back at the next launch.
+Right-click a tab to duplicate it, open or move it to the other panel, copy its path, close it, close the others or those to its right, or reopen the one closed last. Tabs, folders and the window layout come back at the next launch.
 
 ### Menus
 
-Every command is in the menu bar with its shortcut: **File**, **Edit**, **Selection**, **View**, **Tabs**, **Commands**, **Git**, **Go** and **Window**. Right-clicking a file opens a shorter context menu with Open, View, Edit, Copy, Move, Rename, Move to Trash, Pack, Unpack, New Folder, Show in Finder and Copy Path.
+Every command is in the menu bar with its shortcut:
+
+| Menu | What it holds |
+| --- | --- |
+| File | Open, View, Compare Files, Edit, New Folder, New File, Copy, Move, Rename, Multi-Rename, Trash and Delete, the **Archive** submenu (Pack, Unpack) and **Copy to Clipboard** (Copy Path, Copy as Context), Show in Finder |
+| Edit | Undo, Cut, Copy, Paste, Select All, for text fields |
+| Selection | Select and deselect by pattern, invert, select all |
+| View | Refresh, hidden files, changes highlighted, sorting, folder sizes, the toolbar |
+| Panels | The tabs, Reopen Closed Tab, Switch Panel, Swap Panels, Target = Source |
+| Tools | Find Files, Search in Files, Compare and Synchronize Folders, What Takes Space, Clean Up Build Folders, Checksums, symbolic links, the executable bit |
+| Commands | The command line, the output, My Commands, Project Commands, the terminal and the agent |
+| Git | The repository of the active panel (section 8) |
+| Go | Places, history, Go to Folder, Go to File, SFTP servers, bookmarks |
+| Window | Minimize, Zoom, Operations in Progress, Bring All to Front |
+| Help | The manual (Cmd+?), Keyboard Shortcuts, What's New in This Version, Bifora on GitHub, Report a Problem |
+
+**Help → Keyboard Shortcuts** lists every key of the menus, with the menu it is in, and those of the file list; type in its field to find a command or a key. **Help → Bifora Manual** opens this manual inside the app, in the language of the interface. The search field at the top of the Help menu, added by macOS, finds any menu item by name.
+
+### Right-click menus
+
+The right click (or Control-click) opens a menu of what fits where you click:
+
+| Where | What it offers |
+| --- | --- |
+| A file or folder | Open, Open in a New Tab, Open in the Other Panel, **Open With** (the applications that open the file, the usual one first), View, Edit, Compare Files, the file operations, Pack or Unpack, a **Git** submenu inside a repository, **My Commands**, Show in Finder, Copy Path, Copy as Context, Calculate Size of a folder, Checksums of a file |
+| The empty part of a list, or `..` | New Folder, New File, Paste, Refresh, Sort, Show Hidden Files, Open Terminal Here, Launch Agent Here, Calculate Folder Sizes, What Takes Space, Copy Path of the Folder, Show the Folder in Finder, Add to Bookmarks |
+| The path above a panel | Every folder it is in, up to the disk (on a server, up to `/`): choose one to go there; with **Option** held, it opens in the other panel. Then Copy Path of the Folder, Open in the Other Panel, Open Terminal Here, Show the Folder in Finder, Add to Bookmarks |
+| The branch above a panel | Status, Show Changed Files, Commit, Fetch, Pull, Push, Branch |
+| A tab | See Tabs above |
+| A commit of a history | Open the Commit, Show Diff, Copy Hash, Copy Message |
+| The command line | Besides Cut, Copy and Paste: **History** with the commands run lately, Insert File Name, Path or Current Folder, Run in Terminal, Clear the Line |
+| The output pane | Copy All, Save Output…, Repeat the command, Stop, Clear Output |
+| The viewer | Open in Editor at This Line, Copy Path and Line, Go to Line…, Find… |
+| Compare Files | Open This Side in Editor, the next and previous difference, Swap Sides |
+| Search in Files | Open in Editor, View, Show in Panel, Copy Path, Copy Path and Line |
+| Find Files | Go to File, View, Edit, Show in Finder, Copy Path |
+| The Git Status window | Go to File, Stage, Unstage, Copy Path |
+| A key of the F-key bar | What the key does alone and with Shift, Option and Control |
+| A column header | The columns to show |
+
+In the viewer and in Compare Files the right click first moves the cursor where you clicked, so "this line" is the line under the pointer.
 
 ### Drag and drop
 
@@ -200,7 +242,7 @@ The `..` row is never marked. Marks belong to the tab: each tab keeps its own.
 
 ### Comparing the two panels (Shift+F2)
 
-Selection → **Compare Folders** compares the lists of the two panels by name and marks in each one:
+Tools → **Compare Folders** compares the lists of the two panels by name and marks in each one:
 
 - what the other panel lacks, files and folders alike;
 - the newer of two files with the same name (dates less than two seconds apart count as equal);
@@ -220,6 +262,7 @@ Every operation acts on the marked files of the active panel, or on the file und
 | Move / Rename | F6 | Moves; with one file and a new name, renames it |
 | Rename | Shift+F6 | Renames the file under the cursor in place |
 | New Folder | F7 | Creates a folder in the active panel |
+| New File | Shift+F4 | Creates an empty file and opens it in your editor |
 | Move to Trash | F8, Forward Delete or Cmd+Backspace | Asks for confirmation first |
 | Delete Permanently | Shift+F8 or Shift+Forward Delete | Cannot be undone |
 | Copy files to the clipboard | Cmd+C | As in Finder |
@@ -290,9 +333,9 @@ The list shows every old and new name as you type. Names that would clash, or th
 
 ### Checksums, links and the executable bit
 
-- File → **Checksums…** computes the MD5, SHA-1, SHA-256 and SHA-512 of the marked files; the menu at the top chooses which one is shown. Paste a value into **Compare with** to check it: the matching file is marked in green. **Copy** and **Save…** write the checksums as `shasum` does. On a file of checksums, such as `SHA256SUMS` or `name.sha256`, the same command checks every file it lists.
-- File → **Make Symbolic Link…** (**Ctrl+Shift+F5**) makes, in the folder of the other panel, a link to the item under the cursor.
-- File → **Make Executable or Not** sets the executable bits of the marked files, or clears them when they are all set.
+- Tools → **Checksums…** computes the MD5, SHA-1, SHA-256 and SHA-512 of the marked files; the menu at the top chooses which one is shown. Paste a value into **Compare with** to check it: the matching file is marked in green. **Copy** and **Save…** write the checksums as `shasum` does. On a file of checksums, such as `SHA256SUMS` or `name.sha256`, the same command checks every file it lists.
+- Tools → **Make Symbolic Link…** (**Ctrl+Shift+F5**) makes, in the folder of the other panel, a link to the item under the cursor.
+- Tools → **Make Executable or Not** sets the executable bits of the marked files, or clears them when they are all set.
 
 ![The Checksums window showing the SHA-256 of a zip file, matching the value pasted in](images/en/checksums.png)
 
@@ -317,7 +360,7 @@ Copy, move, pack and unpack can run in the background, side by side, while the w
 
 ### Synchronizing folders (Option+Cmd+S)
 
-Commands → **Synchronize Folders…** opens a window that compares the folders of the left and right panel, subfolders included, and makes them alike. It is not modal: the panels stay usable while it is open.
+Tools → **Synchronize Folders…** opens a window that compares the folders of the left and right panel, subfolders included, and makes them alike. It is not modal: the panels stay usable while it is open.
 
 ![The Synchronize Folders window: files to copy to the left, files to move to the Trash struck through in red, equal files with an equals sign](images/en/sync-folders.png)
 
@@ -410,13 +453,13 @@ Archives are read-only. Rename, delete, new folder and copying into an archive a
 ### Extracting
 
 - Inside an archive, mark the files and press **F5** (or **Option+F9**). They are extracted to the other panel, keeping their folders.
-- Outside, mark one or more archive files and press **Option+F9** (File → Unpack…). Confirm or edit the destination folder; the contents go straight into it.
+- Outside, mark one or more archive files and press **Option+F9** (File → Archive → Unpack…). Confirm or edit the destination folder; the contents go straight into it.
 - Several archives are unpacked one after the other, stopping at the first failure.
 
 ### Packing
 
 1. Mark the files and folders to pack.
-2. Press **Option+F5** (File → Pack…). The dialog proposes the other panel's folder and a name: the file's name for one item, the current folder's name for several, with `.zip`.
+2. Press **Option+F5** (File → Archive → Pack…). The dialog proposes the other panel's folder and a name: the file's name for one item, the current folder's name for several, with `.zip`.
 3. Change the extension to choose the format, for example `photos.tar.gz` or `photos.7z`. A destination ending in `/` keeps the proposed name.
 4. Press **Return**, or **Option+Return** for the background.
 
@@ -505,7 +548,7 @@ With the results:
 
 ### Searching in files (Shift+Cmd+F)
 
-Commands → **Search in Files…** looks for a text in the files of the active panel's folder, line by line, as `grep` does.
+Tools → **Search in Files…** looks for a text in the files of the active panel's folder, line by line, as `grep` does.
 
 ![Search in Files showing the lines with "temperature" in a project, grouped by file](images/en/search-in-files.png)
 
@@ -689,6 +732,24 @@ The output pane opens when a command prints something. It keeps the output of ea
 
 Both use the terminal chosen in Settings → Terminal: Terminal, iTerm2, Ghostty, kitty, WezTerm or Alacritty when installed, or any other app picked with **Other Application…**. An app Bifora does not know is given a script to open, as when you open one from Finder. If the chosen terminal is uninstalled, Terminal is used and Settings says so.
 
+### Opening Bifora from a terminal
+
+Settings → Terminal → **Install the bifora Command…** puts a link called `bifora` to the app in a folder of your PATH: it proposes those you can write to, `~/.local/bin` first, then `~/bin`, Homebrew's folder and `/usr/local/bin`. When none can be written to, it gives the `sudo ln -sf …` command to copy into a terminal. Then:
+
+| Command | What it does |
+| --- | --- |
+| `bifora -l` | The current folder of the terminal in a new tab on the left |
+| `bifora -r ~/projects` | A folder in a new tab on the right |
+| `bifora notes.txt` | Its folder in a new tab of the active panel, the cursor on the file |
+| `bifora -s -l ..` | The tab shown on the left moves there, instead of a new tab |
+| `bifora --view main.swift:42` | The viewer, at line 42 |
+| `bifora --compare old.txt new.txt` | Compare Files on the two |
+| `bifora --help`, `bifora --version` | The options; the version |
+
+Paths are taken from the folder of the terminal; `sftp://` addresses work too. The request goes to the Bifora in front; if none is, to the one used last; if none is running, Bifora opens with it, not tied to the terminal. The command passes the request and ends at once: no other process stays running. A path that does not exist gives an error and exit code 1.
+
+Folders dropped on the icon of Bifora in the Dock, or given to `open -a Bifora`, open in new tabs of the active panel too.
+
 ## 10. SFTP servers
 
 A panel can show a folder of a server reached with SSH, and most commands work there as on this Mac.
@@ -733,7 +794,7 @@ Three commands show where the space goes and give back what build tools can make
 
 ### What Takes Space
 
-Commands → **What Takes Space…** reads the folder of the active panel once, all the way down, and shows what it holds, largest first, with the share of each item as a bar.
+Tools → **What Takes Space…** reads the folder of the active panel once, all the way down, and shows what it holds, largest first, with the share of each item as a bar.
 
 ![What Takes Space inside a project, with web and .build the largest folders](images/en/what-takes-space.png)
 
@@ -743,7 +804,7 @@ Commands → **What Takes Space…** reads the folder of the active panel once, 
 
 ### Cleaning up build folders
 
-Commands → **Clean Up Build Folders…** looks, under the folder of the active panel, for the folders that build tools and package managers make again by themselves. Each counts only next to the file of its project, so a folder that happens to have the same name is left alone:
+Tools → **Clean Up Build Folders…** looks, under the folder of the active panel, for the folders that build tools and package managers make again by themselves. Each counts only next to the file of its project, so a folder that happens to have the same name is left alone:
 
 | Folder | Next to | Tool |
 | --- | --- | --- |
@@ -774,7 +835,7 @@ Bifora helps both ways: it hands files to a chat or an agent, and it lets an age
 
 ### Copy as Context (Option+Shift+Cmd+C)
 
-File → **Copy as Context** puts the marked files on the clipboard, each with its path and its content, ready to paste into a chat with a language model. A folder brings the files it holds: in a repository those git does not ignore, elsewhere all but hidden files and the folders of dependencies and builds. Binary files and files over 256 KB stay out, and the text stops at 1 MB. The status line says how many files were copied and about how many tokens they make.
+File → Copy to Clipboard → **Copy as Context** puts the marked files on the clipboard, each with its path and its content, ready to paste into a chat with a language model. A folder brings the files it holds: in a repository those git does not ignore, elsewhere all but hidden files and the folders of dependencies and builds. Binary files and files over 256 KB stay out, and the text stops at 1 MB. The status line says how many files were copied and about how many tokens they make.
 
 The format is Markdown, with each file in a fenced block, or XML with `<document>` tags, as chosen in Settings → For Developers → File.
 
@@ -917,6 +978,8 @@ How dates, numbers and file sizes are written, independently of the interface la
 
 **Terminal** chooses the app used by Shift+Return on the command line and by Open Terminal Here (Option+Cmd+T). It lists the known terminals that are installed, plus **Other Application…** for any other app (section 9).
 
+**Install the bifora Command…** puts the `bifora` command in a folder of your PATH; the note under it says where it is and whether it leads to this copy of Bifora (section 9).
+
 ### Other preferences
 
 A few choices live in the menus rather than in Settings, and are remembered too:
@@ -962,6 +1025,7 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Tabs | Open folder in a new tab | Cmd+Return |
 | Tabs | Close tab | Cmd+W |
 | Tabs | Close other tabs | Option+Cmd+W |
+| Tabs | Reopen closed tab | Shift+Cmd+T |
 | Tabs | Next / previous tab | Ctrl+Tab / Ctrl+Shift+Tab |
 | Selection | Mark and move down | Insert |
 | Selection | Mark and stay (and size a folder) | Space |
@@ -979,6 +1043,7 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Files | Move / Rename | F6 |
 | Files | Rename in place | Shift+F6 |
 | Files | New Folder | F7 |
+| Files | New File | Shift+F4 |
 | Files | Move to Trash | F8, Forward Delete, Cmd+Backspace |
 | Files | Delete Permanently | Shift+F8, Shift+Forward Delete |
 | Files | Copy / paste files via the clipboard | Cmd+C / Cmd+V |
@@ -1020,6 +1085,7 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Viewer, Compare | Read the files again | Cmd+R |
 | Compare | Next / previous difference | Cmd+Down / Cmd+Up |
 | App | Settings | Cmd+, |
+| App | Bifora Manual | Cmd+? |
 | App | Minimize | Cmd+M |
 | App | Hide Bifora / Hide Others | Cmd+H / Option+Cmd+H |
 | App | Quit | Cmd+Q |

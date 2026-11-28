@@ -245,6 +245,32 @@ line, your own and the project's commands, the terminal and the agent,
 searchable, and the release notes, the repository and a new issue are a
 click away.
 
+The right click works almost everywhere:
+
+- **A file or folder:** Open, Open in the Other Panel, Open With (the
+  applications that open it), View, Edit, Compare, the file operations, Git
+  and your own commands in submenus, Copy Path, Copy as Context, the size of
+  a folder.
+- **The empty part of a list, or `..`:** New Folder, New File (also
+  Shift+F4), Paste, Refresh, Sort, hidden files, the terminal and the agent
+  here, the sizes of the folders, What Takes Space, the path of the folder.
+- **The path above a panel:** every folder it is in, to jump there (with
+  Option, in the other panel), and the path, the terminal, Finder, bookmarks.
+- **The branch above a panel:** Status, Changed Files, Commit, Fetch, Pull,
+  Push, branches.
+- **A tab:** Duplicate, Open or Move to the Other Panel, Copy Path, Close,
+  Close Others, Close Tabs to the Right, Reopen Closed Tab (also
+  Shift+Cmd+T).
+- **The command line:** the commands run lately, Insert Name, Path or
+  Folder, Run in Terminal, Clear. **The output:** Copy All, Save Output,
+  Repeat the command, Stop, Clear.
+- **A commit of a history:** Open, Show Diff, Copy Hash, Copy Message.
+- **The viewer:** Open in Editor at This Line, Copy Path and Line, Go to
+  Line, Find. **Compare Files:** Open This Side in Editor, the next and
+  previous difference, Swap Sides.
+- **Search in Files, Find Files, Git status:** open in the editor, view,
+  show in the panel or in Finder, stage and unstage, copy the paths.
+
 ## From the command line
 
 Settings → Terminal → **Install the bifora Command…** puts a `bifora` link
@@ -298,6 +324,9 @@ icon in the Dock, or given to `open -a Bifora`, open in new tabs too.
 | Ctrl+Cmd+K | Connect the active panel to an SFTP server |
 | Option+Cmd+Return | Calculate the sizes of all folders in the panel |
 | Ctrl+Cmd+R | Run the last project command again |
+| Shift+F4 | New file, opened in your editor |
+| Shift+Cmd+T | Reopen the tab closed last |
+| Cmd+? | The manual |
 | Ctrl+Option+1…9 | Run one of your own commands |
 | Cmd+L, Ctrl+Return | Command line, insert the file name into it |
 | Shift+Return | Run the command in the terminal chosen in the settings |

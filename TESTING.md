@@ -721,6 +721,23 @@ Setup: Settings → Terminal → Install the bifora Command…; folders `/tmp/bf
 | H-05 | Help → What's New, Bifora on GitHub, Report a Problem. | The release of this version, the repository, a new issue with the versions of Bifora and macOS written in it. | never |
 | H-06 | Help, the search field at the top. | macOS searches the menus by name. | never |
 
+### 12t. Right-click menus
+
+Setup: a repository with `a.swift` changed since the commit, `b.swift`, a folder `src` and `x.zip`; the other panel on its parent.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| R-01 | Right click on `a.swift`, on `src`, on `x.zip`. | Open, Open in the Other Panel, Open With (the usual application first, then the others, Other Application…; not for folders), View, Edit, Compare Files, the file operations, Pack (and Unpack on the archive), Git (Stage, Unstage, Show Diff, Show History, Add to .gitignore) inside a repository, My Commands when there are some, Show in Finder, Copy Path, Copy as Context; Calculate Size on a folder, Checksums on a file. | scripted |
+| R-02 | Right click below the rows, and on `..`. | New Folder, New File, Paste, Refresh, Sort (the order ticked), Show Hidden Files, Open Terminal Here, Launch Agent Here, Calculate Folder Sizes, What Takes Space, Copy Path of the Folder, Show the Folder in Finder, Add to Bookmarks; in a history, the commands that change files dimmed. | scripted |
+| R-03 | New File (Shift+F4), `new.txt`. | The file is made, the cursor on it, and it opens in the editor; a name that exists is refused. | scripted (file made) |
+| R-04 | Right click on the path above a panel; choose a folder; hold Option. | Every folder up to the disk, the one shown ticked; a choice goes there with the cursor on the folder you came from; with Option the items say "in the Other Panel" and open it there. Below: Copy Path of the Folder, Open in the Other Panel, Open Terminal Here, Show the Folder in Finder, Add to Bookmarks. On a server, its folders up to `/`. | scripted (list) |
+| R-05 | Right click on the branch. | Status, Show Changed Files, Commit, Fetch, Pull, Push, Branch. | scripted |
+| R-06 | Right click on a tab; close a tab and Panels → Reopen Closed Tab (Shift+Cmd+T). | Duplicate, Open in the Other Panel, Move to the Other Panel (not for the only tab), Copy Path, Close, Close Others, Close Tabs to the Right (not for the last one), Reopen Closed Tab; the closed tab comes back. | scripted (menu) |
+| R-07 | Right click on the command line; on the output after `echo hi`. | The usual Cut, Copy, Paste, then History with the latest commands, Insert File Name, Path, Current Folder, Run in Terminal, Clear the Line. The output: Copy All, Save Output…, Repeat "echo hi", Stop (only while running), Clear Output. | scripted |
+| R-08 | Show History, right click on a commit. | Open the Commit, Show Diff, Copy Hash, Copy Message. | scripted |
+| R-09 | Viewer and Compare Files: right click on a line. | The cursor goes there; Open in Editor at This Line, Copy Path and Line, Go to Line…, Find…; in the comparison Open This Side in Editor, next and previous difference, Swap Sides (the window opens again with the sides exchanged). | scripted (lists) |
+| R-10 | Search in Files, Find Files, Git Status: right click on a row. | The row is selected; Open in Editor, View, Show in Panel, Copy Path, Copy Path and Line; Go to File, View, Edit, Show in Finder, Copy Path; Go to File, Stage, Unstage, Copy Path. | scripted (Search in Files) |
+
 ### 13. Bookmarks
 
 | ID | Steps | Expected | Checked |

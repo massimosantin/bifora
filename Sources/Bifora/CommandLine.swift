@@ -20,7 +20,7 @@ final class CommandLineView: NSView, NSTextFieldDelegate {
     var history = CommandHistory()
 
     private let prompt = NSTextField(labelWithString: "")
-    private let field = NSTextField()
+    private let field = CommandField()
 
     /// Directory shown in the prompt: where the command will run.
     var directory: String = "" {
@@ -52,6 +52,7 @@ final class CommandLineView: NSView, NSTextFieldDelegate {
         prompt.setContentHuggingPriority(.defaultHigh, for: .horizontal)
 
         field.translatesAutoresizingMaskIntoConstraints = false
+        field.extraItems = { [weak self] in self?.menuItems() ?? [] }
         field.font = font
         field.delegate = self
         field.usesSingleLineMode = true
@@ -107,6 +108,47 @@ final class CommandLineView: NSView, NSTextFieldDelegate {
         field.stringValue.removeLast()
     }
 
+    /// What the right click adds to the menu of the line: the commands
+    /// run lately, what can be inserted, the terminal.
+    private func menuItems() -> [NSMenuItem] {
+        typealias M = MenuBuilder
+        let recent = history.entries.suffix(15).reversed().map { entry -> NSMenuItem in
+            let item = NSMenuItem(title: entry, action: #selector(useFromHistory(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = entry
+            return item
+        }
+        var items: [NSMenuItem] = []
+        if !recent.isEmpty { items.append(M.submenu(L("Cronologia"), Array(recent))) }
+        items += [
+            M.item(L("Inserisci nome del file"), #selector(MainWindowController.insertNameIntoCommandLine(_:))),
+            M.item(L("Inserisci percorso del file"), #selector(MainWindowController.insertPathIntoCommandLine(_:))),
+            M.item(L("Inserisci cartella corrente"), #selector(MainWindowController.insertDirectoryIntoCommandLine(_:))),
+            .separator(),
+            M.item(L("Esegui nel Terminale"), #selector(MainWindowController.runCommandLineInTerminal(_:))),
+        ]
+        let clear = NSMenuItem(title: L("Svuota la riga"), action: #selector(clearFromMenu(_:)), keyEquivalent: "")
+        clear.target = self
+        items.append(clear)
+        return items
+    }
+
+    @objc private func useFromHistory(_ sender: NSMenuItem) {
+        guard let entry = sender.representedObject as? String else { return }
+        setText(entry)
+    }
+
+    @objc private func clearFromMenu(_ sender: Any?) {
+        setText("")
+    }
+
+    #if DEBUG
+    var debugMenu: String {
+        menuItems().filter { !$0.isSeparatorItem }.map { "  \($0.title)" + ($0.submenu.map { " ▸ " + $0.items.map(\.title).joined(separator: ", ") } ?? "") }
+            .joined(separator: "\n")
+    }
+    #endif
+
     private func setText(_ string: String) {
         field.stringValue = string
         if isEditing { moveCaretToEnd() }
@@ -148,9 +190,34 @@ final class CommandLineView: NSView, NSTextFieldDelegate {
 /// The output of the commands run from the command line: a transcript that
 /// keeps what earlier commands printed, with the state of the last one and a
 /// button to interrupt it.
-final class ConsoleView: NSView {
+/// The line of the command: the right click adds Bifora's items to the
+/// usual ones of a text field, while typing in it or not.
+final class CommandField: NSTextField {
+    var extraItems: (() -> [NSMenuItem])?
+
+    private func extend(_ menu: NSMenu) -> NSMenu {
+        let items = extraItems?() ?? []
+        guard !items.isEmpty else { return menu }
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
+        items.forEach(menu.addItem)
+        return menu
+    }
+
+    /// While typing: the menu of the field editor.
+    @objc func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+        extend(menu)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        extend(super.menu(for: event) ?? NSMenu())
+    }
+}
+
+final class ConsoleView: NSView, NSTextViewDelegate {
     var onStop: (() -> Void)?
     var onClose: (() -> Void)?
+    /// Runs again the command shown last.
+    var onRepeat: (() -> Void)?
 
     private let title = ElasticLabel(labelWithString: "")
     private let status = NSTextField(labelWithString: "")
@@ -176,6 +243,7 @@ final class ConsoleView: NSView {
         textView.font = Self.font
         textView.textContainerInset = NSSize(width: 4, height: 4)
         textView.usesFindBar = true
+        textView.delegate = self
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.borderType = .noBorder
 
@@ -289,6 +357,63 @@ final class ConsoleView: NSView {
         status.stringValue = text
         status.textColor = failed ? .systemRed : .secondaryLabelColor
     }
+
+    /// The right click on the output: copy or save all of it, run the
+    /// command again, stop it, clear.
+    func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
+        for item in menuItems() { menu.addItem(item) }
+        return menu
+    }
+
+    private func menuItems() -> [NSMenuItem] {
+        func add(_ title: String, _ action: Selector, enabled: Bool) -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            item.isEnabled = enabled
+            return item
+        }
+        let command = title.stringValue
+        return [
+            add(L("Copia tutto"), #selector(copyAll(_:)), enabled: !isEmpty),
+            add(L("Salva l'output…"), #selector(saveOutput(_:)), enabled: !isEmpty),
+            .separator(),
+            add(command.isEmpty ? L("Ripeti il comando") : L("Ripeti «%@»", command), #selector(repeatCommand(_:)),
+                enabled: !command.isEmpty && !isRunning && onRepeat != nil),
+            add(L("Interrompi"), #selector(stopClicked(_:)), enabled: isRunning),
+            add(L("Cancella output"), #selector(clearFromMenu(_:)), enabled: !isEmpty),
+        ]
+    }
+
+    @objc private func copyAll(_ sender: Any?) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(textView.string, forType: .string)
+    }
+
+    @objc private func saveOutput(_ sender: Any?) {
+        guard let window else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = L("output.txt")
+        let text = textView.string
+        panel.beginSheetModal(for: window) { response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                try Data(text.utf8).write(to: url)
+            } catch {
+                Task { @MainActor in Prompt.error(error) }
+            }
+        }
+    }
+
+    @objc private func repeatCommand(_ sender: Any?) { onRepeat?() }
+
+    @objc private func clearFromMenu(_ sender: Any?) { clear() }
+
+    #if DEBUG
+    var debugMenu: String {
+        menuItems().filter { !$0.isSeparatorItem }.map { "  \($0.isEnabled ? "on " : "off") \($0.title)" }.joined(separator: "\n")
+    }
+    #endif
 
     func clear() {
         textView.textStorage?.setAttributedString(NSAttributedString())

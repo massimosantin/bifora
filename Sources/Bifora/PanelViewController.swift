@@ -108,6 +108,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
         header.translatesAutoresizingMaskIntoConstraints = false
         header.onClick = { [weak self] in self?.focus() }
+        header.menuProvider = { [weak self] onBranch in onBranch ? self?.branchMenu() : self?.pathMenu() }
         header.onGitClick = { [weak self] in
             guard let self else { return }
             NSApp.sendAction(#selector(MainWindowController.showBranchMenu(_:)), to: nil, from: self.header.gitAnchor)
@@ -1157,6 +1158,11 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         tableView(table, sortDescriptorsDidChange: table.sortDescriptors)
     }
 
+    /// The size of the folder under the cursor, as Space computes it.
+    func computeCursorSize() {
+        if let item = cursorItem, item.isDirectory, !item.isParentEntry { computeSize(of: item) }
+    }
+
     private func computeSize(of item: FileItem) {
         // On a server the size of a folder would mean reading all of it.
         guard remote == nil else { return }
@@ -1322,40 +1328,6 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     private func send(_ action: Selector) {
         NSApp.sendAction(action, to: nil, from: table)
-    }
-
-    func contextMenu() -> NSMenu {
-        let menu = NSMenu()
-        let entries: [(String, Selector)?] = [
-            (L("Apri"), #selector(MainWindowController.openItem(_:))),
-            (L("Apri in una nuova scheda"), #selector(MainWindowController.openInNewTab(_:))),
-            (L("Visualizza"), #selector(MainWindowController.viewFile(_:))),
-            (L("Modifica"), #selector(MainWindowController.editFile(_:))),
-            (L("Confronta file"), #selector(MainWindowController.compareFiles(_:))),
-            nil,
-            (L("Copia…"), #selector(MainWindowController.copyFiles(_:))),
-            (L("Sposta/Rinomina…"), #selector(MainWindowController.moveFiles(_:))),
-            (L("Rinomina…"), #selector(MainWindowController.renameFile(_:))),
-            (L("Rinomina multipla…"), #selector(MainWindowController.multiRename(_:))),
-            (L("Sposta nel Cestino"), #selector(MainWindowController.trashFiles(_:))),
-            nil,
-            (L("Comprimi…"), #selector(MainWindowController.packFiles(_:))),
-            (L("Estrai…"), #selector(MainWindowController.unpackFiles(_:))),
-            nil,
-            (L("Nuova cartella…"), #selector(MainWindowController.newFolder(_:))),
-            (L("Mostra nel Finder"), #selector(MainWindowController.revealInFinder(_:))),
-            (L("Copia percorso"), #selector(MainWindowController.copyPath(_:))),
-            (L("Copia come contesto"), #selector(MainWindowController.copyAsContext(_:))),
-            (L("Checksum…"), #selector(MainWindowController.showChecksums(_:))),
-        ]
-        for entry in entries {
-            if let (title, action) = entry {
-                menu.addItem(NSMenuItem(title: title, action: action, keyEquivalent: ""))
-            } else {
-                menu.addItem(.separator())
-            }
-        }
-        return menu
     }
 
     // MARK: - Drag and drop

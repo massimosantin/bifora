@@ -20,6 +20,7 @@ Bifora è un file manager "ortodosso" per macOS: due pannelli affiancati, una ri
 - Strumenti per sviluppatori: un visualizzatore con i colori della sintassi, il confronto dei file, il tuo editor su F4, la ricerca nel testo dei file, Vai al file, la rinomina multipla e i checksum.
 - Aiuti per lavorare con gli agenti AI: file copiati come contesto per un modello linguistico, un agente avviato nella cartella, Bifora come server MCP e un avviso prima che i segreti escano dal Mac.
 - I comandi del progetto presi da `package.json`, dai Makefile e da altri file di progetto, e comandi personali.
+- Un comando `bifora`, per aprire in un pannello una cartella del terminale.
 - Che cosa occupa spazio sul disco, e la pulizia delle cartelle di build.
 
 ### Requisiti
@@ -81,13 +82,54 @@ Ogni pannello può contenere più schede. Una scheda ricorda la propria cartella
 | Apri la cartella sotto il cursore in una nuova scheda | Cmd+Invio |
 | Chiudi la scheda | Cmd+W |
 | Chiudi le altre schede | Opzione+Cmd+W |
+| Riapri l'ultima scheda chiusa | Maiusc+Cmd+T |
 | Scheda successiva / precedente | Ctrl+Tab / Ctrl+Maiusc+Tab |
 
-Con il tasto destro su una scheda puoi duplicarla (Duplica scheda) o chiuderla. Schede, cartelle e disposizione della finestra tornano all'avvio successivo.
+Con il tasto destro su una scheda puoi duplicarla, aprirla o spostarla nell'altro pannello, copiarne il percorso, chiuderla, chiudere le altre o quelle alla sua destra, o riaprire l'ultima chiusa. Schede, cartelle e disposizione della finestra tornano all'avvio successivo.
 
 ### Menu
 
-Ogni comando è nella barra dei menu con la sua scorciatoia: **File**, **Composizione**, **Selezione**, **Vista**, **Schede**, **Comandi**, **Git**, **Vai** e **Finestra**. Il tasto destro su un file apre un menu contestuale più breve con Apri, Visualizza, Modifica, Copia, Sposta/Rinomina, Rinomina, Sposta nel Cestino, Comprimi, Estrai, Nuova cartella, Mostra nel Finder e Copia percorso.
+Ogni comando è nella barra dei menu con la sua scorciatoia:
+
+| Menu | Che cosa contiene |
+| --- | --- |
+| File | Apri, Visualizza, Confronta file, Modifica, Nuova cartella, Nuovo file, Copia, Sposta, Rinomina, Rinomina multipla, Cestino ed Elimina, il sottomenu **Archivio** (Comprimi, Estrai) e **Copia negli appunti** (Copia percorso, Copia come contesto), Mostra nel Finder |
+| Composizione | Annulla, Taglia, Copia, Incolla, Seleziona tutto, per i campi di testo |
+| Selezione | Seleziona e deseleziona per modello, inverti, seleziona tutto |
+| Vista | Aggiorna, file nascosti, modifiche evidenziate, ordinamento, dimensioni delle cartelle, barra strumenti |
+| Pannelli | Le schede, Riapri la scheda chiusa, Cambia pannello, Scambia pannelli, Destinazione = origine |
+| Strumenti | Cerca file, Cerca nel testo, Confronta e Sincronizza cartelle, Cosa occupa spazio, Pulisci le cartelle di build, Checksum, collegamenti simbolici, bit di esecuzione |
+| Comandi | La riga di comando, l'output, Comandi personali, Comandi del progetto, il terminale e l'agente |
+| Git | Il repository del pannello attivo (sezione 8) |
+| Vai | Luoghi, cronologia, Vai alla cartella, Vai al file, server SFTP, segnalibri |
+| Finestra | Contrai, Ridimensiona, Operazioni in corso, Porta tutto in primo piano |
+| Aiuto | Il manuale (Cmd+?), Scorciatoie da tastiera, Novità di questa versione, Bifora su GitHub, Segnala un problema |
+
+**Aiuto → Scorciatoie da tastiera** elenca tutti i tasti dei menu, con il menu in cui stanno, e quelli dell'elenco dei file; scrivi nel suo campo per trovare un comando o un tasto. **Aiuto → Manuale di Bifora** apre questo manuale dentro l'app, nella lingua dell'interfaccia. Il campo di ricerca in cima al menu Aiuto, aggiunto da macOS, trova qualsiasi voce dei menu per nome.
+
+### Menu col tasto destro
+
+Il tasto destro (o Ctrl-clic) apre un menu di ciò che serve dove clicchi:
+
+| Dove | Che cosa offre |
+| --- | --- |
+| Un file o una cartella | Apri, Apri in una nuova scheda, Apri nell'altro pannello, **Apri con** (le applicazioni che aprono il file, prima la solita), Visualizza, Modifica, Confronta file, le operazioni sui file, Comprimi o Estrai, un sottomenu **Git** dentro un repository, **Comandi personali**, Mostra nel Finder, Copia percorso, Copia come contesto, Calcola la dimensione di una cartella, Checksum di un file |
+| La parte vuota di un elenco, o `..` | Nuova cartella, Nuovo file, Incolla, Aggiorna, Ordina, Mostra file nascosti, Apri il Terminale qui, Avvia l'agente qui, Calcola le dimensioni delle cartelle, Cosa occupa spazio, Copia il percorso della cartella, Mostra la cartella nel Finder, Aggiungi ai segnalibri |
+| Il percorso sopra un pannello | Tutte le cartelle in cui sta, fino al disco (su un server, fino a `/`): scegline una per andarci; tenendo premuto **Opzione** si apre nell'altro pannello. Poi Copia il percorso della cartella, Apri nell'altro pannello, Apri il Terminale qui, Mostra la cartella nel Finder, Aggiungi ai segnalibri |
+| Il branch sopra un pannello | Stato, Mostra file modificati, Commit, Fetch, Pull, Push, Branch |
+| Una scheda | Vedi Schede, sopra |
+| Un commit di una cronologia | Apri il commit, Mostra differenze, Copia l'hash, Copia il messaggio |
+| La riga di comando | Oltre a Taglia, Copia e Incolla: **Cronologia** con i comandi eseguiti di recente, Inserisci nome del file, percorso o cartella corrente, Esegui nel Terminale, Svuota la riga |
+| Il pannello dell'output | Copia tutto, Salva l'output…, Ripeti il comando, Interrompi, Cancella output |
+| Il visualizzatore | Apri nell'editor a questa riga, Copia percorso e riga, Vai alla riga…, Cerca… |
+| Confronta file | Apri questo lato nell'editor, differenza successiva e precedente, Scambia i lati |
+| Cerca nel testo | Apri nell'editor, Visualizza, Mostra nel pannello, Copia percorso, Copia percorso e riga |
+| Cerca file | Vai al file, Visualizza, Modifica, Mostra nel Finder, Copia percorso |
+| La finestra Stato di Git | Vai al file, Aggiungi allo stage, Togli dallo stage, Copia percorso |
+| Un tasto della barra dei tasti funzione | Che cosa fa il tasto da solo e con Maiusc, Opzione e Ctrl |
+| L'intestazione delle colonne | Le colonne da mostrare |
+
+Nel visualizzatore e in Confronta file il tasto destro sposta prima il cursore dove hai cliccato, così «questa riga» è la riga sotto il puntatore.
 
 ### Trascinamento
 
@@ -204,7 +246,7 @@ La riga `..` non viene mai selezionata. La selezione appartiene alla scheda: ogn
 
 ### Confrontare i due pannelli (Maiusc+F2)
 
-Selezione → **Confronta cartelle** confronta per nome gli elenchi dei due pannelli e seleziona in ciascuno:
+Strumenti → **Confronta cartelle** confronta per nome gli elenchi dei due pannelli e seleziona in ciascuno:
 
 - ciò che manca nell'altro pannello, file e cartelle;
 - il più recente di due file con lo stesso nome (date distanti meno di due secondi contano come uguali);
@@ -224,6 +266,7 @@ Ogni operazione agisce sui file selezionati del pannello attivo, o sul file sott
 | Sposta/Rinomina | F6 | Sposta; con un solo file e un nome nuovo, lo rinomina |
 | Rinomina | Maiusc+F6 | Rinomina sul posto il file sotto il cursore |
 | Nuova cartella | F7 | Crea una cartella nel pannello attivo |
+| Nuovo file | Maiusc+F4 | Crea un file vuoto e lo apre nel tuo editor |
 | Sposta nel Cestino | F8, Canc o Cmd+Backspace | Chiede prima conferma |
 | Elimina definitivamente | Maiusc+F8 o Maiusc+Canc | Non si può annullare |
 | Copia i file negli appunti | Cmd+C | Come nel Finder |
@@ -294,9 +337,9 @@ L'elenco mostra ogni nome vecchio e nuovo mentre scrivi. I nomi che si scontrere
 
 ### Checksum, collegamenti e bit di esecuzione
 
-- File → **Checksum…** calcola MD5, SHA-1, SHA-256 e SHA-512 dei file selezionati; il menu in alto sceglie quale mostrare. Incolla un valore in **Confronta con** per verificarlo: il file che corrisponde è segnato in verde. **Copia** e **Salva…** scrivono i checksum come fa `shasum`. Su un file di checksum, come `SHA256SUMS` o `nome.sha256`, lo stesso comando controlla tutti i file che elenca.
-- File → **Crea collegamento simbolico…** (**Ctrl+Maiusc+F5**) crea, nella cartella dell'altro pannello, un collegamento all'elemento sotto il cursore.
-- File → **Rendi eseguibile o no** attiva i bit di esecuzione dei file selezionati, o li toglie se ci sono già tutti.
+- Strumenti → **Checksum…** calcola MD5, SHA-1, SHA-256 e SHA-512 dei file selezionati; il menu in alto sceglie quale mostrare. Incolla un valore in **Confronta con** per verificarlo: il file che corrisponde è segnato in verde. **Copia** e **Salva…** scrivono i checksum come fa `shasum`. Su un file di checksum, come `SHA256SUMS` o `nome.sha256`, lo stesso comando controlla tutti i file che elenca.
+- Strumenti → **Crea collegamento simbolico…** (**Ctrl+Maiusc+F5**) crea, nella cartella dell'altro pannello, un collegamento all'elemento sotto il cursore.
+- Strumenti → **Rendi eseguibile o no** attiva i bit di esecuzione dei file selezionati, o li toglie se ci sono già tutti.
 
 ![La finestra Checksum con lo SHA-256 di un file zip, uguale al valore incollato](images/it/checksums.png)
 
@@ -321,7 +364,7 @@ Copia, sposta, comprimi ed estrai possono proseguire in secondo piano, una accan
 
 ### Sincronizzare le cartelle (Opzione+Cmd+S)
 
-Comandi → **Sincronizza cartelle…** apre una finestra che confronta le cartelle del pannello sinistro e destro, sottocartelle comprese, e le rende uguali. Non è modale: i pannelli restano utilizzabili mentre è aperta.
+Strumenti → **Sincronizza cartelle…** apre una finestra che confronta le cartelle del pannello sinistro e destro, sottocartelle comprese, e le rende uguali. Non è modale: i pannelli restano utilizzabili mentre è aperta.
 
 ![La finestra Sincronizza cartelle: file da copiare a sinistra, file da spostare nel Cestino barrati in rosso, file uguali con il segno uguale](images/it/sync-folders.png)
 
@@ -414,13 +457,13 @@ Gli archivi sono di sola lettura. Rinomina, elimina, nuova cartella e copia dent
 ### Estrarre
 
 - Dentro un archivio, seleziona i file e premi **F5** (o **Opzione+F9**). Vengono estratti nell'altro pannello, mantenendo le loro cartelle.
-- Fuori, seleziona uno o più archivi e premi **Opzione+F9** (File → Estrai…). Conferma o correggi la cartella di destinazione; il contenuto va direttamente lì.
+- Fuori, seleziona uno o più archivi e premi **Opzione+F9** (File → Archivio → Estrai…). Conferma o correggi la cartella di destinazione; il contenuto va direttamente lì.
 - Più archivi vengono estratti uno dopo l'altro, fermandosi al primo errore.
 
 ### Comprimere
 
 1. Seleziona i file e le cartelle da comprimere.
-2. Premi **Opzione+F5** (File → Comprimi…). La finestra propone la cartella dell'altro pannello e un nome: quello del file per un solo elemento, quello della cartella corrente per più elementi, con `.zip`.
+2. Premi **Opzione+F5** (File → Archivio → Comprimi…). La finestra propone la cartella dell'altro pannello e un nome: quello del file per un solo elemento, quello della cartella corrente per più elementi, con `.zip`.
 3. Cambia l'estensione per scegliere il formato, per esempio `foto.tar.gz` o `foto.7z`. Una destinazione che termina con `/` mantiene il nome proposto.
 4. Premi **Invio**, oppure **Opzione+Invio** per il secondo piano.
 
@@ -509,7 +552,7 @@ Con i risultati:
 
 ### Cercare nel testo dei file (Maiusc+Cmd+F)
 
-Comandi → **Cerca nel testo…** cerca un testo nei file della cartella del pannello attivo, riga per riga, come fa `grep`.
+Strumenti → **Cerca nel testo…** cerca un testo nei file della cartella del pannello attivo, riga per riga, come fa `grep`.
 
 ![Cerca nel testo con le righe che contengono "temperature" in un progetto, raggruppate per file](images/it/search-in-files.png)
 
@@ -693,6 +736,24 @@ Il pannello dell'output si apre quando un comando stampa qualcosa. Conserva l'ou
 
 Entrambi usano il terminale scelto in Impostazioni → Terminale: Terminale, iTerm2, Ghostty, kitty, WezTerm o Alacritty se installati, oppure qualsiasi altra app scelta con **Altra applicazione…**. Un'app che Bifora non conosce riceve uno script da aprire, come quando lo si apre dal Finder. Se il terminale scelto viene disinstallato, si usa Terminale e le Impostazioni lo segnalano.
 
+### Aprire Bifora da un terminale
+
+Impostazioni → Terminale → **Installa il comando bifora…** mette un collegamento chiamato `bifora` all'app in una cartella del tuo PATH: propone quelle in cui puoi scrivere, prima `~/.local/bin`, poi `~/bin`, la cartella di Homebrew e `/usr/local/bin`. Se in nessuna si può scrivere, dà il comando `sudo ln -sf …` da copiare in un terminale. Poi:
+
+| Comando | Che cosa fa |
+| --- | --- |
+| `bifora -l` | La cartella corrente del terminale in una nuova scheda a sinistra |
+| `bifora -r ~/progetti` | Una cartella in una nuova scheda a destra |
+| `bifora note.txt` | La sua cartella in una nuova scheda del pannello attivo, con il cursore sul file |
+| `bifora -s -l ..` | La scheda mostrata a sinistra va lì, invece di una scheda nuova |
+| `bifora --view main.swift:42` | Il visualizzatore, alla riga 42 |
+| `bifora --compare vecchio.txt nuovo.txt` | Confronta file sui due |
+| `bifora --help`, `bifora --version` | Le opzioni; la versione |
+
+I percorsi partono dalla cartella del terminale; valgono anche gli indirizzi `sftp://`. La richiesta va al Bifora in primo piano; se non ce n'è, all'ultimo usato; se nessuno è in esecuzione, Bifora si apre con la richiesta, staccato dal terminale. Il comando passa la richiesta ed esce subito: non resta in esecuzione nessun altro processo. Un percorso che non esiste dà un errore e il codice d'uscita 1.
+
+Anche le cartelle trascinate sull'icona di Bifora nel Dock, o passate a `open -a Bifora`, si aprono in nuove schede del pannello attivo.
+
 ## 10. Server SFTP
 
 Un pannello può mostrare una cartella di un server raggiunto con SSH, e la maggior parte dei comandi funziona lì come su questo Mac.
@@ -737,7 +798,7 @@ Tre comandi mostrano dove va lo spazio e restituiscono quello che gli strumenti 
 
 ### Cosa occupa spazio
 
-Comandi → **Cosa occupa spazio…** legge una volta la cartella del pannello attivo, fino in fondo, e mostra ciò che contiene, dal più grande, con la quota di ogni elemento come barra.
+Strumenti → **Cosa occupa spazio…** legge una volta la cartella del pannello attivo, fino in fondo, e mostra ciò che contiene, dal più grande, con la quota di ogni elemento come barra.
 
 ![Cosa occupa spazio dentro un progetto, con web e .build le cartelle più grandi](images/it/what-takes-space.png)
 
@@ -747,7 +808,7 @@ Comandi → **Cosa occupa spazio…** legge una volta la cartella del pannello a
 
 ### Pulire le cartelle di build
 
-Comandi → **Pulisci le cartelle di build…** cerca, sotto la cartella del pannello attivo, le cartelle che gli strumenti di build e i gestori di pacchetti rifanno da soli. Ognuna conta solo accanto al file del suo progetto, così una cartella che per caso ha lo stesso nome viene lasciata stare:
+Strumenti → **Pulisci le cartelle di build…** cerca, sotto la cartella del pannello attivo, le cartelle che gli strumenti di build e i gestori di pacchetti rifanno da soli. Ognuna conta solo accanto al file del suo progetto, così una cartella che per caso ha lo stesso nome viene lasciata stare:
 
 | Cartella | Accanto a | Strumento |
 | --- | --- | --- |
@@ -778,7 +839,7 @@ Bifora aiuta nei due sensi: passa i file a una chat o a un agente, e lascia che 
 
 ### Copia come contesto (Opzione+Maiusc+Cmd+C)
 
-File → **Copia come contesto** mette negli appunti i file selezionati, ognuno con il suo percorso e il suo contenuto, pronti da incollare in una chat con un modello linguistico. Una cartella porta i file che contiene: in un repository quelli che git non ignora, altrove tutti tranne i nascosti e le cartelle delle dipendenze e delle build. Restano fuori i file binari e quelli oltre 256 KB, e il testo si ferma a 1 MB. La riga di stato dice quanti file sono stati copiati e circa quanti token fanno.
+File → Copia negli appunti → **Copia come contesto** mette negli appunti i file selezionati, ognuno con il suo percorso e il suo contenuto, pronti da incollare in una chat con un modello linguistico. Una cartella porta i file che contiene: in un repository quelli che git non ignora, altrove tutti tranne i nascosti e le cartelle delle dipendenze e delle build. Restano fuori i file binari e quelli oltre 256 KB, e il testo si ferma a 1 MB. La riga di stato dice quanti file sono stati copiati e circa quanti token fanno.
 
 Il formato è Markdown, con ogni file in un blocco di codice, oppure XML con i tag `<document>`, come scelto in Impostazioni → Per sviluppatori → File.
 
@@ -921,6 +982,8 @@ L'elenco delle cartelle nei segnalibri, con le colonne Nome e Percorso. **Aggiun
 
 **Terminale** sceglie l'app usata da Maiusc+Invio nella riga di comando e da Apri il Terminale qui (Opzione+Cmd+T). Elenca i terminali conosciuti che sono installati, più **Altra applicazione…** per qualsiasi altra app (sezione 9).
 
+**Installa il comando bifora…** mette il comando `bifora` in una cartella del tuo PATH; la nota sotto dice dov'è e se porta a questa copia di Bifora (sezione 9).
+
 ### Altre preferenze
 
 Alcune scelte stanno nei menu invece che nelle Impostazioni, e vengono ricordate anch'esse:
@@ -966,6 +1029,7 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | Schede | Apri cartella in una nuova scheda | Cmd+Invio |
 | Schede | Chiudi scheda | Cmd+W |
 | Schede | Chiudi le altre schede | Opzione+Cmd+W |
+| Schede | Riapri la scheda chiusa | Maiusc+Cmd+T |
 | Schede | Scheda successiva / precedente | Ctrl+Tab / Ctrl+Maiusc+Tab |
 | Selezione | Seleziona e scendi | Ins |
 | Selezione | Seleziona e resta (e calcola la dimensione di una cartella) | Spazio |
@@ -983,6 +1047,7 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | File | Sposta/Rinomina | F6 |
 | File | Rinomina sul posto | Maiusc+F6 |
 | File | Nuova cartella | F7 |
+| File | Nuovo file | Maiusc+F4 |
 | File | Sposta nel Cestino | F8, Canc, Cmd+Backspace |
 | File | Elimina definitivamente | Maiusc+F8, Maiusc+Canc |
 | File | Copia / incolla file tramite gli appunti | Cmd+C / Cmd+V |
@@ -1024,6 +1089,7 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | Visualizzatore, Confronto | Rileggi i file | Cmd+R |
 | Confronto | Differenza successiva / precedente | Cmd+Freccia giù / Cmd+Freccia su |
 | App | Impostazioni | Cmd+, |
+| App | Manuale di Bifora | Cmd+? |
 | App | Contrai | Cmd+M |
 | App | Nascondi Bifora / Nascondi altre | Cmd+H / Opzione+Cmd+H |
 | App | Esci | Cmd+Q |

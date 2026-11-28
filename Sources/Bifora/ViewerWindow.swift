@@ -10,7 +10,7 @@ import BiforaCore
 /// and the hexadecimal view reads only the rows on screen, so a file of
 /// any size opens at once.
 @MainActor
-final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate {
+final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate, NSTextViewDelegate {
     enum Mode: Int, CaseIterable { case text, hex, formatted }
 
     /// Texts up to this size are read whole.
@@ -206,6 +206,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
 
         // The list of rows.
         rowsTable.dataSource = self
+        rowsTable.menu = RowMenu(table: rowsTable) { [weak self] _ in self?.contextItems() ?? [] }
+        textView.delegate = self
         rowsTable.delegate = self
         rowsTable.headerView = nil
         rowsTable.style = .plain
@@ -735,6 +737,52 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     /// The line the reader is at, from 1: where the selection is, else the
     /// first one on screen. Nil in hexadecimal and laid out, whose rows are
     /// not lines of the file.
+    /// The right click on the text: the click becomes the place the
+    /// items work from, unless it falls inside what is selected.
+    func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+        let selection = view.selectedRange()
+        if charIndex != NSNotFound, !NSLocationInRange(charIndex, selection) || selection.length == 0 {
+            view.setSelectedRange(NSRange(location: min(charIndex, (view.string as NSString).length), length: 0))
+        }
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
+        contextItems().forEach(menu.addItem)
+        return menu
+    }
+
+    /// The editor and the path at the line, Go to Line, Find.
+    private func contextItems() -> [NSMenuItem] {
+        func add(_ title: String, _ action: Selector) -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            return item
+        }
+        let hasLines = currentLine() != nil
+        return [
+            add(hasLines ? L("Apri nell'editor a questa riga") : L("Apri nell'editor"), #selector(openInEditorFromMenu(_:))),
+            hasLines ? add(L("Copia percorso e riga"), #selector(copyPathAndLine(_:))) : add(L("Copia percorso"), #selector(copyPathAndLine(_:))),
+            .separator(),
+            add(L("Vai alla riga…"), #selector(goToFromMenu(_:))),
+            add(L("Cerca…"), #selector(findFromMenu(_:))),
+        ]
+    }
+
+    @objc private func openInEditorFromMenu(_ sender: Any?) {
+        EditorLauncher.open([url], line: currentLine())
+    }
+
+    @objc private func copyPathAndLine(_ sender: Any?) {
+        copyToClipboard(currentLine().map { "\(displayPath):\($0)" } ?? displayPath)
+    }
+
+    @objc private func goToFromMenu(_ sender: Any?) { goTo() }
+    @objc private func findFromMenu(_ sender: Any?) { find() }
+
+    #if DEBUG
+    var debugContextMenu: String {
+        contextItems().filter { !$0.isSeparatorItem }.map { "  " + $0.title }.joined(separator: "\n")
+    }
+    #endif
+
     func currentLine() -> Int? {
         switch mode {
         case .hex, .formatted:

@@ -93,6 +93,7 @@ final class GitStatusWindowController: NSWindowController, NSTableViewDataSource
         table.columnAutoresizingStyle = .sequentialColumnAutoresizingStyle
         table.target = self
         table.doubleAction = #selector(revealSelected(_:))
+        table.menu = RowMenu(table: table) { [weak self] row in self?.rowMenu(row) ?? [] }
 
         let scroll = NSScrollView()
         scroll.documentView = table
@@ -258,6 +259,54 @@ final class GitStatusWindowController: NSWindowController, NSTableViewDataSource
     }
 
     // MARK: - Actions
+
+    /// The right click on a file of the status: stage it, take it back,
+    /// go to it, copy its path.
+    private func rowMenu(_ row: Int) -> [NSMenuItem] {
+        guard rows.indices.contains(row) else { return [] }
+        func add(_ title: String, _ action: Selector) -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            return item
+        }
+        return [
+            add(L("Vai al file"), #selector(revealSelected(_:))),
+            .separator(),
+            add(L("Aggiungi allo stage"), #selector(stageSelected(_:))),
+            add(L("Togli dallo stage"), #selector(unstageSelected(_:))),
+            .separator(),
+            add(L("Copia percorso"), #selector(copySelectedPaths(_:))),
+        ]
+    }
+
+    private var chosenPaths: [String] {
+        table.selectedRowIndexes.compactMap { rows.indices.contains($0) ? rows[$0].entry.path : nil }
+    }
+
+    @objc private func stageSelected(_ sender: Any?) {
+        guard let root, !chosenPaths.isEmpty else { return NSSound.beep() }
+        do {
+            try Git.stage(chosenPaths, in: root)
+            monitor?.refresh()
+        } catch {
+            Prompt.error(error)
+        }
+    }
+
+    @objc private func unstageSelected(_ sender: Any?) {
+        guard let root, !chosenPaths.isEmpty else { return NSSound.beep() }
+        do {
+            try Git.unstage(chosenPaths, in: root)
+            monitor?.refresh()
+        } catch {
+            Prompt.error(error)
+        }
+    }
+
+    @objc private func copySelectedPaths(_ sender: Any?) {
+        guard let root else { return }
+        copyToClipboard(chosenPaths.map { root.appendingPathComponent($0).path }.joined(separator: "\n"))
+    }
 
     /// Shows the selected file in a panel, cursor on it. A deleted file
     /// has only its folder to show.

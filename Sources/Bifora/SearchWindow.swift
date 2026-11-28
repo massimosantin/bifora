@@ -169,6 +169,7 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
         table.allowsMultipleSelection = false
         table.target = self
         table.doubleAction = #selector(revealSelected(_:))
+        table.menu = RowMenu(table: table) { [weak self] row in self?.rowMenu(row) ?? [] }
         table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
 
         let scroll = NSScrollView()
@@ -416,6 +417,48 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
 
     @objc private func formatsChanged(_ notification: Notification) {
         table.reloadData()
+    }
+
+    /// The right click on a file found.
+    private func rowMenu(_ row: Int) -> [NSMenuItem] {
+        guard results.indices.contains(row) else { return [] }
+        func add(_ title: String, _ action: Selector) -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            return item
+        }
+        let isFolder = results[row].isDirectory
+        return [
+            add(L("Vai al file"), #selector(revealSelected(_:))),
+            isFolder ? nil : add(L("Visualizza"), #selector(viewSelectedFile(_:))),
+            isFolder ? nil : add(L("Modifica"), #selector(editSelectedFile(_:))),
+            .separator(),
+            add(L("Mostra nel Finder"), #selector(revealSelectedInFinder(_:))),
+            add(L("Copia percorso"), #selector(copySelectedPaths(_:))),
+        ].compactMap { $0 }
+    }
+
+    private var chosenResults: [FileItem] {
+        table.selectedRowIndexes.compactMap { results.indices.contains($0) ? results[$0] : nil }
+    }
+
+    @objc private func viewSelectedFile(_ sender: Any?) {
+        guard let file = chosenResults.first(where: { !$0.isDirectory }) else { return NSSound.beep() }
+        ViewerWindowController.show(file.url)
+    }
+
+    @objc private func editSelectedFile(_ sender: Any?) {
+        let files = chosenResults.filter { !$0.isDirectory }.map(\.url)
+        guard !files.isEmpty else { return NSSound.beep() }
+        EditorLauncher.open(files)
+    }
+
+    @objc private func revealSelectedInFinder(_ sender: Any?) {
+        NSWorkspace.shared.activateFileViewerSelecting(chosenResults.map(\.url))
+    }
+
+    @objc private func copySelectedPaths(_ sender: Any?) {
+        copyToClipboard(chosenResults.map(\.url.path).joined(separator: "\n"))
     }
 
     /// Shows the selected file in the active panel, cursor on it.

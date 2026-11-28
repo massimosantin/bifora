@@ -63,7 +63,10 @@ final class FileTableView: NSTableView {
         let clickedRow = row(at: convert(event.locationInWindow, from: nil))
         window?.makeFirstResponder(self)
         if clickedRow >= 0 { panel?.setCursor(clickedRow) }
-        return panel?.contextMenu()
+        guard let panel else { return nil }
+        // Below the rows, or on "..": the folder itself.
+        if clickedRow < 0 || panel.cursorItem?.isParentEntry == true { return panel.folderMenu() }
+        return panel.isShowingHistory ? panel.commitMenu() : panel.contextMenu()
     }
 
     // Cmd+A marks every item instead of selecting table rows.
@@ -261,6 +264,16 @@ final class PathHeaderView: NSView {
 
     /// Where a menu about the branch opens: under its name.
     var gitAnchor: NSView { gitLabel }
+
+    /// The right click: true when it is on the branch.
+    var menuProvider: ((Bool) -> NSMenu?)?
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        onClick?()
+        let point = convert(event.locationInWindow, from: nil)
+        let branch = gitIcon.convert(gitIcon.bounds, to: self).union(gitLabel.convert(gitLabel.bounds, to: self))
+        return menuProvider?(git != nil && branch.insetBy(dx: -4, dy: -4).contains(point))
+    }
 }
 
 /// The F-key legend at the bottom of the window. Every button is clickable.

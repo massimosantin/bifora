@@ -31,6 +31,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }
 
+    #if DEBUG
+    /// A context menu as text: each item, on or off as the window would
+    /// enable it now, submenus indented, Option items marked.
+    private func debugContextMenu(_ kind: String) -> String {
+        guard let controller = mainWindowController else { return "(no window)" }
+        func render(_ menu: NSMenu, indent: String = "  ") -> [String] {
+            menu.items.flatMap { item -> [String] in
+                if item.isSeparatorItem { return [indent + "---"] }
+                var enabled = item.isEnabled
+                if item.target == nil, let action = item.action, controller.responds(to: action) {
+                    enabled = controller.validateMenuItem(item)
+                }
+                let mark = item.isAlternate ? "⌥ " : ""
+                let line = indent + (enabled ? "on  " : "off ") + mark + item.title + (item.state == .on ? " ✓" : "")
+                return [line] + (item.submenu.map { render($0, indent: indent + "    ") } ?? [])
+            }
+        }
+        let panel = controller.active
+        switch kind {
+        case "row": return render(panel.contextMenu()).joined(separator: "\n")
+        case "folder": return render(panel.folderMenu()).joined(separator: "\n")
+        case "commit": return render(panel.commitMenu()).joined(separator: "\n")
+        case "path": return render(panel.pathMenu()).joined(separator: "\n")
+        case "branch": return render(panel.branchMenu()).joined(separator: "\n")
+        case "tab": return controller.debugActiveTabMenu
+        case "cmdline": return controller.debugCommandLineMenu
+        case "console": return controller.debugConsoleMenu
+        case "viewer": return ViewerWindowController.debugFrontmost?.debugContextMenu ?? "(no viewer)"
+        case "compare": return CompareWindowController.debugFrontmost?.debugContextMenu ?? "(no comparison)"
+        case "codesearch": return CodeSearchWindowController.shared.debugRowMenu(0)
+        default: return "(unknown)"
+        }
+    }
+    #endif
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     /// Folders dropped on the icon in the Dock, or given to `open -a
@@ -316,6 +351,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 FileHandle.standardError.write(Data("userCommands:\n\(UserCommandsMenu.shared.debugText)\n".utf8))
             } else if action.hasPrefix("userCommand:") {
                 mainWindowController?.runUserCommand(at: (Int(action.dropFirst(12)) ?? 1) - 1)
+            } else if action.hasPrefix("ctxMenu:") {
+                // ctxMenu:row|folder|commit|path|branch|tab|cmdline|console|viewer|compare|codesearch
+                FileHandle.standardError.write(Data("ctxMenu \(action.dropFirst(8)):\n\(debugContextMenu(String(action.dropFirst(8))))\n".utf8))
             } else if action == "shortcuts:" {
                 ShortcutsWindowController.shared.show()
                 FileHandle.standardError.write(Data("shortcuts:\n\(ShortcutsWindowController.shared.debugText)\n".utf8))

@@ -4,6 +4,24 @@ import BiforaCore
 /// A text view that paints the background of whole rows: the colour of a
 /// changed, added or removed line runs across the view, past its text.
 final class DiffTextView: NSTextView {
+    /// What the right click adds to the usual items of the text.
+    var extraItems: ((DiffTextView) -> [NSMenuItem])?
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        // The click becomes the place the items work from.
+        let point = convert(event.locationInWindow, from: nil)
+        let index = characterIndexForInsertion(at: point)
+        if index != NSNotFound, !NSLocationInRange(index, selectedRange()) || selectedRange().length == 0 {
+            setSelectedRange(NSRange(location: min(index, (string as NSString).length), length: 0))
+        }
+        window?.makeFirstResponder(self)
+        let menu = super.menu(for: event) ?? NSMenu()
+        let items = extraItems?(self) ?? []
+        if !items.isEmpty, !menu.items.isEmpty { menu.addItem(.separator()) }
+        items.forEach(menu.addItem)
+        return menu
+    }
+
     /// Where each row starts, in UTF-16 units, and its colour.
     var rowStarts: [Int] = []
     var rowColors: [NSColor?] = []
@@ -130,6 +148,9 @@ final class CompareWindowController: NSWindowController, NSWindowDelegate {
     // MARK: - Views
 
     private func buildViews(in window: NSWindow) {
+        for text in [leftText, rightText] {
+            text.extraItems = { [weak self] view in self?.contextItems(for: view) ?? [] }
+        }
         previousButton.image = NSImage(systemSymbolName: "chevron.up", accessibilityDescription: L("Differenza precedente"))
         previousButton.toolTip = L("Differenza precedente (⌘↑)")
         previousButton.action = #selector(previousDifference(_:))
@@ -510,6 +531,39 @@ final class CompareWindowController: NSWindowController, NSWindowDelegate {
 
     /// F4: the file of the side with the keyboard, in the editor, at the
     /// line of the cursor (or the nearest line above it, past a gap).
+    /// The right click on a side: that side in the editor, the
+    /// differences, the sides swapped.
+    private func contextItems(for view: DiffTextView) -> [NSMenuItem] {
+        func add(_ title: String, _ action: Selector) -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            return item
+        }
+        return [
+            add(L("Apri questo lato nell'editor"), #selector(openInEditorFromMenu(_:))),
+            .separator(),
+            add(L("Differenza successiva"), #selector(nextDifference(_:))),
+            add(L("Differenza precedente"), #selector(previousDifference(_:))),
+            .separator(),
+            add(L("Scambia i lati"), #selector(swapSides(_:))),
+        ]
+    }
+
+    @objc private func openInEditorFromMenu(_ sender: Any?) { openInEditor() }
+
+    @objc private func swapSides(_ sender: Any?) {
+        let frame = window?.frame
+        Self.show(left: right, right: left, leftPath: rightLabel.stringValue, rightPath: leftLabel.stringValue)
+        if let frame, let newer = Self.open.last, newer !== self { newer.window?.setFrame(frame, display: true) }
+        close()
+    }
+
+    #if DEBUG
+    var debugContextMenu: String {
+        contextItems(for: leftText).filter { !$0.isSeparatorItem }.map { "  " + $0.title }.joined(separator: "\n")
+    }
+    #endif
+
     private func openInEditor() {
         let right = window?.firstResponder === rightText
         let text = right ? rightText : leftText

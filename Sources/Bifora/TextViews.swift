@@ -292,6 +292,47 @@ final class RowsTableView: NSTableView {
     }
 }
 
+/// The right click on the rows of a table: the clicked row is selected,
+/// then the menu is made for it. Outside the rows there is none.
+@MainActor
+final class RowMenu: NSMenu, NSMenuDelegate {
+    private weak var table: NSTableView?
+    private let build: (Int) -> [NSMenuItem]
+
+    init(table: NSTableView, build: @escaping (Int) -> [NSMenuItem]) {
+        self.table = table
+        self.build = build
+        super.init(title: "")
+        delegate = self
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        removeAllItems()
+        guard let table, table.clickedRow >= 0 else { return }
+        if !table.selectedRowIndexes.contains(table.clickedRow) {
+            table.selectRowIndexes(IndexSet(integer: table.clickedRow), byExtendingSelection: false)
+        }
+        build(table.clickedRow).forEach(addItem)
+    }
+
+    #if DEBUG
+    /// The items for a row, as the menu would show them.
+    func debugItems(row: Int) -> String {
+        build(row).filter { !$0.isSeparatorItem }.map { "  " + $0.title }.joined(separator: "\n")
+    }
+    #endif
+}
+
+/// Copies a text to the clipboard.
+@MainActor
+func copyToClipboard(_ text: String) {
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(text, forType: .string)
+}
+
 /// A flag a background job looks at to know it should stop.
 final class StopFlag: @unchecked Sendable {
     private let lock = NSLock()

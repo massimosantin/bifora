@@ -77,6 +77,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private var consoleHidden: NSLayoutConstraint?
     private var consoleShown: NSLayoutConstraint?
     private var runningCommand: ShellCommand?
+    /// The command shown last in the output pane, for its Repeat.
+    private var lastConsoleRun: (command: String, directory: URL)?
+    #if DEBUG
+    var debugConsoleMenu: String { console.debugMenu }
+    var debugCommandLineMenu: String { commandLine.debugMenu }
+    #endif
     /// The project command run last, for Repeat (Ctrl+Cmd+R).
     var lastProjectCommand: ProjectCommand?
     var isCommandRunning: Bool { runningCommand != nil }
@@ -165,6 +171,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         console.isHidden = true
         console.onStop = { [weak self] in self?.stopCommand(nil) }
         console.onClose = { [weak self] in self?.setConsoleVisible(false) }
+        console.onRepeat = { [weak self] in
+            guard let self, let last = self.lastConsoleRun else { return }
+            self.runInConsole(last.command, directory: last.directory, panel: self.active)
+        }
         commandLine.translatesAutoresizingMaskIntoConstraints = false
         commandLine.delegate = self
 
@@ -230,6 +240,22 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         activate(pane)
     }
 
+    func pane(_ pane: PaneController, sendTabAt url: URL, closingIndex: Int?) {
+        let target = pane === leftPane ? rightPane : leftPane
+        target.newTab(at: url)
+        if let closingIndex { pane.closeTab(closingIndex) }
+        activate(target)
+    }
+
+    /// Panels → Reopen Closed Tab (Shift+Cmd+T).
+    @objc func reopenClosedTab(_ sender: Any?) {
+        activePane.reopenClosedTab()
+    }
+
+    #if DEBUG
+    var debugActiveTabMenu: String { activePane.debugTabMenu }
+    #endif
+
     func paneCursorDidChange(_ pane: PaneController) {
         guard pane === activePane else { return }
         updateTitle()
@@ -270,6 +296,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(runCommandLine(_:)), #selector(runCommandLineInTerminal(_:)):
             return !commandLine.isEmpty
         case #selector(stopCommand(_:)): return runningCommand != nil
+        case #selector(reopenClosedTab(_:)): return !activePane.closedTabs.isEmpty
         case #selector(repeatProjectCommand(_:)): return lastProjectCommand != nil && runningCommand == nil
         case #selector(runProjectCommand(_:)): return runningCommand == nil
         case #selector(clearConsole(_:)): return !console.isEmpty
@@ -294,7 +321,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(moveFiles(_:)), #selector(renameFile(_:)), #selector(newFolder(_:)), #selector(copyAsContext(_:)),
              #selector(multiRename(_:)), #selector(showChecksums(_:)), #selector(makeSymbolicLink(_:)),
              #selector(toggleExecutable(_:)),
-             #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)),
+             #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)), #selector(newFile(_:)),
              #selector(packFiles(_:)), #selector(paste(_:)):
             return active.archive == nil && !active.isShowingHistory
                 && (action != #selector(paste(_:)) || !active.isShowingResults)
@@ -751,6 +778,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             NSSound.beep()
             return
         }
+        lastConsoleRun = (command, directory)
         let shell = ShellCommand(command, directory: directory)
         shell.onOutput = { [weak self] text in
             // Synchronous on purpose: a command that floods the output is

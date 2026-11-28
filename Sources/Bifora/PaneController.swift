@@ -12,6 +12,8 @@ protocol PaneDelegate: AnyObject {
     func pane(_ pane: PaneController, interceptKey event: NSEvent) -> Bool
     func pane(_ pane: PaneController, openArchived item: FileItem, in panel: PanelViewController)
     func pane(_ pane: PaneController, receivedDrop urls: [URL], into directory: URL, move: Bool)
+    /// A tab opened in the other pane, and closed here when it is moved.
+    func pane(_ pane: PaneController, sendTabAt url: URL, closingIndex: Int?)
 }
 
 extension FileSortOrder {
@@ -237,12 +239,27 @@ final class PaneController: NSViewController, PanelDelegate {
 
     var canCloseTab: Bool { tabs.count > 1 }
 
+    /// The folders of the tabs closed lately, the last one last.
+    private(set) var closedTabs: [URL] = []
+
+    private func remember(_ panel: PanelViewController) {
+        closedTabs.append(panel.currentURL)
+        if closedTabs.count > 20 { closedTabs.removeFirst() }
+    }
+
+    /// Panels → Reopen Closed Tab (Shift+Cmd+T).
+    func reopenClosedTab() {
+        guard let url = closedTabs.popLast() else { return NSSound.beep() }
+        newTab(at: url)
+    }
+
     func closeTab(_ index: Int) {
         guard canCloseTab, tabs.indices.contains(index) else {
             NSSound.beep()
             return
         }
         let closing = tabs[index]
+        remember(closing)
         let wasCurrent = index == selectedIndex
         if closing.isViewLoaded { closing.view.removeFromSuperview() }
         closing.removeFromParent()
@@ -265,6 +282,7 @@ final class PaneController: NSViewController, PanelDelegate {
     func closeOtherTabs(keeping index: Int? = nil) {
         let keep = tabs[index ?? selectedIndex]
         for panel in tabs where panel !== keep {
+            remember(panel)
             if panel.isViewLoaded { panel.view.removeFromSuperview() }
             panel.removeFromParent()
         }
@@ -301,11 +319,55 @@ final class PaneController: NSViewController, PanelDelegate {
             menu.addItem(item)
         }
         add(L("Duplica scheda"), #selector(duplicateTab(_:)))
+        add(L("Apri nell'altro pannello"), #selector(openTabInOtherPane(_:)))
+        add(L("Sposta nell'altro pannello"), #selector(moveTabToOtherPane(_:)), enabled: canCloseTab)
+        add(L("Copia percorso"), #selector(copyTabPath(_:)))
         menu.addItem(.separator())
         add(L("Chiudi scheda"), #selector(closeTabFromMenu(_:)), enabled: canCloseTab)
         add(L("Chiudi le altre schede"), #selector(closeOthersFromMenu(_:)), enabled: canCloseTab)
+        add(L("Chiudi le schede a destra"), #selector(closeTabsToTheRight(_:)), enabled: index < tabs.count - 1)
+        menu.addItem(.separator())
+        add(L("Riapri la scheda chiusa"), #selector(reopenFromMenu(_:)), enabled: !closedTabs.isEmpty)
         return menu
     }
+
+    /// What a tab shows, as the panels write it: the address on a server.
+    private func shownURL(_ index: Int) -> URL? {
+        guard tabs.indices.contains(index) else { return nil }
+        let panel = tabs[index]
+        return panel.remote?.url ?? panel.currentURL
+    }
+
+    @objc private func openTabInOtherPane(_ sender: NSMenuItem) {
+        guard let url = shownURL(sender.tag) else { return }
+        delegate?.pane(self, sendTabAt: url, closingIndex: nil)
+    }
+
+    @objc private func moveTabToOtherPane(_ sender: NSMenuItem) {
+        guard let url = shownURL(sender.tag) else { return }
+        delegate?.pane(self, sendTabAt: url, closingIndex: sender.tag)
+    }
+
+    @objc private func copyTabPath(_ sender: NSMenuItem) {
+        guard let url = shownURL(sender.tag) else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(url.isFileURL ? url.path : url.absoluteString, forType: .string)
+    }
+
+    @objc private func closeTabsToTheRight(_ sender: NSMenuItem) {
+        for index in stride(from: tabs.count - 1, to: sender.tag, by: -1) { closeTab(index) }
+    }
+
+    @objc private func reopenFromMenu(_ sender: NSMenuItem) {
+        reopenClosedTab()
+    }
+
+    #if DEBUG
+    var debugTabMenu: String {
+        tabMenu(for: selectedIndex).items.filter { !$0.isSeparatorItem }
+            .map { "  \($0.isEnabled ? "on " : "off") \($0.title)" }.joined(separator: "\n")
+    }
+    #endif
 
     @objc private func duplicateTab(_ sender: Any?) {
         let index = (sender as? NSMenuItem)?.tag ?? selectedIndex

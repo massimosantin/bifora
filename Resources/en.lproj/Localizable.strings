@@ -2,12 +2,14 @@
 
 "%1$@ %2$@ in:" = "%1$@ %2$@ to:";
 "%1$@ — cronologia di %2$@" = "%1$@ — history of %2$@";
+"%@ (predefinita)" = "%@ (default)";
 "%@ byte" = "%@ bytes";
 "%@ file in %@" = "%@ files in %@";
 "%@ file potrebbero contenere segreti" = "%@ files may hold secrets";
 "%@ ha modifiche non in un commit o file nuovi" = "%@ has changes not committed or new files";
 "%@ liberi" = "%@ free";
 "%@ nel Terminale" = "%@ in the Terminal";
+"%@ nell'altro pannello" = "%@ in the Other Panel";
 "%@ non è installato su questo Mac: si usa Terminale." = "%@ is not installed on this Mac: Terminal is used.";
 "%@ non è un collegamento a Bifora: non viene toccato." = "%@ is not a link to Bifora: it is left alone.";
 "%@ porta a un'altra copia di Bifora: %@" = "%@ leads to another copy of Bifora: %@";
@@ -82,12 +84,18 @@
 "Apre la cartella nell'editor (⌥F4)" = "Opens the folder in the editor (⌥F4)";
 "Apre nell'altro pannello la stessa cartella (⌘E)" = "Opens the same folder in the other panel (⌘E)";
 "Apri cartella in una nuova scheda" = "Open Folder in a New Tab";
+"Apri con" = "Open With";
+"Apri il commit" = "Open the Commit";
 "Apri il Terminale qui" = "Open Terminal Here";
 "Apri in una nuova scheda" = "Open in a New Tab";
 "Apri" = "Open";
 "Apri in Visual Studio Code" = "Open in Visual Studio Code";
 "Apri la cartella nell'editor" = "Open Folder in Editor";
+"Apri nell'altro pannello" = "Open in the Other Panel";
+"Apri nell'editor" = "Open in Editor";
 "Apri nell'editor (↩)" = "Open in Editor (↩)";
+"Apri nell'editor a questa riga" = "Open in Editor at This Line";
+"Apri questo lato nell'editor" = "Open This Side in Editor";
 "Archivio" = "Archive";
 "archivio di password" = "password database";
 "Archivio tar.gz" = "tar.gz Archive";
@@ -108,6 +116,7 @@
 "Branch: %@" = "Branch: %@";
 "byte" = "bytes";
 "C'è già un file che non è un collegamento: %@" = "A file that is not a link is already there: %@";
+"Calcola la dimensione" = "Calculate Size";
 "Calcola le dimensioni delle cartelle" = "Calculate Folder Sizes";
 "Calcolo delle dimensioni di %d cartelle…" = "Calculating the sizes of %d folders…";
 "Calcolo: %@ di %@ file…" = "Computing: %@ of %@ files…";
@@ -142,6 +151,7 @@
 "Cerca un comando o un tasto" = "Search for a command or a key";
 "Cerca un testo nelle righe dei file (⇧⌘F)" = "Search for a text in the lines of the files (⇧⌘F)";
 "Cerca:" = "Find:";
+"Cerca…" = "Find…";
 "Checksum" = "Checksum";
 "Checksum atteso" = "Expected Checksum";
 "Checksum di %@" = "Checksums of %@";
@@ -159,6 +169,7 @@
 "Chiedi prima di eseguirlo" = "Ask before running it";
 "Chiudi l'output" = "Close the output";
 "Chiudi le altre schede" = "Close Other Tabs";
+"Chiudi le schede a destra" = "Close Tabs to the Right";
 "Chiudi scheda (⌘W)" = "Close tab (⌘W)";
 "Chiudi scheda" = "Close Tab";
 "Ci sono operazioni in corso" = "Some operations are still running";
@@ -230,14 +241,19 @@
 "Copia i file con il loro percorso, per una chat con un modello linguistico (⌥⇧⌘C)" = "Copy the files with their paths, for a chat with a language model (⌥⇧⌘C)";
 "Copia il comando" = "Copy the Command";
 "Copia il comando per Claude Code" = "Copy the Command for Claude Code";
+"Copia il messaggio" = "Copy Message";
+"Copia il percorso della cartella" = "Copy Path of the Folder";
 "Copia il percorso negli appunti (⌥⌘C)" = "Copies the path to the clipboard (⌥⌘C)";
 "Copia in corso" = "Copying";
+"Copia l'hash" = "Copy Hash";
 "Copia la voce JSON" = "Copy the JSON Entry";
 "Copia negli appunti" = "Copy to Clipboard";
 "Copia nell'altro pannello (F5)" = "Copies to the other panel (F5)";
 "Copia nell'altro pannello con rsync" = "Copy to the Other Panel with rsync";
 "Copia percorso" = "Copy Path";
 "Copia" = "Copy";
+"Copia percorso e riga" = "Copy Path and Line";
+"Copia tutto" = "Copy All";
 "Copiare %@?" = "Copy %@?";
 "copiarli come contesto" = "copying them as context";
 "copiato" = "copied";
@@ -395,6 +411,7 @@
 "illeggibili: %@" = "unreadable: %@";
 "Immagini, PDF, audio e video restano in Quick Look." = "Pictures, PDFs, audio and video stay in Quick Look.";
 "Impaginazione…" = "Laying out…";
+"Impossibile creare «%@»" = "Cannot create “%@”";
 "Impossibile eseguire «%@»" = "Cannot run “%@”";
 "Impossibile spostare «%@» nel Cestino" = "Cannot move “%@” to the Trash";
 "Impostazioni" = "Settings";
@@ -502,6 +519,7 @@
 "Mostra i file modificati del repository (⌃G)" = "Shows the changed files of the repository (⌃G)";
 "Mostra i segnalibri (⌃D)" = "Shows the bookmarks (⌃D)";
 "Mostra il comando completo, con i file al posto dei segnaposto, e chiede conferma." = "Shows the whole command, with the files in place of the placeholders, and asks for confirmation.";
+"Mostra la cartella nel Finder" = "Show the Folder in Finder";
 "Mostra la cronologia nell'altro pannello (⌃L)" = "Shows the history in the other panel (⌃L)";
 "Mostra le differenze dall'ultimo commit (⌥F3)" = "Shows the changes since the last commit (⌥F3)";
 "Mostra lo stato del repository (⌃T)" = "Shows the status of the repository (⌃T)";
@@ -547,6 +565,7 @@
 "Niente da mettere al posto di {%@}" = "Nothing to put in place of {%@}";
 "Nome attuale" = "Current Name";
 "Nome del branch da creare a partire da %@:" = "Name of the branch to create from %@:";
+"Nome del file da creare in %@:" = "Name of the file to create in %@:";
 "Nome del remote:" = "Name of the remote:";
 "Nome dell'archivio" = "Archive name";
 "Nome della cartella da creare in %@:" = "Name of the folder to create in %@:";
@@ -577,6 +596,8 @@
 "Nuovo branch" = "New Branch";
 "Nuovo branch…" = "New Branch…";
 "Nuovo comando" = "New Command";
+"Nuovo file" = "New File";
+"Nuovo file…" = "New File…";
 "Nuovo indirizzo di «%@»:" = "New address of “%@”:";
 "Nuovo nome per «%@»:" = "New name for “%@”:";
 "Nuovo nome:" = "New name:";
@@ -592,17 +613,22 @@
 "Operazione non riuscita" = "The operation failed";
 "Operazioni in corso" = "Operations in Progress";
 "Opzione sconosciuta: %@" = "Unknown option: %@";
+"Ordina" = "Sort";
 "Ordina per data" = "Sort by Date";
 "Ordina per dimensione" = "Sort by Size";
 "Ordina per estensione" = "Sort by Extension";
 "Ordina per nome" = "Sort by Name";
 "Output" = "Output";
+"output.txt" = "output.txt";
 "Pagina su e giù" = "Page up and down";
 "Pannelli" = "Panels";
 "Parola intera" = "Whole word";
 "Parte da:" = "Starts in:";
 "passo" = "step";
 "Password per %@" = "Password for %@";
+"Per data" = "By date";
+"Per dimensione" = "By size";
+"Per estensione" = "By extension";
 "Per gli altri agenti (Claude Desktop, Cursor, Codex…), nella sezione mcpServers della loro configurazione:" = "For other agents (Claude Desktop, Cursor, Codex…), in the mcpServers section of their configuration:";
 "Per sviluppatori" = "For Developers";
 "percorso" = "path";
@@ -639,6 +665,7 @@
 "Repository: %@" = "Repository: %@";
 "Resi eseguibili: %@" = "Made executable: %@";
 "Rete" = "Network";
+"Riapri la scheda chiusa" = "Reopen Closed Tab";
 "Riavvia ora" = "Restart Now";
 "Ricarica" = "Reload";
 "Ricerca dei server…" = "Looking for servers…";
@@ -673,7 +700,9 @@
 "Rinominati: %@; non rinominati: %@." = "Renamed: %@; not renamed: %@.";
 "rinominato" = "renamed";
 "Rinomina…" = "Rename…";
+"Ripeti il comando" = "Repeat the Command";
 "Ripeti l'ultimo comando del progetto" = "Repeat Last Project Command";
+"Ripeti «%@»" = "Repeat “%@”";
 "Riprendi" = "Pop";
 "Riprendi le ultime messe da parte" = "Pop the Latest Stash";
 "Ripristina" = "Redo";
@@ -682,8 +711,10 @@
 "Salta tutti" = "Skip All";
 "Salta" = "Skip";
 "Salva i checksum in un file, come li scrive shasum" = "Save the checksums to a file, as shasum writes them";
+"Salva l'output…" = "Save Output…";
 "Salva…" = "Save…";
 "Scambia i due pannelli (⌘U)" = "Swaps the two panels (⌘U)";
+"Scambia i lati" = "Swap Sides";
 "Scambia pannelli" = "Swap Panels";
 "Scambia" = "Swap";
 "Scarica le novità dai remote senza toccare i file" = "Downloads what is new on the remotes without touching the files";
@@ -692,6 +723,7 @@
 "Scegli il terminale" = "Choose the Terminal";
 "Scegli l'editor" = "Choose the Editor";
 "Scegli l'editor in Impostazioni → Per sviluppatori: l'editor di testo del sistema non apre le cartelle." = "Choose the editor in Settings → For Developers: the system text editor does not open folders.";
+"Scegli un altro nome." = "Choose another name.";
 "Scheda precedente" = "Previous Tab";
 "Scheda successiva" = "Next Tab";
 "Scorciatoie da tastiera" = "Keyboard Shortcuts";
@@ -724,6 +756,7 @@
 "Seleziona" = "Select";
 "Selezionati %d di %d — %@ di %@" = "%d of %d selected — %@ of %@";
 "Selezione" = "Selection";
+"senza titolo.txt" = "untitled.txt";
 "Server mai visto: %@" = "Server never seen: %@";
 "Sfondo giallo; Vista → Evidenzia le modifiche da adesso conta da quel momento." = "Yellow background; View → Highlight Changes from Now counts from that moment.";
 "Si esegue:" = "Runs:";
@@ -739,6 +772,7 @@
 "Sposta nel Cestino" = "Move to Trash";
 "Sposta nel Cestino l'elemento scelto" = "Moves the chosen item to the Trash";
 "Sposta nel Cestino le cartelle spuntate" = "Moves the ticked folders to the Trash";
+"Sposta nell'altro pannello" = "Move to the Other Panel";
 "Sposta o rinomina (F6)" = "Moves or renames (F6)";
 "Sposta su" = "Move Up";
 "Sposta" = "Move";
@@ -762,6 +796,7 @@
 "Su questo Mac git non è installato: lo installano Xcode e i Command Line Tools di Apple." = "git is not installed on this Mac: Xcode and Apple's Command Line Tools install it.";
 "Su questo volume il Cestino potrebbe non esistere, come capita con i volumi di rete. Eliminarlo definitivamente? L'operazione non può essere annullata." = "This volume may have no Trash, as happens with network volumes. Delete it permanently? This cannot be undone.";
 "Su un server non c'è il Cestino." = "A server has no Trash.";
+"Svuota la riga" = "Clear the Line";
 "Svuota la riga di comando, poi nasconde l'output" = "Clear the command line, then hide the output";
 "Taglia" = "Cut";
 "Tasti" = "Keys";
@@ -807,6 +842,7 @@
 "Vai alla cartella…" = "Go to Folder…";
 "Vai" = "Go";
 "Vai alla riga" = "Go to Line";
+"Vai alla riga…" = "Go to Line…";
 "Valgono nel visualizzatore e, tranne l'andare a capo, anche nel confronto dei file (File → Confronta file, ⇧F3). Con ⌘+ e ⌘− si cambia la dimensione del testo." = "They apply in the viewer and, wrapping aside, in the comparison of files too (File → Compare Files, ⇧F3). ⌘+ and ⌘− change the size of the text.";
 "Valore:" = "Value:";
 "variabili d'ambiente" = "environment variables";

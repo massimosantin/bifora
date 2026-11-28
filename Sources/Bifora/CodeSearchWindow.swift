@@ -129,6 +129,7 @@ final class CodeSearchWindowController: NSWindowController, NSTableViewDataSourc
         table.delegate = self
         table.target = self
         table.doubleAction = #selector(openInEditor(_:))
+        table.menu = RowMenu(table: table) { [weak self] row in self?.rowMenu(row) ?? [] }
         table.onOpen = { [weak self] in self?.openInEditor(nil) }
         table.onView = { [weak self] in self?.viewSelected(nil) }
         table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
@@ -364,6 +365,40 @@ final class CodeSearchWindowController: NSWindowController, NSTableViewDataSourc
     private var selectedTarget: (url: URL, line: Int)? {
         target(of: table.clickedRow >= 0 ? table.clickedRow : table.selectedRow)
     }
+
+    /// The right click on a result: the editor, the viewer, the panel, the path.
+    private func rowMenu(_ row: Int) -> [NSMenuItem] {
+        guard target(of: row) != nil else { return [] }
+        func add(_ title: String, _ action: Selector) -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            return item
+        }
+        return [
+            add(L("Apri nell'editor"), #selector(openInEditor(_:))),
+            add(L("Visualizza"), #selector(viewSelected(_:))),
+            add(L("Mostra nel pannello"), #selector(revealSelected(_:))),
+            .separator(),
+            add(L("Copia percorso"), #selector(copySelectedPath(_:))),
+            add(L("Copia percorso e riga"), #selector(copySelectedPathAndLine(_:))),
+        ]
+    }
+
+    @objc private func copySelectedPath(_ sender: Any?) {
+        guard let target = selectedTarget else { return NSSound.beep() }
+        copyToClipboard(target.url.path)
+    }
+
+    @objc private func copySelectedPathAndLine(_ sender: Any?) {
+        guard let target = selectedTarget else { return NSSound.beep() }
+        copyToClipboard("\(target.url.path):\(target.line)")
+    }
+
+    #if DEBUG
+    func debugRowMenu(_ row: Int) -> String {
+        rowMenu(row).filter { !$0.isSeparatorItem }.map { "  " + $0.title }.joined(separator: "\n")
+    }
+    #endif
 
     @objc private func openInEditor(_ sender: Any?) {
         guard let target = selectedTarget else { return NSSound.beep() }
