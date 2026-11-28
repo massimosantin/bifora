@@ -209,6 +209,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
 | Secrets | Names of secrets (`.env` and its variants, SSH keys, certificates, credentials, password databases) and look-alikes that are not (`.env.example`, public keys, Keynote files); keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and private keys found in text; folders searched through with `.git` and dependencies left out; large files judged by their name only. |
+| MCP | The protocol as an agent speaks it: the handshake with the version asked (or the latest), notifications without a reply, the list of the seven tools with their schemas, a call handed to the app and its failure given as a result, unknown tools and methods, bad JSON, the loop until the input ends. The socket: in a folder of this user with mode 700, itself 600, one call a connection, eight at once, nothing there once stopped; a folder of someone else refused. |
 | Disk space | Bytes on disk of every folder of a tree read once, the folders of a level largest first, what goes to the Trash taken off every folder that held it; build folders found only next to the file of their project (`node_modules`, `.next`, `.build`, `target` of Cargo, `bin` and `obj` of .NET, `__pycache__`, `.venv` with `pyvenv.cfg`), not inside `.git` nor inside one found, the same names elsewhere left alone; Xcode's DerivedData under a given home, the name of its projects; a folder where git keeps files recognised. |
 | SFTP | Addresses typed in every form and as URLs, parent and child folders; listings of `sftp` with dates of this year and of others, links, hidden files; paths escaped so that spaces, quotes and `*`, `?`, `[` are taken literally. On a private ssh server started by the test: connecting, home folder, listing, download and upload of files and folders with awkward names, rename, new folder, deleting folders with what they hold, a missing folder; folders read a level at a time, copies planned file by file (the places taken found first, files and folders that cannot replace each other left out, the sources of a move removed deepest first), each command of a batch followed as it starts; a passphrase asked through `SSH_ASKPASS`, and a connection refused without the right key. |
 | Agents | The known agents and their commands, a command with options not taken for one of them; the folder of the panel or the top of the repository; the script starts the command in the folder. |
@@ -649,6 +650,22 @@ Setup: a folder with `web/package.json` and `web/node_modules`, `tool/Package.sw
 | D-06 | Untick `tool`, Move to Trash, confirm. | Only `node_modules` goes to the Trash and leaves the list; the totals follow. | scripted |
 | D-07 | Tick "Xcode's DerivedData too". | The folders of `~/Library/Developer/Xcode/DerivedData` are added, named after their projects; the choice is remembered. | never |
 
+### 12o. Agents (MCP)
+
+Setup: Settings → For Developers → Editor and Agent → tick Agents; a folder `src` with `a.swift` and `b.swift`, and `other/d.txt`. An MCP client: Claude Code with the command the button copies, or a script that starts `Bifora --mcp` and writes JSON-RPC lines to it.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| P-01 | Copy the Command for Claude Code; Copy the JSON Entry. | `claude mcp add --scope user bifora -- <path of the running Bifora> --mcp`; a `"bifora"` entry with that command and `["--mcp"]`. | never |
+| P-02 | initialize, tools/list. | Server `bifora` with the version of the app; seven tools. | scripted |
+| P-03 | get_selection with nothing marked; show_path on `src/a.swift`; get_selection again. | "Nothing is selected"; the panel goes to `src` with the cursor on `a.swift` and Bifora comes forward; then the path of `a.swift`. | scripted |
+| P-04 | mark_files of `a.swift` and `b.swift` in the right panel; then of two files in different folders. | The right panel shows `src` with both marked, and get_selection of the right panel lists them; the second call fails saying the files must be in one folder. | scripted |
+| P-05 | show_files of three files in different folders and one that is missing. | The active panel lists the three under their common folder; the answer says one path was missing. | scripted |
+| P-06 | view_file at line 2; compare_files of `a.swift` and `b.swift`. | The viewer opens at line 2; the comparison shows one changed line. | scripted |
+| P-07 | show_path with a relative path; get_state. | An error that asks for an absolute path; JSON with the active side and, for each panel, location, kind, cursor and marked files. | scripted |
+| P-08 | Untick Agents, call any tool. | The answer says Bifora does not take requests from agents and where to allow them; Bifora is not opened. | scripted |
+| P-09 | Quit Bifora with Agents ticked, call a tool. | Bifora opens in the background and answers. | never |
+
 ### 13. Bookmarks
 
 | ID | Steps | Expected | Checked |
@@ -814,6 +831,10 @@ These are choices or gaps, not failures.
   there without checking whether someone else changed it meanwhile.
   Servers are reached with the `ssh` of macOS: keyboard-interactive logins
   other than a password and a passphrase are not supported.
+- The MCP server offers tools only, no resources or prompts, and answers
+  one agent call at a time on the main thread. It reaches only the Bifora
+  whose `--mcp` the agent starts: with two copies of the app, the one that
+  listens is the one open.
 - Disk space is measured in the blocks files use: files that share their
   blocks (hard links, APFS clones) count once for each name, so a folder
   may seem to take more than it frees. Calculate Folder Sizes, like Space,

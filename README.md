@@ -161,6 +161,16 @@ from, and the measure of the two lights.
   context, sent to an SFTP server, packed or staged in git, Bifora asks
   first, and in small files it also recognises keys and tokens of AWS,
   GitHub, OpenAI, Anthropic, Slack, Google and Stripe.
+- **Bifora for agents (MCP).** Turn on Settings → For Developers → Editor
+  and Agent → Agents, then add Bifora to your agent with the command the
+  button there copies (for Claude Code, `claude mcp add --scope user bifora
+  -- /Applications/Bifora.app/Contents/MacOS/Bifora --mcp`). The agent can
+  ask which files you have selected and which folders the panels show,
+  and show you things: a folder or a file in a panel, files marked, a list
+  of the files it changed, a file in the viewer at a line, two files
+  compared. It cannot change, move or delete anything. The agent starts
+  `Bifora --mcp`, which talks to the Bifora you see through a socket only
+  your user can open, and opens Bifora if it is not running.
 - **Disk space.** View → Calculate Folder Sizes (Option+Cmd+Return)
   measures every folder of the panel, and sorting by size then orders the
   folders too. Commands → What Takes Space reads the folder of the panel

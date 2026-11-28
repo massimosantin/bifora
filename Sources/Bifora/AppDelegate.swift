@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = MainWindowController()
         mainWindowController = controller
         controller.showWindow(nil)
+        MCPService.shared.window = controller
+        MCPService.shared.update()
         NSApp.activate(ignoringOtherApps: true)
         #if DEBUG
         runSnapshotIfRequested()
@@ -47,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // A command still running would otherwise outlive the app.
         mainWindowController?.stopCommand(nil)
+        MCPService.shared.stop()
         mainWindowController?.cleanUp()
         mainWindowController?.saveState()
     }

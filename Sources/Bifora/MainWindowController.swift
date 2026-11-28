@@ -51,11 +51,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     var otherPane: PaneController { activePane === leftPane ? rightPane : leftPane }
     /// The panels of the selected tabs: every command acts on these.
     var active: PanelViewController { activePane.current }
+    var leftPanel: PanelViewController { leftPane.current }
+    var rightPanel: PanelViewController { rightPane.current }
     /// True while a git command started from the menus is running.
     var gitBusy = false
     var other: PanelViewController { otherPane.current }
     private let splitView = NSSplitView()
-    private var showHidden: Bool
+    private(set) var showHidden: Bool
     var operationRunning = false
     /// The sheet of the operation holding the window: a delayed "show" must
     /// not bring up the sheet of an operation that has already ended.

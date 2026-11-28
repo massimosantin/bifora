@@ -52,6 +52,7 @@ final class Preferences {
         static let agentCommand = "agentCommand"
         static let agentFolder = "agentFolder"
         static let protectsSecrets = "protectsSecrets"
+        static let acceptsAgents = "acceptsAgents"
         /// The system's own key: which language AppKit uses for this app.
         static let appleLanguages = "AppleLanguages"
     }
@@ -227,6 +228,16 @@ final class Preferences {
             defaults.set(newValue, forKey: Key.protectsSecrets)
             // The panels draw their rows again.
             NotificationCenter.default.post(name: Self.formatsDidChange, object: self)
+        }
+    }
+
+    /// Whether agents may read the panels and show files through the MCP
+    /// server (`Bifora --mcp`). Off unless turned on.
+    var acceptsAgents: Bool {
+        get { defaults.bool(forKey: Key.acceptsAgents) }
+        set {
+            defaults.set(newValue, forKey: Key.acceptsAgents)
+            MCPService.shared.update()
         }
     }
 

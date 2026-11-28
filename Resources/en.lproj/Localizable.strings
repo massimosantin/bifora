@@ -31,6 +31,7 @@
 "Abbreviate (%@)" = "Abbreviated (%@)";
 "Agente" = "Agent";
 "Agente:" = "Agent:";
+"Agenti:" = "Agents:";
 "Aggiorna" = "Refresh";
 "Aggiunge i file a .gitignore" = "Adds the files to .gitignore";
 "Aggiunge i file allo stage (⌃S)" = "Stages the files (⌃S)";
@@ -80,6 +81,7 @@
 "Avvia l'agente nel terminale, in questa cartella (⌃⌘A)" = "Launch the agent in the terminal, in this folder (⌃⌘A)";
 "Avvia l'agente qui" = "Launch Agent Here";
 "Avvia ricerca" = "Start Search";
+"Bifora fa da server MCP: un agente come Claude Code chiede quali file hai selezionato e in quali cartelle sei, e ti mostra una cartella, i file che ha cambiato, un file alla riga giusta o il confronto di due file. Non può modificare, spostare né cancellare file. L'agente avvia Bifora con --mcp; parla solo con questo utente del Mac." = "Bifora acts as an MCP server: an agent such as Claude Code asks which files you have selected and which folders you are in, and shows you a folder, the files it has changed, a file at the right line or the comparison of two files. It cannot change, move or delete files. The agent starts Bifora with --mcp; it talks only with this user of the Mac.";
 "binario" = "binary";
 "Bloccato: git non lo rimuove né lo dimentica" = "Locked: git neither removes nor forgets it";
 "Blocchi di differenze: %@" = "Blocks of differences: %@";
@@ -197,8 +199,10 @@
 "Copia come contesto:" = "Copy as Context:";
 "Copia i checksum scelti, o tutti, come li scrive shasum" = "Copy the checksums chosen, or all, as shasum writes them";
 "Copia i file con il loro percorso, per una chat con un modello linguistico (⌥⇧⌘C)" = "Copy the files with their paths, for a chat with a language model (⌥⇧⌘C)";
+"Copia il comando per Claude Code" = "Copy the Command for Claude Code";
 "Copia il percorso negli appunti (⌥⌘C)" = "Copies the path to the clipboard (⌥⌘C)";
 "Copia in corso" = "Copying";
+"Copia la voce JSON" = "Copy the JSON Entry";
 "Copia nell'altro pannello (F5)" = "Copies to the other panel (F5)";
 "Copia percorso" = "Copy Path";
 "Copia" = "Copy";
@@ -326,6 +330,7 @@
 "git ha segnalato un errore." = "git reported an error.";
 "Git tiene dei file in questa cartella: non è solo una cartella di build" = "Git keeps files in this folder: it is not only a build folder";
 "Già seguiti da git: %d" = "Already tracked by git: %d";
+"Gli agenti possono leggere i pannelli e mostrarti i file (MCP)" = "Agents can read the panels and show you files (MCP)";
 "Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo." = "Archives can only be read. To change what is in one, unpack it, edit it and pack it again.";
 "I %d commit più recenti" = "The %d most recent commits";
 "I file come .env, le chiavi private, i certificati e le credenziali hanno il nome in viola. Prima di copiarli come contesto, mandarli su un server SFTP, metterli in un archivio o aggiungerli allo stage di git, Bifora chiede conferma; nei file piccoli riconosce anche chiavi e token di AWS, GitHub, OpenAI, Anthropic, Slack, Google e Stripe." = "Files such as .env, private keys, certificates and credentials have their name in purple. Before copying them as context, sending them to an SFTP server, putting them in an archive or staging them in git, Bifora asks first; in small files it also recognises keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google and Stripe.";
@@ -534,6 +539,7 @@
 "Parte da:" = "Starts in:";
 "passo" = "step";
 "Password per %@" = "Password for %@";
+"Per gli altri agenti (Claude Desktop, Cursor, Codex…), nella sezione mcpServers della loro configurazione:" = "For other agents (Claude Desktop, Cursor, Codex…), in the mcpServers section of their configuration:";
 "Per sviluppatori" = "For Developers";
 "Percorso da aprire nel pannello attivo:" = "Path to open in the active panel:";
 "Percorso" = "Path";
@@ -639,6 +645,7 @@
 "Selezione" = "Selection";
 "Server mai visto: %@" = "Server never seen: %@";
 "Sfondo giallo; Vista → Evidenzia le modifiche da adesso conta da quel momento." = "Yellow background; View → Highlight Changes from Now counts from that moment.";
+"Solo lettura dei pannelli e file mostrati; nessun file cambiato." = "They only read the panels and show files; no file is changed.";
 "Sostituisci" = "Replace";
 "Sostituisci con:" = "Replace with:";
 "Sottocartelle" = "Subfolders";

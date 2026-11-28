@@ -129,6 +129,7 @@ final class DeveloperToolsSettings: SettingsSectionViewController, NSTextFieldDe
     private var agentPopUp = NSPopUpButton()
     private let agentField = NSTextField()
     private var agentFolderPopUp = NSPopUpButton()
+    private let mcpBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     /// The editors in the order of the choices, nil for the one of the
     /// system; "Other application…" follows them.
     private var editors: [Editor?] = []
@@ -153,9 +154,41 @@ final class DeveloperToolsSettings: SettingsSectionViewController, NSTextFieldDe
         addRow(L("Comando:"), agentField)
         addRow(L("Parte da:"), agentFolderPopUp)
         addRow(nil, note(L("⌃⌘A lo avvia nel terminale scelto nella sezione Terminale.")))
+
+        mcpBox.title = L("Gli agenti possono leggere i pannelli e mostrarti i file (MCP)")
+        mcpBox.target = self
+        mcpBox.action = #selector(mcpChanged(_:))
+        mcpBox.toolTip = L("Bifora fa da server MCP: un agente come Claude Code chiede quali file hai selezionato e in quali cartelle sei, e ti mostra una cartella, i file che ha cambiato, un file alla riga giusta o il confronto di due file. Non può modificare, spostare né cancellare file. L'agente avvia Bifora con --mcp; parla solo con questo utente del Mac.")
+        let claudeButton = NSButton(title: L("Copia il comando per Claude Code"), target: self, action: #selector(copyClaudeCommand(_:)))
+        claudeButton.toolTip = MCPService.claudeCommand
+        let jsonButton = NSButton(title: L("Copia la voce JSON"), target: self, action: #selector(copyJSONEntry(_:)))
+        jsonButton.toolTip = L("Per gli altri agenti (Claude Desktop, Cursor, Codex…), nella sezione mcpServers della loro configurazione:") + "\n" + MCPService.jsonEntry
+        for button in [claudeButton, jsonButton] {
+            button.bezelStyle = .rounded
+            button.controlSize = .small
+            button.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        }
+        addRow(L("Agenti:"), mcpBox)
+        addRow(nil, NSStackView(views: [claudeButton, jsonButton]))
+        addRow(nil, note(L("Solo lettura dei pannelli e file mostrati; nessun file cambiato.")))
         finishLayout(width: 560)
         reloadEditors()
         reloadAgent()
+        mcpBox.state = Preferences.shared.acceptsAgents ? .on : .off
+    }
+
+    @objc private func mcpChanged(_ sender: Any?) {
+        Preferences.shared.acceptsAgents = mcpBox.state == .on
+    }
+
+    @objc private func copyClaudeCommand(_ sender: Any?) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(MCPService.claudeCommand, forType: .string)
+    }
+
+    @objc private func copyJSONEntry(_ sender: Any?) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(MCPService.jsonEntry, forType: .string)
     }
 
     override func viewWillAppear() {
