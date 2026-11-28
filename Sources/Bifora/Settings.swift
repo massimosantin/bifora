@@ -39,6 +39,9 @@ final class SettingsWindowController: NSWindowController {
             SettingsSection(identifier: "terminal", title: L("Terminale"), symbol: "terminal") {
                 TerminalSettingsViewController()
             },
+            SettingsSection(identifier: "commands", title: L("Comandi"), symbol: "command") {
+                UserCommandsSettingsViewController()
+            },
             SettingsSection(identifier: "developers", title: L("Per sviluppatori"), symbol: "chevron.left.forwardslash.chevron.right") {
                 DeveloperSettingsViewController()
             },

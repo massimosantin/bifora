@@ -30,6 +30,8 @@
 "[Y]-[M]-[D] la data di modifica" = "[Y]-[M]-[D] the date modified";
 "A capo" = "Wrap";
 "Abbreviate (%@)" = "Abbreviated (%@)";
+"Adesso eseguirebbe: %@" = "Now it would run: %@";
+"Adesso non si può eseguire: %@" = "It cannot run now: %@";
 "Agente" = "Agent";
 "Agente:" = "Agent:";
 "Agenti:" = "Agents:";
@@ -62,6 +64,7 @@
 "Annulla" = "Cancel";
 "Annulla la rinomina" = "Undo Renaming";
 "Annullamento in corso…" = "Cancelling…";
+"Annullato" = "Cancelled";
 "Anteprima del file (F3)" = "Previews the file (F3)";
 "Applica e conserva" = "Apply and Keep";
 "Applicazioni" = "Applications";
@@ -73,10 +76,12 @@
 "Apri il Terminale qui" = "Open Terminal Here";
 "Apri in una nuova scheda" = "Open in a New Tab";
 "Apri" = "Open";
+"Apri in Visual Studio Code" = "Open in Visual Studio Code";
 "Apri la cartella nell'editor" = "Open Folder in Editor";
 "Apri nell'editor (↩)" = "Open in Editor (↩)";
 "Archivio" = "Archive";
 "archivio di password" = "password database";
+"Archivio tar.gz" = "tar.gz Archive";
 "Automatica (%@)" = "Automatic (%@)";
 "Avanti" = "Forward";
 "Avvia l'agente nel terminale, in questa cartella (⌃⌘A)" = "Launch the agent in the terminal, in this folder (⌃⌘A)";
@@ -137,6 +142,7 @@
 "chiave o certificato" = "key or certificate";
 "chiave privata" = "private key";
 "chiave privata SSH" = "SSH private key";
+"Chiedi prima di eseguirlo" = "Ask before running it";
 "Chiudi l'output" = "Close the output";
 "Chiudi le altre schede" = "Close Other Tabs";
 "Chiudi scheda (⌘W)" = "Close tab (⌘W)";
@@ -155,9 +161,13 @@
 "Colori della sintassi" = "Syntax colours";
 "Comandi" = "Commands";
 "Comandi del progetto" = "Project Commands";
+"Comandi personali" = "My Commands";
 "Comandi → Avvia l'agente qui (⌃⌘A) esegue il comando nel terminale scelto nella sezione Terminale, con la configurazione della tua shell, come se lo scrivessi tu: l'agente deve essere installato. Nel comando si possono aggiungere opzioni, per esempio claude --continue." = "Commands → Launch Agent Here (⌃⌘A) runs the command in the terminal chosen in the Terminal section, with the configuration of your shell, as if you typed it: the agent must be installed. Options can be added to the command, for example claude --continue.";
+"Comando" = "Command";
+"Comando vuoto" = "Empty Command";
 "Comando zsh" = "zsh command";
 "Comando:" = "Command:";
+"Come appare nel menu" = "As it appears in the menu";
 "Come sono" = "As they are";
 "Commit" = "Commit";
 "commit %@" = "commit %@";
@@ -173,6 +183,7 @@
 "Comprimi…" = "Pack…";
 "con file tenuti da git, lasciate stare: %@" = "with files kept by git, left alone: %@";
 "Conflitti: %@ (in rosso)" = "Conflicts: %@ (in red)";
+"Confronta con il file dell'altro pannello" = "Compare with the File of the Other Panel";
 "Confronta con:" = "Compare with:";
 "Confronta due file riga per riga (⇧F3)" = "Compare two files line by line (⇧F3)";
 "Confronta file" = "Compare Files";
@@ -206,6 +217,7 @@
 "Copia in corso" = "Copying";
 "Copia la voce JSON" = "Copy the JSON Entry";
 "Copia nell'altro pannello (F5)" = "Copies to the other panel (F5)";
+"Copia nell'altro pannello con rsync" = "Copy to the Other Panel with rsync";
 "Copia percorso" = "Copy Path";
 "Copia" = "Copy";
 "Copiare %@?" = "Copy %@?";
@@ -281,6 +293,7 @@
 "Esegue l'operazione in secondo piano, senza bloccare la finestra (⌥↩)" = "Runs the operation in the background, without blocking the window (⌥↩)";
 "Esegui nel Terminale" = "Run in Terminal";
 "Esegui" = "Run";
+"Eseguire «%@»?" = "Run “%@”?";
 "Esempio:" = "Example:";
 "Esito" = "Result";
 "Espressione regolare" = "Regular expression";
@@ -359,6 +372,7 @@
 "illeggibili: %@" = "unreadable: %@";
 "Immagini, PDF, audio e video restano in Quick Look." = "Pictures, PDFs, audio and video stay in Quick Look.";
 "Impaginazione…" = "Laying out…";
+"Impossibile eseguire «%@»" = "Cannot run “%@”";
 "Impossibile spostare «%@» nel Cestino" = "Cannot move “%@” to the Trash";
 "Impostazioni" = "Settings";
 "Impostazioni…" = "Settings…";
@@ -439,6 +453,7 @@
 "Modello dei nomi (per esempio *.jpg; *.png):" = "Name pattern (for example *.jpg; *.png):";
 "Modello:" = "Pattern:";
 "Modifica" = "Edit";
+"Modifica i comandi…" = "Edit Commands…";
 "Modificata" = "Modified";
 "Modificati da poco: %d" = "Changed lately: %d";
 "modificato" = "modified";
@@ -455,6 +470,7 @@
 "Mostra file nascosti" = "Show Hidden Files";
 "Mostra i file modificati del repository (⌃G)" = "Shows the changed files of the repository (⌃G)";
 "Mostra i segnalibri (⌃D)" = "Shows the bookmarks (⌃D)";
+"Mostra il comando completo, con i file al posto dei segnaposto, e chiede conferma." = "Shows the whole command, with the files in place of the placeholders, and asks for confirmation.";
 "Mostra la cronologia nell'altro pannello (⌃L)" = "Shows the history in the other panel (⌃L)";
 "Mostra le differenze dall'ultimo commit (⌥F3)" = "Shows the changes since the last commit (⌥F3)";
 "Mostra lo stato del repository (⌃T)" = "Shows the status of the repository (⌃T)";
@@ -475,10 +491,15 @@
 "Nei file:" = "In files:";
 "Nel Cestino: %@ di %@" = "In the Trash: %@ of %@";
 "Nel modello: d giorno, M mese, y anno, H ora (h con AM/PM, a), m minuti, s secondi." = "In the pattern: d day, M month, y year, H hour (h with AM/PM, a), m minutes, s seconds.";
+"Nel pannello dei comandi" = "In the command output pane";
+"Nel pannello dei comandi l'output si vede sotto i pannelli; nel Terminale per i programmi che fanno domande; in secondo piano si vede solo se non riesce." = "In the command output pane the output shows below the panels; in the Terminal for programs that ask questions; in the background it shows only if it fails.";
+"Nel Terminale" = "In the Terminal";
 "Nella cartella c'è già un file con questo nome." = "The folder already has a file with this name.";
 "Nelle cartelle di un repository: il branch accanto al percorso, una colonna con lo stato di ogni file e i file ignorati attenuati." = "In the folders of a repository: the branch next to the path, a column with the state of each file, and ignored files dimmed.";
 "nessun branch" = "no branch";
 "Nessun branch: commit %@" = "No branch: commit %@";
+"Nessun comando personale" = "No commands of your own";
+"Nessun comando: Aggiungi ne crea uno, anche da un esempio." = "No commands: Add makes one, also from an example.";
 "Nessun commit" = "No commits yet";
 "Nessun editor scelto" = "No editor chosen";
 "Nessun file corrisponde." = "No file matches.";
@@ -491,9 +512,11 @@
 "Nessuna differenza dall'ultimo commit." = "No changes since the last commit.";
 "Nessuna modifica: la cartella di lavoro è pulita." = "No changes: the working tree is clean.";
 "Nessuna operazione in corso" = "No operations in progress";
+"Niente da mettere al posto di {%@}" = "Nothing to put in place of {%@}";
 "Nome attuale" = "Current Name";
 "Nome del branch da creare a partire da %@:" = "Name of the branch to create from %@:";
 "Nome del remote:" = "Name of the remote:";
+"Nome dell'archivio" = "Archive name";
 "Nome della cartella da creare in %@:" = "Name of the folder to create in %@:";
 "Nome della cartella:" = "Name of the folder:";
 "Nome in viola e una domanda prima che escano dal Mac o entrino in git." = "Name in purple, and a question before they leave the Mac or go into git.";
@@ -519,6 +542,7 @@
 "Nuova scheda" = "New Tab";
 "Nuovo branch" = "New Branch";
 "Nuovo branch…" = "New Branch…";
+"Nuovo comando" = "New Command";
 "Nuovo indirizzo di «%@»:" = "New address of “%@”:";
 "Nuovo nome per «%@»:" = "New name for “%@”:";
 "Nuovo nome:" = "New name:";
@@ -568,6 +592,7 @@
 "Quota" = "Share";
 "Radice del disco" = "Disk Root";
 "Remote" = "Remotes";
+"Rendi eseguibile ed esegui" = "Make Executable and Run";
 "Rendi eseguibile o no" = "Make Executable or Not";
 "Repository: %@" = "Repository: %@";
 "Resi eseguibili: %@" = "Made executable: %@";
@@ -634,6 +659,9 @@
 "Segnalibri (⌃D)" = "Bookmarks (⌃D)";
 "Segnalibri" = "Bookmarks";
 "Segnaposto" = "Placeholders";
+"Segnaposto sconosciuti: %@" = "Unknown placeholders: %@";
+"Segnaposto sconosciuto: {%@}" = "Unknown placeholder: {%@}";
+"Segnaposto: {files} i file segnati (o quello sotto il cursore), {file} quello sotto il cursore, {name}, {base} e {ext} il suo nome, {dir} la cartella del pannello, {other} quella dell'altro, {otherFile} il file sotto il cursore dell'altro, {repo} la radice del repository, {ask:Domanda} un valore chiesto al momento. Vanno scritti senza virgolette: Bifora le mette da sé. I primi nove comandi si eseguono con ⌃⌥1…9, tutti dal menu Comandi → Comandi personali." = "Placeholders: {files} the marked files (or the one under the cursor), {file} the one under the cursor, {name}, {base} and {ext} its name, {dir} the folder of the panel, {other} that of the other one, {otherFile} the file under the cursor of the other one, {repo} the top of the repository, {ask:Question} a value asked at the moment. Write them without quotes: Bifora adds them. The first nine commands run with ⌃⌥1…9, all of them from Commands → My Commands.";
 "segreti" = "secrets";
 "Segreti:" = "Secrets:";
 "Segue %@" = "Tracks %@";
@@ -649,6 +677,7 @@
 "Selezione" = "Selection";
 "Server mai visto: %@" = "Server never seen: %@";
 "Sfondo giallo; Vista → Evidenzia le modifiche da adesso conta da quel momento." = "Yellow background; View → Highlight Changes from Now counts from that moment.";
+"Si esegue:" = "Runs:";
 "Solo lettura dei pannelli e file mostrati; nessun file cambiato." = "They only read the panels and show files; no file is changed.";
 "Sostituisci" = "Replace";
 "Sostituisci con:" = "Replace with:";
@@ -724,6 +753,7 @@
 "Vai" = "Go";
 "Vai alla riga" = "Go to Line";
 "Valgono nel visualizzatore e, tranne l'andare a capo, anche nel confronto dei file (File → Confronta file, ⇧F3). Con ⌘+ e ⌘− si cambia la dimensione del testo." = "They apply in the viewer and, wrapping aside, in the comparison of files too (File → Compare Files, ⇧F3). ⌘+ and ⌘− change the size of the text.";
+"Valore:" = "Value:";
 "variabili d'ambiente" = "environment variables";
 "Verifica di %@" = "Verification of %@";
 "Viene eliminato solo qui, non sui remote." = "It is deleted only here, not on the remotes.";
@@ -739,10 +769,13 @@
 "Volumi, cloud, preferiti e rete" = "Volumes, cloud, favourites and network";
 "Worktree" = "Worktree";
 "XML, con i tag <document>" = "XML, with <document> tags";
+"«%@» eseguito" = "“%@” done";
 "«%@» esiste già" = "“%@” already exists";
 "«%@» ha commit che non sono in nessun altro branch" = "“%@” has commits that are in no other branch";
+"«%@» in esecuzione…" = "“%@” running…";
 "«%@» non esiste nell'archivio." = "“%@” is not in the archive.";
 "«%@» non trovato" = "“%@” not found";
+"«%@» non è riuscito (codice %d)" = "“%@” failed (code %d)";
 "«%@» non è un nome valido." = "“%@” is not a valid name.";
 "«%@» potrebbe contenere segreti" = "“%@” may hold secrets";
 "«%@» salvato su %@" = "“%@” saved to %@";

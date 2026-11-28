@@ -161,6 +161,16 @@ from, and the measure of the two lights.
   context, sent to an SFTP server, packed or staged in git, Bifora asks
   first, and in small files it also recognises keys and tokens of AWS,
   GitHub, OpenAI, Anthropic, Slack, Google and Stripe.
+- **Your own commands.** Settings → Commands keeps commands of your own,
+  with placeholders filled in from the panels: `{files}` (the marked files,
+  or the one under the cursor), `{file}`, `{name}`, `{base}`, `{ext}`,
+  `{dir}`, `{other}` (the folder of the other panel), `{otherFile}`,
+  `{repo}`, and `{ask:Question}` for a value asked when it runs; each is
+  quoted for the shell. A command runs in the output pane, in the
+  terminal or in the background (shown only if it fails), and can ask
+  before running, showing the line filled in. They are in Commands → My
+  Commands, the first nine on Ctrl+Option+1…9; the page shows what the
+  chosen one would run now, and Add offers examples.
 - **Project commands.** Commands → Project Commands lists, when it opens,
   the scripts of `package.json` (run with npm, pnpm, yarn or bun, as the
   project uses), the tasks of `deno.json`, the targets of a Makefile, the
@@ -255,6 +265,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Ctrl+Cmd+K | Connect the active panel to an SFTP server |
 | Option+Cmd+Return | Calculate the sizes of all folders in the panel |
 | Ctrl+Cmd+R | Run the last project command again |
+| Ctrl+Option+1…9 | Run one of your own commands |
 | Cmd+L, Ctrl+Return | Command line, insert the file name into it |
 | Shift+Return | Run the command in the terminal chosen in the settings |
 | Ctrl+Cmd+A | Launch the coding agent (claude unless chosen) here |

@@ -45,15 +45,7 @@ extension MainWindowController {
         return urls.count == list.count ? urls : nil
     }
 
-    /// The path as the panels show it: `/tmp`, not `/private/tmp`.
-    private static func text(of url: URL) -> String {
-        guard url.isFileURL else { return url.absoluteString }
-        let path = url.standardizedFileURL.path
-        for folder in ["/private/tmp/", "/private/var/", "/private/etc/"] where path.hasPrefix(folder) {
-            return String(path.dropFirst("/private".count))
-        }
-        return path
-    }
+    private static func text(of url: URL) -> String { url.isFileURL ? url.shownPath : url.absoluteString }
 
     /// Bifora in front, where the user sees what was shown.
     private func agentBringForward() {

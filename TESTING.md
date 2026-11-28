@@ -209,6 +209,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
 | Secrets | Names of secrets (`.env` and its variants, SSH keys, certificates, credentials, password databases) and look-alikes that are not (`.env.example`, public keys, Keynote files); keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and private keys found in text; folders searched through with `.git` and dependencies left out; large files judged by their name only. |
+| User commands | Every placeholder filled and quoted (spaces, a quote in a path), `{{` and `}}` kept as braces, a lone `{` left alone; a question of `{ask:…}` asked once however often it appears, its cancel stopping the command; what is missing (no file, no other folder, no repository) and unknown placeholders named; a dotfile without an extension; the list kept as JSON. |
 | Project commands | The scripts of package.json in the order written (escaped quotes, other objects around them), the manager chosen by `packageManager` or by the lock file; Makefile targets with their `##` comments, without special targets, patterns, variables and recipes; justfile recipes with their comments, without settings, aliases, private ones and those that need arguments; the executables of a Package.swift; Cargo, Go (run only with main.go) and .NET (each project named when there are several); the groups of a folder and of those above it up to the top of the repository, only the folder without one. |
 | MCP | The protocol as an agent speaks it: the handshake with the version asked (or the latest), notifications without a reply, the list of the seven tools with their schemas, a call handed to the app and its failure given as a result, unknown tools and methods, bad JSON, the loop until the input ends. The socket: in a folder of this user with mode 700, itself 600, one call a connection, eight at once, nothing there once stopped; a folder of someone else refused. |
 | Disk space | Bytes on disk of every folder of a tree read once, the folders of a level largest first, what goes to the Trash taken off every folder that held it; build folders found only next to the file of their project (`node_modules`, `.next`, `.build`, `target` of Cargo, `bin` and `obj` of .NET, `__pycache__`, `.venv` with `pyvenv.cfg`), not inside `.git` nor inside one found, the same names elsewhere left alone; Xcode's DerivedData under a given home, the name of its projects; a folder where git keeps files recognised. |
@@ -678,6 +679,20 @@ Setup: a git repository with a Makefile (`hello: ## Say hello`, and `fail:` that
 | J-03 | Ctrl+Cmd+R; choose fail. | hello runs again; fail ends with its exit code shown. | scripted |
 | J-04 | Hold Option in the menu and choose an item. | The items say "in the Terminal"; the command opens in the terminal of the settings, in the folder of its project. | never |
 | J-05 | In Bifora's own folder; in a folder with no project file; on an SFTP server. | build, test, build (release), run of Swift; "No project files here" in the last two. | scripted (first two) |
+
+### 12q. Your own commands
+
+Setup: a folder with `a.txt` and `b c.txt`, the other panel on its subfolder `other`. Settings → Commands with: Echo `echo files: {files}; echo other: {other}` in the output pane; Touch `touch {dir}/made-by-bifora.txt` in the background; Ask `echo {ask:Word} {name}` asking first; Bad `ls {fiels}`; Fail `ls /nonexistent` in the background.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| U-01 | Commands → My Commands. | The five, with ⌃⌥1…5, then Edit Commands…, which opens the page. | scripted |
+| U-02 | Mark both files, ⌃⌥1. | The output pane runs `echo files: /tmp/…/a.txt '/tmp/…/b c.txt'; echo other: …`. | scripted |
+| U-03 | ⌃⌥2. | Nothing in sight while it runs; the status line says it is done and `made-by-bifora.txt` appears in the panel. | scripted |
+| U-04 | Cursor on `a.txt`, ⌃⌥3, answer `hello`, confirm. | The question asks Word; the confirmation shows `echo hello a.txt`; the output pane prints it. Cancel at either step runs nothing. | scripted |
+| U-05 | ⌃⌥4; ⌃⌥5. | "Cannot run" naming `{fiels}`; "failed (code 1)" with the end of the output, in a message and in the status line. | scripted |
+| U-06 | Settings → Commands: Add → an example; edit name, command, Runs, Ask; Move Up/Down; Remove. | The list and the menu follow at once; under the command, what it would run with the panels as they are, or why it cannot, in colour; ⌃⌥ numbers follow the order. | scripted (page shown) |
+| U-07 | A panel on an SFTP server. | My Commands are dimmed. | never |
 
 ### 13. Bookmarks
 

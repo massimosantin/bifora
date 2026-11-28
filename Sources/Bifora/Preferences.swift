@@ -25,6 +25,7 @@ final class Preferences {
     /// Posted when a setting of the viewer changes: colours, line numbers,
     /// wrapping, size of the text.
     static let viewerDidChange = Notification.Name("Bifora.ViewerPreferencesDidChange")
+    static let userCommandsDidChange = Notification.Name("Bifora.UserCommandsDidChange")
     /// Posted when what counts as a recent change, or whether it shows, changes.
     static let recentChangesDidChange = Notification.Name("Bifora.RecentChangesDidChange")
 
@@ -53,6 +54,7 @@ final class Preferences {
         static let agentFolder = "agentFolder"
         static let protectsSecrets = "protectsSecrets"
         static let acceptsAgents = "acceptsAgents"
+        static let userCommands = "userCommands"
         /// The system's own key: which language AppKit uses for this app.
         static let appleLanguages = "AppleLanguages"
     }
@@ -238,6 +240,15 @@ final class Preferences {
         set {
             defaults.set(newValue, forKey: Key.acceptsAgents)
             MCPService.shared.update()
+        }
+    }
+
+    /// The user's own commands, in the order of their menu.
+    var userCommands: [UserCommand] {
+        get { UserCommand.decode(defaults.data(forKey: Key.userCommands)) }
+        set {
+            defaults.set(UserCommand.encode(newValue), forKey: Key.userCommands)
+            NotificationCenter.default.post(name: Self.userCommandsDidChange, object: self)
         }
     }
 

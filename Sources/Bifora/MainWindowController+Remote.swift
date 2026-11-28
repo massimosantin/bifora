@@ -19,6 +19,7 @@ extension MainWindowController {
         #selector(gitStashPush(_:)), #selector(gitIgnore(_:)), #selector(gitShowStatus(_:)), #selector(gitInit(_:)),
         #selector(gitClone(_:)), #selector(calculateFolderSizes(_:)), #selector(showDiskUsage(_:)),
         #selector(cleanUpBuildFolders(_:)), #selector(runProjectCommand(_:)),
+        #selector(runUserCommand(_:)),
     ]
 
     /// Commands that need files on this Mac in the other panel too.

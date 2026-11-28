@@ -155,6 +155,11 @@ enum MainMenu {
         menu.addItem(item(L("Mostra output dei comandi"), #selector(MainWindowController.toggleConsole(_:)), "o", [.control]))
         menu.addItem(item(L("Cancella output"), #selector(MainWindowController.clearConsole(_:)), "k"))
         menu.addItem(.separator())
+        let userHolder = NSMenuItem(title: L("Comandi personali"), action: nil, keyEquivalent: "")
+        let userMenu = NSMenu(title: L("Comandi personali"))
+        UserCommandsMenu.shared.attach(userMenu)
+        userHolder.submenu = userMenu
+        menu.addItem(userHolder)
         let projectHolder = NSMenuItem(title: L("Comandi del progetto"), action: nil, keyEquivalent: "")
         let projectMenu = NSMenu(title: L("Comandi del progetto"))
         // Filled when opened, from the project files around the active panel.
