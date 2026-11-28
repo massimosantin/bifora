@@ -91,7 +91,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     private let content = NSView()
     private let textScroll = NSScrollView()
     private let textView = SourceStyle.makeTextView()
-    private var ruler: LineNumberRuler!
+    private var ruler: LineNumberGutter!
     private let rowsScroll = NSScrollView()
     private let rowsTable = RowsTableView()
 
@@ -197,9 +197,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         textScroll.borderType = .noBorder
         textScroll.documentView = textView
         textView.frame = NSRect(origin: .zero, size: textScroll.contentSize)
-        ruler = LineNumberRuler(textView: textView, in: textScroll)
-        textScroll.verticalRulerView = ruler
-        textScroll.hasVerticalRuler = true
+        ruler = LineNumberGutter(textView: textView, in: textScroll)
 
         // The list of rows.
         rowsTable.dataSource = self
@@ -217,16 +215,24 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         rowsScroll.autohidesScrollers = true
         rowsScroll.borderType = .noBorder
 
+        // The line numbers on the left of the text; the list of rows has
+        // its own column of numbers and takes the whole width.
+        content.addSubview(ruler)
         for view in [textScroll, rowsScroll] {
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
             NSLayoutConstraint.activate([
-                view.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+                view.leadingAnchor.constraint(equalTo: view === textScroll ? ruler.trailingAnchor : content.leadingAnchor),
                 view.trailingAnchor.constraint(equalTo: content.trailingAnchor),
                 view.topAnchor.constraint(equalTo: content.topAnchor),
                 view.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             ])
         }
+        NSLayoutConstraint.activate([
+            ruler.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            ruler.topAnchor.constraint(equalTo: content.topAnchor),
+            ruler.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+        ])
 
         let topLine = NSBox()
         topLine.boxType = .separator
@@ -313,6 +319,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         showsText = true
         textScroll.isHidden = false
         rowsScroll.isHidden = true
+        ruler.showsNumbers = Preferences.shared.viewerLineNumbers
         window?.makeFirstResponder(textView)
     }
 
@@ -396,6 +403,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         rows = kind
         textScroll.isHidden = true
         rowsScroll.isHidden = false
+        ruler.showsNumbers = false
         textView.textStorage?.setAttributedString(NSAttributedString())
         configureColumns()
         if kind == .lines { startIndexing() }
@@ -621,7 +629,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         coloursBox.state = preferences.viewerColours ? .on : .off
         numbersBox.state = preferences.viewerLineNumbers ? .on : .off
         wrapBox.state = preferences.viewerWraps ? .on : .off
-        textScroll.rulersVisible = preferences.viewerLineNumbers
+        ruler.showsNumbers = preferences.viewerLineNumbers && showsText
         SourceStyle.setWraps(preferences.viewerWraps, textView, in: textScroll)
     }
 

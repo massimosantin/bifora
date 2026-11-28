@@ -30,7 +30,8 @@ final class DiffTextView: NSTextView {
                 area.origin.x = rect.minX
                 area.size.width = rect.width
                 color.setFill()
-                area.fill(using: .sourceOver)
+                // Only inside the view: the area to draw can reach past it.
+                area.intersection(bounds).fill(using: .sourceOver)
             }
             row += 1
         }
@@ -84,8 +85,8 @@ final class CompareWindowController: NSWindowController, NSWindowDelegate {
     private let rightScroll = NSScrollView()
     private let leftText = DiffTextView(usingTextLayoutManager: false)
     private let rightText = DiffTextView(usingTextLayoutManager: false)
-    private var leftRuler: LineNumberRuler!
-    private var rightRuler: LineNumberRuler!
+    private var leftRuler: LineNumberGutter!
+    private var rightRuler: LineNumberGutter!
 
     private final class Window: NSWindow {
         var keyHandler: ((NSEvent) -> Bool)?
@@ -178,11 +179,13 @@ final class CompareWindowController: NSWindowController, NSWindowDelegate {
             scroll.documentView = text
             text.frame = NSRect(origin: .zero, size: scroll.contentSize)
             SourceStyle.setWraps(false, text, in: scroll)
-            let ruler = LineNumberRuler(textView: text, in: scroll)
-            scroll.verticalRulerView = ruler
-            scroll.hasVerticalRuler = true
-            scroll.rulersVisible = true
+            let ruler = LineNumberGutter(textView: text, in: scroll)
             if text === leftText { leftRuler = ruler } else { rightRuler = ruler }
+            // Numbers, then the text.
+            let body = NSStackView(views: [ruler, scroll])
+            body.orientation = .horizontal
+            body.spacing = 0
+            body.alignment = .height
             NotificationCenter.default.addObserver(
                 self, selector: #selector(scrolled(_:)), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
 
@@ -190,11 +193,12 @@ final class CompareWindowController: NSWindowController, NSWindowDelegate {
             header.edgeInsets = NSEdgeInsets(top: 4, left: 8, bottom: 4, right: 8)
             let line = NSBox()
             line.boxType = .separator
-            let side = NSStackView(views: [header, line, scroll])
+            let side = NSStackView(views: [header, line, body])
             side.orientation = .vertical
             side.spacing = 0
-            for view in [header, line, scroll] { view.widthAnchor.constraint(equalTo: side.widthAnchor).isActive = true }
-            scroll.setContentHuggingPriority(.init(1), for: .vertical)
+            for view in [header, line, body] { view.widthAnchor.constraint(equalTo: side.widthAnchor).isActive = true }
+            body.setContentHuggingPriority(.init(1), for: .vertical)
+            scroll.setContentHuggingPriority(.init(1), for: .horizontal)
             split.addArrangedSubview(side)
         }
 

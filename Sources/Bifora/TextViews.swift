@@ -89,8 +89,12 @@ enum SourceStyle {
     }
 }
 
-/// The numbers of the lines, in the margin of a text view.
-final class LineNumberRuler: NSRulerView {
+/// The numbers of the lines, in a column beside a text view.
+///
+/// A view of its own, laid out next to the scroll view, and not an
+/// `NSRulerView`: on recent macOS a vertical ruler keeps the text view and
+/// even the controls elsewhere in the window from being drawn at all.
+final class LineNumberGutter: NSView {
     private weak var textView: NSTextView?
     /// Where each line starts, in UTF-16 units.
     private(set) var starts: [Int] = [0]
@@ -98,33 +102,50 @@ final class LineNumberRuler: NSRulerView {
     /// comparison). Without labels the lines are numbered from 1.
     var labels: [Int?]? {
         didSet {
-            updateThickness()
+            updateWidth()
             needsDisplay = true
         }
     }
     var font = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular) {
         didSet {
-            updateThickness()
+            updateWidth()
             needsDisplay = true
         }
     }
+    /// False hides the column; the text then takes its place.
+    var showsNumbers = true {
+        didSet {
+            isHidden = !showsNumbers
+            updateWidth()
+        }
+    }
+    private var widthConstraint: NSLayoutConstraint!
 
     init(textView: NSTextView, in scroll: NSScrollView) {
         self.textView = textView
-        super.init(scrollView: scroll, orientation: .verticalRuler)
-        clientView = textView
-        ruleThickness = 32
+        super.init(frame: .zero)
+        // Since macOS 14 a view draws outside its bounds unless told not to,
+        // and the area to draw can be larger than the view: the background
+        // filled there would cover the views around.
+        clipsToBounds = true
+        translatesAutoresizingMaskIntoConstraints = false
+        widthConstraint = widthAnchor.constraint(equalToConstant: 32)
+        widthConstraint.isActive = true
         scroll.contentView.postsBoundsChangedNotifications = true
+        textView.postsFrameChangedNotifications = true
+        // Scrolling, and the text laid out again, move the lines.
         NotificationCenter.default.addObserver(
-            self, selector: #selector(scrolled(_:)), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+            self, selector: #selector(moved(_:)), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(moved(_:)), name: NSView.frameDidChangeNotification, object: textView)
     }
 
     @available(*, unavailable)
-    required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     override var isFlipped: Bool { true }
 
-    @objc private func scrolled(_ notification: Notification) {
+    @objc private func moved(_ notification: Notification) {
         needsDisplay = true
     }
 
@@ -150,7 +171,7 @@ final class LineNumberRuler: NSRulerView {
         }
         if previous == 13 { starts.append(index) }
         self.starts = starts
-        updateThickness()
+        updateWidth()
         needsDisplay = true
     }
 
@@ -164,19 +185,24 @@ final class LineNumberRuler: NSRulerView {
         return low
     }
 
-    private func updateThickness() {
+    private func updateWidth() {
+        guard showsNumbers else {
+            widthConstraint.constant = 0
+            return
+        }
         let largest = labels.map { $0.compactMap { $0 }.max() ?? 0 } ?? lineCount
         let digits = String(max(largest, 99)).count
         let width = ("8" as NSString).size(withAttributes: [.font: font]).width
         let thickness = ceil(CGFloat(digits) * width + 14)
-        if abs(ruleThickness - thickness) > 0.5 { ruleThickness = thickness }
+        if abs(widthConstraint.constant - thickness) > 0.5 { widthConstraint.constant = thickness }
     }
 
-    override func drawHashMarksAndLabels(in rect: NSRect) {
+    override func draw(_ dirtyRect: NSRect) {
+        let area = dirtyRect.intersection(bounds)
         NSColor.textBackgroundColor.setFill()
-        rect.fill()
+        area.fill()
         NSColor.separatorColor.setFill()
-        NSRect(x: bounds.maxX - 1, y: rect.minY, width: 1, height: rect.height).fill()
+        NSRect(x: bounds.maxX - 1, y: area.minY, width: 1, height: area.height).fill()
         guard let textView, let layout = textView.layoutManager, let container = textView.textContainer else { return }
         let length = (textView.string as NSString).length
         guard length > 0 else { return }
@@ -195,7 +221,7 @@ final class LineNumberRuler: NSRulerView {
                 let text = String(label) as NSString
                 let size = text.size(withAttributes: attributes)
                 let lineHeight = min(fragment.height, layout.defaultLineHeight(for: textView.font ?? font))
-                text.draw(at: NSPoint(x: ruleThickness - size.width - 6, y: y + (lineHeight - size.height) / 2),
+                text.draw(at: NSPoint(x: bounds.width - size.width - 6, y: y + (lineHeight - size.height) / 2),
                           withAttributes: attributes)
             }
             line += 1

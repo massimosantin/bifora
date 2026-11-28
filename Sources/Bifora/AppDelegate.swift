@@ -532,27 +532,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let path = (snapshotPath as NSString).deletingPathExtension + "-about.png"
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
-            // The last viewer and the last comparison of files opened. Their
-            // content is drawn as a PDF and then as a picture: drawn straight
-            // into a picture a window that has just opened comes out with
-            // its text views and controls missing.
+            // The last viewer and the last comparison of files opened.
             for (window, suffix) in [
                 (ViewerWindowController.debugFrontmost?.window, "-viewer.png"),
                 (CompareWindowController.debugFrontmost?.window, "-compare.png"),
             ] {
-                guard let window, window.isVisible, let content = window.contentView,
-                      let pdf = NSImage(data: content.dataWithPDF(inside: content.bounds)),
-                      let image = NSBitmapImageRep(
-                          bitmapDataPlanes: nil, pixelsWide: Int(content.bounds.width * 2), pixelsHigh: Int(content.bounds.height * 2),
-                          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { continue }
-                image.size = content.bounds.size
-                NSGraphicsContext.saveGraphicsState()
-                NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: image)
-                NSColor.windowBackgroundColor.setFill()
-                content.bounds.fill()
-                pdf.draw(in: content.bounds)
-                NSGraphicsContext.restoreGraphicsState()
+                guard let window, window.isVisible, let frame = window.contentView?.superview,
+                      let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { continue }
+                frame.cacheDisplay(in: frame.bounds, to: image)
                 let path = (snapshotPath as NSString).deletingPathExtension + suffix
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
