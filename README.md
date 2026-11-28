@@ -161,6 +161,14 @@ from, and the measure of the two lights.
   context, sent to an SFTP server, packed or staged in git, Bifora asks
   first, and in small files it also recognises keys and tokens of AWS,
   GitHub, OpenAI, Anthropic, Slack, Google and Stripe.
+- **Project commands.** Commands → Project Commands lists, when it opens,
+  the scripts of `package.json` (run with npm, pnpm, yarn or bun, as the
+  project uses), the tasks of `deno.json`, the targets of a Makefile, the
+  recipes of a justfile, and build, test and run for Swift packages,
+  Cargo, Go and .NET: those of the folder of the panel and of the folders
+  above it in the repository. A command runs in its project's folder with
+  the output in the console; with Option held it opens in the terminal.
+  Ctrl+Cmd+R runs the last one again.
 - **Bifora for agents (MCP).** Turn on Settings → For Developers → Editor
   and Agent → Agents, then add Bifora to your agent with the command the
   button there copies (for Claude Code, `claude mcp add --scope user bifora
@@ -246,6 +254,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Option+F1, Option+F2 | Locations of the left and right panel |
 | Ctrl+Cmd+K | Connect the active panel to an SFTP server |
 | Option+Cmd+Return | Calculate the sizes of all folders in the panel |
+| Ctrl+Cmd+R | Run the last project command again |
 | Cmd+L, Ctrl+Return | Command line, insert the file name into it |
 | Shift+Return | Run the command in the terminal chosen in the settings |
 | Ctrl+Cmd+A | Launch the coding agent (claude unless chosen) here |

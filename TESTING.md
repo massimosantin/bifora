@@ -209,6 +209,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
 | Secrets | Names of secrets (`.env` and its variants, SSH keys, certificates, credentials, password databases) and look-alikes that are not (`.env.example`, public keys, Keynote files); keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and private keys found in text; folders searched through with `.git` and dependencies left out; large files judged by their name only. |
+| Project commands | The scripts of package.json in the order written (escaped quotes, other objects around them), the manager chosen by `packageManager` or by the lock file; Makefile targets with their `##` comments, without special targets, patterns, variables and recipes; justfile recipes with their comments, without settings, aliases, private ones and those that need arguments; the executables of a Package.swift; Cargo, Go (run only with main.go) and .NET (each project named when there are several); the groups of a folder and of those above it up to the top of the repository, only the folder without one. |
 | MCP | The protocol as an agent speaks it: the handshake with the version asked (or the latest), notifications without a reply, the list of the seven tools with their schemas, a call handed to the app and its failure given as a result, unknown tools and methods, bad JSON, the loop until the input ends. The socket: in a folder of this user with mode 700, itself 600, one call a connection, eight at once, nothing there once stopped; a folder of someone else refused. |
 | Disk space | Bytes on disk of every folder of a tree read once, the folders of a level largest first, what goes to the Trash taken off every folder that held it; build folders found only next to the file of their project (`node_modules`, `.next`, `.build`, `target` of Cargo, `bin` and `obj` of .NET, `__pycache__`, `.venv` with `pyvenv.cfg`), not inside `.git` nor inside one found, the same names elsewhere left alone; Xcode's DerivedData under a given home, the name of its projects; a folder where git keeps files recognised. |
 | SFTP | Addresses typed in every form and as URLs, parent and child folders; listings of `sftp` with dates of this year and of others, links, hidden files; paths escaped so that spaces, quotes and `*`, `?`, `[` are taken literally. On a private ssh server started by the test: connecting, home folder, listing, download and upload of files and folders with awkward names, rename, new folder, deleting folders with what they hold, a missing folder; folders read a level at a time, copies planned file by file (the places taken found first, files and folders that cannot replace each other left out, the sources of a move removed deepest first), each command of a batch followed as it starts; a passphrase asked through `SSH_ASKPASS`, and a connection refused without the right key. |
@@ -665,6 +666,18 @@ Setup: Settings → For Developers → Editor and Agent → tick Agents; a folde
 | P-07 | show_path with a relative path; get_state. | An error that asks for an absolute path; JSON with the active side and, for each panel, location, kind, cursor and marked files. | scripted |
 | P-08 | Untick Agents, call any tool. | The answer says Bifora does not take requests from agents and where to allow them; Bifora is not opened. | scripted |
 | P-09 | Quit Bifora with Agents ticked, call a tool. | Bifora opens in the background and answers. | never |
+
+### 12p. Project commands
+
+Setup: a git repository with a Makefile (`hello: ## Say hello`, and `fail:` that exits with 3) and `web/package.json` with the scripts `greet` and `build` and a `package-lock.json`; the panel in `web/src`.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| J-01 | Commands → Project Commands. | A section "package.json · npm — web/" with greet and build, then "Makefile — bfproj/" with hello and fail; the tooltip shows the command and what it runs. | scripted (content) |
+| J-02 | Choose greet; then hello. | The console runs `npm run greet` in `web`, then `make hello` at the top of the repository; the panel stays where it is. | scripted |
+| J-03 | Ctrl+Cmd+R; choose fail. | hello runs again; fail ends with its exit code shown. | scripted |
+| J-04 | Hold Option in the menu and choose an item. | The items say "in the Terminal"; the command opens in the terminal of the settings, in the folder of its project. | never |
+| J-05 | In Bifora's own folder; in a folder with no project file; on an SFTP server. | build, test, build (release), run of Swift; "No project files here" in the last two. | scripted (first two) |
 
 ### 13. Bookmarks
 

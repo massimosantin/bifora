@@ -136,6 +136,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `quickText:` prints what it finds, `quickGo:` chooses the first,
     /// `showChecksums:` opens the checksums of the files, `checksums:` prints
     /// them, `checksumCompare:<value>` compares them,
+    /// `projectCommands:` prints the menu of project commands, `projectRun:test`
+    /// runs one by its title,
     /// `showDiskUsage:` opens What Takes Space, `diskUsage:` prints it,
     /// `diskUsageOpen:name` goes into a folder (`..` up), `diskUsageTrash:name`
     /// trashes an entry; `cleanUpBuildFolders:` opens the cleanup, `cleanup:`
@@ -290,6 +292,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action == "operations:" {
                 // Prints the operations running in the background.
                 FileHandle.standardError.write(Data("operazioni:\n\(OperationsPanel.shared.debugText)\n".utf8))
+            } else if action == "projectCommands:" {
+                FileHandle.standardError.write(Data("projectCommands:\n\(mainWindowController?.debugProjectCommands ?? "")\n".utf8))
+            } else if action.hasPrefix("projectRun:") {
+                mainWindowController?.debugRunProjectCommand(String(action.dropFirst(11)))
             } else if action == "console:" {
                 // Prints the output pane.
                 FileHandle.standardError.write(Data("console:\n\(mainWindowController?.debugConsole ?? "")\n".utf8))

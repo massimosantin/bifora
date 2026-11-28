@@ -77,6 +77,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private var consoleHidden: NSLayoutConstraint?
     private var consoleShown: NSLayoutConstraint?
     private var runningCommand: ShellCommand?
+    /// The project command run last, for Repeat (Ctrl+Cmd+R).
+    var lastProjectCommand: ProjectCommand?
+    var isCommandRunning: Bool { runningCommand != nil }
     /// What is typed in a file list goes to the command line. When off,
     /// typing jumps to the file with that name.
     private var typeToCommandLine: Bool
@@ -267,6 +270,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(runCommandLine(_:)), #selector(runCommandLineInTerminal(_:)):
             return !commandLine.isEmpty
         case #selector(stopCommand(_:)): return runningCommand != nil
+        case #selector(repeatProjectCommand(_:)): return lastProjectCommand != nil && runningCommand == nil
+        case #selector(runProjectCommand(_:)): return runningCommand == nil
         case #selector(clearConsole(_:)): return !console.isEmpty
         case #selector(gitStage(_:)), #selector(gitUnstage(_:)), #selector(gitStageAll(_:)),
              #selector(gitCommit(_:)), #selector(gitDiff(_:)), #selector(gitShowChanges(_:)),
@@ -691,7 +696,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         remember(command)
+        runInConsole(command, directory: directory, panel: panel)
+    }
 
+    /// Runs a line in zsh in `directory`, the output in the console; when it
+    /// ends, `panel` follows a `cd` and both panels are read again.
+    func runInConsole(_ command: String, directory: URL, panel: PanelViewController) {
+        guard runningCommand == nil else {
+            NSSound.beep()
+            return
+        }
         let shell = ShellCommand(command, directory: directory)
         shell.onOutput = { [weak self] text in
             // Synchronous on purpose: a command that floods the output is
@@ -724,9 +738,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     private func remember(_ command: String) {
+        addToHistory(command)
+        commandLine.clear()
+    }
+
+    /// Up arrow in the command line brings it back.
+    func addToHistory(_ command: String) {
         commandLine.history.add(command)
         UserDefaults.standard.set(commandLine.history.entries, forKey: Defaults.commandHistory)
-        commandLine.clear()
     }
 
     private func commandFinished(
@@ -747,7 +766,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// that need a real terminal (editors, ssh, anything asking questions).
     /// With an empty command it just opens a shell in the directory.
     @discardableResult
-    private func openInTerminal(_ command: String, directory: URL) -> Bool {
+    func openInTerminal(_ command: String, directory: URL) -> Bool {
         let script = FileManager.default.temporaryDirectory
             .appendingPathComponent("Bifora-\(UUID().uuidString).command")
         do {
