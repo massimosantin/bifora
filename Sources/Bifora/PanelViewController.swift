@@ -56,6 +56,18 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Every row of the folder, whatever the quick filter.
     private var allItems: [FileItem] = []
 
+    /// While the list is what differs from a branch or a commit: the
+    /// repository and the name given.
+    var comparison: (root: URL, ref: String)?
+
+    /// Git → Compare with Branch or Commit: the files that differ from
+    /// `ref`, as the list of this panel.
+    func showComparison(_ found: [FileItem], in root: URL, ref: String) {
+        showList(found, in: root, gitChanges: false)
+        comparison = (root.standardizedFileURL, ref)
+        header.path = L("%1$@ — rispetto a %2$@", (root.path as NSString).abbreviatingWithTildeInPath, ref)
+    }
+
     /// What the quick filter keeps (see `QuickFilter`); empty for all.
     private(set) var quickFilter = ""
     let filterField = NSSearchField()
@@ -462,6 +474,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         history = nil
         commits = [:]
         historyToken += 1
+        comparison = nil
         closeQuickFilter(refilter: false)
         setRows(list)
         marked.removeAll()
@@ -497,6 +510,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     }
 
     private func showList(_ found: [FileItem], in root: URL, gitChanges: Bool) {
+        comparison = nil
         let base = root.standardizedFileURL
         let rows = listed(found, under: base)
         backStack.append(currentURL)
@@ -745,6 +759,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Shows the history of a repository as the list of this panel, one
     /// row per commit. Return on a row opens the commit as a folder.
     func showHistory(_ request: GitHistoryRequest, cursorOn row: String? = nil) {
+        comparison = nil
         let base = request.root.standardizedFileURL
         backStack.append(currentURL)
         forwardStack.removeAll()

@@ -209,6 +209,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
 | Secrets | Names of secrets (`.env` and its variants, SSH keys, certificates, credentials, password databases) and look-alikes that are not (`.env.example`, public keys, Keynote files); keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and private keys found in text; folders searched through with `.git` and dependencies left out; large files judged by their name only. |
+| Git compare | A branch, tag or commit found by name, a wrong one refused; the files changed, removed and added since it, untracked ones included, under a folder or in all the repository; a file as it was there, or none when it was not. |
 | Spotlight | The query of the form: a name anywhere or as a pattern, several names, the text inside (with or without case), size and dates; nothing to find refused; in a folder or on the whole Mac; hidden paths and subfolders filtered as the form says. |
 | Attributes | Bits set and cleared, the others kept; tags added and removed in their order; what files share (dates, each bit, the tags of all and of some); dates, bits and tags written, into folders only when asked, inside first. |
 | Recent folders | The latest first, each once, up to the limit; paths made standard; servers by their address and back to a URL; the list cleared. |
@@ -795,6 +796,18 @@ Setup: `notes.txt` with mode 644 and `app.ts` with 600.
 | S-03 | Spotlight with neither name nor text. | "With Spotlight, give a name or a text to find." | never |
 | S-04 | Subfolders unticked; hidden files unticked. | Only files directly in the folder; nothing under a hidden folder. | never |
 | S-05 | Show in Panel on the results. | The files found become the list of the active panel. | never |
+
+### 12z. Compare with a branch or commit
+
+Setup: a repository tagged `v1`; then `a.txt` changed, `b.txt` removed, `docs/new.md` added.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| B-01 | Git → Compare with Branch or Commit…, `v1`. | The active panel, "— compared with v1", lists `a.txt` and `docs/new.md`; the status line counts 2 different, 1 new, 1 removed; the other panel shows the folder as it was in `v1`, with `b.txt`. | scripted |
+| B-02 | Shift+F3 on `a.txt`. | Compare Files: `v1:a.txt` on the left, the file on the right, one changed line. | scripted |
+| B-03 | Shift+F3 on `docs/new.md`. | "“new.md” is new". | never |
+| B-04 | A name that is no branch, tag or commit. | The error says so; the panels stay. | never |
+| B-05 | F5 from the other panel. | An old version is copied back. | never |
 
 ### 13. Bookmarks
 

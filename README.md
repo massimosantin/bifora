@@ -135,6 +135,12 @@ from, and the measure of the two lights.
   what git says in the output pane; a click on the branch in the header of a
   panel, or the Branch menu, switches, creates and deletes branches; changes
   can be put aside and taken back; remotes are added, changed and removed.
+- **Compare with a branch or commit.** Git → Compare with Branch or
+  Commit… lists, in the active panel, the files of the folder that differ
+  from a branch, a tag or a commit (`main`, `v1.0`, `HEAD~3`), new ones
+  included, and opens that folder as it was there in the other panel, so
+  Compare Folders, F3 and F5 work across; Shift+F3 on a file compares it
+  with its version there.
 - **History beside the files.** The history of the repository, of a folder
   or of a single file opens in the other panel, one row per commit. Return
   on a commit opens its files as they were, like a folder: F5 copies an old

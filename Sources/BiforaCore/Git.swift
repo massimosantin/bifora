@@ -897,6 +897,51 @@ public enum Git {
         return parseLog(result.output)
     }
 
+    /// The commit a name stands for: a branch, a tag, `HEAD~3`, a hash.
+    public static func commit(named ref: String, in root: URL) throws -> GitCommit {
+        let result = try run(["log", "-1", "-z", "--format=" + logFormat, ref, "--"], in: root)
+        guard result.status == 0, let commit = parseLog(result.output).first else {
+            throw GitError.failed(L("«%@» non è un branch, un tag o un commit di questo repository.", ref))
+        }
+        return commit
+    }
+
+    /// What differs between `ref` and the files as they are now, under
+    /// `folder` (a path of the repository, empty for all of it): files
+    /// changed, added (also those git does not track yet) and removed.
+    public static func changes(since ref: String, under folder: String, in root: URL) throws -> [(change: GitChange, path: String)] {
+        let pathspec = folder.isEmpty ? "." : folder
+        let diff = try run(["--literal-pathspecs", "diff", "-z", "--name-status", "--no-renames", ref, "--", pathspec], in: root)
+        guard diff.status == 0 else { throw GitError.failed(diff.errors.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        var changes: [(change: GitChange, path: String)] = []
+        let fields = String(decoding: diff.output, as: UTF8.self).split(separator: "\0", omittingEmptySubsequences: true).map(String.init)
+        var index = 0
+        while index + 1 < fields.count {
+            let state: GitChange
+            switch fields[index].first {
+            case "A": state = .added
+            case "D": state = .deleted
+            default: state = .modified
+            }
+            changes.append((state, fields[index + 1]))
+            index += 2
+        }
+        let untracked = try run(["--literal-pathspecs", "ls-files", "-z", "--others", "--exclude-standard", "--", pathspec], in: root)
+        if untracked.status == 0 {
+            for path in String(decoding: untracked.output, as: UTF8.self).split(separator: "\0").map(String.init)
+            where !changes.contains(where: { $0.path == path }) {
+                changes.append((.added, path))
+            }
+        }
+        return changes.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+    }
+
+    /// A file as it is in `ref`; nil when it is not there.
+    public static func contents(of path: String, at ref: String, in root: URL) throws -> Data? {
+        let result = try run(["show", ref + ":" + path], in: root)
+        return result.status == 0 ? result.output : nil
+    }
+
     /// Reads the output of `git log -z` in `logFormat`.
     static func parseLog(_ data: Data) -> [GitCommit] {
         String(decoding: data, as: UTF8.self)

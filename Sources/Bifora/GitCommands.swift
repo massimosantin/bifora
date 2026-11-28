@@ -21,7 +21,7 @@ extension MainWindowController {
 
     /// Runs git in the background; `completion` gets the result on the main
     /// queue. An error is shown, and the state of the repository read again.
-    private func runGit<Result>(
+    func runGit<Result>(
         _ work: @escaping () throws -> Result, completion: @escaping (Result) -> Void
     ) {
         guard !gitBusy else {

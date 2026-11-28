@@ -2,6 +2,7 @@
 
 "%1$@ %2$@ in:" = "%1$@ %2$@ to:";
 "%1$@ — cronologia di %2$@" = "%1$@ — history of %2$@";
+"%1$@ — rispetto a %2$@" = "%1$@ — compared with %2$@";
 "%@ (predefinita)" = "%@ (default)";
 "%@ byte" = "%@ bytes";
 "%@ file in %@" = "%@ files in %@";
@@ -223,6 +224,8 @@
 "Con:" = "With:";
 "Conflitti: %@ (in rosso)" = "Conflicts: %@ (in red)";
 "Confronta con il file dell'altro pannello" = "Compare with the File of the Other Panel";
+"Confronta con un branch o un commit" = "Compare with a Branch or Commit";
+"Confronta con un branch o un commit…" = "Compare with Branch or Commit…";
 "Confronta con:" = "Compare with:";
 "confronta due file" = "compares two files";
 "Confronta due file riga per riga (⇧F3)" = "Compare two files line by line (⇧F3)";
@@ -437,6 +440,7 @@
 "Impossibile spostare «%@» nel Cestino" = "Cannot move “%@” to the Trash";
 "Impostazioni" = "Settings";
 "Impostazioni…" = "Settings…";
+"In %@ questo file non c'era." = "This file was not in %@.";
 "In %@." = "To %@.";
 "In %@\n\nEsistente: %@\nNuovo: %@" = "In %@\n\nExisting: %@\nNew: %@";
 "In byte (%@)" = "In bytes (%@)";
@@ -735,6 +739,7 @@
 "Riprendi" = "Pop";
 "Riprendi le ultime messe da parte" = "Pop the Latest Stash";
 "Ripristina" = "Redo";
+"Rispetto a %1$@: %2$d file diversi, di cui %3$d nuovi; %4$d tolti (sono nell'altro pannello)" = "Compared with %1$@: %2$d files differ, %3$d of them new; %4$d removed (they are in the other panel)";
 "Risultati" = "Results";
 "Salta i file che git ignora (fuori da un repository: nascosti, dipendenze, build)" = "Skip the files git ignores (outside a repository: hidden ones, dependencies, builds)";
 "Salta tutti" = "Skip All";
@@ -863,6 +868,7 @@
 "Ultimi 7 giorni" = "Last 7 days";
 "Ultimo anno" = "Last year";
 "Un altro file della cartella avrebbe lo stesso nome." = "Another file of the folder would get the same name.";
+"Un branch, un tag o un commit (per esempio main, v1.0, HEAD~3): i file della cartella sono confrontati con com'erano lì." = "A branch, a tag or a commit (for example main, v1.0, HEAD~3): the files of the folder are compared with how they were there.";
 "Un file non può chiamarsi così." = "A file cannot have this name.";
 "Un file si apre nella sua cartella, con il cursore sopra; valgono anche gli indirizzi sftp://." = "A file opens in its folder, with the cursor on it; sftp:// addresses work too.";
 "Uscendo vengono interrotte; quello che hanno già fatto resta." = "Quitting stops them; what they have already done stays.";
@@ -903,9 +909,11 @@
 "«%@» non esiste nell'archivio." = "“%@” is not in the archive.";
 "«%@» non trovato" = "“%@” not found";
 "«%@» non è riuscito (codice %d)" = "“%@” failed (code %d)";
+"«%@» non è un branch, un tag o un commit di questo repository." = "“%@” is not a branch, a tag or a commit of this repository.";
 "«%@» non è un nome valido." = "“%@” is not a valid name.";
 "«%@» potrebbe contenere segreti" = "“%@” may hold secrets";
 "«%@» salvato su %@" = "“%@” saved to %@";
+"«%@» è nuovo" = "“%@” is new";
 "«%@» è un file speciale (socket o dispositivo) e non può essere copiato." = "“%@” is a special file (a socket or a device) and cannot be copied.";
 "«%@»: formato non supportato. Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z." = "“%@”: unsupported format. Use .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz or .7z.";
 "«%@»: origine e destinazione coincidono." = "“%@”: source and destination are the same.";

@@ -211,6 +211,7 @@ enum MainMenu {
         menu.addItem(item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:)), fkey(3), [.option]))
         menu.addItem(item(L("Mostra file modificati"), #selector(MainWindowController.gitShowChanges(_:)), "g", [.control]))
         menu.addItem(item(L("Mostra cronologia"), #selector(MainWindowController.gitHistory(_:)), "l", [.control]))
+        menu.addItem(item(L("Confronta con un branch o un commit…"), #selector(MainWindowController.gitCompareWithRef(_:)), "", []))
         menu.addItem(.separator())
         menu.addItem(item(L("Fetch"), #selector(MainWindowController.gitFetch(_:)), "", []))
         menu.addItem(item(L("Pull"), #selector(MainWindowController.gitPull(_:)), "", []))

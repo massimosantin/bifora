@@ -1005,3 +1005,32 @@ extension GitRepositoryTests {
         #expect(try Git.worktrees(in: repo).count == 1)
     }
 }
+
+@Suite struct GitCompareTests {
+    @Test func listsWhatChangedSinceACommit() throws {
+        guard Git.executable != nil else { return }
+        let box = try Sandbox()
+        let root = box.root
+        try box.file("a.txt", "one")
+        try box.file("b.txt", "two")
+        try box.file("docs/c.md", "three")
+        try Git.initialize(root)
+        _ = try Git.run(["-c", "user.email=t@example.com", "-c", "user.name=T", "add", "-A"], in: root)
+        _ = try Git.run(["-c", "user.email=t@example.com", "-c", "user.name=T", "commit", "-qm", "first"], in: root)
+        _ = try Git.run(["tag", "v1"], in: root)
+        try box.file("a.txt", "one, changed")
+        try FileManager.default.removeItem(at: box.url("b.txt"))
+        try box.file("docs/new.md", "new")
+
+        let commit = try Git.commit(named: "v1", in: root)
+        #expect(commit.subject == "first")
+        #expect(throws: GitError.self) { try Git.commit(named: "nope", in: root) }
+
+        let all = try Git.changes(since: "v1", under: "", in: root)
+        #expect(all.map(\.path) == ["a.txt", "b.txt", "docs/new.md"])
+        #expect(all.map(\.change) == [.modified, .deleted, .added])
+        #expect(try Git.changes(since: "v1", under: "docs", in: root).map(\.path) == ["docs/new.md"])
+        #expect(try Git.contents(of: "a.txt", at: "v1", in: root) == Data("one".utf8))
+        #expect(try Git.contents(of: "docs/new.md", at: "v1", in: root) == nil)
+    }
+}

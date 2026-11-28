@@ -310,7 +310,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
              #selector(gitCommit(_:)), #selector(gitDiff(_:)), #selector(gitShowChanges(_:)),
              #selector(gitHistory(_:)), #selector(gitFetch(_:)), #selector(gitPull(_:)),
              #selector(gitPush(_:)), #selector(gitStashPush(_:)), #selector(gitIgnore(_:)),
-             #selector(gitShowStatus(_:)):
+             #selector(gitShowStatus(_:)), #selector(gitCompareWithRef(_:)):
             return canPerformGit(action)
         case #selector(compareDirectories(_:)):
             return !leftPane.current.isShowingHistory && !rightPane.current.isShowingHistory
@@ -1103,6 +1103,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// panel; or the file under the cursor and, in the other panel, the
     /// file of the same name, or else the one under its cursor.
     @objc func compareFiles(_ sender: Any?) {
+        if compareWithRef() { return }
         guard let (first, second) = filesToCompare() else {
             Prompt.inform(
                 title: L("Quali file confronto?"),
