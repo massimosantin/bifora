@@ -62,6 +62,10 @@ enum MainMenu {
         menu.addItem(item(L("Mostra nel Finder"), #selector(MainWindowController.revealInFinder(_:)), "r", [.command, .shift]))
         menu.addItem(item(L("Copia percorso"), #selector(MainWindowController.copyPath(_:)), "c", [.command, .option]))
         menu.addItem(item(L("Copia come contesto"), #selector(MainWindowController.copyAsContext(_:)), "c", [.command, .option, .shift]))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Checksum…"), #selector(MainWindowController.showChecksums(_:)), "", []))
+        menu.addItem(item(L("Crea collegamento simbolico…"), #selector(MainWindowController.makeSymbolicLink(_:)), fkey(5), [.control, .shift]))
+        menu.addItem(item(L("Rendi eseguibile o no"), #selector(MainWindowController.toggleExecutable(_:)), "", []))
         return menu
     }
 

@@ -129,6 +129,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `compare:` print their status lines, `builtInViewer=on` sets what
     /// F3 opens, `footer:` prints the status line of the active panel,
     /// `pasteboard:` the text copied, `editor=<bundle id>` the editor of F4,
+    /// `showChecksums:` opens the checksums of the files, `checksums:` prints
+    /// them, `checksumCompare:<value>` compares them,
     /// `searchInFiles:` opens Search in Files, `codeSearch:…` fills and runs it,
     /// `codeSearchText:` prints it, `codeSearchOpen:3` and `codeSearchView:3`
     /// open a row in the editor and in the viewer,
@@ -337,6 +339,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ViewerWindowController.debugFrontmost?.debugSetMode(Int(action.dropFirst(11)) ?? 0)
             } else if action == "viewerFollow:" {
                 ViewerWindowController.debugFrontmost?.debugFollow()
+            } else if action == "checksums:" {
+                FileHandle.standardError.write(Data("checksums:\n\(ChecksumWindowController.debugFrontmost?.debugText ?? "(none)")\n".utf8))
+            } else if action.hasPrefix("checksumCompare:") {
+                ChecksumWindowController.debugFrontmost?.debugCompare(String(action.dropFirst(16)))
             } else if action.hasPrefix("codeSearch:") {
                 // codeSearch:text|files|regex|case|word|context|ignored
                 CodeSearchWindowController.shared.debugSearch(
@@ -572,6 +578,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 (ViewerWindowController.debugFrontmost?.window, "-viewer.png"),
                 (CompareWindowController.debugFrontmost?.window, "-compare.png"),
                 (CodeSearchWindowController.shared.window, "-codesearch.png"),
+                (ChecksumWindowController.debugFrontmost?.window, "-checksum.png"),
             ] {
                 guard let window, window.isVisible, let frame = window.contentView?.superview,
                       let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { continue }

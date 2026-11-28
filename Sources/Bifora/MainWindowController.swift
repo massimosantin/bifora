@@ -282,7 +282,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return !active.isShowingHistory
         // Archives are read-only.
         case #selector(moveFiles(_:)), #selector(renameFile(_:)), #selector(newFolder(_:)), #selector(copyAsContext(_:)),
-             #selector(multiRename(_:)),
+             #selector(multiRename(_:)), #selector(showChecksums(_:)), #selector(makeSymbolicLink(_:)),
+             #selector(toggleExecutable(_:)),
              #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)),
              #selector(packFiles(_:)), #selector(paste(_:)):
             return active.archive == nil && !active.isShowingHistory
@@ -408,6 +409,70 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         MultiRenameController.show(items.map { RenameEntry(url: $0.url, modified: $0.modified) }, on: window) { [weak self] in
             self?.refresh(nil)
+        }
+    }
+
+    /// File → Checksums: of the marked files, or of the one under the
+    /// cursor; on a file of checksums, the files it lists are checked.
+    @objc func showChecksums(_ sender: Any?) {
+        let panel = active
+        let marked = panel.markedItems.filter { !$0.isDirectory }
+        let files = !marked.isEmpty ? marked
+            : panel.cursorItem.flatMap { $0.isDirectory || $0.isParentEntry ? nil : [$0] } ?? []
+        guard panel.archive == nil, !panel.isShowingHistory, !files.isEmpty else {
+            NSSound.beep()
+            return
+        }
+        if files.count == 1, ChecksumFile.isChecksumFile(named: files[0].name),
+           let text = try? String(contentsOf: files[0].url, encoding: .utf8), !ChecksumFile.parse(text).isEmpty {
+            ChecksumWindowController.show(verifying: files[0].url)
+        } else {
+            ChecksumWindowController.show(computing: files.map(\.url))
+        }
+    }
+
+    /// File → Make Symbolic Link (Ctrl+Shift+F5): a link to the file or
+    /// folder under the cursor, in the folder of the other panel.
+    @objc func makeSymbolicLink(_ sender: Any?) {
+        let panel = active, opposite = other
+        guard panel.archive == nil, !panel.isShowingHistory, opposite.archive == nil, !opposite.isShowingHistory,
+              !opposite.isShowingResults, let item = panel.cursorItem, !item.isParentEntry else {
+            NSSound.beep()
+            return
+        }
+        let proposed = opposite.currentURL.appendingPathComponent(item.url.lastPathComponent).path
+        guard let typed = Prompt.text(
+            title: L("Crea collegamento simbolico"),
+            message: L("Collegamento a %@, da creare in:", (item.url.path as NSString).abbreviatingWithTildeInPath),
+            defaultValue: proposed, okTitle: L("Crea"))?.trimmingCharacters(in: .whitespaces), !typed.isEmpty else { return }
+        let link = URL(fileURLWithPath: (typed as NSString).expandingTildeInPath)
+        do {
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: item.url)
+        } catch {
+            Prompt.error(error)
+        }
+        refresh(nil)
+    }
+
+    /// File → Make Executable or Not: the executable bits of the marked
+    /// files, or of the one under the cursor, added where they can read, or
+    /// taken away when all of them already are executable.
+    @objc func toggleExecutable(_ sender: Any?) {
+        let panel = active
+        let marked = panel.markedItems.filter { !$0.isDirectory }
+        let files = !marked.isEmpty ? marked
+            : panel.cursorItem.flatMap { $0.isDirectory || $0.isParentEntry ? nil : [$0] } ?? []
+        guard panel.archive == nil, !panel.isShowingHistory, !files.isEmpty else {
+            NSSound.beep()
+            return
+        }
+        do {
+            let executable = try FileUtilities.toggleExecutable(files.map(\.url))
+            refresh(nil)
+            panel.showNotice(executable
+                ? L("Resi eseguibili: %@", String(files.count)) : L("Non più eseguibili: %@", String(files.count)))
+        } catch {
+            Prompt.error(error)
         }
     }
 

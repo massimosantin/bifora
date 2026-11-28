@@ -42,6 +42,7 @@
 "aggiunto" = "added";
 "Al massimo" = "At most";
 "Al posto di Quick Look: il testo con i colori della sintassi e i numeri di riga, la vista esadecimale, JSON e property list impaginati, i file che crescono seguiti come con tail -f. Immagini, PDF, audio e video restano in Quick Look. Il visualizzatore si apre anche dal menu File, con Visualizza con Bifora." = "Instead of Quick Look: text with syntax colours and line numbers, a hexadecimal view, JSON and property lists laid out, growing files followed as with tail -f. Pictures, PDFs, audio and video stay in Quick Look. The viewer also opens from the File menu, with View in Bifora.";
+"Algoritmo:" = "Algorithm:";
 "Almeno" = "At least";
 "Altra applicazione…" = "Other Application…";
 "Annulla azione" = "Undo";
@@ -73,6 +74,7 @@
 "Branch dei remote" = "Remote Branches";
 "Branch: %@" = "Branch: %@";
 "byte" = "bytes";
+"Calcolo: %@ di %@ file…" = "Computing: %@ of %@ files…";
 "Cambia" = "Change";
 "Cambia indirizzo" = "Change Address";
 "Cambia indirizzo…" = "Change Address…";
@@ -96,6 +98,11 @@
 "Cerca nel testo…" = "Search in Files…";
 "Cerca un testo nelle righe dei file (⇧⌘F)" = "Search for a text in the lines of the files (⇧⌘F)";
 "Cerca:" = "Find:";
+"Checksum" = "Checksum";
+"Checksum atteso" = "Expected Checksum";
+"Checksum di %@" = "Checksums of %@";
+"Checksum di %@ file" = "Checksums of %@ Files";
+"Checksum…" = "Checksums…";
 "Chiudi l'output" = "Close the output";
 "Chiudi le altre schede" = "Close Other Tabs";
 "Chiudi scheda (⌘W)" = "Close tab (⌘W)";
@@ -109,6 +116,7 @@
 "Clonazione in corso" = "Cloning";
 "codice di uscita %d" = "exit code %d";
 "Codifica dei caratteri" = "Text encoding";
+"Collegamento a %@, da creare in:" = "Link to %@, to be made at:";
 "Colori" = "Colours";
 "Colori della sintassi" = "Syntax colours";
 "Comandi" = "Commands";
@@ -127,6 +135,7 @@
 "Comprimi" = "Pack";
 "Comprimi…" = "Pack…";
 "Conflitti: %@ (in rosso)" = "Conflicts: %@ (in red)";
+"Confronta con:" = "Compare with:";
 "Confronta due file riga per riga (⇧F3)" = "Compare two files line by line (⇧F3)";
 "Confronta file" = "Compare Files";
 "Confronto: %@ ↔ %@" = "Comparison: %@ ↔ %@";
@@ -145,6 +154,7 @@
 "Contrai" = "Minimize";
 "Copia come contesto" = "Copy as Context";
 "Copia come contesto:" = "Copy as Context:";
+"Copia i checksum scelti, o tutti, come li scrive shasum" = "Copy the checksums chosen, or all, as shasum writes them";
 "Copia i file con il loro percorso, per una chat con un modello linguistico (⌥⇧⌘C)" = "Copy the files with their paths, for a chat with a language model (⌥⇧⌘C)";
 "Copia il percorso negli appunti (⌥⌘C)" = "Copies the path to the clipboard (⌥⌘C)";
 "Copia in corso" = "Copying";
@@ -153,7 +163,12 @@
 "Copia" = "Copy";
 "copiato" = "copied";
 "Copia…" = "Copy…";
+"corrisponde" = "matches";
+"Corrisponde: %@ di %@" = "Matching: %@ of %@";
+"Corrispondono: %@; diversi: %@; assenti o illeggibili: %@" = "Matching: %@; different: %@; missing or unreadable: %@";
 "Cosa è cambiato" = "What Changed";
+"Crea collegamento simbolico" = "Make Symbolic Link";
+"Crea collegamento simbolico…" = "Make Symbolic Link…";
 "Crea repository" = "Create Repository";
 "Crea repository…" = "Create Repository…";
 "Crea un commit (⇧⌘K)" = "Makes a commit (⇧⌘K)";
@@ -185,6 +200,7 @@
 "Dimensioni: %@ e %@." = "Sizes: %@ and %@.";
 "Dimentica i worktree spariti" = "Forget Worktrees That Are Gone";
 "Distingui maiuscole e minuscole" = "Match case";
+"diverso" = "different";
 "Documenti" = "Documents";
 "Download" = "Downloads";
 "Duplica scheda" = "Duplicate Tab";
@@ -212,6 +228,7 @@
 "Esegui nel Terminale" = "Run in Terminal";
 "Esegui" = "Run";
 "Esempio:" = "Example:";
+"Esito" = "Result";
 "Espressione regolare" = "Regular expression";
 "Espressione regolare ($1 nella sostituzione)" = "Regular expression ($1 in the replacement)";
 "Espressione regolare non valida: %@" = "Invalid regular expression: %@";
@@ -239,6 +256,7 @@
 "ferma alle prime %@" = "stopped at the first %@";
 "Fetch" = "Fetch";
 "Fetch in corso" = "Fetching";
+"File assente" = "File missing";
 "File binari: confrontati byte per byte." = "Binary files: compared byte by byte.";
 "File copiati come contesto: %@, circa %@ token" = "Files copied as context: %@, about %@ tokens";
 "file grande: mostrato una riga alla volta" = "large file: shown a line at a time";
@@ -248,6 +266,7 @@
 "File" = "File";
 "File troppo grandi per il confronto riga per riga: confrontati byte per byte." = "Files too large to compare line by line: compared byte by byte.";
 "File → Copia come contesto (⌥⇧⌘C) mette negli appunti i file segnati con il loro percorso, pronti da incollare in una chat con un modello linguistico. Le cartelle portano i file che contengono: in un repository quelli che git non ignora, altrove tutti tranne i nascosti e le cartelle delle dipendenze e delle build. Restano fuori i file binari e quelli oltre 256 KB; il testo si ferma a 1 MB." = "File → Copy as Context (⌥⇧⌘C) puts the marked files on the clipboard with their paths, ready to paste into a chat with a language model. Folders bring the files they contain: in a repository those git does not ignore, elsewhere all but hidden ones and the folders of dependencies and builds. Binary files and files over 256 KB are left out; the text stops at 1 MB.";
+"File: %@" = "Files: %@";
 "File: %@; cambiano nome: %@" = "Files: %@; renamed: %@";
 "Finder" = "Finder";
 "Fine" = "Done";
@@ -278,6 +297,7 @@
 "Il testo è uguale; cambia solo il modo di andare a capo (%@ e %@)." = "The text is the same; only the line endings differ (%@ and %@).";
 "Il testo è uguale; cambiano i byte (codifica, BOM o fine del file)." = "The text is the same; the bytes differ (encoding, BOM or end of file).";
 "illeggibile" = "unreadable";
+"illeggibili: %@" = "unreadable: %@";
 "Impaginazione…" = "Laying out…";
 "Impossibile spostare «%@» nel Cestino" = "Cannot move “%@” to the Trash";
 "Impostazioni" = "Settings";
@@ -294,6 +314,7 @@
 "In:" = "In:";
 "Includi tutte le modifiche, anche i file nuovi" = "Include every change, new files too";
 "Incolla" = "Paste";
+"Incolla qui il checksum atteso" = "Paste the expected checksum here";
 "Indica una dimensione valida." = "Enter a valid size.";
 "Indietro" = "Back";
 "Indirizzo del repository da clonare (per esempio git@github.com:nome/progetto.git):" = "Address of the repository to clone (for example git@github.com:name/project.git):";
@@ -381,6 +402,7 @@
 "Nessun branch: commit %@" = "No branch: commit %@";
 "Nessun commit" = "No commits yet";
 "Nessun editor scelto" = "No editor chosen";
+"Nessun file corrisponde." = "No file matches.";
 "Nessun file di testo da copiare." = "No text files to copy.";
 "Nessun segnalibro" = "No bookmarks";
 "Nessun server trovato" = "No servers found";
@@ -398,6 +420,7 @@
 "Nome:" = "Name:";
 "Non in stage" = "Not staged";
 "Non in stage: %@" = "Not staged: %@";
+"Non più eseguibili: %@" = "No longer executable: %@";
 "Non segue un branch remoto" = "Tracks no remote branch";
 "Non tracciati" = "Untracked";
 "Non tracciato" = "Untracked";
@@ -419,6 +442,7 @@
 "Nuovo worktree…" = "New Worktree…";
 "Offset in esadecimale:" = "Offset in hexadecimal:";
 "Oggi" = "Today";
+"Ogni file è confrontato con il checksum della lista." = "Each file is compared with its checksum in the list.";
 "oltre il limite di %@" = "past the limit of %@";
 "Operazione annullata." = "Operation cancelled.";
 "Operazione non riuscita" = "The operation failed";
@@ -449,7 +473,9 @@
 "Qualsiasi dimensione" = "Any size";
 "Radice del disco" = "Disk Root";
 "Remote" = "Remotes";
+"Rendi eseguibile o no" = "Make Executable or Not";
 "Repository: %@" = "Repository: %@";
+"Resi eseguibili: %@" = "Made executable: %@";
 "Rete" = "Network";
 "Riavvia ora" = "Restart Now";
 "Ricarica" = "Reload";
@@ -488,6 +514,8 @@
 "Salta i file che git ignora (fuori da un repository: nascosti, dipendenze, build)" = "Skip the files git ignores (outside a repository: hidden ones, dependencies, builds)";
 "Salta tutti" = "Skip All";
 "Salta" = "Skip";
+"Salva i checksum in un file, come li scrive shasum" = "Save the checksums to a file, as shasum writes them";
+"Salva…" = "Save…";
 "Scambia i due pannelli (⌘U)" = "Swaps the two panels (⌘U)";
 "Scambia pannelli" = "Swap Panels";
 "Scambia" = "Swap";
@@ -580,6 +608,7 @@
 "Vai" = "Go";
 "Vai alla riga" = "Go to Line";
 "Valgono nel visualizzatore e, tranne l'andare a capo, anche nel confronto dei file (File → Confronta file, ⇧F3). Con ⌘+ e ⌘− si cambia la dimensione del testo." = "They apply in the viewer and, wrapping aside, in the comparison of files too (File → Compare Files, ⇧F3). ⌘+ and ⌘− change the size of the text.";
+"Verifica di %@" = "Verification of %@";
 "Viene eliminato solo qui, non sui remote." = "It is deleted only here, not on the remotes.";
 "Vista" = "View";
 "Visualizza" = "View";

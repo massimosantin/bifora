@@ -131,6 +131,12 @@ from, and the measure of the two lights.
   date), search and replace with regular expressions, and capitals. A
   preview shows every new name and the conflicts in red before anything is
   touched; names swapped between files work, and the renaming can be undone.
+- **Checksums and small tools.** File → Checksums computes MD5, SHA-1,
+  SHA-256 and SHA-512 of the marked files, compares them with a value
+  pasted in, copies or saves them as `shasum` does; on a `.sha256` or
+  `SHA256SUMS` file it checks the files listed. Make Symbolic Link
+  (Ctrl+Shift+F5) links the file under the cursor into the other panel;
+  Make Executable or Not sets or clears the executable bits.
 - **Your editor.** Choose Visual Studio Code, Cursor, Zed, Xcode, TextMate,
   Sublime Text, BBEdit, a JetBrains IDE or any other application for F4,
   which then opens the marked files in it; Option+F4 opens the folder (or

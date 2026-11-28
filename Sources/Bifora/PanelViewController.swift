@@ -1168,6 +1168,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             (L("Mostra nel Finder"), #selector(MainWindowController.revealInFinder(_:))),
             (L("Copia percorso"), #selector(MainWindowController.copyPath(_:))),
             (L("Copia come contesto"), #selector(MainWindowController.copyAsContext(_:))),
+            (L("Checksum…"), #selector(MainWindowController.showChecksums(_:))),
         ]
         for entry in entries {
             if let (title, action) = entry {

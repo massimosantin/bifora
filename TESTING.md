@@ -208,6 +208,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Recent changes | The moment from which changes count (period or mark), files changed after it, folders with a change deep inside, a file removed, changes inside `.git` left out, the limit of entries looked at. |
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
+| Checksums and utilities | MD5, SHA-1, SHA-256, SHA-512 of known texts and of an empty file, a file read in several pieces with progress, cancelled; checksums compared whatever their capitals and spaces; files of checksums in the GNU and BSD forms with comments and bad lines; executable bits added where reading is allowed and taken away; relative paths between folders. |
 | Multi-rename | Masks with the name, letters of it, the extension, the counter (start, step, digits, negative), the folder and the date; unknown and unclosed placeholders left as written; plain and regular-expression replacement with groups, case and its absence; small, capital, first-letter and word capitals; conflicts between new names, with files on disk, with names that cannot be, a broken regular expression; names swapped, capitals changed, undo, a file gone in the meantime. |
 | Editors | How each kind of editor opens a file at a line: `vscode://` URLs with spaces escaped, TextMate's `txmt://` with the file URL inside, `xed --line`, a JetBrains executable with `--line`, a tool missing from the bundle and an unknown editor falling back to opening the file. |
 | Viewer and comparison of files | Text told from binary data, the encoding guessed (byte order marks, UTF-8 cut at the end of a sample, Windows Latin 1), bytes decoded without losing the rest of the text, characters cut in two kept for later, line endings, lines split; the index of the lines of a large file read in pieces; the language of a file from its name; colours of code (comments, strings over several lines, escapes, numbers, keywords, `#` in a shell), of JSON keys, YAML, INI sections, XML tags, Markdown, patches and logs; JSON laid out with keys in order and empty containers kept, binary property lists as XML; hexadecimal rows; two texts lined up (changed, added, removed lines, runs of differences, whitespace ignored), the changed part of a line, the first byte where two files differ. |
@@ -564,6 +565,18 @@ Left panel on the `Sources` folder of this repository.
 | T-03 | Select a result and press F3; Return; Show in Panel. | The viewer opens on that line, selected; the editor of the settings opens at the line; the active panel goes to the file. | scripted (F3) |
 | T-04 | Search a common word in a large tree (your home folder) and press Esc or Stop. | Results appear file by file while it runs; it stops at once, "stopped" in the status line. | never |
 | T-05 | Untick "Skip the files git ignores" in a repository with a `build/` folder. | Files inside `build/` and other ignored ones are searched too. | never |
+
+### 12i. Checksums and utilities
+
+Setup: in a test folder `abc.txt` containing `abc`, `b.txt`, a `run.sh` with permissions 644, and a `SHA256SUMS` listing `abc.txt` with its right SHA-256, `b.txt` with a wrong one and `missing.txt`. The other panel on an empty folder.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| K-01 | Mark `abc.txt` and `b.txt`, File → Checksums…; paste `BA7816BF…15AD` in Compare with. | A window computes them (SHA-256 shown; MD5, SHA-1, SHA-512 a menu away); `abc.txt` matches in green, `b.txt` differs in red; the status line says one of two matches. | scripted |
+| K-02 | Copy; Save…. | The clipboard and the saved file hold `hash  name` lines, as `shasum -a 256` writes them; the name proposed is `SHA256SUMS`, or `name.sha256` for one file. | never |
+| K-03 | Checksums on `SHA256SUMS`. | A verification: `abc.txt` matches, `b.txt` differs, `missing.txt` is missing; the status line in red counts them. | scripted |
+| K-04 | Make Executable or Not on `run.sh`, twice. | `rwxr-xr-x`, then `rw-r--r--`; the status line says which. | scripted (first time) |
+| K-05 | Make Symbolic Link (Ctrl+Shift+F5) on `abc.txt`. | Asks where, proposing the folder of the other panel; the link appears there, pointing at the file. | scripted |
 
 ### 13. Bookmarks
 
