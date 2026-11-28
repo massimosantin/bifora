@@ -15,6 +15,11 @@ public final class FileOperation: @unchecked Sendable {
         /// 0...1, or nil while the amount of work is unknown.
         public let fraction: Double?
         public let currentName: String
+
+        public init(fraction: Double?, currentName: String) {
+            self.fraction = fraction
+            self.currentName = currentName
+        }
     }
 
     public struct Failure: Sendable {

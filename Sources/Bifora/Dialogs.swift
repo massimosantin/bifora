@@ -141,13 +141,28 @@ enum Prompt {
     }
 
     static func conflict(source: URL, destination: URL) -> FileOperation.ConflictChoice {
+        conflict(name: destination.lastPathComponent,
+                 folder: (destination.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath,
+                 existing: describe(destination), incoming: describe(source))
+    }
+
+    /// A file being copied is where another one is already: anywhere,
+    /// a server included, described by the caller.
+    static func conflict(name: String, folder: String, existing: String, incoming: String) -> FileOperation.ConflictChoice {
+        #if DEBUG
+        // Scripted: overwrite, overwriteAll, skip, skipAll or cancel.
+        if let scripted = DebugScript.nextAnswer(defaultValue: "skip") {
+            FileHandle.standardError.write(Data("conflitto: \(name) → \(scripted)\n".utf8))
+            let choices: [String: FileOperation.ConflictChoice] = [
+                "overwrite": .overwrite, "overwriteAll": .overwriteAll, "skip": .skip, "skipAll": .skipAll,
+            ]
+            return choices[scripted] ?? .cancel
+        }
+        #endif
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = L("«%@» esiste già", destination.lastPathComponent)
-        alert.informativeText = L(
-            "In %@\n\nEsistente: %@\nNuovo: %@",
-            (destination.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath,
-            describe(destination), describe(source))
+        alert.messageText = L("«%@» esiste già", name)
+        alert.informativeText = L("In %@\n\nEsistente: %@\nNuovo: %@", folder, existing, incoming)
         let choices: [(String, FileOperation.ConflictChoice)] = [
             (L("Sovrascrivi"), .overwrite),
             (L("Sovrascrivi tutti"), .overwriteAll),
@@ -210,6 +225,13 @@ enum Prompt {
         alert.buttons[3].keyEquivalent = "\u{1b}"
         let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
         return choices.indices.contains(index) ? choices[index].1 : .cancel
+    }
+
+    /// Size and date, for the two sides of a conflict.
+    static func describe(_ facts: FileFacts) -> String {
+        var parts: [String] = [facts.isDirectory ? L("cartella") : Format.bytes(facts.size)]
+        if let date = facts.modified { parts.append(Format.date(date)) }
+        return parts.joined(separator: ", ")
     }
 
     private static func describe(_ url: URL) -> String {

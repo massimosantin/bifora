@@ -1024,6 +1024,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// unless one is chosen).
     @objc func editFile(_ sender: Any?) {
         let panel = active
+        if panel.remote != nil {
+            remoteEdit()
+            return
+        }
         let marked = panel.markedItems.filter { !$0.isDirectory }
         let files = !marked.isEmpty ? marked.map(\.url)
             : panel.cursorItem.flatMap { $0.isParentEntry || $0.isDirectory ? nil : [$0.url] } ?? []

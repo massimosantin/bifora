@@ -282,6 +282,20 @@ public final class SFTPConnection: @unchecked Sendable {
         return result.output
     }
 
+    /// Runs commands as `run` does, calling `onCommand` with the index of
+    /// each one as sftp starts it: what a progress bar needs.
+    public func run(_ commands: [String], onCommand: @escaping (Int) -> Void) throws {
+        try connect()
+        let input = Data((commands.joined(separator: "\n") + "\n").utf8)
+        var index = -1
+        let result = try run("/usr/bin/sftp", sftpArguments(), input: input, timeout: timeout) { line in
+            guard line.hasPrefix("sftp> ") else { return }
+            index += 1
+            onCommand(index)
+        }
+        guard result.status == 0 else { throw SFTPError.failed(Self.reason(result.errors)) }
+    }
+
     public func list(_ path: String) throws -> [RemoteEntry] {
         SFTPListing.parse(try run([SFTPCommand.list(path)]))
     }
@@ -312,7 +326,9 @@ public final class SFTPConnection: @unchecked Sendable {
         let errors: String
     }
 
-    private func run(_ tool: String, _ arguments: [String], input: Data? = nil, timeout: TimeInterval) throws -> Result {
+    private func run(
+        _ tool: String, _ arguments: [String], input: Data? = nil, timeout: TimeInterval, onLine: ((String) -> Void)? = nil
+    ) throws -> Result {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = arguments
@@ -366,7 +382,23 @@ public final class SFTPConnection: @unchecked Sendable {
                 errorData = errors.fileHandleForReading.readDataToEndOfFile()
                 reader.leave()
             }
-            outputData = output.fileHandleForReading.readDataToEndOfFile()
+            if let onLine {
+                // Line by line as sftp writes them: each command it starts
+                // is echoed first.
+                var pending = Data()
+                while true {
+                    let chunk = output.fileHandleForReading.availableData
+                    if chunk.isEmpty { break }
+                    outputData.append(chunk)
+                    pending.append(chunk)
+                    while let newline = pending.firstIndex(of: 10) {
+                        onLine(String(decoding: pending[pending.startIndex..<newline], as: UTF8.self))
+                        pending = Data(pending[(newline + 1)...])
+                    }
+                }
+            } else {
+                outputData = output.fileHandleForReading.readDataToEndOfFile()
+            }
             reader.wait()
             process.waitUntilExit()
         }
@@ -415,6 +447,271 @@ extension SFTPConnection {
             onItem(url.lastPathComponent)
             let target = directory.hasSuffix("/") ? directory + url.lastPathComponent : directory + "/" + url.lastPathComponent
             try run([SFTPCommand.upload(url.path, to: target)])
+        }
+    }
+}
+
+
+/// A file or folder somewhere under a folder of a server.
+public struct RemoteTreeEntry: Equatable, Sendable {
+    /// Absolute on the server.
+    public let path: String
+    /// From the folder the tree was read from.
+    public let relative: String
+    public let isDirectory: Bool
+    public let size: Int64
+    public let modified: Date?
+
+    public init(path: String, relative: String, isDirectory: Bool, size: Int64, modified: Date?) {
+        self.path = path
+        self.relative = relative
+        self.isDirectory = isDirectory
+        self.size = size
+        self.modified = modified
+    }
+}
+
+extension SFTPConnection {
+    /// Everything under the folder `root`, read a level at a time: one run
+    /// of sftp lists every folder of a level. Folders that cannot be read
+    /// are left out.
+    public func tree(_ root: String) throws -> [RemoteTreeEntry] {
+        var entries: [RemoteTreeEntry] = []
+        var level = [(path: root, relative: "")]
+        while !level.isEmpty {
+            let output = try run(level.map { "-" + SFTPCommand.list($0.path.hasSuffix("/") ? $0.path : $0.path + "/") })
+            // Each listing comes after the echo of its command.
+            var sections: [[Substring]] = []
+            for line in output.split(separator: "\n", omittingEmptySubsequences: false) {
+                if line.hasPrefix("sftp> ") {
+                    sections.append([])
+                } else if !sections.isEmpty {
+                    sections[sections.count - 1].append(line)
+                }
+            }
+            var next: [(path: String, relative: String)] = []
+            for (folder, lines) in zip(level, sections) {
+                for entry in SFTPListing.parse(lines.joined(separator: "\n")) {
+                    let path = folder.path.hasSuffix("/") ? folder.path + entry.name : folder.path + "/" + entry.name
+                    let relative = folder.relative.isEmpty ? entry.name : folder.relative + "/" + entry.name
+                    entries.append(RemoteTreeEntry(
+                        path: path, relative: relative, isDirectory: entry.isDirectory, size: entry.size, modified: entry.modified))
+                    if entry.isDirectory { next.append((path, relative)) }
+                }
+            }
+            level = next
+        }
+        return entries
+    }
+}
+
+/// What there is at a path: enough to tell a file from a folder and to
+/// describe both sides of a conflict.
+public struct FileFacts: Equatable, Sendable {
+    public let isDirectory: Bool
+    public let size: Int64
+    public let modified: Date?
+
+    public init(isDirectory: Bool, size: Int64 = 0, modified: Date? = nil) {
+        self.isDirectory = isDirectory
+        self.size = size
+        self.modified = modified
+    }
+
+    /// What is at a local path; nil when nothing is.
+    public static func local(_ path: String) -> FileFacts? {
+        let url = URL(fileURLWithPath: path)
+        guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]) else { return nil }
+        return FileFacts(isDirectory: values.isDirectory == true, size: Int64(values.fileSize ?? 0), modified: values.contentModificationDate)
+    }
+}
+
+/// One step of a copy between this Mac and a server: a folder to make or
+/// a file to copy, with its size for the progress.
+public struct TransferStep: Equatable, Sendable {
+    public enum Kind: Sendable { case makeLocalFolder, makeRemoteFolder, download, upload }
+
+    public let kind: Kind
+    /// Where it comes from: remote for a download, local for an upload;
+    /// for a folder, the folder it mirrors (empty when there is none).
+    public let source: String
+    /// Where it goes: local path for a download, remote for an upload.
+    public let target: String
+    public let size: Int64
+    public let modified: Date?
+
+    public init(kind: Kind, source: String = "", target: String, size: Int64 = 0, modified: Date? = nil) {
+        self.kind = kind
+        self.source = source
+        self.target = target
+        self.size = size
+        self.modified = modified
+    }
+
+    public var name: String { (target as NSString).lastPathComponent }
+    public var copiesFile: Bool { kind == .download || kind == .upload }
+    public var facts: FileFacts { FileFacts(isDirectory: !copiesFile, size: size, modified: modified) }
+}
+
+/// Copies planned file by file, so that each conflict can be decided and
+/// the progress shown.
+public enum SFTPTransfer {
+    static func join(_ folder: String, _ name: String) -> String {
+        folder.hasSuffix("/") ? folder + name : folder + "/" + name
+    }
+
+    /// Files and folders of a server (`trees` holds what is under each
+    /// folder, by its path) into a local folder.
+    public static func downloadSteps(_ items: [RemoteTreeEntry], trees: [String: [RemoteTreeEntry]], into folder: URL) -> [TransferStep] {
+        var steps: [TransferStep] = []
+        for item in items {
+            let target = join(folder.path, (item.path as NSString).lastPathComponent)
+            guard item.isDirectory else {
+                steps.append(TransferStep(kind: .download, source: item.path, target: target, size: item.size, modified: item.modified))
+                continue
+            }
+            steps.append(TransferStep(kind: .makeLocalFolder, source: item.path, target: target))
+            for entry in trees[item.path] ?? [] {
+                let place = join(target, entry.relative)
+                steps.append(entry.isDirectory
+                    ? TransferStep(kind: .makeLocalFolder, source: entry.path, target: place)
+                    : TransferStep(kind: .download, source: entry.path, target: place, size: entry.size, modified: entry.modified))
+            }
+        }
+        return steps
+    }
+
+    /// Local files and folders into a folder of a server.
+    public static func uploadSteps(_ urls: [URL], into folder: String) -> [TransferStep] {
+        var steps: [TransferStep] = []
+        let fm = FileManager.default
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+        for url in urls {
+            let target = join(folder, url.lastPathComponent)
+            var isDirectory: ObjCBool = false
+            guard fm.fileExists(atPath: url.path, isDirectory: &isDirectory) else { continue }
+            guard isDirectory.boolValue else {
+                let values = try? url.resourceValues(forKeys: Set(keys))
+                steps.append(TransferStep(kind: .upload, source: url.path, target: target,
+                                          size: Int64(values?.fileSize ?? 0), modified: values?.contentModificationDate))
+                continue
+            }
+            steps.append(TransferStep(kind: .makeRemoteFolder, source: url.path, target: target))
+            guard let walker = fm.enumerator(at: url, includingPropertiesForKeys: keys, options: []) else { continue }
+            let base = url.standardizedFileURL.resolvingSymlinksInPath().path
+            for case let file as URL in walker {
+                let path = file.standardizedFileURL.resolvingSymlinksInPath().path
+                let relative = path.hasPrefix(base + "/") ? String(path.dropFirst(base.count + 1)) : file.lastPathComponent
+                let values = try? file.resourceValues(forKeys: Set(keys))
+                if values?.isDirectory == true {
+                    steps.append(TransferStep(kind: .makeRemoteFolder, source: file.path, target: join(target, relative)))
+                } else if values?.isRegularFile == true {
+                    steps.append(TransferStep(kind: .upload, source: file.path, target: join(target, relative),
+                                              size: Int64(values?.fileSize ?? 0), modified: values?.contentModificationDate))
+                }
+            }
+        }
+        return steps
+    }
+
+    /// From one server to another through a local folder: what the
+    /// download into `staging` puts there is then uploaded into `folder`.
+    public static func uploadSteps(mirroring downloads: [TransferStep], from staging: URL, into folder: String) -> [TransferStep] {
+        downloads.map { step in
+            let relative = String(step.target.dropFirst(staging.path.count).drop { $0 == "/" })
+            return TransferStep(kind: step.copiesFile ? .upload : .makeRemoteFolder, source: step.target,
+                                target: join(folder, relative), size: step.size, modified: step.modified)
+        }
+    }
+
+    /// The steps left once the places that are taken have been decided:
+    /// `decide` says whether a file that is there already is replaced (it
+    /// may throw to stop everything). A folder that exists is merged with;
+    /// a file where a folder goes, or a folder where a file goes, cannot be
+    /// replaced: that step (for a folder, with all it holds) is left out and
+    /// its place listed in `blocked`.
+    public static func resolve(
+        _ steps: [TransferStep], existing: (String) -> FileFacts?, decide: (TransferStep, FileFacts) throws -> Bool
+    ) rethrows -> (steps: [TransferStep], blocked: [String]) {
+        var kept: [TransferStep] = []
+        var blocked: [String] = []
+        var blockedFolders: [String] = []
+        for step in steps {
+            if blockedFolders.contains(where: { step.target.hasPrefix($0 + "/") }) { continue }
+            guard let found = existing(step.target) else {
+                kept.append(step)
+                continue
+            }
+            if step.copiesFile == found.isDirectory {
+                blocked.append(step.target)
+                if !step.copiesFile { blockedFolders.append(step.target) }
+            } else if !step.copiesFile {
+                kept.append(step)
+            } else if try decide(step, found) {
+                kept.append(step)
+            }
+        }
+        return (kept, blocked)
+    }
+
+    /// The sftp commands of the steps that run on the server: copies keep
+    /// their dates; a folder that exists already is not an error.
+    public static func command(for step: TransferStep) -> String? {
+        switch step.kind {
+        case .download: return "get -p " + SFTPCommand.escape(step.source) + " " + SFTPCommand.escape(step.target)
+        case .upload: return "put -p " + SFTPCommand.escape(step.source) + " " + SFTPCommand.escape(step.target)
+        case .makeRemoteFolder: return "-" + SFTPCommand.makeDirectory(step.target)
+        case .makeLocalFolder: return nil
+        }
+    }
+
+    /// What deletes on the server the sources of the copied steps, once
+    /// copied: their files, then their folders deepest first, which are left
+    /// there when something skipped is still in them.
+    public static func removalCommands(for steps: [TransferStep]) -> [String] {
+        let files = steps.filter(\.copiesFile).map { SFTPCommand.remove($0.source) }
+        let folders = steps.filter { !$0.copiesFile && !$0.source.isEmpty }.map(\.source)
+            .sorted { $0.split(separator: "/").count > $1.split(separator: "/").count }
+            .map { "-" + SFTPCommand.removeDirectory($0) }
+        return files + folders
+    }
+}
+
+extension SFTPConnection {
+    /// What is in `folder` under each of `names`, and under those that are
+    /// folders all they hold, by path: the places a copy into `folder` may
+    /// find taken.
+    public func existing(in folder: String, names: Set<String>) throws -> [String: FileFacts] {
+        var found: [String: FileFacts] = [:]
+        for entry in try list(folder) where names.contains(entry.name) {
+            let path = SFTPTransfer.join(folder, entry.name)
+            found[path] = FileFacts(isDirectory: entry.isDirectory, size: entry.size, modified: entry.modified)
+            guard entry.isDirectory else { continue }
+            for inner in try tree(path) {
+                found[inner.path] = FileFacts(isDirectory: inner.isDirectory, size: inner.size, modified: inner.modified)
+            }
+        }
+        return found
+    }
+
+    /// Runs the steps that copy (folders on this Mac are made first),
+    /// telling which one has started and how far the bytes have got.
+    public func perform(_ steps: [TransferStep], onProgress: @escaping (TransferStep, Double) -> Void) throws {
+        for step in steps where step.kind == .makeLocalFolder {
+            try FileManager.default.createDirectory(atPath: step.target, withIntermediateDirectories: true)
+        }
+        let running = steps.filter { SFTPTransfer.command(for: $0) != nil }
+        guard !running.isEmpty else { return }
+        let total = Double(max(1, running.reduce(Int64(0)) { $0 + max($1.size, 1) }))
+        var before: [Int64] = []
+        var sum: Int64 = 0
+        for step in running {
+            before.append(sum)
+            sum += max(step.size, 1)
+        }
+        try run(running.compactMap(SFTPTransfer.command(for:))) { index in
+            guard running.indices.contains(index) else { return }
+            onProgress(running[index], Double(before[index]) / total)
         }
     }
 }

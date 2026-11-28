@@ -161,6 +161,38 @@ final class TestServer {
 
         // Failures say why.
         #expect(throws: SFTPError.self) { try connection.list(remote + "/missing") }
+
+        // A tree read a level at a time, and commands followed as they start.
+        try server.box.file("remote/t/u/v.txt", "v")
+        let tree = try connection.tree(remote + "/t")
+        #expect(tree.map(\.relative).sorted() == ["u", "u/v.txt"])
+        var started: [Int] = []
+        try server.box.dir("local2")
+        try connection.run([
+            SFTPCommand.download(remote + "/t/u/v.txt", to: server.box.url("local2/v.txt").path),
+            "-" + SFTPCommand.makeDirectory(remote + "/made"),
+        ]) { started.append($0) }
+        #expect(started == [0, 1])
+        #expect(server.box.read("local2/v.txt") == "v")
+
+        // A folder copied file by file, the taken places found first.
+        let found = try connection.existing(in: remote, names: ["t", "nothing"])
+        #expect(found[remote + "/t"]?.isDirectory == true)
+        #expect(found[remote + "/t/u/v.txt"]?.size == 1)
+        let entries = try connection.list(remote).filter { $0.name == "t" }
+            .map { RemoteTreeEntry(path: remote + "/t", relative: "t", isDirectory: $0.isDirectory, size: $0.size, modified: $0.modified) }
+        let plan = SFTPTransfer.downloadSteps(entries, trees: [remote + "/t": tree], into: server.box.url("local3"))
+        var fractions: [Double] = []
+        try connection.perform(plan) { _, fraction in fractions.append(fraction) }
+        #expect(fractions == [0])
+        #expect(server.box.read("local3/t/u/v.txt") == "v")
+        let back = SFTPTransfer.uploadSteps([server.box.url("local3/t")], into: remote + "/made")
+        try connection.perform(back) { _, _ in }
+        #expect(server.box.read("remote/made/t/u/v.txt") == "v")
+        try connection.run(SFTPTransfer.removalCommands(for: back.map {
+            TransferStep(kind: $0.kind, source: $0.target, target: $0.source, size: $0.size)
+        }))
+        #expect(!FileManager.default.fileExists(atPath: server.box.url("remote/made/t").path))
     }
 
     @Test func asksForThePassphraseThroughAskpass() throws {
@@ -183,5 +215,73 @@ final class TestServer {
         connection.environment = ["SSH_ASKPASS": "/usr/bin/false", "SSH_ASKPASS_REQUIRE": "force"]
         #expect(throws: SFTPError.self) { try connection.connect() }
         #expect(!connection.isConnected())
+    }
+}
+
+@Suite struct SFTPTransferTests {
+    @Test func plansDownloadsAndUploads() throws {
+        let tree = [
+            RemoteTreeEntry(path: "/srv/site/css", relative: "css", isDirectory: true, size: 0, modified: nil),
+            RemoteTreeEntry(path: "/srv/site/css/a b.css", relative: "css/a b.css", isDirectory: false, size: 10, modified: nil),
+            RemoteTreeEntry(path: "/srv/site/index.html", relative: "index.html", isDirectory: false, size: 20, modified: nil),
+        ]
+        let steps = SFTPTransfer.downloadSteps(
+            [RemoteTreeEntry(path: "/srv/site", relative: "site", isDirectory: true, size: 0, modified: nil),
+             RemoteTreeEntry(path: "/srv/notes.txt", relative: "notes.txt", isDirectory: false, size: 5, modified: nil)],
+            trees: ["/srv/site": tree], into: URL(fileURLWithPath: "/local"))
+        #expect(steps.map(\.kind) == [.makeLocalFolder, .makeLocalFolder, .download, .download, .download])
+        #expect(steps.map(\.target) == ["/local/site", "/local/site/css", "/local/site/css/a b.css", "/local/site/index.html", "/local/notes.txt"])
+        #expect(steps.filter(\.copiesFile).map(\.size).reduce(0, +) == 35)
+        #expect(SFTPTransfer.command(for: steps[2]) == #"get -p /srv/site/css/a\ b.css /local/site/css/a\ b.css"#)
+        #expect(SFTPTransfer.command(for: steps[0]) == nil)
+
+        let box = try Sandbox()
+        try box.file("up/one.txt", "1")
+        try box.file("up/deep/two.txt", "22")
+        try box.file("single.txt", "333")
+        let up = SFTPTransfer.uploadSteps([box.url("up"), box.url("single.txt")], into: "/srv")
+        let targets = Set(up.map(\.target))
+        #expect(targets == ["/srv/up", "/srv/up/one.txt", "/srv/up/deep", "/srv/up/deep/two.txt", "/srv/single.txt"])
+        #expect(up.first?.kind == .makeRemoteFolder)
+        #expect(up.filter(\.copiesFile).map(\.size).reduce(0, +) == 6)
+        #expect(SFTPTransfer.command(for: up[0]) == "-mkdir /srv/up")
+
+        // Moving removes the copied files, then the folders deepest first.
+        #expect(SFTPTransfer.removalCommands(for: steps) == [
+            #"rm /srv/site/css/a\ b.css"#, "rm /srv/site/index.html", "rm /srv/notes.txt", "-rmdir /srv/site/css", "-rmdir /srv/site",
+        ])
+
+        // From one server to another: what lands in the staging folder goes on.
+        let staged = SFTPTransfer.downloadSteps([tree[1]], trees: [:], into: URL(fileURLWithPath: "/tmp/stage"))
+        let mirrored = SFTPTransfer.uploadSteps(mirroring: staged, from: URL(fileURLWithPath: "/tmp/stage"), into: "/dst")
+        #expect(mirrored.last == TransferStep(kind: .upload, source: "/tmp/stage/a b.css", target: "/dst/a b.css", size: 10))
+    }
+
+    @Test func decidesWhatIsThereAlready() throws {
+        let steps = [
+            TransferStep(kind: .makeRemoteFolder, target: "/d/new"),
+            TransferStep(kind: .upload, source: "/l/new/a", target: "/d/new/a", size: 1),
+            TransferStep(kind: .makeRemoteFolder, target: "/d/old"),
+            TransferStep(kind: .upload, source: "/l/old/b", target: "/d/old/b", size: 2),
+            TransferStep(kind: .upload, source: "/l/old/c", target: "/d/old/c", size: 3),
+            TransferStep(kind: .makeRemoteFolder, target: "/d/file"),
+            TransferStep(kind: .upload, source: "/l/file/x", target: "/d/file/x", size: 4),
+            TransferStep(kind: .upload, source: "/l/dir", target: "/d/dir", size: 5),
+        ]
+        let there: [String: FileFacts] = [
+            "/d/old": FileFacts(isDirectory: true), "/d/old/b": FileFacts(isDirectory: false, size: 9),
+            "/d/old/c": FileFacts(isDirectory: false), "/d/file": FileFacts(isDirectory: false), "/d/dir": FileFacts(isDirectory: true),
+        ]
+        var asked: [String] = []
+        let result = SFTPTransfer.resolve(steps, existing: { there[$0] }) { step, found in
+            asked.append(step.name)
+            return step.name == "b"
+        }
+        #expect(asked == ["b", "c"])
+        #expect(result.steps.map(\.target) == ["/d/new", "/d/new/a", "/d/old", "/d/old/b"])
+        #expect(result.blocked == ["/d/file", "/d/dir"])
+        // Cancelling stops at once.
+        struct Stop: Error {}
+        #expect(throws: Stop.self) { try SFTPTransfer.resolve(steps, existing: { there[$0] }) { _, _ in throw Stop() } }
     }
 }

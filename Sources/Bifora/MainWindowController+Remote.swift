@@ -7,7 +7,7 @@ import BiforaCore
 extension MainWindowController {
     /// Commands that need files on this Mac in the active panel.
     static let localOnly: Set<Selector> = [
-        #selector(editFile(_:)), #selector(packFiles(_:)), #selector(unpackFiles(_:)), #selector(copyAsContext(_:)),
+        #selector(packFiles(_:)), #selector(unpackFiles(_:)), #selector(copyAsContext(_:)),
         #selector(showChecksums(_:)), #selector(multiRename(_:)), #selector(compareFiles(_:)),
         #selector(makeSymbolicLink(_:)), #selector(toggleExecutable(_:)), #selector(revealInFinder(_:)),
         #selector(showPackageContents(_:)), #selector(openFolderInEditor(_:)), #selector(openTerminalHere(_:)),
@@ -62,11 +62,21 @@ extension MainWindowController {
         }
     }
 
-    /// Runs remote work in the progress sheet; `work` gets a function that
-    /// names the item in progress.
+    /// What remote work tells its progress sheet.
+    struct RemoteReport: Sendable {
+        let progress: @Sendable (FileOperation.Progress) -> Void
+
+        /// The item in hand, when the amount of work is not known.
+        func name(_ name: String) { progress(FileOperation.Progress(fraction: nil, currentName: name)) }
+
+        /// The item in hand and how far the whole job has got.
+        func step(_ name: String, _ fraction: Double) { progress(FileOperation.Progress(fraction: fraction, currentName: name)) }
+    }
+
+    /// Runs remote work in the progress sheet.
     func runRemote(
         title: String, marks: PanelViewController?,
-        work: @escaping @Sendable (RemoteControl, @escaping @Sendable (String) -> Void) throws -> Void,
+        work: @escaping @Sendable (RemoteControl, RemoteReport) throws -> Void,
         completion: @escaping (Error?) -> Void
     ) {
         guard !operationRunning else {
@@ -75,12 +85,13 @@ extension MainWindowController {
         }
         let control = RemoteControl()
         let progress = beginOperation(title: title, marks: marks) { control.cancel() }
+        let report = RemoteReport { update in
+            DispatchQueue.main.async { progress.update(update) }
+        }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             var failure: Error?
             do {
-                try work(control) { name in
-                    DispatchQueue.main.async { progress.update(name: name) }
-                }
+                try work(control, report)
             } catch {
                 failure = error
             }
@@ -110,6 +121,82 @@ extension MainWindowController {
 
     // MARK: - Copy and move
 
+    /// Places a copy could not fill, gathered while it runs.
+    private final class Blocked: @unchecked Sendable {
+        private let lock = NSLock()
+        private var places: [String] = []
+        func add(_ more: [String]) { lock.withLock { places += more } }
+        var all: [String] { lock.withLock { places } }
+    }
+
+    /// What was answered "for all" in the conflicts of one copy.
+    private final class ConflictMemory: @unchecked Sendable {
+        var always: Bool?
+    }
+
+    /// Asks, from the thread of the copy, whether a file that is there
+    /// already is replaced; `place` names its folder. Throws to cancel.
+    private nonisolated static func decide(
+        _ step: TransferStep, _ found: FileFacts, memory: ConflictMemory, place: @escaping @Sendable (String) -> String
+    ) throws -> Bool {
+        if let always = memory.always { return always }
+        let folder = place((step.target as NSString).deletingLastPathComponent)
+        let choice = DispatchQueue.main.sync {
+            MainActor.assumeIsolated {
+                Prompt.conflict(name: step.name, folder: folder, existing: Prompt.describe(found), incoming: Prompt.describe(step.facts))
+            }
+        }
+        switch choice {
+        case .overwrite: return true
+        case .skip: return false
+        case .overwriteAll:
+            memory.always = true
+            return true
+        case .skipAll:
+            memory.always = false
+            return false
+        case .cancel: throw SFTPError.cancelled
+        }
+    }
+
+    /// The steps that copy items of a server, folders with all they hold.
+    private nonisolated static func downloadPlan(
+        _ items: [RemoteTreeEntry], connection: SFTPConnection, into folder: URL, report: RemoteReport
+    ) throws -> [TransferStep] {
+        var trees: [String: [RemoteTreeEntry]] = [:]
+        for item in items where item.isDirectory {
+            report.name(item.relative)
+            trees[item.path] = try connection.tree(item.path)
+        }
+        return SFTPTransfer.downloadSteps(items, trees: trees, into: folder)
+    }
+
+    /// After a move from this Mac: an item all copied goes to the Trash
+    /// whole; of one with files left behind, only the files that were copied.
+    private nonisolated static func trashSources(_ urls: [URL], into folder: String, plan: [TransferStep], copied: [TransferStep]) throws {
+        let done = Set(copied.map(\.target))
+        for url in urls {
+            let top = folder.hasSuffix("/") ? folder + url.lastPathComponent : folder + "/" + url.lastPathComponent
+            let inside = plan.filter { $0.target == top || $0.target.hasPrefix(top + "/") }
+            if inside.allSatisfy({ done.contains($0.target) }) {
+                try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+                continue
+            }
+            for step in inside where step.copiesFile && done.contains(step.target) {
+                try FileManager.default.trashItem(at: URL(fileURLWithPath: step.source), resultingItemURL: nil)
+            }
+            // The folders emptied by that go too, deepest first.
+            let folders = inside.filter { !$0.copiesFile && done.contains($0.target) }.map(\.source)
+                .sorted { $0.split(separator: "/").count > $1.split(separator: "/").count }
+            for folder in folders where (try? FileManager.default.contentsOfDirectory(atPath: folder))?.isEmpty == true {
+                try FileManager.default.trashItem(at: URL(fileURLWithPath: folder), resultingItemURL: nil)
+            }
+        }
+    }
+
+    /// F5 and F6 with a server on one side or both: the plan is made file
+    /// by file, each file already there is asked about before anything is
+    /// copied, and the progress follows the files.
     func remoteTransfer(move: Bool) {
         let source = active, target = other
         let items = remoteTargets(source)
@@ -119,62 +206,90 @@ extension MainWindowController {
             return
         }
         let destination = target.remote.map { $0.title + ":" + $0.path } ?? (target.currentURL.path as NSString).abbreviatingWithTildeInPath
-        let existing = Set(target.items.map(\.name))
-        let clashes = items.map(\.name).filter(existing.contains)
-        var message = L("In %@.", destination)
-        if !clashes.isEmpty {
-            message += "\n\n" + L("Ci sono già e vengono sostituiti: %@.", clashes.prefix(8).joined(separator: ", "))
-        }
         if source.remote == nil, Preferences.shared.protectsSecrets,
            SecretsWarning.ask(SecretsWarning.find(items.map(\.url)), before: L("mandarli sul server"), offersExclude: false) == .cancel {
             return
         }
         guard Prompt.confirm(
             title: move ? L("Spostare %@?", describeItems(items)) : L("Copiare %@?", describeItems(items)),
-            message: message, okTitle: move ? L("Sposta") : L("Copia"), scriptable: true) else { return }
+            message: L("In %@.", destination), okTitle: move ? L("Sposta") : L("Copia"), scriptable: true) else { return }
 
         let from = source.remote, to = target.remote
         let fromShared = from.map(sharedConnection), toShared = to.map(sharedConnection)
+        let picked = items.map {
+            RemoteTreeEntry(path: path(of: $0), relative: $0.name, isDirectory: $0.isDirectory, size: $0.size, modified: $0.modified)
+        }
         let localSources = items.map(\.url)
-        let remoteSources = items.map { (path(of: $0), $0.isDirectory) }
         let localDestination = target.currentURL
-        runRemote(title: move ? L("Spostamento in corso") : L("Copia in corso"), marks: source) { control, onItem in
+        let blocked = Blocked()
+        let memory = ConflictMemory()
+        let place: @Sendable (String) -> String = { folder in
+            to.map { $0.title + ":" + folder } ?? (folder as NSString).abbreviatingWithTildeInPath
+        }
+        let decide: (TransferStep, FileFacts) throws -> Bool = { try Self.decide($0, $1, memory: memory, place: place) }
+        runRemote(title: move ? L("Spostamento in corso") : L("Copia in corso"), marks: source) { control, report in
+            let decide = decide
             switch (from, to) {
             case (let from?, nil):
                 let connection = try control.connection(for: from, like: fromShared!)
-                try connection.download(remoteSources.map(\.0), to: localDestination, onItem: onItem)
-                if move { try connection.remove(remoteSources.map { (path: $0.0, isDirectory: $0.1) }) }
+                let plan = try Self.downloadPlan(picked, connection: connection, into: localDestination, report: report)
+                let resolved = try SFTPTransfer.resolve(plan, existing: FileFacts.local, decide: decide)
+                blocked.add(resolved.blocked)
+                try connection.perform(resolved.steps) { step, fraction in report.step(step.name, fraction) }
+                let removals = SFTPTransfer.removalCommands(for: resolved.steps)
+                if move, !removals.isEmpty { try connection.run(removals) }
             case (nil, let to?):
                 let connection = try control.connection(for: to, like: toShared!)
-                try connection.upload(localSources, to: to.path, onItem: onItem)
-                if move {
-                    for url in localSources { try FileManager.default.trashItem(at: url, resultingItemURL: nil) }
-                }
+                let plan = SFTPTransfer.uploadSteps(localSources, into: to.path)
+                let found = try connection.existing(in: to.path, names: Set(localSources.map(\.lastPathComponent)))
+                let resolved = try SFTPTransfer.resolve(plan, existing: { found[$0] }, decide: decide)
+                blocked.add(resolved.blocked)
+                try connection.perform(resolved.steps) { step, fraction in report.step(step.name, fraction) }
+                if move { try Self.trashSources(localSources, into: to.path, plan: plan, copied: resolved.steps) }
             case (let from?, let to?):
                 let reader = try control.connection(for: from, like: fromShared!)
+                var rest = picked
                 if move, from.server == to.server {
-                    // On the same server a move is a rename.
-                    try reader.run(remoteSources.map { source in
-                        onItem((source.0 as NSString).lastPathComponent)
-                        return SFTPCommand.rename(source.0, to.child((source.0 as NSString).lastPathComponent).path)
-                    })
-                    return
+                    // On the same server a move is a rename, unless the
+                    // name is taken: then it is copied, file by file.
+                    let taken = Set(try reader.list(to.path).map(\.name))
+                    let free = picked.filter { !taken.contains($0.relative) }
+                    if !free.isEmpty {
+                        report.name(free[0].relative)
+                        try reader.run(free.map { SFTPCommand.rename($0.path, to.child($0.relative).path) })
+                    }
+                    rest = picked.filter { taken.contains($0.relative) }
+                    if rest.isEmpty { return }
                 }
                 // Between servers, through a folder of this Mac.
                 let staging = FileManager.default.temporaryDirectory.appendingPathComponent("Bifora-sftp-\(UUID().uuidString)")
                 try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
                 defer { try? FileManager.default.removeItem(at: staging) }
-                try reader.download(remoteSources.map(\.0), to: staging, onItem: onItem)
+                let downloads = try Self.downloadPlan(rest, connection: reader, into: staging, report: report)
+                let uploads = SFTPTransfer.uploadSteps(mirroring: downloads, from: staging, into: to.path)
                 let writer = try control.connection(for: to, like: toShared!)
-                let staged = remoteSources.map { staging.appendingPathComponent(($0.0 as NSString).lastPathComponent) }
-                try writer.upload(staged, to: to.path, onItem: onItem)
-                if move { try reader.remove(remoteSources.map { (path: $0.0, isDirectory: $0.1) }) }
+                let found = try writer.existing(in: to.path, names: Set(rest.map(\.relative)))
+                let resolved = try SFTPTransfer.resolve(uploads, existing: { found[$0] }, decide: decide)
+                blocked.add(resolved.blocked)
+                let wanted = Set(resolved.steps.map(\.source))
+                let needed = downloads.filter { wanted.contains($0.target) }
+                try reader.perform(needed) { step, fraction in report.step(step.name, fraction / 2) }
+                try writer.perform(resolved.steps) { step, fraction in report.step(step.name, 0.5 + fraction / 2) }
+                let removals = SFTPTransfer.removalCommands(for: needed)
+                if move, !removals.isEmpty { try reader.run(removals) }
             case (nil, nil):
                 break
             }
-        } completion: { _ in
+        } completion: { error in
             source.refresh()
             target.refresh()
+            let places = blocked.all.map { ($0 as NSString).lastPathComponent }
+            if error == nil, !places.isEmpty {
+                Prompt.inform(
+                    title: L("Alcuni elementi non sono stati copiati"),
+                    message: L("Al loro posto c'è una cartella dove andrebbe un file, o un file dove andrebbe una cartella: %@.",
+                               places.prefix(8).joined(separator: ", ")))
+            }
         }
     }
 
@@ -204,11 +319,11 @@ extension MainWindowController {
         }
         let shared = sharedConnection(location)
         let remotePath = path(of: item)
-        runRemote(title: L("Lettura dal server"), marks: nil) { control, onItem in
+        runRemote(title: L("Lettura dal server"), marks: nil) { control, report in
             try FileManager.default.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? FileManager.default.removeItem(at: local)
             let connection = try control.connection(for: location, like: shared)
-            try connection.download([remotePath], to: local.deletingLastPathComponent(), onItem: onItem)
+            try connection.download([remotePath], to: local.deletingLastPathComponent(), onItem: report.name)
         } completion: { error in
             if error == nil { then(item, local) }
         }
@@ -228,6 +343,49 @@ extension MainWindowController {
             } else {
                 NSWorkspace.shared.open(local)
             }
+        }
+    }
+
+    /// F4 on a server: the files are copied to this Mac and opened in the
+    /// chosen editor; each save goes back to the server.
+    func remoteEdit() {
+        let panel = active
+        let marked = panel.markedItems.filter { !$0.isDirectory }
+        let items = !marked.isEmpty ? marked : panel.cursorItem.flatMap { $0.isParentEntry || $0.isDirectory ? nil : [$0] } ?? []
+        guard let location = panel.remote, !items.isEmpty else {
+            NSSound.beep()
+            return
+        }
+        let shared = sharedConnection(location)
+        let files = items.compactMap { item in
+            RemoteLocation(url: item.url).map { (location: $0, local: RemoteEdits.cacheURL(for: $0)) }
+        }
+        let fresh = files.filter { RemoteEdits.shared.needsDownload($0.local) }
+        let steps = fresh.map { TransferStep(kind: .download, source: $0.location.path, target: $0.local.path) }
+        runRemote(title: L("Lettura dal server"), marks: nil) { control, report in
+            guard !steps.isEmpty else { return }
+            for step in steps {
+                try FileManager.default.createDirectory(
+                    atPath: (step.target as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+            }
+            let connection = try control.connection(for: location, like: shared)
+            try connection.perform(steps) { step, fraction in report.step(step.name, fraction) }
+        } completion: { error in
+            guard error == nil else { return }
+            for file in files {
+                RemoteEdits.shared.watch(file.local, location: file.location, options: shared.extraOptions, panel: panel)
+            }
+            #if DEBUG
+            // Scripted runs open no editor.
+            if ProcessInfo.processInfo.environment["BIFORA_SNAPSHOT"] != nil {
+                FileHandle.standardError.write(Data("editor: \(files.map(\.local.path).joined(separator: ", "))\n".utf8))
+                return
+            }
+            #endif
+            EditorLauncher.open(files.map(\.local))
+            panel.showNotice(files.count == 1
+                ? L("Ogni salvataggio di «%@» torna sul server", files[0].local.lastPathComponent)
+                : L("Ogni salvataggio di questi %d file torna sul server", files.count))
         }
     }
 
@@ -273,8 +431,8 @@ extension MainWindowController {
             okTitle: L("Elimina"), destructive: true, scriptable: true) else { return }
         let shared = sharedConnection(location)
         let targets = items.map { (path: path(of: $0), isDirectory: $0.isDirectory) }
-        runRemote(title: L("Eliminazione in corso"), marks: panel) { control, onItem in
-            try control.connection(for: location, like: shared).remove(targets, onItem: onItem)
+        runRemote(title: L("Eliminazione in corso"), marks: panel) { control, report in
+            try control.connection(for: location, like: shared).remove(targets, onItem: report.name)
         } completion: { _ in
             panel.refresh()
         }

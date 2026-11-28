@@ -45,8 +45,10 @@
 "Aggiungi" = "Add";
 "Aggiungi…" = "Add…";
 "aggiunto" = "added";
+"Al loro posto c'è una cartella dove andrebbe un file, o un file dove andrebbe una cartella: %@." = "Where they go there is a folder in place of a file, or a file in place of a folder: %@.";
 "Al massimo" = "At most";
 "Al posto di Quick Look: il testo con i colori della sintassi e i numeri di riga, la vista esadecimale, JSON e property list impaginati, i file che crescono seguiti come con tail -f. Immagini, PDF, audio e video restano in Quick Look. Il visualizzatore si apre anche dal menu File, con Visualizza con Bifora." = "Instead of Quick Look: text with syntax colours and line numbers, a hexadecimal view, JSON and property lists laid out, growing files followed as with tail -f. Pictures, PDFs, audio and video stay in Quick Look. The viewer also opens from the File menu, with View in Bifora.";
+"Alcuni elementi non sono stati copiati" = "Some items were not copied";
 "Algoritmo:" = "Algorithm:";
 "Almeno" = "At least";
 "Altra applicazione…" = "Other Application…";
@@ -126,7 +128,6 @@
 "Chiudi le altre schede" = "Close Other Tabs";
 "Chiudi scheda (⌘W)" = "Close tab (⌘W)";
 "Chiudi scheda" = "Close Tab";
-"Ci sono già e vengono sostituiti: %@." = "Already there, and replaced: %@.";
 "Ci sono operazioni in corso" = "Some operations are still running";
 "cifre" = "digits";
 "Clona" = "Clone";
@@ -495,6 +496,8 @@
 "Offset in esadecimale:" = "Offset in hexadecimal:";
 "Oggi" = "Today";
 "Ogni file è confrontato con il checksum della lista." = "Each file is compared with its checksum in the list.";
+"Ogni salvataggio di questi %d file torna sul server" = "Each save of these %d files goes back to the server";
+"Ogni salvataggio di «%@» torna sul server" = "Each save of “%@” goes back to the server";
 "oltre il limite di %@" = "past the limit of %@";
 "Operazione annullata." = "Operation cancelled.";
 "Operazione non riuscita" = "The operation failed";
@@ -698,6 +701,7 @@
 "«%@» non trovato" = "“%@” not found";
 "«%@» non è un nome valido." = "“%@” is not a valid name.";
 "«%@» potrebbe contenere segreti" = "“%@” may hold secrets";
+"«%@» salvato su %@" = "“%@” saved to %@";
 "«%@» è un file speciale (socket o dispositivo) e non può essere copiato." = "“%@” is a special file (a socket or a device) and cannot be copied.";
 "«%@»: formato non supportato. Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z." = "“%@”: unsupported format. Use .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz or .7z.";
 "«%@»: origine e destinazione coincidono." = "“%@”: source and destination are the same.";

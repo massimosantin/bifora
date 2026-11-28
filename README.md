@@ -82,8 +82,12 @@ from, and the measure of the two lights.
   with the hosts of `~/.ssh/config`). It uses the `ssh` of macOS, so keys,
   ssh-agent and `~/.ssh/config` work as in the terminal; a password or a
   passphrase is asked in Bifora's own dialog and can be kept in the
-  Keychain. F5 and F6 copy and move both ways (and between two servers),
-  F3 views, Return opens, F7 makes a folder, Shift+F6 renames, F8 deletes.
+  Keychain. F5 and F6 copy and move both ways (and between two servers)
+  file by file: the progress follows the files, and each file that is there
+  already is asked about before anything is copied (overwrite, skip, or the
+  same for all). F4 opens a file of the server in your editor and sends
+  each save back to the server. F3 views, Return opens, F7 makes a folder,
+  Shift+F6 renames, F8 deletes.
 - **Bookmarks.** A list of folders one keystroke away (Ctrl+D), shared by both
   panels.
 - **Git at a glance.** Inside a repository the panel shows the branch next to
