@@ -209,6 +209,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
 | Secrets | Names of secrets (`.env` and its variants, SSH keys, certificates, credentials, password databases) and look-alikes that are not (`.env.example`, public keys, Keynote files); keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and private keys found in text; folders searched through with `.git` and dependencies left out; large files judged by their name only. |
+| Attributes | Bits set and cleared, the others kept; tags added and removed in their order; what files share (dates, each bit, the tags of all and of some); dates, bits and tags written, into folders only when asked, inside first. |
 | Recent folders | The latest first, each once, up to the limit; paths made standard; servers by their address and back to a URL; the list cleared. |
 | Quick filter | A text found anywhere in the name, whatever the capitals and accents; `*`, `?` and `;` as patterns; an empty filter keeps everything. |
 | Command line | The program told apart from the app (the `bifora` name, options short and long, a path, but not the `-Key value` pairs of AppKit and Xcode, nor `--mcp` and `--from-cli`); sides, paths relative to the folder of the terminal, `~`, `sftp://`, `--left=`, `--`, `-s`, `--view file:line`, `--compare`, help, version, wrong options and missing values; the request kept as JSON. The link: the folders of the PATH chosen in order, the link found, made, replaced, and a real file under its name left alone. |
@@ -771,6 +772,18 @@ Setup: a folder with a Swift file, a PNG picture and a subfolder.
 | W-03 | A file inside an archive, on a server, a commit. | A note says the quick view shows files of this Mac. | never |
 | W-04 | Ctrl+Q again; or Tab to the other panel. | Its files come back. | never |
 | W-05 | A text file over 1 MB. | Its first MB, said so in the line under the name. | never |
+
+### 12x. Change attributes
+
+Setup: `notes.txt` with mode 644 and `app.ts` with 600.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| A-01 | Mark both, Tools → Change Attributes (Cmd+I). | The sheet: dates (not ticked), the permission grid with owner read and write ticked, group read half ticked, octal `6?0`; the tags they share. | scripted |
+| A-02 | Tick owner execute, untick others read, tags `Blue`, `Work`; Apply. | `notes.txt` 740, `app.ts` 700; both have the tags Blue and Work; nothing else changes. | scripted |
+| A-03 | Modified ticked, a date; Now. | The date is written; Now ticks both dates at the present moment. | scripted (date) |
+| A-04 | A folder, What the folders hold too. | The change reaches every item inside. | never |
+| A-05 | A file of another user. | The error is shown in the sheet, which stays open. | never |
 
 ### 13. Bookmarks
 

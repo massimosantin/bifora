@@ -351,6 +351,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 FileHandle.standardError.write(Data("userCommands:\n\(UserCommandsMenu.shared.debugText)\n".utf8))
             } else if action.hasPrefix("userCommand:") {
                 mainWindowController?.runUserCommand(at: (Int(action.dropFirst(12)) ?? 1) - 1)
+            } else if action.hasPrefix("attributesSet:") {
+                AttributesSheetController.debugCurrent?.debugSet(action.dropFirst(14).split(separator: "|").map(String.init))
+            } else if action == "attributesText:" {
+                FileHandle.standardError.write(Data("attributes: \(AttributesSheetController.debugCurrent?.debugText ?? "(no sheet)")\n".utf8))
+            } else if action == "attributesApply:" {
+                AttributesSheetController.debugCurrent?.debugApply()
             } else if action == "quickView:" {
                 FileHandle.standardError.write(Data("quickView: \(mainWindowController?.quickViewPane == nil ? "off" : mainWindowController?.quickView.debugText ?? "")\n".utf8))
             } else if action.hasPrefix("quickFilter:") {

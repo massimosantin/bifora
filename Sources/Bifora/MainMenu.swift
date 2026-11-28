@@ -149,6 +149,7 @@ enum MainMenu {
         menu.addItem(item(L("Cosa occupa spazio…"), #selector(MainWindowController.showDiskUsage(_:)), "", []))
         menu.addItem(item(L("Pulisci le cartelle di build…"), #selector(MainWindowController.cleanUpBuildFolders(_:)), "", []))
         menu.addItem(.separator())
+        menu.addItem(item(L("Modifica attributi…"), #selector(MainWindowController.changeAttributes(_:)), "i"))
         menu.addItem(item(L("Checksum…"), #selector(MainWindowController.showChecksums(_:)), "", []))
         menu.addItem(item(L("Crea collegamento simbolico…"), #selector(MainWindowController.makeSymbolicLink(_:)), fkey(5), [.control, .shift]))
         menu.addItem(item(L("Rendi eseguibile o no"), #selector(MainWindowController.toggleExecutable(_:)), "", []))

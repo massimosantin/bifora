@@ -92,6 +92,7 @@ extension PanelViewController {
             M.item(L("Mostra nel Finder"), #selector(MainWindowController.revealInFinder(_:))),
             M.item(L("Copia percorso"), #selector(MainWindowController.copyPath(_:))),
             M.item(L("Copia come contesto"), #selector(MainWindowController.copyAsContext(_:))),
+            M.item(L("Modifica attributi…"), #selector(MainWindowController.changeAttributes(_:))),
             isFolder ? M.item(L("Calcola la dimensione"), #selector(MainWindowController.computeFolderSize(_:))) : nil,
             isFolder ? nil : M.item(L("Checksum…"), #selector(MainWindowController.showChecksums(_:))),
         ]

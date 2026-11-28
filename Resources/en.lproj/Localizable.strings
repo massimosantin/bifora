@@ -36,6 +36,7 @@
 "[Y]-[M]-[D] la data di modifica" = "[Y]-[M]-[D] the date modified";
 "A capo" = "Wrap";
 "Abbreviate (%@)" = "Abbreviated (%@)";
+"Adesso" = "Now";
 "Adesso eseguirebbe: %@" = "Now it would run: %@";
 "Adesso non si può eseguire: %@" = "It cannot run now: %@";
 "Agente" = "Agent";
@@ -64,7 +65,9 @@
 "Algoritmo:" = "Algorithm:";
 "Almeno" = "At least";
 "Altra applicazione…" = "Other Application…";
+"Altri" = "Others";
 "Altro comando" = "Other command";
+"Anche il contenuto delle cartelle" = "What the folders hold too";
 "Anche la DerivedData di Xcode" = "Xcode's DerivedData too";
 "Anche nel confronto dei file; ⌘+ e ⌘− cambiano la dimensione." = "In the comparison of files too; ⌘+ and ⌘− change the size.";
 "Annulla azione" = "Undo";
@@ -74,6 +77,7 @@
 "Annullato" = "Cancelled";
 "Anteprima del file (F3)" = "Previews the file (F3)";
 "Anteprima nell'altro pannello" = "Quick View in the Other Panel";
+"Applica" = "Apply";
 "Applica e conserva" = "Apply and Keep";
 "Applicazioni" = "Applications";
 "apre il file nel visualizzatore, alla riga" = "opens the file in the viewer, at the line";
@@ -100,6 +104,8 @@
 "Archivio" = "Archive";
 "archivio di password" = "password database";
 "Archivio tar.gz" = "tar.gz Archive";
+"Attributi di %d elementi" = "Attributes of %d items";
+"Attributi di «%@»" = "Attributes of “%@”";
 "Automatica (%@)" = "Automatic (%@)";
 "Avanti" = "Forward";
 "Avvia l'agente nel terminale, in questa cartella (⌃⌘A)" = "Launch the agent in the terminal, in this folder (⌃⌘A)";
@@ -276,11 +282,13 @@
 "Crea una cartella (F7)" = "Creates a folder (F7)";
 "Crea" = "Create";
 "Creare un repository git in «%@»?" = "Create a git repository in “%@”?";
+"Creato:" = "Created:";
 "credenziali" = "credentials";
 "Cronologia" = "History";
 "da" = "from";
 "Da adesso" = "From Now";
 "Data" = "Date";
+"Date, permessi ed etichette vanno anche a tutto ciò che le cartelle contengono." = "Dates, permissions and tags go to everything the folders hold too.";
 "Date:" = "Dates:";
 "Del sistema (%@)" = "System (%@)";
 "Dentro i pacchetti" = "Inside packages";
@@ -328,6 +336,7 @@
 "Esadecimale (⌘2)" = "Hexadecimal (⌘2)";
 "Esci da Bifora" = "Quit Bifora";
 "Esclusi: %@" = "Left out: %@";
+"Esecuzione" = "Execute";
 "Esegue i comandi di «Esegui nel Terminale» (⇧↩ nella riga di comando) e apre «Apri il Terminale qui» (⌥⌘T). Un'applicazione che Bifora non conosce riceve lo script da aprire, come quando lo si apre dal Finder." = "Runs the commands of “Run in Terminal” (⇧↩ in the command line) and opens “Open Terminal Here” (⌥⌘T). An application Bifora does not know is given the script to open, as when it is opened from Finder.";
 "Esegue l'operazione in secondo piano, senza bloccare la finestra (⌥↩)" = "Runs the operation in the background, without blocking the window (⌥↩)";
 "Esegui nel Terminale" = "Run in Terminal";
@@ -345,6 +354,7 @@
 "Estrai" = "Extract";
 "Estrai…" = "Unpack…";
 "Estrazione in corso" = "Extracting";
+"Etichette:" = "Tags:";
 "Evidenzia i file modificati da poco" = "Highlight files changed lately";
 "Evidenzia i file modificati da questo momento" = "Highlight the files changed from this moment";
 "Evidenzia le modifiche da adesso" = "Highlight Changes from Now";
@@ -479,10 +489,12 @@
 "la versione" = "the version";
 "Lasciali fuori" = "Leave Them Out";
 "Le cartelle di ~/Library/Developer/Xcode/DerivedData, una per progetto" = "The folders of ~/Library/Developer/Xcode/DerivedData, one per project";
+"Le date dei file sono diverse: spunta per dare a tutti questa." = "The files have different dates: tick to give all of them this one.";
 "Le modifiche messe da parte vanno perse." = "The stashed changes are lost.";
 "Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build." = "Files changed in the period, and folders that contain some, get a yellow background; the status line says how many. With View → Highlight Changes from Now only the changes made from that moment count: handy before letting an agent work or starting a build.";
 "Legge di nuovo i due file (⌘R)" = "Reads both files again (⌘R)";
 "Lettere:" = "Letters:";
+"Lettura" = "Read";
 "Lettura dal server" = "Reading from the server";
 "Lettura dei file…" = "Reading the files…";
 "Lettura del PATH…" = "Reading the PATH…";
@@ -509,6 +521,7 @@
 "Modello dei nomi (per esempio *.jpg; *.png):" = "Name pattern (for example *.jpg; *.png):";
 "Modello:" = "Pattern:";
 "Modifica" = "Edit";
+"Modifica attributi…" = "Change Attributes…";
 "Modifica i comandi…" = "Edit Commands…";
 "Modificata" = "Modified";
 "Modificati da poco: %d" = "Changed lately: %d";
@@ -738,6 +751,7 @@
 "Scheda precedente" = "Previous Tab";
 "Scheda successiva" = "Next Tab";
 "Scorciatoie da tastiera" = "Keyboard Shortcuts";
+"Scrittura" = "Write";
 "Scrivania" = "Desktop";
 "Scrivi bifora --help per l'aiuto." = "Type bifora --help for help.";
 "Scrivi nella riga di comando dai pannelli" = "Type into the Command Line from the Panels";
@@ -772,6 +786,7 @@
 "Sfondo giallo; Vista → Evidenzia le modifiche da adesso conta da quel momento." = "Yellow background; View → Highlight Changes from Now counts from that moment.";
 "Si esegue:" = "Runs:";
 "Solo lettura dei pannelli e file mostrati; nessun file cambiato." = "They only read the panels and show files; no file is changed.";
+"Solo su alcuni, restano: %@" = "Only on some, kept: %@";
 "Sostituisci" = "Replace";
 "Sostituisci con:" = "Replace with:";
 "Sottocartelle" = "Subfolders";

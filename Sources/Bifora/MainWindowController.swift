@@ -327,7 +327,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(moveFiles(_:)), #selector(renameFile(_:)), #selector(newFolder(_:)), #selector(copyAsContext(_:)),
              #selector(multiRename(_:)), #selector(showChecksums(_:)), #selector(makeSymbolicLink(_:)),
              #selector(toggleExecutable(_:)),
-             #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)), #selector(newFile(_:)),
+             #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)), #selector(newFile(_:)), #selector(changeAttributes(_:)),
              #selector(packFiles(_:)), #selector(paste(_:)):
             return active.archive == nil && !active.isShowingHistory
                 && (action != #selector(paste(_:)) || !active.isShowingResults)

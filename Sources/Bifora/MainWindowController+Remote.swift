@@ -21,6 +21,7 @@ extension MainWindowController {
         #selector(cleanUpBuildFolders(_:)), #selector(runProjectCommand(_:)),
         #selector(runUserCommand(_:)), #selector(newFile(_:)), #selector(openWithApplication(_:)),
         #selector(openWithOtherApplication(_:)), #selector(revealFolder(_:)), #selector(computeFolderSize(_:)),
+        #selector(changeAttributes(_:)),
     ]
 
     /// Commands that need files on this Mac in the other panel too.

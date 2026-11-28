@@ -92,6 +92,11 @@ from, and the measure of the two lights.
   the list: what you type keeps only the names that contain it (or match
   it, with `*` and `?`), and the status line says how many are hidden.
   Return goes back to the rows, Esc closes it, another folder clears it.
+- **Change attributes.** Tools → Change Attributes (Cmd+I) sets the date
+  modified and the date created, the permission bits (owner, group, others,
+  with the octal value) and the Finder tags of the marked files, folders
+  and what they hold too if asked. What the files share fills the form, a
+  box half ticked where they differ, and only what you change is applied.
 - **Quick view.** View → Quick View in the Other Panel (Ctrl+Q) turns the
   other panel into a preview of the file under the cursor, following it as
   you move: source code and logs with colours and line numbers, as in the
@@ -340,6 +345,7 @@ icon in the Dock, or given to `open -a Bifora`, open in new tabs too.
 | Option+Cmd+F | Quick filter of the active panel |
 | Option+Down | Recent folders |
 | Ctrl+Q | Quick view in the other panel |
+| Cmd+I | Change attributes |
 | Shift+F4 | New file, opened in your editor |
 | Shift+Cmd+T | Reopen the tab closed last |
 | Cmd+? | The manual |
