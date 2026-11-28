@@ -77,6 +77,13 @@ from, and the measure of the two lights.
 - **Locations.** A dropdown per panel with volumes, cloud drives (iCloud
   Drive, OneDrive, Proton Drive…), favourite folders and the file servers on
   the local network.
+- **SFTP panels.** A panel can show a folder of a server (Go → Connect to
+  SFTP Server, Ctrl+Cmd+K, or the SFTP section of the locations dropdown,
+  with the hosts of `~/.ssh/config`). It uses the `ssh` of macOS, so keys,
+  ssh-agent and `~/.ssh/config` work as in the terminal; a password or a
+  passphrase is asked in Bifora's own dialog and can be kept in the
+  Keychain. F5 and F6 copy and move both ways (and between two servers),
+  F3 views, Return opens, F7 makes a folder, Shift+F6 renames, F8 deletes.
 - **Bookmarks.** A list of folders one keystroke away (Ctrl+D), shared by both
   panels.
 - **Git at a glance.** Inside a repository the panel shows the branch next to
@@ -207,6 +214,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Shift+Cmd+K | Git: commit |
 | Cmd+T, Cmd+W, Ctrl+Tab | New tab, close tab, next tab |
 | Option+F1, Option+F2 | Locations of the left and right panel |
+| Ctrl+Cmd+K | Connect the active panel to an SFTP server |
 | Cmd+L, Ctrl+Return | Command line, insert the file name into it |
 | Shift+Return | Run the command in the terminal chosen in the settings |
 | Ctrl+Cmd+A | Launch the coding agent (claude unless chosen) here |
@@ -246,10 +254,11 @@ keyboard has still to be checked by hand.
 
 ## How it was made
 
-Bifora was created with **Fable** — Claude Fable 5.2, a model by Anthropic —
-working through Claude Code. The code, the tests, the translations, the icon
-and this documentation were written by the model in conversation with the
-author, who chose what to build and how it should behave.
+Bifora was created with **Fable** and **Opus** — Claude Fable 5.2 and
+Claude Opus 5.5, models by Anthropic — working through Claude Code. The
+code, the tests, the translations, the icon and this documentation were
+written by the models in conversation with the author, who chose what to
+build and how it should behave.
 
 ## Status
 
