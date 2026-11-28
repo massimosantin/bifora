@@ -56,6 +56,13 @@ from, and the measure of the two lights.
   progress sheet. They run side by side while the window stays usable; a
   small panel lists them with their progress and a button to stop each one,
   and the Dock icon counts them.
+- **Columns of your choice.** Besides name, extension, size and date, each
+  panel can show the dates of creation, last opening, last change of
+  attributes and addition to the folder, the kind, permissions as in `ls -l`
+  or in octal, owner and group, where a link points, Finder tags, the space
+  taken on disk, file system flags and hard links. The left and right panels
+  have their own columns: right-click a column header, or choose them in the
+  settings.
 - **Find files.** By name or wildcard, contained text, size and date. Results
   can become the content of a panel, to copy, move or pack them together.
 - **Locations.** A dropdown per panel with volumes, cloud drives (iCloud

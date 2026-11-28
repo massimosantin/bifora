@@ -1,7 +1,12 @@
 import Foundation
 
+/// A column of a file list, and what the list is sorted by. `date` is
+/// the date of modification; the raw values are saved in the defaults.
 public enum SortKey: String, Sendable, CaseIterable {
     case name, ext, size, date
+    case created, changed, accessed, added
+    case kind, permissions, owner, group
+    case linkTarget = "link", tags, allocated, flags, links
 }
 
 public struct FileSortOrder: Equatable, Sendable {
@@ -22,7 +27,10 @@ public enum DirectoryLoader {
     private static let keySet = Set(keys)
 
     /// Reads the content of `directory` (unsorted, without the ".." entry).
-    public static func load(_ directory: URL, showHidden: Bool) throws -> [FileItem] {
+    /// With `details`, each row also carries the `FileDetails` those columns need.
+    public static func load(
+        _ directory: URL, showHidden: Bool, details: Set<SortKey> = []
+    ) throws -> [FileItem] {
         let fm = FileManager.default
         let urls = try fm.contentsOfDirectory(
             at: directory, includingPropertiesForKeys: keys, options: [])
@@ -51,7 +59,8 @@ public enum DirectoryLoader {
                 isSymlink: isSymlink,
                 isHidden: hidden,
                 size: isDirectory ? 0 : Int64(values?.fileSize ?? 0),
-                modified: values?.contentModificationDate
+                modified: values?.contentModificationDate,
+                details: details.isEmpty ? nil : FileDetails.read(url, for: details)
             ))
         }
         return result
@@ -77,11 +86,36 @@ public enum DirectoryLoader {
             if !a.isNavigable { primary = compare(a.size, b.size) }
         case .date:
             primary = compare(a.modified ?? .distantPast, b.modified ?? .distantPast)
+        case .allocated:
+            if !a.isNavigable { primary = compare(a.details?.allocated ?? 0, b.details?.allocated ?? 0) }
+        default:
+            primary = compareDetails(a.details, b.details, order.key)
         }
         if primary != .orderedSame {
             return primary == (order.ascending ? .orderedAscending : .orderedDescending)
         }
         return byName == .orderedAscending
+    }
+
+    private static func compareDetails(_ a: FileDetails?, _ b: FileDetails?, _ key: SortKey) -> ComparisonResult {
+        // Rows without details (an archive, an unreadable file) come first.
+        guard let a, let b else { return compare(a == nil ? 0 : 1, b == nil ? 0 : 1) }
+        func text(_ x: String, _ y: String) -> ComparisonResult { x.localizedStandardCompare(y) }
+        switch key {
+        case .created: return compare(a.created ?? .distantPast, b.created ?? .distantPast)
+        case .changed: return compare(a.changed ?? .distantPast, b.changed ?? .distantPast)
+        case .accessed: return compare(a.accessed ?? .distantPast, b.accessed ?? .distantPast)
+        case .added: return compare(a.added ?? .distantPast, b.added ?? .distantPast)
+        case .kind: return text(a.kind ?? "", b.kind ?? "")
+        case .permissions: return compare(a.mode & 0o7777, b.mode & 0o7777)
+        case .owner: return text(AccountNames.user(a.owner), AccountNames.user(b.owner))
+        case .group: return text(AccountNames.group(a.group), AccountNames.group(b.group))
+        case .linkTarget: return text(a.linkTarget ?? "", b.linkTarget ?? "")
+        case .tags: return text(a.tags.joined(separator: ","), b.tags.joined(separator: ","))
+        case .flags: return compare(a.flags, b.flags)
+        case .links: return compare(a.links, b.links)
+        case .name, .ext, .size, .date, .allocated: return .orderedSame
+        }
     }
 
     private static func compare<T: Comparable>(_ a: T, _ b: T) -> ComparisonResult {

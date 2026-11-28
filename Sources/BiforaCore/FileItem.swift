@@ -14,6 +14,8 @@ public struct FileItem: Hashable, Sendable {
     public let size: Int64
     public let modified: Date?
     public let isParentEntry: Bool
+    /// Owner, permissions, other dates…: only when a column shows them.
+    public var details: FileDetails?
 
     public init(
         url: URL,
@@ -24,7 +26,8 @@ public struct FileItem: Hashable, Sendable {
         isHidden: Bool = false,
         size: Int64 = 0,
         modified: Date? = nil,
-        isParentEntry: Bool = false
+        isParentEntry: Bool = false,
+        details: FileDetails? = nil
     ) {
         self.url = url
         self.name = name
@@ -35,6 +38,7 @@ public struct FileItem: Hashable, Sendable {
         self.size = size
         self.modified = modified
         self.isParentEntry = isParentEntry
+        self.details = details
     }
 
     /// The ".." entry shown at the top of every directory except the root.

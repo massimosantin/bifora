@@ -17,9 +17,18 @@ protocol PanelDelegate: AnyObject {
 }
 
 /// One of the two file panels: path header, file list, status line.
-final class PanelViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate {
+final class PanelViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate {
     weak var delegate: PanelDelegate?
     let table = FileTableView()
+    /// The side of the window: the panel shows the columns chosen for it.
+    let side: PanelSide
+    /// The columns shown, as the settings of the side say.
+    private var columns: ColumnLayout
+    /// True while the columns of the table are being arranged as `columns`
+    /// say, so that their moves and widths are not taken as the user's.
+    private var arrangingColumns = false
+    /// The columns whose details the rows were read with.
+    private var detailsRead: Set<SortKey> = []
 
     private let header = PathHeaderView()
     private let footer = ElasticLabel(labelWithString: "")
@@ -74,10 +83,12 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         didSet { header.isActive = isActive }
     }
 
-    init(startURL: URL, sortOrder: FileSortOrder, showHidden: Bool) {
+    init(startURL: URL, sortOrder: FileSortOrder, showHidden: Bool, side: PanelSide) {
         self.currentURL = startURL
         self.sortOrder = sortOrder
         self.showHidden = showHidden
+        self.side = side
+        self.columns = Preferences.shared.columns(for: side)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -104,7 +115,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         table.intercellSpacing = NSSize(width: 8, height: 0)
         table.allowsMultipleSelection = false
         table.allowsEmptySelection = false
-        table.allowsColumnReordering = false
+        // The name and git columns stay first; the others can be dragged.
+        table.allowsColumnReordering = true
         table.allowsTypeSelect = true
         table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         table.target = self
@@ -113,7 +125,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         table.setDraggingSourceOperationMask([.copy, .move, .generic], forLocal: true)
         table.setDraggingSourceOperationMask([.copy, .move, .generic, .link], forLocal: false)
         table.draggingDestinationFeedbackStyle = .regular
-        addColumn(.name, title: L("Nome"), width: 280, minWidth: 120, resizes: true)
+        addColumn(.name, resizes: true)
         // Shown only inside a git repository; it cannot be sorted by.
         let gitColumn = NSTableColumn(identifier: Self.gitColumn)
         gitColumn.title = "Git"
@@ -125,9 +137,11 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         gitColumn.resizingMask = [.userResizingMask]
         gitColumn.isHidden = true
         table.addTableColumn(gitColumn)
-        addColumn(.ext, title: L("Est."), width: 56, minWidth: 36)
-        addColumn(.size, title: L("Dimensione"), width: 86, minWidth: 60, alignment: .right)
-        addColumn(.date, title: L("Data"), width: 126, minWidth: 80)
+        // Every other column is there, hidden unless the side shows it.
+        for key in SortKey.allCases where key != .name { addColumn(key) }
+        let headerMenu = NSMenu()
+        headerMenu.delegate = self
+        table.headerView?.menu = headerMenu
 
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.documentView = table
@@ -165,6 +179,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     override func viewDidLoad() {
         super.viewDidLoad()
         table.sortDescriptors = [NSSortDescriptor(key: sortOrder.key.rawValue, ascending: sortOrder.ascending)]
+        arrangeColumns()
         // A remembered directory may be gone (deleted, disk not mounted):
         // open the nearest ancestor that can still be read.
         var url = currentURL
@@ -173,6 +188,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         }
         NotificationCenter.default.addObserver(
             self, selector: #selector(gitPreferenceChanged(_:)), name: Preferences.gitDidChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(columnsChanged(_:)), name: Preferences.columnsDidChange, object: nil)
     }
 
     /// A real directory for whatever needs one (running commands, opening
@@ -188,15 +205,14 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         return currentURL.path == "/" ? "/" : currentURL.lastPathComponent
     }
 
-    private func addColumn(
-        _ key: SortKey, title: String, width: CGFloat, minWidth: CGFloat,
-        alignment: NSTextAlignment = .left, resizes: Bool = false
-    ) {
+    private func addColumn(_ key: SortKey, resizes: Bool = false) {
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(key.rawValue))
-        column.title = title
-        column.width = width
-        column.minWidth = minWidth
-        column.headerCell.alignment = alignment
+        column.title = key.title
+        column.headerToolTip = key.help
+        column.width = key.defaultWidth
+        column.minWidth = key.minimumWidth
+        column.isHidden = key != .name
+        column.headerCell.alignment = key.isRightAligned ? .right : .left
         column.sortDescriptorPrototype = NSSortDescriptor(key: key.rawValue, ascending: true)
         column.resizingMask = resizes ? [.autoresizingMask, .userResizingMask] : [.userResizingMask]
         table.addTableColumn(column)
@@ -210,11 +226,155 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         delegate?.panelDidBecomeActive(self)
     }
 
+    // MARK: - Columns
+
+    /// Puts the shown columns after the name and the git state, in their
+    /// order and with their widths, and hides the others.
+    private func arrangeColumns() {
+        arrangingColumns = true
+        defer { arrangingColumns = false }
+        var target = 2
+        for entry in columns.columns {
+            let index = table.column(withIdentifier: NSUserInterfaceItemIdentifier(entry.key.rawValue))
+            guard index >= 0 else { continue }
+            if index != target { table.moveColumn(index, toColumn: target) }
+            let column = table.tableColumns[target]
+            if abs(column.width - entry.width) >= 1 { column.width = entry.width }
+            target += 1
+        }
+        updateColumnVisibility()
+    }
+
+    /// Shows the columns of the side, the git state inside a repository,
+    /// and in a history only subjects and dates: the room goes to them.
+    private func updateColumnVisibility() {
+        var changed = false
+        for column in table.tableColumns {
+            let hidden: Bool
+            if column.identifier == Self.gitColumn {
+                hidden = gitStatus == nil || history != nil
+            } else if let key = SortKey(rawValue: column.identifier.rawValue) {
+                hidden = !columns.contains(key) || (history != nil && key != .name && key != .date)
+            } else {
+                continue
+            }
+            if column.isHidden != hidden {
+                column.isHidden = hidden
+                changed = true
+            }
+        }
+        // The name column takes or gives back the room.
+        if changed {
+            let arranging = arrangingColumns
+            arrangingColumns = true
+            table.sizeToFit()
+            arrangingColumns = arranging
+        }
+    }
+
+    @objc private func columnsChanged(_ notification: Notification) {
+        guard notification.userInfo?[Preferences.sideKey] as? String == side.rawValue else { return }
+        let layout = Preferences.shared.columns(for: side)
+        guard layout != columns else { return }
+        columns = layout
+        guard isViewLoaded else { return }
+        arrangeColumns()
+        if !columns.detailColumns.isSubset(of: detailsRead) {
+            // A column that needs what the rows were read without.
+            refresh()
+        } else {
+            table.reloadData(
+                forRowIndexes: IndexSet(integersIn: 0..<items.count),
+                columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
+        }
+    }
+
+    /// Saves the columns as the user left them, for every tab of the side.
+    private func keepColumns(_ layout: ColumnLayout) {
+        guard layout != columns else { return }
+        columns = layout
+        Preferences.shared.setColumns(layout, for: side)
+    }
+
+    func tableViewColumnDidResize(_ notification: Notification) {
+        guard !arrangingColumns, let column = notification.userInfo?["NSTableColumn"] as? NSTableColumn,
+              let key = SortKey(rawValue: column.identifier.rawValue), key != .name,
+              columns.contains(key) else { return }
+        var layout = columns
+        layout.setWidth(column.width, of: key)
+        keepColumns(layout)
+    }
+
+    func tableViewColumnDidMove(_ notification: Notification) {
+        guard !arrangingColumns else { return }
+        var layout = columns
+        layout.reorder(table.tableColumns.compactMap { SortKey(rawValue: $0.identifier.rawValue) })
+        keepColumns(layout)
+    }
+
+    /// Name and git state stay where they are, and nothing goes before them.
+    func tableView(_ tableView: NSTableView, shouldReorderColumn columnIndex: Int, toColumn newColumnIndex: Int) -> Bool {
+        columnIndex >= 2 && (newColumnIndex < 0 || newColumnIndex >= 2)
+    }
+
+    /// The menu of the column headers: which columns this side shows.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        menu.autoenablesItems = false
+        for (index, group) in SortKey.groups.enumerated() {
+            if index > 0 { menu.addItem(.separator()) }
+            for key in group {
+                let item = NSMenuItem(title: key.title, action: #selector(toggleColumn(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = key.rawValue
+                item.state = columns.contains(key) ? .on : .off
+                item.toolTip = key.help
+                // The name is always there.
+                item.isEnabled = key != .name
+                menu.addItem(item)
+            }
+        }
+        menu.addItem(.separator())
+        let entries: [(String, Selector, Bool)] = [
+            (L("Copia nell'altro pannello"), #selector(copyColumnsToOtherSide(_:)),
+             Preferences.shared.columns(for: side.other) != columns),
+            (L("Ripristina colonne predefinite"), #selector(resetColumns(_:)), columns != .standard),
+            (L("Impostazioni colonne…"), #selector(showColumnSettings(_:)), true),
+        ]
+        for (title, action, enabled) in entries {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            item.isEnabled = enabled
+            menu.addItem(item)
+        }
+    }
+
+    @objc private func toggleColumn(_ sender: NSMenuItem) {
+        guard let key = (sender.representedObject as? String).flatMap(SortKey.init(rawValue:)) else { return }
+        var layout = columns
+        layout.toggle(key)
+        Preferences.shared.setColumns(layout, for: side)
+    }
+
+    @objc private func copyColumnsToOtherSide(_ sender: Any?) {
+        Preferences.shared.setColumns(columns, for: side.other)
+    }
+
+    @objc private func resetColumns(_ sender: Any?) {
+        Preferences.shared.setColumns(.standard, for: side)
+    }
+
+    @objc private func showColumnSettings(_ sender: Any?) {
+        SettingsWindowController.shared.showColumns(of: side)
+    }
+
     // MARK: - Navigation
 
     private func loadItems(_ url: URL) throws -> [FileItem] {
+        // An archive has no details to read: those columns stay empty.
+        detailsRead = columns.detailColumns
         let unsorted = try Archive.locate(url).map { try Archive.items(at: $0, showHidden: showHidden) }
-            ?? DirectoryLoader.load(url, showHidden: showHidden)
+            ?? DirectoryLoader.load(url, showHidden: showHidden, details: detailsRead)
         var list = DirectoryLoader.sort(unsorted, by: sortOrder)
         if url.path != "/" { list.insert(.parentEntry(of: url), at: 0) }
         return list
@@ -275,7 +435,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             return FileItem(
                 url: item.url, name: path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path,
                 isDirectory: item.isDirectory, isPackage: item.isPackage, isSymlink: item.isSymlink,
-                isHidden: item.isHidden, size: item.size, modified: item.modified)
+                isHidden: item.isHidden, size: item.size, modified: item.modified, details: item.details)
         }
     }
 
@@ -308,9 +468,21 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     /// The rows of a result list: ".." (back to the directory), then the files.
     private func resultRows(_ list: [FileItem]) -> [FileItem] {
+        detailsRead = columns.detailColumns
         // A history keeps its own order: the newest commit first.
-        [FileItem(url: currentURL, name: "..", isDirectory: true, isParentEntry: true)]
-            + (history == nil ? DirectoryLoader.sort(list, by: sortOrder) : list)
+        return [FileItem(url: currentURL, name: "..", isDirectory: true, isParentEntry: true)]
+            + (history == nil ? DirectoryLoader.sort(withDetails(list), by: sortOrder) : list)
+    }
+
+    /// The files of a list with the details the columns show, read again.
+    private func withDetails(_ list: [FileItem]) -> [FileItem] {
+        let wanted = columns.detailColumns
+        guard !wanted.isEmpty else { return list }
+        return list.map { item in
+            var item = item
+            item.details = FileDetails.read(item.url, for: wanted)
+            return item
+        }
     }
 
     /// Looks again at the files of a result list: those gone are dropped,
@@ -345,7 +517,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         let renamed = FileItem(
             url: new, name: folder + new.lastPathComponent, isDirectory: item.isDirectory,
             isPackage: item.isPackage, isSymlink: item.isSymlink, isHidden: item.isHidden,
-            size: item.size, modified: item.modified)
+            size: item.size, modified: item.modified, details: item.details)
         results?[index] = renamed
         return renamed.name
     }
@@ -406,23 +578,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Shows or hides the Git column and the branch in the header.
     private func showGitStatus() {
         let status = gitStatus
-        // A history has no use for extension, size and state: the room
-        // goes to the subjects of the commits.
-        var changed = false
-        for column in table.tableColumns {
-            let hidden: Bool
-            switch column.identifier.rawValue {
-            case Self.gitColumn.rawValue: hidden = status == nil || history != nil
-            case SortKey.ext.rawValue, SortKey.size.rawValue: hidden = history != nil
-            default: continue
-            }
-            if column.isHidden != hidden {
-                column.isHidden = hidden
-                changed = true
-            }
-        }
-        // The name column takes or gives back the room.
-        if changed { table.sizeToFit() }
+        updateColumnVisibility()
         if let status, let root = gitLocation?.root {
             header.git = (GitText.summary(status), GitText.details(status, root: root))
         } else {
@@ -1121,14 +1277,11 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             return cell
         }
         guard let key = SortKey(rawValue: column.identifier.rawValue) else { return nil }
-        // Files git ignores are dimmed like the hidden ones.
-        let dimmed = item.isHidden || isIgnoredByGit(item)
+        let cell = tableView.makeView(withIdentifier: column.identifier, owner: nil) as? FileCellView
+            ?? Self.makeCell(for: key)
+        cell.toolTip = nil
         if history != nil, !item.isParentEntry {
             // A commit: its short name and subject, and its date.
-            let cell = tableView.makeView(withIdentifier: column.identifier, owner: nil) as? FileCellView
-                ?? FileCellView(
-                    identifier: column.identifier, showsIcon: key == .name,
-                    alignment: key == .size ? .right : .left)
             cell.imageView?.image = Self.commitIcon
             cell.imageView?.alphaValue = 1
             cell.textField?.textColor = .labelColor
@@ -1137,39 +1290,75 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             switch key {
             case .name: cell.textField?.stringValue = item.name
             case .date: cell.textField?.stringValue = item.modified.map { Format.date($0) } ?? ""
-            case .ext, .size: cell.textField?.stringValue = ""
+            default: cell.textField?.stringValue = ""
             }
             cell.toolTip = key == .name ? commits[item.name].map { Self.describe($0) } : nil
             return cell
         }
-        let cell = tableView.makeView(withIdentifier: column.identifier, owner: nil) as? FileCellView
-            ?? FileCellView(
-                identifier: column.identifier,
-                showsIcon: key == .name,
-                alignment: key == .size ? .right : .left)
 
-        let text: String
-        cell.toolTip = nil
+        // Files git ignores are dimmed like the hidden ones.
+        let dimmed = item.isHidden || isIgnoredByGit(item)
         cell.textField?.lineBreakMode = .byTruncatingMiddle
-        switch key {
-        case .name:
-            text = nameParts(of: item).base
+        if key == .name {
             cell.imageView?.image = icon(for: item)
             cell.imageView?.alphaValue = dimmed ? 0.5 : 1
-        case .ext:
-            text = nameParts(of: item).ext
-        case .size:
-            text = sizeText(for: item)
-        case .date:
-            text = item.isParentEntry ? "" : (item.modified.map { Format.date($0) } ?? "")
         }
+        let text = self.text(of: key, for: item)
         cell.textField?.stringValue = text
+        let broken = key == .linkTarget && item.details?.linkIsBroken == true
         if marked.contains(item.name) {
             cell.textField?.textColor = .systemRed
+        } else if broken {
+            cell.textField?.textColor = .systemOrange
         } else {
             cell.textField?.textColor = dimmed ? .secondaryLabelColor : .labelColor
         }
+        // Long values are cut: the tooltip has them whole.
+        switch key {
+        case .linkTarget: cell.toolTip = broken ? L("Link interrotto: %@", text) : (text.isEmpty ? nil : text)
+        case .kind, .tags: cell.toolTip = text.isEmpty ? nil : text
+        default: break
+        }
         return cell
+    }
+
+    private static func makeCell(for key: SortKey) -> FileCellView {
+        let cell = FileCellView(
+            identifier: NSUserInterfaceItemIdentifier(key.rawValue), showsIcon: key == .name,
+            alignment: key.isRightAligned ? .right : .left)
+        // Permission bits line up only in a fixed width font.
+        if key == .permissions { cell.textField?.font = .monospacedSystemFont(ofSize: 11.5, weight: .regular) }
+        return cell
+    }
+
+    /// What the cell of `key` shows for a file.
+    private func text(of key: SortKey, for item: FileItem) -> String {
+        if item.isParentEntry { return key == .name ? nameParts(of: item).base : "" }
+        switch key {
+        case .name: return nameParts(of: item).base
+        case .ext: return nameParts(of: item).ext
+        case .size: return sizeText(for: item)
+        case .date: return item.modified.map { Format.date($0) } ?? ""
+        default: break
+        }
+        guard let details = item.details else { return "" }
+        func date(_ value: Date?) -> String { value.map { Format.date($0) } ?? "" }
+        switch key {
+        case .created: return date(details.created)
+        case .changed: return date(details.changed)
+        case .accessed: return date(details.accessed)
+        case .added: return date(details.added)
+        case .kind: return details.kind ?? ""
+        case .permissions: return Format.permissions(details)
+        case .owner: return Format.owner(details)
+        case .group: return Format.group(details)
+        case .linkTarget: return details.linkTarget ?? ""
+        case .tags: return details.tags.joined(separator: ", ")
+        case .allocated: return item.isDirectory ? "" : Format.columnSize(details.allocated)
+        case .flags: return details.flagNames
+        case .links: return String(details.links)
+        case .name, .ext, .size, .date: return ""
+        }
     }
 
     /// Name and extension as shown. In a result list the name carries the

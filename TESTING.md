@@ -251,6 +251,11 @@ Expected: every test passes. They cover the core module (no user interface):
 | V-02 | View → Sort by Name / Extension / Date / Size (Ctrl+F3–F6). | Same result as clicking the headers; the menu shows a check on the current key. | scripted |
 | V-03 | View → Show Hidden Files (Shift+Cmd+.). | `.secret.txt` appears in `Docs`, dimmed; toggling hides it again. The toolbar eye icon follows. | scripted |
 | V-04 | Quit and relaunch. | Sort order per tab and the hidden-files setting are restored. | scripted |
+| V-05 | Right-click a column header of the left panel; tick Permissions, Owner, Group and Link Target. | The columns appear in the left panel only, in every tab of that side; the right panel does not change. Permissions read as in `ls -l` (`@` for extended attributes, `+` for an ACL); a broken link shows its target in orange. Name cannot be unticked. | scripted (columns given at launch; not the click) |
+| V-06 | Sort by each new column (click its header twice). | Folders stay first; files sort by the value shown, ascending then descending. | auto (permissions) |
+| V-07 | Drag a header to another place; widen a column; quit and relaunch. | Order and widths are kept for that side. Name and Git cannot be moved, and nothing can be dropped before them. | never |
+| V-08 | Header menu → Copy to the Other Panel; then Restore Default Columns. | The other side gets the same columns and widths; the defaults are Extension, Size and Modified again. | never |
+| V-09 | Open a git history (or an archive) with extra columns shown. | A history shows only subject and date; in an archive the extra columns stay empty. | never |
 
 ### 5. File operations
 
@@ -429,6 +434,8 @@ that each operation lasts long enough to watch.
 | P-11 | Choose Ghostty, kitty, WezTerm or Alacritty, if installed, and repeat P-10. | The same, in that terminal. | never |
 | P-12 | Other Application…: pick an application with no bundle identifier; then one that is installed. | A beep and no change; then the application is chosen and gets the script to open. | never |
 | P-13 | With `defaults write it.santin.Bifora terminalApp dev.example.missing`, open the section and press Shift+Return. | An orange note says the application is not installed; the command runs in Terminal. | scripted (the note) |
+| P-14 | Columns: choose Left, tick and untick columns, reorder them by dragging and with Move Up / Move Down. | The left panel follows at once; the list shows the name, then the shown columns in order, then the hidden ones. Header menu → Column Settings… opens this section on the side clicked. | scripted (the section; not the clicks) |
+| P-15 | Columns → Permissions: Octal number; Owner and Group: By number. | The panels show `644` and the numeric uid and gid. | never |
 
 ### 15. Localisation
 
@@ -540,6 +547,8 @@ These are choices or gaps, not failures.
   other: two that write the same files at the same time get in each other's
   way. Rename, new folder, trash and delete start in the window; a long one
   can be sent to the background from its sheet. Git commands cannot.
+- The columns other than name, extension, size and date stay empty inside
+  an archive.
 - Files inside an archive cannot be dragged out, and edits to a file opened
   from an archive stay in a temporary copy.
 - The first opening of a very large archive reads its whole index and blocks

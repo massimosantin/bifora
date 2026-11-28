@@ -1,6 +1,15 @@
 import AppKit
 import BiforaCore
 
+/// The two sides of the window. Each has its own columns, shared by its tabs.
+enum PanelSide: String, CaseIterable {
+    case left, right
+
+    var other: PanelSide { self == .left ? .right : .left }
+
+    var title: String { self == .left ? L("Sinistro") : L("Destro") }
+}
+
 /// What the user chooses in the settings window, kept in the defaults.
 @MainActor
 final class Preferences {
@@ -9,6 +18,10 @@ final class Preferences {
     static let formatsDidChange = Notification.Name("Bifora.FormatsDidChange")
     /// Posted when the git state must be shown or hidden in the panels.
     static let gitDidChange = Notification.Name("Bifora.GitPreferenceDidChange")
+    /// Posted when the columns of a side change; the side is the
+    /// `PanelSide` raw value under `sideKey` in the user info.
+    static let columnsDidChange = Notification.Name("Bifora.ColumnsDidChange")
+    static let sideKey = "side"
 
     private enum Key {
         static let language = "language"
@@ -18,6 +31,9 @@ final class Preferences {
         static let sizeStyle = "sizeStyle"
         static let showsGitStatus = "showsGitStatus"
         static let terminalApp = "terminalApp"
+        static let permissionsStyle = "permissionsStyle"
+        static let ownerStyle = "ownerStyle"
+        static func columns(_ side: PanelSide) -> String { side.rawValue + "Columns" }
         /// The system's own key: which language AppKit uses for this app.
         static let appleLanguages = "AppleLanguages"
     }
@@ -96,6 +112,44 @@ final class Preferences {
         }
     }
 
+    // MARK: - Columns
+
+    private var layouts: [PanelSide: ColumnLayout] = [:]
+
+    /// The columns of the panels of a side.
+    func columns(for side: PanelSide) -> ColumnLayout {
+        if let layout = layouts[side] { return layout }
+        let layout = ColumnLayout(encoded: defaults.stringArray(forKey: Key.columns(side)))
+        layouts[side] = layout
+        return layout
+    }
+
+    func setColumns(_ layout: ColumnLayout, for side: PanelSide) {
+        guard layout != columns(for: side) else { return }
+        layouts[side] = layout
+        defaults.set(layout.encoded, forKey: Key.columns(side))
+        NotificationCenter.default.post(
+            name: Self.columnsDidChange, object: self, userInfo: [Self.sideKey: side.rawValue])
+    }
+
+    var permissionsStyle: PermissionsStyle {
+        get { defaults.string(forKey: Key.permissionsStyle).flatMap(PermissionsStyle.init(rawValue:)) ?? .symbolic }
+        set {
+            guard newValue != permissionsStyle else { return }
+            defaults.set(newValue.rawValue, forKey: Key.permissionsStyle)
+            NotificationCenter.default.post(name: Self.formatsDidChange, object: self)
+        }
+    }
+
+    var ownerStyle: OwnerStyle {
+        get { defaults.string(forKey: Key.ownerStyle).flatMap(OwnerStyle.init(rawValue:)) ?? .name }
+        set {
+            guard newValue != ownerStyle else { return }
+            defaults.set(newValue.rawValue, forKey: Key.ownerStyle)
+            NotificationCenter.default.post(name: Self.formatsDidChange, object: self)
+        }
+    }
+
     // MARK: - Formats
 
     var formats: FormatSettings {
@@ -137,4 +191,16 @@ enum Format {
     /// A size in the Size column.
     static func columnSize(_ count: Int64) -> String { Preferences.shared.formatter.columnSize(count) }
     static func date(_ date: Date) -> String { Preferences.shared.formatter.date(date) }
+
+    static func permissions(_ details: FileDetails) -> String {
+        Preferences.shared.permissionsStyle == .octal ? details.octalPermissions : details.symbolicPermissions
+    }
+
+    static func owner(_ details: FileDetails) -> String {
+        Preferences.shared.ownerStyle == .number ? String(details.owner) : AccountNames.user(details.owner)
+    }
+
+    static func group(_ details: FileDetails) -> String {
+        Preferences.shared.ownerStyle == .number ? String(details.group) : AccountNames.group(details.group)
+    }
 }

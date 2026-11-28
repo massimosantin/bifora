@@ -21,6 +21,9 @@ final class SettingsWindowController: NSWindowController {
     /// language of the interface.
     static var sections: [SettingsSection] {
         [
+            SettingsSection(identifier: "columns", title: L("Colonne"), symbol: "tablecells") {
+                ColumnsSettingsViewController()
+            },
             SettingsSection(identifier: "formats", title: L("Formati"), symbol: "textformat.123") {
                 FormatsSettingsViewController()
             },
@@ -74,6 +77,14 @@ final class SettingsWindowController: NSWindowController {
         if let index = tabs.tabViewItems.firstIndex(where: { $0.identifier as? String == identifier }) {
             tabs.selectedTabViewItemIndex = index
         }
+    }
+
+    /// Shows the columns of one side.
+    func showColumns(of side: PanelSide) {
+        show()
+        select("columns")
+        let item = tabs.tabViewItems.first { $0.identifier as? String == "columns" }
+        (item?.viewController as? ColumnsSettingsViewController)?.side = side
     }
 }
 
@@ -133,6 +144,13 @@ class SettingsSectionViewController: NSViewController {
         // The window is as tall as the section needs, no more.
         root.layoutSubtreeIfNeeded()
         preferredContentSize = root.fittingSize
+    }
+
+    /// Puts the row of a tall control (a list) at the top of its label.
+    func placeAtTop(_ control: NSView) {
+        guard let row = grid?.cell(for: control)?.row else { return }
+        row.rowAlignment = .none
+        row.yPlacement = .top
     }
 
     /// Shows or hides the row of `control`, and the window follows.

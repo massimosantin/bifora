@@ -76,8 +76,12 @@ final class PaneController: NSViewController, PanelDelegate {
     /// is shown in this pane.
     private var connectionStarted: Date?
 
-    init(tabs states: [TabState], selectedIndex: Int, showHidden: Bool) {
+    /// Which side of the window the pane is on: its tabs show the columns of that side.
+    let side: PanelSide
+
+    init(side: PanelSide, tabs states: [TabState], selectedIndex: Int, showHidden: Bool) {
         precondition(!states.isEmpty, "A pane needs at least one tab")
+        self.side = side
         self.showHidden = showHidden
         self.selectedIndex = max(0, min(selectedIndex, states.count - 1))
         super.init(nibName: nil, bundle: nil)
@@ -193,7 +197,8 @@ final class PaneController: NSViewController, PanelDelegate {
     // MARK: - Tabs
 
     private func makeTab(_ state: TabState) -> PanelViewController {
-        let panel = PanelViewController(startURL: state.url, sortOrder: state.sort, showHidden: showHidden)
+        let panel = PanelViewController(
+            startURL: state.url, sortOrder: state.sort, showHidden: showHidden, side: side)
         panel.delegate = self
         addChild(panel)
         return panel

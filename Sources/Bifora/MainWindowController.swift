@@ -85,7 +85,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         typeToCommandLine = defaults.object(forKey: Defaults.typeToCommandLine) as? Bool ?? true
         commandLine.history = CommandHistory(entries: defaults.stringArray(forKey: Defaults.commandHistory) ?? [])
 
-        func makePane(tabsKey: String, selectedKey: String, legacyPath: String, legacySort: String) -> PaneController {
+        func makePane(side: PanelSide, tabsKey: String, selectedKey: String, legacyPath: String, legacySort: String) -> PaneController {
             var tabs = TabState.decode(defaults.array(forKey: tabsKey))
             if tabs.isEmpty {
                 let url = defaults.string(forKey: legacyPath).map { URL(fileURLWithPath: $0) }
@@ -93,13 +93,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                 tabs = [TabState(url: url, sort: FileSortOrder(encoded: defaults.string(forKey: legacySort)))]
             }
             return PaneController(
-                tabs: tabs, selectedIndex: defaults.integer(forKey: selectedKey), showHidden: hidden)
+                side: side, tabs: tabs, selectedIndex: defaults.integer(forKey: selectedKey), showHidden: hidden)
         }
         leftPane = makePane(
-            tabsKey: Defaults.leftTabs, selectedKey: Defaults.leftSelectedTab,
+            side: .left, tabsKey: Defaults.leftTabs, selectedKey: Defaults.leftSelectedTab,
             legacyPath: Defaults.legacyLeftPath, legacySort: Defaults.legacyLeftSort)
         rightPane = makePane(
-            tabsKey: Defaults.rightTabs, selectedKey: Defaults.rightSelectedTab,
+            side: .right, tabsKey: Defaults.rightTabs, selectedKey: Defaults.rightSelectedTab,
             legacyPath: Defaults.legacyRightPath, legacySort: Defaults.legacyRightSort)
         activePane = defaults.bool(forKey: Defaults.activeIsRight) ? rightPane : leftPane
 
