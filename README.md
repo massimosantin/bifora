@@ -375,7 +375,7 @@ build and how it should behave.
 
 ## Status
 
-This is a young project at version 0.3.0. It is usable day to day, but see
+This is a young project at version 0.4.0. It is usable day to day, but see
 the known limitations in [TESTING.md](TESTING.md#known-limitations) before
 trusting it with files that matter.
 
