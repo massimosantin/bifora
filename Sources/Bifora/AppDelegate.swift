@@ -129,6 +129,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `compare:` print their status lines, `builtInViewer=on` sets what
     /// F3 opens, `footer:` prints the status line of the active panel,
     /// `pasteboard:` the text copied, `editor=<bundle id>` the editor of F4,
+    /// `quickOpen:` opens Go to File, `quickType:text` types in it,
+    /// `quickText:` prints what it finds, `quickGo:` chooses the first,
     /// `showChecksums:` opens the checksums of the files, `checksums:` prints
     /// them, `checksumCompare:<value>` compares them,
     /// `searchInFiles:` opens Search in Files, `codeSearch:…` fills and runs it,
@@ -339,6 +341,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ViewerWindowController.debugFrontmost?.debugSetMode(Int(action.dropFirst(11)) ?? 0)
             } else if action == "viewerFollow:" {
                 ViewerWindowController.debugFrontmost?.debugFollow()
+            } else if action.hasPrefix("quickType:") {
+                QuickOpenController.shared.debugKeepOpen()
+                QuickOpenController.shared.debugType(String(action.dropFirst(10)))
+            } else if action == "quickText:" {
+                FileHandle.standardError.write(Data("quick open:\n\(QuickOpenController.shared.debugText)\n".utf8))
+            } else if action.hasPrefix("quickGo:") {
+                // quickGo: as Return, quickGo:option as Option+Return.
+                QuickOpenController.shared.debugChoose(modifiers: action.hasSuffix("option") ? .option : [])
             } else if action == "checksums:" {
                 FileHandle.standardError.write(Data("checksums:\n\(ChecksumWindowController.debugFrontmost?.debugText ?? "(none)")\n".utf8))
             } else if action.hasPrefix("checksumCompare:") {
@@ -579,6 +589,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 (CompareWindowController.debugFrontmost?.window, "-compare.png"),
                 (CodeSearchWindowController.shared.window, "-codesearch.png"),
                 (ChecksumWindowController.debugFrontmost?.window, "-checksum.png"),
+                (QuickOpenController.shared.window, "-quick.png"),
             ] {
                 guard let window, window.isVisible, let frame = window.contentView?.superview,
                       let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { continue }

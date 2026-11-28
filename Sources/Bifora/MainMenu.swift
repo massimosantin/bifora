@@ -211,6 +211,7 @@ enum MainMenu {
         menu.addItem(item(L("Radice del disco"), #selector(MainWindowController.goRoot(_:)), "/", [.command]))
         menu.addItem(.separator())
         menu.addItem(item(L("Vai alla cartella…"), #selector(MainWindowController.goToFolder(_:)), "g", [.command, .shift]))
+        menu.addItem(item(L("Vai al file…"), #selector(MainWindowController.quickOpen(_:)), "p"))
         menu.addItem(.separator())
         menu.addItem(item(L("Segnalibri"), #selector(MainWindowController.showBookmarks(_:)), "d", [.control]))
         menu.addItem(item(L("Aggiungi ai segnalibri"), #selector(MainWindowController.addBookmark(_:)), "d"))

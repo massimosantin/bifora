@@ -800,6 +800,17 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         search.show(directory: active.workingDirectory, includeHidden: showHidden)
     }
 
+    /// Go → Go to File (Cmd+P): any file of the repository the active
+    /// panel is in, or of its folder outside one, found by a few letters.
+    @objc func quickOpen(_ sender: Any?) {
+        guard let window else { return }
+        let folder = active.workingDirectory
+        let root = Git.executable == nil ? folder : Git.locate(folder)?.root ?? folder
+        let quick = QuickOpenController.shared
+        quick.onReveal = { [weak self] url in self?.reveal(url) }
+        quick.show(root: root, over: window)
+    }
+
     /// Commands → Search in Files (Shift+Cmd+F): lines with a text or a
     /// regular expression, in the folder of the active panel.
     @objc func searchInFiles(_ sender: Any?) {

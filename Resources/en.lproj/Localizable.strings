@@ -3,6 +3,7 @@
 "%1$@ %2$@ in:" = "%1$@ %2$@ to:";
 "%1$@ — cronologia di %2$@" = "%1$@ — history of %2$@";
 "%@ byte" = "%@ bytes";
+"%@ file in %@" = "%@ files in %@";
 "%@ ha modifiche non in un commit o file nuovi" = "%@ has changes not committed or new files";
 "%@ liberi" = "%@ free";
 "%@ non è installato su questo Mac: si usa Terminale." = "%@ is not installed on this Mac: Terminal is used.";
@@ -348,6 +349,7 @@
 "Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build." = "Files changed in the period, and folders that contain some, get a yellow background; the status line says how many. With View → Highlight Changes from Now only the changes made from that moment count: handy before letting an agent work or starting a build.";
 "Legge di nuovo i due file (⌘R)" = "Reads both files again (⌘R)";
 "Lettere:" = "Letters:";
+"Lettura dei file…" = "Reading the files…";
 "Lettura delle righe…" = "Reading the lines…";
 "Lettura dello stato in corso…" = "Reading the status…";
 "Lingua del sistema" = "System language";
@@ -601,6 +603,8 @@
 "Uscendo vengono interrotte; quello che hanno già fatto resta." = "Quitting stops them; what they have already done stays.";
 "Vai a" = "Go To";
 "Vai al file" = "Go to File";
+"Vai al file: qualche lettera del nome" = "Go to file: a few letters of the name";
+"Vai al file…" = "Go to File…";
 "Vai all'offset" = "Go to Offset";
 "Vai alla cartella" = "Go to Folder";
 "Vai alla cartella… (⇧⌘G)" = "Go to folder… (⇧⌘G)";
@@ -749,3 +753,4 @@
 "Tutti i file, oppure per esempio *.jpg; *.png" = "All files, or for example *.jpg; *.png";
 "Uguali" = "Equal";
 "Un file da una parte, una cartella dall'altra" = "A file on one side, a folder on the other";
+"↩ vai  ·  ⌘↩ editor  ·  ⌥↩ visualizzatore" = "↩ go  ·  ⌘↩ editor  ·  ⌥↩ viewer";

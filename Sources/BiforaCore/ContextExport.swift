@@ -43,7 +43,7 @@ public enum ContextExport {
     public static let totalLimit = 1024 * 1024
 
     /// Folders left out when walking outside a repository.
-    static let skippedFolders: Set<String> = [
+    public static let skippedFolders: Set<String> = [
         ".git", "node_modules", ".build", "DerivedData", "Pods", ".venv", "venv", "__pycache__",
         "target", "dist", "build", ".gradle", ".idea", ".swiftpm",
     ]
@@ -93,7 +93,7 @@ public enum ContextExport {
     }
 
     /// `url` from `base`; its whole path when it is not inside.
-    static func relativePath(of url: URL, from base: URL) -> String {
+    public static func relativePath(of url: URL, from base: URL) -> String {
         let path = url.standardizedFileURL.resolvingSymlinksInPath().path
         let root = base.standardizedFileURL.resolvingSymlinksInPath().path
         let prefix = root.hasSuffix("/") ? root : root + "/"

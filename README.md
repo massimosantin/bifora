@@ -120,6 +120,10 @@ from, and the measure of the two lights.
   `<document>` tags, ready to paste into a chat with a language model;
   folders bring the files git does not ignore, binary files stay out, and
   the status line says about how many tokens it makes.
+- **Go to File** (Cmd+P), as the quick open of an editor: a few letters of
+  the name find any file of the repository the panel is in (or of its
+  folder outside one); Return takes the panel there, Cmd+Return opens the
+  editor, Option+Return the viewer.
 - **Search in Files** (Shift+Cmd+F): a text, a whole word or a regular
   expression looked for line by line, as `grep` does, in the folder of the
   active panel; files git ignores are skipped. Results come grouped by file
@@ -187,6 +191,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Option+Shift+Cmd+C | Copy the marked files as context for a language model |
 | Option+Return in their prompt | Copy, move, pack or unpack in the background |
 | Option+Cmd+O | Operations in progress |
+| Cmd+P | Go to any file of the repository by a few letters of its name |
 | Cmd+F or Option+F7 | Find files |
 | Shift+Cmd+F | Search in Files: lines with a text, with the editor a key away |
 | Shift+F2, Option+Cmd+S | Compare the two panels, synchronize their folders |
