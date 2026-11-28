@@ -327,6 +327,12 @@ extension MainWindowController {
         NSWorkspace.shared.activateFileViewerSelecting([active.workingDirectory])
     }
 
+    /// View → Quick Filter (Option+Cmd+F).
+    @objc func toggleQuickFilter(_ sender: Any?) {
+        guard !active.isShowingHistory else { return NSSound.beep() }
+        active.toggleQuickFilter()
+    }
+
     @objc func computeFolderSize(_ sender: Any?) {
         active.computeCursorSize()
     }

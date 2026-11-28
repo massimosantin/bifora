@@ -51,7 +51,22 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// tells apart files of the same name in different folders.
     private(set) var results: [FileItem]?
     var isShowingResults: Bool { results != nil }
+    /// The rows shown: those of the folder that pass the quick filter.
     private(set) var items: [FileItem] = []
+    /// Every row of the folder, whatever the quick filter.
+    private var allItems: [FileItem] = []
+
+    /// What the quick filter keeps (see `QuickFilter`); empty for all.
+    private(set) var quickFilter = ""
+    let filterField = NSSearchField()
+    private let filterBar = NSView()
+    private var filterBarHeight: NSLayoutConstraint?
+
+    /// The rows of a new list, through the quick filter.
+    private func setRows(_ list: [FileItem]) {
+        allItems = list
+        items = quickFilter.isEmpty ? list : list.filter { $0.isParentEntry || QuickFilter.matches($0.name, filter: quickFilter) }
+    }
     private(set) var sortOrder: FileSortOrder
     /// Names of the marked (multi-selected) items of the current directory.
     private var marked = Set<String>()
@@ -161,7 +176,20 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         footer.textColor = .secondaryLabelColor
         footer.lineBreakMode = .byTruncatingTail
 
+        filterBar.translatesAutoresizingMaskIntoConstraints = false
+        filterBar.isHidden = true
+        filterField.translatesAutoresizingMaskIntoConstraints = false
+        filterField.placeholderString = L("Filtro: parte del nome, o *.swift")
+        filterField.controlSize = .small
+        filterField.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        filterField.delegate = self
+        filterField.sendsSearchStringImmediately = true
+        filterBar.addSubview(filterField)
+        let barHeight = filterBar.heightAnchor.constraint(equalToConstant: 0)
+        filterBarHeight = barHeight
+
         root.addSubview(header)
+        root.addSubview(filterBar)
         root.addSubview(scrollView)
         root.addSubview(footer)
         NSLayoutConstraint.activate([
@@ -169,7 +197,15 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
 
-            scrollView.topAnchor.constraint(equalTo: header.bottomAnchor),
+            filterBar.topAnchor.constraint(equalTo: header.bottomAnchor),
+            filterBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            filterBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            barHeight,
+            filterField.leadingAnchor.constraint(equalTo: filterBar.leadingAnchor, constant: 6),
+            filterField.trailingAnchor.constraint(equalTo: filterBar.trailingAnchor, constant: -6),
+            filterField.centerYAnchor.constraint(equalTo: filterBar.centerYAnchor),
+
+            scrollView.topAnchor.constraint(equalTo: filterBar.bottomAnchor),
             scrollView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
 
@@ -426,7 +462,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         history = nil
         commits = [:]
         historyToken += 1
-        items = list
+        closeQuickFilter(refilter: false)
+        setRows(list)
         marked.removeAll()
         forgetSizes()
         trackGit(readAgain: false)
@@ -475,7 +512,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         marked.removeAll()
         forgetSizes()
         watcher = nil
-        items = resultRows(rows)
+        closeQuickFilter(refilter: false)
+        setRows(resultRows(rows))
         trackGit(readAgain: false)
         table.reloadData()
         restoreCursor(name: nil, fallbackRow: items.count > 1 ? 1 : 0)
@@ -719,7 +757,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         marked.removeAll()
         forgetSizes()
         watcher = nil
-        items = resultRows([])
+        closeQuickFilter(refilter: false)
+        setRows(resultRows([]))
         trackGit(readAgain: false)
         table.reloadData()
         restoreCursor(name: nil, fallbackRow: 0)
@@ -839,7 +878,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     private func show(_ list: [FileItem], cursorOn name: String?) {
         let cursorName = name ?? cursorItem?.name
         let row = table.selectedRow
-        items = list
+        setRows(list)
         let names = Set(list.map(\.name))
         marked.formIntersection(names)
         computedSizes = computedSizes.filter { names.contains($0.key) }
@@ -925,7 +964,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         if let parent = location.parent {
             list.insert(FileItem(url: parent.url, name: "..", isDirectory: true, isParentEntry: true), at: 0)
         }
-        items = list
+        if !sameFolder { closeQuickFilter(refilter: false) }
+        setRows(list)
         let names = Set(list.map(\.name))
         if sameFolder { marked.formIntersection(names) } else { marked.removeAll() }
         forgetSizes()
@@ -1202,11 +1242,11 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         guard let descriptor = tableView.sortDescriptors.first,
               let key = descriptor.key.flatMap(SortKey.init(rawValue:)) else { return }
         sortOrder = FileSortOrder(key: key, ascending: descriptor.ascending)
-        guard !items.isEmpty else { return }
+        guard !allItems.isEmpty else { return }
         let cursorName = cursorItem?.name
-        let parent = items.first { $0.isParentEntry }
-        items = (parent.map { [$0] } ?? [])
-            + DirectoryLoader.sort(items.filter { !$0.isParentEntry }, by: sortOrder, folderSizes: computedSizes)
+        let parent = allItems.first { $0.isParentEntry }
+        setRows((parent.map { [$0] } ?? [])
+            + DirectoryLoader.sort(allItems.filter { !$0.isParentEntry }, by: sortOrder, folderSizes: computedSizes))
         table.reloadData()
         restoreCursor(name: cursorName, fallbackRow: 0)
     }
@@ -1750,6 +1790,77 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         if let free = values?.volumeAvailableCapacityForImportantUsage {
             text += "  ·  " + L("%@ liberi", Format.roundedBytes(free))
         }
+        if !quickFilter.isEmpty {
+            let hidden = allItems.filter { !$0.isParentEntry }.count - entries.count
+            text = L("Filtro «%@»: %d nascosti", quickFilter, hidden) + "  ·  " + text
+        }
         footer.stringValue = text
     }
+}
+
+// MARK: - Quick filter
+
+extension PanelViewController: NSSearchFieldDelegate {
+    /// View → Quick Filter (Option+Cmd+F): the field above the list; again,
+    /// with the field in use, it closes and every row comes back.
+    func toggleQuickFilter() {
+        if !filterBar.isHidden, view.window?.firstResponder === filterField.currentEditor() {
+            closeQuickFilter(refilter: true)
+            focus()
+            return
+        }
+        filterBar.isHidden = false
+        filterBarHeight?.constant = 28
+        view.window?.makeFirstResponder(filterField)
+    }
+
+    /// Every row again, the field hidden; `refilter` shows the rows now.
+    func closeQuickFilter(refilter: Bool) {
+        guard !filterBar.isHidden || !quickFilter.isEmpty else { return }
+        filterField.stringValue = ""
+        filterBar.isHidden = true
+        filterBarHeight?.constant = 0
+        setQuickFilter("", reload: refilter)
+    }
+
+    /// Keeps the rows that match, the cursor on the same item when it is
+    /// still there.
+    func setQuickFilter(_ text: String, reload: Bool = true) {
+        guard text != quickFilter else { return }
+        quickFilter = text
+        guard reload else { return }
+        let cursorName = cursorItem?.name
+        // Marks on hidden rows stay, for when they show again; commands
+        // act on what is shown.
+        setRows(allItems)
+        table.reloadData()
+        restoreCursor(name: cursorName, fallbackRow: items.count > 1 ? 1 : 0)
+        updateFooter()
+        delegate?.panelCursorDidChange(self)
+    }
+
+    func controlTextDidChange(_ notification: Notification) {
+        guard (notification.object as? NSSearchField) === filterField else { return }
+        setQuickFilter(filterField.stringValue)
+    }
+
+    /// Return or Down goes to the rows, keeping the filter; Esc closes it.
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard control === filterField else { return false }
+        switch selector {
+        case #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.moveDown(_:)):
+            focus()
+            return true
+        case #selector(NSResponder.cancelOperation(_:)):
+            closeQuickFilter(refilter: true)
+            focus()
+            return true
+        default:
+            return false
+        }
+    }
+
+    #if DEBUG
+    var debugQuickFilter: String { quickFilter }
+    #endif
 }

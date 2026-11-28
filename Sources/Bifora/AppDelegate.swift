@@ -351,6 +351,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 FileHandle.standardError.write(Data("userCommands:\n\(UserCommandsMenu.shared.debugText)\n".utf8))
             } else if action.hasPrefix("userCommand:") {
                 mainWindowController?.runUserCommand(at: (Int(action.dropFirst(12)) ?? 1) - 1)
+            } else if action.hasPrefix("quickFilter:") {
+                // quickFilter:text filters the active panel; quickFilter: closes it.
+                let text = String(action.dropFirst(12))
+                if text.isEmpty { mainWindowController?.active.closeQuickFilter(refilter: true) } else {
+                    mainWindowController?.active.toggleQuickFilter()
+                    mainWindowController?.active.filterField.stringValue = text
+                    mainWindowController?.active.setQuickFilter(text)
+                }
             } else if action.hasPrefix("ctxMenu:") {
                 // ctxMenu:row|folder|commit|path|branch|tab|cmdline|console|viewer|compare|codesearch
                 FileHandle.standardError.write(Data("ctxMenu \(action.dropFirst(8)):\n\(debugContextMenu(String(action.dropFirst(8))))\n".utf8))

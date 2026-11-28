@@ -374,6 +374,9 @@
 "File → Copia come contesto (⌥⇧⌘C) mette negli appunti i file segnati con il loro percorso, pronti da incollare in una chat con un modello linguistico. Le cartelle portano i file che contengono: in un repository quelli che git non ignora, altrove tutti tranne i nascosti e le cartelle delle dipendenze e delle build. Restano fuori i file binari e quelli oltre 256 KB; il testo si ferma a 1 MB." = "File → Copy as Context (⌥⇧⌘C) puts the marked files on the clipboard with their paths, ready to paste into a chat with a language model. Folders bring the files they contain: in a repository those git does not ignore, elsewhere all but hidden ones and the folders of dependencies and builds. Binary files and files over 256 KB are left out; the text stops at 1 MB.";
 "File: %@" = "Files: %@";
 "File: %@; cambiano nome: %@" = "Files: %@; renamed: %@";
+"Filtro rapido" = "Quick Filter";
+"Filtro «%@»: %d nascosti" = "Filter “%@”: %d hidden";
+"Filtro: parte del nome, o *.swift" = "Filter: part of the name, or *.swift";
 "Finder" = "Finder";
 "Fine" = "Done";
 "Finestra" = "Window";

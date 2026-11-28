@@ -209,6 +209,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Search in files | Lines found with the lines around, without repeating them; binary files left out; case, whole word, file patterns, regular expressions and a broken one, plain text taken literally; ignored files skipped in a repository and outside one, all files when asked, paths from a subfolder; the limit of matches and a search cancelled. |
 | Secrets | Names of secrets (`.env` and its variants, SSH keys, certificates, credentials, password databases) and look-alikes that are not (`.env.example`, public keys, Keynote files); keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google, Stripe and private keys found in text; folders searched through with `.git` and dependencies left out; large files judged by their name only. |
+| Quick filter | A text found anywhere in the name, whatever the capitals and accents; `*`, `?` and `;` as patterns; an empty filter keeps everything. |
 | Command line | The program told apart from the app (the `bifora` name, options short and long, a path, but not the `-Key value` pairs of AppKit and Xcode, nor `--mcp` and `--from-cli`); sides, paths relative to the folder of the terminal, `~`, `sftp://`, `--left=`, `--`, `-s`, `--view file:line`, `--compare`, help, version, wrong options and missing values; the request kept as JSON. The link: the folders of the PATH chosen in order, the link found, made, replaced, and a real file under its name left alone. |
 | User commands | Every placeholder filled and quoted (spaces, a quote in a path), `{{` and `}}` kept as braces, a lone `{` left alone; a question of `{ask:…}` asked once however often it appears, its cancel stopping the command; what is missing (no file, no other folder, no repository) and unknown placeholders named; a dotfile without an extension; the list kept as JSON. |
 | Project commands | The scripts of package.json in the order written (escaped quotes, other objects around them), the manager chosen by `packageManager` or by the lock file; Makefile targets with their `##` comments, without special targets, patterns, variables and recipes; justfile recipes with their comments, without settings, aliases, private ones and those that need arguments; the executables of a Package.swift; Cargo, Go (run only with main.go) and .NET (each project named when there are several); the groups of a folder and of those above it up to the top of the repository, only the folder without one. |
@@ -737,6 +738,18 @@ Setup: a repository with `a.swift` changed since the commit, `b.swift`, a folder
 | R-08 | Show History, right click on a commit. | Open the Commit, Show Diff, Copy Hash, Copy Message. | scripted |
 | R-09 | Viewer and Compare Files: right click on a line. | The cursor goes there; Open in Editor at This Line, Copy Path and Line, Go to Line…, Find…; in the comparison Open This Side in Editor, next and previous difference, Swap Sides (the window opens again with the sides exchanged). | scripted (lists) |
 | R-10 | Search in Files, Find Files, Git Status: right click on a row. | The row is selected; Open in Editor, View, Show in Panel, Copy Path, Copy Path and Line; Go to File, View, Edit, Show in Finder, Copy Path; Go to File, Stage, Unstage, Copy Path. | scripted (Search in Files) |
+
+### 12u. Quick filter
+
+Setup: a folder with `Forecast.swift`, `Station.swift`, `app.ts`, `notes.txt` and a folder `sub`; mark `notes.txt` and `Station.swift`.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| Q-01 | View → Quick Filter (Option+Cmd+F), type `swift`. | A field opens above the list; only `..`, `Forecast.swift` and `Station.swift` stay; the status line starts with "Filter "swift": 3 hidden" and counts one marked of two. | scripted |
+| Q-02 | Type `*.ts;*.txt`. | `app.ts` and `notes.txt`. | scripted |
+| Q-03 | Return; F5. | The rows have the keyboard; only the marked files shown are copied. | never |
+| Q-04 | Esc in the field (or Option+Cmd+F again). | Every row again, both marks back. | scripted (closed) |
+| Q-05 | Enter `sub`, come back. | The filter is gone. | never |
 
 ### 13. Bookmarks
 

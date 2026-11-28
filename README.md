@@ -88,6 +88,10 @@ from, and the measure of the two lights.
   same for all). F4 opens a file of the server in your editor and sends
   each save back to the server. F3 views, Return opens, F7 makes a folder,
   Shift+F6 renames, F8 deletes.
+- **Quick filter.** View → Quick Filter (Option+Cmd+F) opens a field above
+  the list: what you type keeps only the names that contain it (or match
+  it, with `*` and `?`), and the status line says how many are hidden.
+  Return goes back to the rows, Esc closes it, another folder clears it.
 - **Bookmarks.** A list of folders one keystroke away (Ctrl+D), shared by both
   panels.
 - **Git at a glance.** Inside a repository the panel shows the branch next to
@@ -324,6 +328,7 @@ icon in the Dock, or given to `open -a Bifora`, open in new tabs too.
 | Ctrl+Cmd+K | Connect the active panel to an SFTP server |
 | Option+Cmd+Return | Calculate the sizes of all folders in the panel |
 | Ctrl+Cmd+R | Run the last project command again |
+| Option+Cmd+F | Quick filter of the active panel |
 | Shift+F4 | New file, opened in your editor |
 | Shift+Cmd+T | Reopen the tab closed last |
 | Cmd+? | The manual |

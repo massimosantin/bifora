@@ -142,3 +142,15 @@ public enum Wildcard {
         }
     }
 }
+
+/// The quick filter of a panel: what is typed is looked for anywhere in
+/// the names, whatever the capitals; with `*`, `?` or `;` it is a pattern,
+/// as for Select Group.
+public enum QuickFilter {
+    public static func matches(_ name: String, filter: String) -> Bool {
+        let text = filter.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return true }
+        if text.contains(where: { "*?;".contains($0) }) { return Wildcard.matches(name, pattern: text) }
+        return name.range(of: text, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    }
+}
