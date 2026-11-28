@@ -1,0 +1,255 @@
+import Foundation
+import Testing
+@testable import BiforaCore
+
+@Suite struct TextDecodingTests {
+    @Test func tellsTextFromBinary() {
+        #expect(!TextSniffer.isBinary(Data("hello\nworld\r\n\tok \u{1B}[31mred\u{1B}[0m".utf8)))
+        #expect(TextSniffer.isBinary(Data([0x50, 0x4B, 0x03, 0x04, 0x00, 0x00])))
+        #expect(TextSniffer.isBinary(Data([1, 2, 3, 4, 5, 6, 65])))
+        #expect(!TextSniffer.isBinary(Data()))
+        // UTF-16 is full of zeros, but its byte order mark says it is text.
+        #expect(!TextSniffer.isBinary(Data([0xFF, 0xFE, 0x41, 0x00, 0x42, 0x00])))
+    }
+
+    @Test func guessesTheEncoding() {
+        #expect(TextSniffer.encoding(of: Data("plain".utf8)) == .utf8)
+        #expect(TextSniffer.encoding(of: Data("città".utf8)) == .utf8)
+        #expect(TextSniffer.encoding(of: Data([0x63, 0x69, 0x74, 0x74, 0xE0])) == .windowsLatin1)
+        #expect(TextSniffer.encoding(of: Data([0xEF, 0xBB, 0xBF, 0x41])) == .utf8)
+        #expect(TextSniffer.encoding(of: Data([0xFE, 0xFF, 0x00, 0x41])) == .utf16BigEndian)
+        // A sample that cuts a character in two is still UTF-8.
+        let cut = Data("abcè".utf8).dropLast()
+        #expect(TextSniffer.encoding(of: Data(cut), isWholeFile: false) == .utf8)
+        #expect(TextSniffer.encoding(of: Data(cut)) == .windowsLatin1)
+        #expect(!TextSniffer.isValidUTF8(Data(cut)))
+    }
+
+    @Test func decodes() {
+        #expect(TextSniffer.decode(Data([0xEF, 0xBB, 0xBF, 0x41, 0x42]), as: .utf8) == "AB")
+        #expect(TextSniffer.decode(Data([0x63, 0x61, 0x66, 0xE8]), as: .windowsLatin1) == "cafè")
+        #expect(TextSniffer.decode(Data([0xFF, 0xFE, 0x41, 0x00]), as: .utf16LittleEndian) == "A")
+        // Bytes that are not UTF-8 do not lose the rest of the text.
+        #expect(TextSniffer.decode(Data([0x41, 0xFF, 0x42]), as: .utf8) == "A\u{FFFD}B")
+    }
+
+    @Test func keepsCutCharactersForLater() {
+        let data = Data("aè".utf8) // a, then two bytes
+        #expect(TextSniffer.completePrefixLength(data, encoding: .utf8) == 3)
+        #expect(TextSniffer.completePrefixLength(data.dropLast(), encoding: .utf8) == 1)
+        #expect(TextSniffer.completePrefixLength(Data("€".utf8).prefix(2), encoding: .utf8) == 0)
+        #expect(TextSniffer.completePrefixLength(Data([1, 2, 3]), encoding: .utf16LittleEndian) == 2)
+        #expect(TextSniffer.completePrefixLength(Data(), encoding: .utf8) == 0)
+    }
+
+    @Test func findsLineEndings() {
+        #expect(TextSniffer.lineEnding(of: "a\nb\n") == .lf)
+        #expect(TextSniffer.lineEnding(of: "a\r\nb\r\n") == .crlf)
+        #expect(TextSniffer.lineEnding(of: "a\rb") == .cr)
+        #expect(TextSniffer.lineEnding(of: "a\nb\r\n") == .mixed)
+        #expect(TextSniffer.lineEnding(of: "ab") == .none)
+    }
+
+    @Test func splitsLines() {
+        #expect(TextLines.split("a\nb\r\nc\rd") == ["a", "b", "c", "d"])
+        #expect(TextLines.split("a\n") == ["a"])
+        #expect(TextLines.split("a\n\n") == ["a", ""])
+        #expect(TextLines.split("\n") == [""])
+        #expect(TextLines.split("") == [])
+    }
+}
+
+@Suite struct LineIndexTests {
+    @Test func findsLinesAcrossPieces() {
+        var index = LineIndex()
+        index.add(Data("one\ntw".utf8))
+        index.add(Data("o\r\nthree".utf8))
+        #expect(index.starts == [0, 4, 9])
+        #expect(index.lineCount == 3)
+        #expect(index.range(ofLine: 0) == 0..<3)
+        #expect(index.range(ofLine: 1) == 4..<8) // "two\r": the \r goes when the line is shown
+        #expect(index.range(ofLine: 2) == 9..<14)
+        #expect(index.line(containing: 0) == 0)
+        #expect(index.line(containing: 5) == 1)
+        #expect(index.line(containing: 13) == 2)
+    }
+
+    @Test func countsLines() {
+        var ending = LineIndex()
+        ending.add(Data("a\nb\n".utf8))
+        #expect(ending.lineCount == 2)
+        #expect(LineIndex().lineCount == 0)
+        var blank = LineIndex()
+        blank.add(Data("\n".utf8))
+        #expect(blank.lineCount == 1)
+        #expect(blank.range(ofLine: 0) == 0..<0)
+    }
+
+    @Test func readsAFile() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let line = String(repeating: "x", count: 99) + "\n"
+        try Data(String(repeating: line, count: 30_000).utf8).write(to: url) // 3 MB, several pieces
+        let index = try LineIndex.build(for: url)
+        #expect(index.lineCount == 30_000)
+        #expect(index.range(ofLine: 29_999) == 2_999_900..<2_999_999)
+        #expect(lineText(Data("abc\r".utf8), encoding: .utf8) == "abc")
+    }
+}
+
+@Suite struct SyntaxTests {
+    private func kinds(_ text: String, _ language: SyntaxLanguage) -> [String] {
+        let ns = text as NSString
+        return SyntaxHighlighter.tokens(in: text, language: language).map {
+            "\($0.kind.rawValue):\(ns.substring(with: $0.range))"
+        }
+    }
+
+    @Test func picksTheLanguageFromTheName() {
+        #expect(SyntaxLanguage.forFile(named: "main.swift") == .swift)
+        #expect(SyntaxLanguage.forFile(named: "App.TSX") == .javascript)
+        #expect(SyntaxLanguage.forFile(named: "Makefile") == .makefile)
+        #expect(SyntaxLanguage.forFile(named: ".zshrc") == .shell)
+        #expect(SyntaxLanguage.forFile(named: "Info.plist") == .markup)
+        #expect(SyntaxLanguage.forFile(named: ".env.local") == .config)
+        #expect(SyntaxLanguage.forFile(named: "photo.jpg") == nil)
+    }
+
+    @Test func coloursCode() {
+        let swift = kinds("let x = 42 // the answer\nlet s = \"a // b\"", .swift)
+        #expect(swift == ["keyword:let", "number:42", "comment:// the answer", "keyword:let", "string:\"a // b\""])
+        #expect(kinds("/* a\nb */ return", .c) == ["comment:/* a\nb */", "keyword:return"])
+        #expect(kinds("#include <stdio.h>\nint x;", .c) == ["preprocessor:#include <stdio.h>", "keyword:int"])
+        #expect(kinds("s = \"\"\"one\n\"two\"\n\"\"\"", .python) == ["string:\"\"\"one\n\"two\"\n\"\"\""])
+        #expect(kinds("x = 'a\\'b' # note", .python) == ["string:'a\\'b'", "comment:# note"])
+        // Numbers inside names are not numbers; exponents are.
+        #expect(kinds("var1 = 1e-5 + 0x1F + 3.14", .javascript) == ["number:1e-5", "number:0x1F", "number:3.14"])
+        // `$#` in a shell is not a comment.
+        #expect(kinds("echo $# # count", .shell) == ["comment:# count"])
+        #expect(kinds("SELECT name FROM t", .sql) == ["keyword:SELECT", "keyword:FROM"])
+        // An unclosed string ends with its line.
+        #expect(kinds("s = \"open\nreturn", .javascript) == ["string:\"open", "keyword:return"])
+    }
+
+    @Test func coloursData() {
+        #expect(kinds("{\"name\": \"Bifora\", \"n\": 2, \"ok\": true}", .json)
+            == ["attribute:\"name\"", "string:\"Bifora\"", "attribute:\"n\"", "number:2", "attribute:\"ok\"", "keyword:true"])
+        #expect(kinds("name: bifora # app\nlist:\n  - one", .yaml) == ["attribute:name", "comment:# app", "attribute:list"])
+        #expect(kinds("[core]\n\teditor = vim", .config) == ["heading:[core]", "attribute:editor"])
+    }
+
+    @Test func coloursMarkup() {
+        let xml = kinds("<!-- c --><key a=\"1\">x</key><br/>", .markup)
+        #expect(xml == ["comment:<!-- c -->", "tag:<key", "attribute:a", "string:\"1\"", "tag:>",
+                        "tag:</key", "tag:>", "tag:<br", "tag:/>"])
+        #expect(kinds("1 < 2", .markup) == [])
+    }
+
+    @Test func coloursMarkdownAndPatches() {
+        #expect(kinds("# Title\ntext `code` end\n```\nlet x\n```\n> quote", .markdown)
+            == ["heading:# Title", "string:`code`", "string:```\nlet x\n```", "comment:> quote"])
+        #expect(kinds("--- a/x\n+++ b/x\n@@ -1 +1 @@\n-old\n+new\n same", .patch)
+            == ["heading:--- a/x", "heading:+++ b/x", "preprocessor:@@ -1 +1 @@", "removed:-old", "added:+new"])
+        #expect(kinds("12:00 ERROR disk full, INFO retry", .log) == ["number:12", "number:00", "removed:ERROR", "preprocessor:INFO"])
+    }
+}
+
+@Suite struct PrettyFormatTests {
+    @Test func laysOutJSON() {
+        let text = #"{"b":1,"a":[1,2,{}],"s":"x, {y}: \"z\"","e":[]}"#
+        #expect(PrettyFormat.json(text) == """
+        {
+          "b": 1,
+          "a": [
+            1,
+            2,
+            {}
+          ],
+          "s": "x, {y}: \\"z\\"",
+          "e": []
+        }
+
+        """)
+        #expect(PrettyFormat.json("not json") == nil)
+        #expect(PrettyFormat.json("{broken") == nil)
+    }
+
+    @Test func readsBinaryPropertyLists() throws {
+        let data = try PropertyListSerialization.data(fromPropertyList: ["name": "Bifora"], format: .binary, options: 0)
+        #expect(PrettyFormat.isBinaryPropertyList(data))
+        let xml = try #require(PrettyFormat.propertyList(data))
+        #expect(xml.contains("<key>name</key>"))
+        #expect(xml.contains("<string>Bifora</string>"))
+        #expect(PrettyFormat.propertyList(Data("nope".utf8)) == nil)
+    }
+
+    @Test func dumpsBytes() {
+        let row = HexDump.row(Array("Hello, world!\n".utf8), offset: 0x1F0, offsetDigits: 8)
+        #expect(row.offset == "000001F0")
+        #expect(row.hex == "48 65 6C 6C 6F 2C 20 77  6F 72 6C 64 21 0A      ")
+        #expect(row.text == "Hello, world!.")
+        #expect(HexDump.offsetDigits(forSize: 100) == 8)
+        #expect(HexDump.offsetDigits(forSize: 0x1_0000_0001) == 9)
+    }
+}
+
+@Suite struct TextDiffTests {
+    @Test func linesUpTwoTexts() {
+        let left = ["a", "b", "c", "d", "e"]
+        let right = ["a", "B", "c", "e", "f"]
+        let diff = LineDiff.compare(left, right)
+        #expect(diff.rows == [
+            DiffRow(.same, left: 0, right: 0),
+            DiffRow(.changed, left: 1, right: 1),
+            DiffRow(.same, left: 2, right: 2),
+            DiffRow(.removed, left: 3, right: nil),
+            DiffRow(.same, left: 4, right: 3),
+            DiffRow(.added, left: nil, right: 4),
+        ])
+        #expect(diff.blocks == [1..<2, 3..<4, 5..<6])
+        #expect(diff.counts == (changed: 1, added: 1, removed: 1))
+        #expect(!diff.isIdentical)
+    }
+
+    @Test func comparesEdgeCases() {
+        #expect(LineDiff.compare([], []).rows.isEmpty)
+        #expect(LineDiff.compare(["a"], ["a"]).isIdentical)
+        #expect(LineDiff.compare([], ["x", "y"]).rows == [DiffRow(.added, left: nil, right: 0), DiffRow(.added, left: nil, right: 1)])
+        #expect(LineDiff.compare(["x"], []).rows == [DiffRow(.removed, left: 0, right: nil)])
+        // More lines taken out than put in: the extra ones are removed.
+        #expect(LineDiff.compare(["a", "x", "y", "z"], ["a", "w"]).rows == [
+            DiffRow(.same, left: 0, right: 0),
+            DiffRow(.changed, left: 1, right: 1),
+            DiffRow(.removed, left: 2, right: nil),
+            DiffRow(.removed, left: 3, right: nil),
+        ])
+    }
+
+    @Test func canIgnoreWhitespace() {
+        #expect(!LineDiff.compare(["if x {", "  y"], ["if  x {", "\ty"]).isIdentical)
+        #expect(LineDiff.compare(["if x {", "  y"], ["if  x {", "\ty"], ignoringWhitespace: true).isIdentical)
+    }
+
+    @Test func findsTheChangedPartOfALine() {
+        let ranges = LineDiff.changedRanges("let count = 10", "let total = 10")
+        #expect(ranges.left == NSRange(location: 4, length: 5))
+        #expect(ranges.right == NSRange(location: 4, length: 5))
+        let grown = LineDiff.changedRanges("abc", "abXc")
+        #expect(grown.left == NSRange(location: 2, length: 0))
+        #expect(grown.right == NSRange(location: 2, length: 1))
+    }
+
+    @Test func comparesBytes() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let a = folder.appendingPathComponent("a"), b = folder.appendingPathComponent("b"), c = folder.appendingPathComponent("c")
+        try Data([1, 2, 3, 4]).write(to: a)
+        try Data([1, 2, 3, 4]).write(to: b)
+        try Data([1, 2, 9]).write(to: c)
+        #expect(try FileBytes.firstDifference(a, b) == nil)
+        #expect(try FileBytes.firstDifference(a, c) == 2)
+        try Data([1, 2]).write(to: c)
+        #expect(try FileBytes.firstDifference(a, c) == 2)
+    }
+}

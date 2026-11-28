@@ -39,6 +39,9 @@ final class SettingsWindowController: NSWindowController {
             SettingsSection(identifier: "terminal", title: L("Terminale"), symbol: "terminal") {
                 TerminalSettingsViewController()
             },
+            SettingsSection(identifier: "developers", title: L("Per sviluppatori"), symbol: "chevron.left.forwardslash.chevron.right") {
+                DeveloperSettingsViewController()
+            },
         ].sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
@@ -337,5 +340,57 @@ final class LanguageSettingsViewController: SettingsSectionViewController {
 
     @objc private func restart(_ sender: Any?) {
         (NSApp.delegate as? AppDelegate)?.relaunch()
+    }
+}
+
+/// What is there for whoever writes software. Each feature that changes
+/// how Bifora behaves is turned on here.
+final class DeveloperSettingsViewController: SettingsSectionViewController {
+    private let viewerBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let coloursBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let numbersBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let wrapBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+
+    override func loadView() {
+        for (box, title) in [
+            (viewerBox, L("F3 apre i file nel visualizzatore di Bifora")),
+            (coloursBox, L("Colori della sintassi")),
+            (numbersBox, L("Numeri di riga")),
+            (wrapBox, L("Manda a capo le righe lunghe")),
+        ] {
+            box.title = title
+            box.target = self
+            box.action = #selector(changed(_:))
+        }
+        addRow(L("Visualizzatore:"), viewerBox)
+        addRow(nil, note(L("Al posto di Quick Look: il testo con i colori della sintassi e i numeri di riga, la vista esadecimale, JSON e property list impaginati, i file che crescono seguiti come con tail -f. Immagini, PDF, audio e video restano in Quick Look. Il visualizzatore si apre anche dal menu File, con Visualizza con Bifora.")))
+        addRow(L("Testo:"), coloursBox)
+        addRow(nil, numbersBox)
+        addRow(nil, wrapBox)
+        addRow(nil, note(L("Valgono nel visualizzatore e, tranne l'andare a capo, anche nel confronto dei file (File → Confronta file, ⇧F3). Con ⌘+ e ⌘− si cambia la dimensione del testo.")))
+        finishLayout(width: 560)
+        reload()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(preferencesChanged(_:)), name: Preferences.viewerDidChange, object: nil)
+    }
+
+    private func reload() {
+        let preferences = Preferences.shared
+        viewerBox.state = preferences.usesBuiltInViewer ? .on : .off
+        coloursBox.state = preferences.viewerColours ? .on : .off
+        numbersBox.state = preferences.viewerLineNumbers ? .on : .off
+        wrapBox.state = preferences.viewerWraps ? .on : .off
+    }
+
+    @objc private func preferencesChanged(_ notification: Notification) {
+        reload()
+    }
+
+    @objc private func changed(_ sender: Any?) {
+        let preferences = Preferences.shared
+        preferences.usesBuiltInViewer = viewerBox.state == .on
+        if preferences.viewerColours != (coloursBox.state == .on) { preferences.viewerColours = coloursBox.state == .on }
+        if preferences.viewerLineNumbers != (numbersBox.state == .on) { preferences.viewerLineNumbers = numbersBox.state == .on }
+        if preferences.viewerWraps != (wrapBox.state == .on) { preferences.viewerWraps = wrapBox.state == .on }
     }
 }

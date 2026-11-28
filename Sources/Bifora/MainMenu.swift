@@ -38,6 +38,8 @@ enum MainMenu {
         menu.addItem(item(L("Mostra contenuto pacchetto"), #selector(MainWindowController.showPackageContents(_:)), arrow(NSDownArrowFunctionKey), [.command, .shift]))
         menu.addItem(.separator())
         menu.addItem(item(L("Visualizza"), #selector(MainWindowController.viewFile(_:)), fkey(3), []))
+        menu.addItem(item(L("Visualizza con Bifora"), #selector(MainWindowController.viewFileInBifora(_:)), "", []))
+        menu.addItem(item(L("Confronta file"), #selector(MainWindowController.compareFiles(_:)), fkey(3), [.shift]))
         menu.addItem(item(L("Modifica"), #selector(MainWindowController.editFile(_:)), fkey(4), []))
         menu.addItem(item(L("Copia…"), #selector(MainWindowController.copyFiles(_:)), fkey(5), []))
         menu.addItem(item(L("Sposta/Rinomina…"), #selector(MainWindowController.moveFiles(_:)), fkey(6), []))

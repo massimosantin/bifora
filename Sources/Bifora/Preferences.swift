@@ -22,6 +22,9 @@ final class Preferences {
     /// `PanelSide` raw value under `sideKey` in the user info.
     static let columnsDidChange = Notification.Name("Bifora.ColumnsDidChange")
     static let sideKey = "side"
+    /// Posted when a setting of the viewer changes: colours, line numbers,
+    /// wrapping, size of the text.
+    static let viewerDidChange = Notification.Name("Bifora.ViewerPreferencesDidChange")
 
     private enum Key {
         static let language = "language"
@@ -34,6 +37,11 @@ final class Preferences {
         static let permissionsStyle = "permissionsStyle"
         static let ownerStyle = "ownerStyle"
         static func columns(_ side: PanelSide) -> String { side.rawValue + "Columns" }
+        static let builtInViewer = "builtInViewer"
+        static let viewerColours = "viewerColours"
+        static let viewerLineNumbers = "viewerLineNumbers"
+        static let viewerWraps = "viewerWraps"
+        static let viewerFontSize = "viewerFontSize"
         /// The system's own key: which language AppKit uses for this app.
         static let appleLanguages = "AppleLanguages"
     }
@@ -110,6 +118,51 @@ final class Preferences {
                 defaults.set(newValue, forKey: Key.terminalApp)
             }
         }
+    }
+
+    // MARK: - For developers
+
+    /// Whether F3 opens text files in Bifora's own viewer instead of Quick
+    /// Look. Off unless chosen.
+    var usesBuiltInViewer: Bool {
+        get { defaults.bool(forKey: Key.builtInViewer) }
+        set { defaults.set(newValue, forKey: Key.builtInViewer) }
+    }
+
+    /// The viewer colours source code. On unless turned off.
+    var viewerColours: Bool {
+        get { defaults.object(forKey: Key.viewerColours) as? Bool ?? true }
+        set { setViewer(newValue, Key.viewerColours) }
+    }
+
+    /// The viewer numbers the lines. On unless turned off.
+    var viewerLineNumbers: Bool {
+        get { defaults.object(forKey: Key.viewerLineNumbers) as? Bool ?? true }
+        set { setViewer(newValue, Key.viewerLineNumbers) }
+    }
+
+    /// The viewer wraps long lines. Off unless chosen.
+    var viewerWraps: Bool {
+        get { defaults.bool(forKey: Key.viewerWraps) }
+        set { setViewer(newValue, Key.viewerWraps) }
+    }
+
+    static let viewerFontSizes: ClosedRange<CGFloat> = 8...32
+    static let defaultViewerFontSize: CGFloat = 12
+
+    /// Size of the text in the viewer and in the comparison of files.
+    var viewerFontSize: CGFloat {
+        get {
+            let size = defaults.double(forKey: Key.viewerFontSize)
+            return size > 0 ? min(max(CGFloat(size), Self.viewerFontSizes.lowerBound), Self.viewerFontSizes.upperBound)
+                : Self.defaultViewerFontSize
+        }
+        set { setViewer(Double(newValue), Key.viewerFontSize) }
+    }
+
+    private func setViewer(_ value: Any, _ key: String) {
+        defaults.set(value, forKey: key)
+        NotificationCenter.default.post(name: Self.viewerDidChange, object: self)
     }
 
     // MARK: - Columns

@@ -64,6 +64,8 @@ enum MainToolbar {
 
         ToolbarCommand("viewFile", L("Visualizza"), L("Anteprima del file (F3)"),
                        "doc.text.magnifyingglass", #selector(MainWindowController.viewFile(_:))),
+        ToolbarCommand("compareFiles", L("Confronta file"), L("Confronta due file riga per riga (⇧F3)"),
+                       "rectangle.split.2x1", #selector(MainWindowController.compareFiles(_:))),
         ToolbarCommand("editFile", L("Modifica"), L("Apre il file nell'editor (F4)"),
                        "pencil", #selector(MainWindowController.editFile(_:))),
         ToolbarCommand("copyFiles", L("Copia"), L("Copia nell'altro pannello (F5)"),

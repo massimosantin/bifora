@@ -923,6 +923,9 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     var hasMarks: Bool { !marked.isEmpty }
 
+    /// The marked rows, in the order of the list.
+    var markedItems: [FileItem] { items.filter { marked.contains($0.name) } }
+
     func toggleMark(at row: Int, advance: Int) {
         guard items.indices.contains(row) else { return }
         let item = items[row]
@@ -1146,6 +1149,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             (L("Apri in una nuova scheda"), #selector(MainWindowController.openInNewTab(_:))),
             (L("Visualizza"), #selector(MainWindowController.viewFile(_:))),
             (L("Modifica"), #selector(MainWindowController.editFile(_:))),
+            (L("Confronta file"), #selector(MainWindowController.compareFiles(_:))),
             nil,
             (L("Copia…"), #selector(MainWindowController.copyFiles(_:))),
             (L("Sposta/Rinomina…"), #selector(MainWindowController.moveFiles(_:))),

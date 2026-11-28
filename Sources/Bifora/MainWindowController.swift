@@ -274,7 +274,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(gitInit(_:)), #selector(gitClone(_:)):
             return canMakeRepository(action)
         // The rows of a history are commits: nothing to do to them as files.
-        case #selector(copyFiles(_:)), #selector(viewFile(_:)), #selector(unpackFiles(_:)),
+        case #selector(copyFiles(_:)), #selector(viewFile(_:)), #selector(viewFileInBifora(_:)),
+             #selector(compareFiles(_:)), #selector(unpackFiles(_:)),
              #selector(revealInFinder(_:)), #selector(copyPath(_:)), #selector(copy(_:)),
              #selector(markAll(_:)), #selector(markGroup(_:)), #selector(unmarkGroup(_:)),
              #selector(invertMarks(_:)), #selector(openInNewTab(_:)):
@@ -774,12 +775,98 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     // MARK: - View and edit
 
+    /// F3: Quick Look, or Bifora's viewer for text when it is chosen in
+    /// the settings.
     @objc func viewFile(_ sender: Any?) {
+        if Preferences.shared.usesBuiltInViewer, let item = active.cursorItem, !item.isParentEntry, !item.isDirectory,
+           !Self.readsBetterInQuickLook(item.name) {
+            if QLPreviewPanel.sharedPreviewPanelExists(), let preview = QLPreviewPanel.shared(), preview.isVisible {
+                preview.orderOut(nil)
+            }
+            viewFileInBifora(sender)
+            return
+        }
         guard let panel = QLPreviewPanel.shared() else { return }
         if panel.isVisible {
             panel.orderOut(nil)
         } else {
             panel.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    /// Pictures, documents and media read better in Quick Look than in a
+    /// viewer of text and bytes.
+    static func readsBetterInQuickLook(_ name: String) -> Bool {
+        guard let type = UTType(filenameExtension: (name as NSString).pathExtension) else { return false }
+        var types: [UTType] = [.image, .pdf, .audiovisualContent, .presentation, .spreadsheet, .rtf, .rtfd, .font, .epub]
+        types += ["org.openxmlformats.wordprocessingml.document", "com.microsoft.word.doc", "com.apple.iwork.pages.sffpages"]
+            .compactMap { UTType($0) }
+        return types.contains { type.conforms(to: $0) }
+    }
+
+    /// File → View in Bifora: the viewer, whatever the file.
+    @objc func viewFileInBifora(_ sender: Any?) {
+        let panel = active
+        guard !panel.isShowingHistory, let item = panel.cursorItem, !item.isParentEntry, !item.isDirectory else {
+            NSSound.beep()
+            return
+        }
+        withLocalFile(item, in: panel) { url in
+            ViewerWindowController.show(url, displayPath: item.url.path)
+        }
+    }
+
+    /// File → Compare Files (Shift+F3): the two files marked in the active
+    /// panel; or the file under the cursor and, in the other panel, the
+    /// file of the same name, or else the one under its cursor.
+    @objc func compareFiles(_ sender: Any?) {
+        guard let (first, second) = filesToCompare() else {
+            Prompt.inform(
+                title: L("Quali file confronto?"),
+                message: L("Segna due file nel pannello attivo, oppure metti il cursore su un file in ciascun pannello."))
+            return
+        }
+        withLocalFile(first.item, in: first.panel) { [weak self] a in
+            self?.withLocalFile(second.item, in: second.panel) { b in
+                CompareWindowController.show(left: a, right: b, leftPath: first.item.url.path, rightPath: second.item.url.path)
+            }
+        }
+    }
+
+    private func filesToCompare() -> ((item: FileItem, panel: PanelViewController), (item: FileItem, panel: PanelViewController))? {
+        let panel = active
+        guard !panel.isShowingHistory else { return nil }
+        let marked = panel.markedItems.filter { !$0.isDirectory }
+        if marked.count == 2 { return ((marked[0], panel), (marked[1], panel)) }
+        guard let item = panel.cursorItem, !item.isParentEntry, !item.isDirectory else { return nil }
+        let opposite = other
+        guard !opposite.isShowingHistory else { return nil }
+        let sameName = opposite.items.first { $0.name == item.name && !$0.isDirectory && !$0.isParentEntry }
+        let facing = opposite.cursorItem.flatMap { $0.isDirectory || $0.isParentEntry ? nil : $0 }
+        guard let match = sameName ?? facing else { return nil }
+        // What is in the left panel goes on the left.
+        return activePane === leftPane ? ((item, panel), (match, opposite)) : ((match, opposite), (item, panel))
+    }
+
+    /// The file as a file on disk: itself, or, for a file in an archive, a
+    /// copy taken out the first time it is needed.
+    private func withLocalFile(_ item: FileItem, in panel: PanelViewController, _ body: @escaping (URL) -> Void) {
+        guard let location = panel.archive else {
+            body(item.url)
+            return
+        }
+        let copy = cachedCopy(of: item, in: location)
+        if FileManager.default.fileExists(atPath: copy.url.path) {
+            body(copy.url)
+            return
+        }
+        try? FileManager.default.createDirectory(at: copy.root, withIntermediateDirectories: true)
+        run(ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root), title: L("Estrazione in corso"), marks: nil) { error, _ in
+            if let error {
+                if error as? ArchiveError != .cancelled { Prompt.error(error) }
+            } else {
+                body(copy.url)
+            }
         }
     }
 

@@ -121,6 +121,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// presses the background button of the progress sheet (a sheet on
     /// the window is saved as `…-sheet.png`),
     /// `showAbout:` opens the About panel (saved as `…-about.png`),
+    /// `viewFileInBifora:` and `compareFiles:` open the viewer and the
+    /// comparison of files (saved as `…-viewer.png` and `…-compare.png`),
+    /// `viewerMode:1` changes the mode of the viewer, `viewerFollow:`
+    /// follows its file, `viewerFind:` searches it, `viewer:` and
+    /// `compare:` print their status lines, `builtInViewer=on` sets what
+    /// F3 opens,
     /// `console:` prints the output pane, `gitStatusText:` prints the
     /// status window (also saved as `…-status.png`), `gitStatusFill:`
     /// presses its button and `gitStatusGo:path` goes to one of its files,
@@ -301,6 +307,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action.hasPrefix("gitStatus=") {
                 // gitStatus=on / gitStatus=off: the setting of the Git section.
                 Preferences.shared.showsGitStatus = action.hasSuffix("=on")
+            } else if action.hasPrefix("builtInViewer=") {
+                // builtInViewer=on / off: what F3 opens, as in the settings.
+                Preferences.shared.usesBuiltInViewer = action.hasSuffix("=on")
+            } else if action.hasPrefix("viewerMode:") {
+                // viewerMode:1 shows the last viewer opened in hexadecimal
+                // (0 text, 2 laid out).
+                ViewerWindowController.debugFrontmost?.debugSetMode(Int(action.dropFirst(11)) ?? 0)
+            } else if action == "viewerFollow:" {
+                ViewerWindowController.debugFrontmost?.debugFollow()
+            } else if action == "viewerFind:" {
+                ViewerWindowController.debugFrontmost?.debugFind()
+            } else if action == "viewer:" {
+                // Prints the status line of the last viewer opened.
+                FileHandle.standardError.write(Data("viewer: \(ViewerWindowController.debugFrontmost?.debugStatus ?? "(nessuno)")\n".utf8))
+            } else if action == "compare:" {
+                // Prints the status line of the last comparison opened.
+                FileHandle.standardError.write(Data("compare: \(CompareWindowController.debugFrontmost?.debugStatus ?? "(nessuno)")\n".utf8))
             } else if action.hasPrefix("settingsTab:") {
                 SettingsWindowController.shared.show()
                 SettingsWindowController.shared.select(String(action.dropFirst(12)))
@@ -485,6 +508,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
                 frame.cacheDisplay(in: frame.bounds, to: image)
                 let path = (snapshotPath as NSString).deletingPathExtension + "-about.png"
+                try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            }
+            // The last viewer and the last comparison of files opened. Their
+            // content is drawn as a PDF and then as a picture: drawn straight
+            // into a picture a window that has just opened comes out with
+            // its text views and controls missing.
+            for (window, suffix) in [
+                (ViewerWindowController.debugFrontmost?.window, "-viewer.png"),
+                (CompareWindowController.debugFrontmost?.window, "-compare.png"),
+            ] {
+                guard let window, window.isVisible, let content = window.contentView,
+                      let pdf = NSImage(data: content.dataWithPDF(inside: content.bounds)),
+                      let image = NSBitmapImageRep(
+                          bitmapDataPlanes: nil, pixelsWide: Int(content.bounds.width * 2), pixelsHigh: Int(content.bounds.height * 2),
+                          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { continue }
+                image.size = content.bounds.size
+                NSGraphicsContext.saveGraphicsState()
+                NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: image)
+                NSColor.windowBackgroundColor.setFill()
+                content.bounds.fill()
+                pdf.draw(in: content.bounds)
+                NSGraphicsContext.restoreGraphicsState()
+                let path = (snapshotPath as NSString).deletingPathExtension + suffix
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
             // The settings window too, when it is open.

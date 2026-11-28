@@ -205,6 +205,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
 | Comparing and synchronizing folders | Rows on one side, newer, equal, of different size, a file against a folder, folders on one side with what they hold, without subfolders, by content, dates ignored, two seconds and one hour apart, hidden files and name patterns, symbolic links by target, names in either Unicode form and with other capitals, cancellation. Actions proposed for each direction and for a mirror, which actions a row allows, a whole folder as one step and a partial one made at the destination, copies both ways with deletions, a file replacing a folder. The marks of Compare Folders between two panels. |
 | Bookmarks | Naming, no duplicates, move, rename, change path, remove, saving and loading. |
+| Viewer and comparison of files | Text told from binary data, the encoding guessed (byte order marks, UTF-8 cut at the end of a sample, Windows Latin 1), bytes decoded without losing the rest of the text, characters cut in two kept for later, line endings, lines split; the index of the lines of a large file read in pieces; the language of a file from its name; colours of code (comments, strings over several lines, escapes, numbers, keywords, `#` in a shell), of JSON keys, YAML, INI sections, XML tags, Markdown, patches and logs; JSON laid out with keys in order and empty containers kept, binary property lists as XML; hexadecimal rows; two texts lined up (changed, added, removed lines, runs of differences, whitespace ignored), the changed part of a line, the first byte where two files differ. |
 | Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. Parsing of the log, history of the repository, of a file, of a folder and through a rename, a repository with no commits, a commit exported as an archive and read back, a commit as a patch. Remotes listed, added, changed, removed, and names that git would read as options refused; push (first, later, refused, with no remote to go to), fetch, pull, a command cancelled; branches listed, created, switched (also refused over changes), deleted (merged, unmerged, forced), a branch of a remote followed; changes stashed with new files, shown, applied, popped, dropped. A repository made in a folder (first branch, `.gitignore` added only if missing), the folder name of a clone from its address, a clone made, refused where something exists and from an address that is not there; ignore patterns for names with `*`, `[`, `\`, trailing spaces, written once and read back by git. |
 
 ## Manual test cases
@@ -441,6 +442,40 @@ Left panel on `/tmp/mc-sync/L`, right panel on `/tmp/mc-sync/R`.
 | Y-09 | Double-click a row, or press Return. | Both panels open the folders of the row, the cursor on the file where it exists. | scripted |
 | Y-10 | Start a synchronization of a large folder and press Stop (or Esc); try to close the window meanwhile. | It stops; the window does not close while it runs. Quitting meanwhile asks first. | never |
 
+### 12c. Viewer and comparison of files
+
+Setup for these tests:
+
+```bash
+D=/tmp/mc-view; rm -rf "$D" && mkdir -p "$D/L" "$D/R" && cd "$D"
+printf 'let a = 1 // one\nlet b = "two"\n' > L/code.swift
+printf 'let a = 1 // one\nlet b = "three"\nlet c = 4\n' > R/code.swift
+printf '{"name":"Bifora","list":[1,2,{"x":true}],"empty":{}}' > L/data.json
+printf '<?xml version="1.0"?><plist version="1.0"><dict><key>A</key><string>b</string></dict></plist>' > L/bin.plist
+plutil -convert binary1 L/bin.plist
+for i in $(seq 1 300000); do echo "2026-01-01 10:00:00 INFO line $i of a long log"; done > L/big.log
+head -c 4096 /dev/urandom > L/random.bin
+```
+
+Left panel on `/tmp/mc-view/L`, right panel on `/tmp/mc-view/R`.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| V-01 | Settings → For Developers: tick "F3 opens files in Bifora's viewer". F3 on `code.swift`; then F3 on a picture. | The viewer opens with colours and line numbers; the status line says lines, size, UTF-8, LF, Swift. The picture opens in Quick Look as before. With the box unticked F3 is Quick Look for every file. | scripted |
+| V-02 | File → View in Bifora on `data.json`, then Cmd+3 (Formatted). | The JSON is laid out one value per line, keys in their order, `{}` kept. Cmd+1 goes back to the text as it is. | scripted |
+| V-03 | View `bin.plist`. | It opens laid out as XML; Text shows the binary bytes. | scripted |
+| V-04 | View `random.bin`. | It opens in hexadecimal: offset, 16 bytes with a gap after 8, characters with dots. | scripted |
+| V-05 | View `big.log` (more than 16 MB). | It opens at once, "large file: shown a line at a time"; scrolling is smooth to the end; Cmd+F finds a text and selects its line, Cmd+G finds the next; Cmd+L goes to a line. | scripted (find); scrolling never |
+| V-06 | In the viewer: untick and tick Colours, Line numbers, Wrap; Cmd+= and Cmd+−; change the encoding to Mac Roman. | Each change shows at once and is kept for the next viewer and in the settings. | never |
+| V-07 | Tick Follow on a small log, then `echo more >> file` in a terminal. | The new line appears within a second and the view scrolls to it; it works on `big.log` too. A file replaced (as a log rotated) is read again. | scripted |
+| V-08 | Cmd+F in the text view; Esc; F3; Cmd+W. | The find bar opens; Esc closes the find bar first, then the viewer; F3 and Cmd+W close it too. | never |
+| V-09 | View a file inside a zip archive and inside a commit of a history. | It is taken out once and shown; the title shows its path inside the archive. | never |
+| C-01 | Cursor on `code.swift` in the left panel, File → Compare Files (Shift+F3). | The two files side by side: line 2 changed with the changed word marked, line 3 added on the right facing a grey gap; numbers beside the real lines only. The two sides scroll together. | scripted |
+| C-02 | Cmd+↓, Cmd+↑, the arrow buttons. | They go from one block of differences to the next; the subtitle says which. | never |
+| C-03 | Mark two files in one panel and Shift+F3; Shift+F3 with the cursor on `..`. | The two marked files are compared; without files a message says what to choose. | never |
+| C-04 | Compare a file with a copy of itself with CRLF line endings; with Ignore whitespace, a copy with tabs for spaces. | "The text is the same; only the line endings differ"; "The text is the same, whitespace aside". | never |
+| C-05 | Compare `random.bin` with another binary file. | "Binary files: compared byte by byte" and the first byte where they differ. | never |
+
 ### 13. Bookmarks
 
 | ID | Steps | Expected | Checked |
@@ -593,6 +628,15 @@ These are choices or gaps, not failures.
   `ssh`, `top`) need Shift+Return. Only the folder carries over from one
   command to the next, not shell variables.
 - A new language applies at the next launch.
+- The viewer reads texts up to 16 MB whole; larger ones are shown a line at
+  a time, without colours or wrapping, and lines longer than 4,000
+  characters are cut there. A large file in UTF-16 shows its first 16 MB.
+  The comparison of files works line by line up to 16 MB a file; larger
+  and binary files are compared byte by byte only, and nothing can be
+  copied from one side to the other.
+- The colours of the viewer come from a simple scanner, not a parser:
+  regular expressions in JavaScript and nested string interpolation can
+  confuse them.
 - A tab showing search results reopens on the searched folder after a relaunch.
 - The Finder's own sidebar favourites are protected by macOS and are not read;
   the Favourites section lists the standard folders.

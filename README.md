@@ -105,6 +105,13 @@ from, and the measure of the two lights.
   or of a single file opens in the other panel, one row per commit. Return
   on a commit opens its files as they were, like a folder: F5 copies an old
   version back, Option+F3 shows what the commit changed.
+- **For developers.** A section of the settings turns on what is meant
+  for whoever writes software. Bifora's own viewer, in place of Quick Look
+  on F3: source code with colours and line numbers, any file in
+  hexadecimal, JSON and property lists (binary ones too) laid out, logs of
+  any size opened at once and followed as they grow, as with `tail -f`.
+  Compare Files (Shift+F3) shows two files side by side, the lines that
+  changed lined up and the changed words marked.
 - **Drag and drop** between the panels and with other apps.
 - **Customisable toolbar**, and a clickable row of function keys: a right click on one lists what it does with Shift, Option and Control, and while Shift or Option is held the buttons show and run those commands.
 - **English and Italian**, chosen in the settings independently of the formats
@@ -137,7 +144,8 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Tab | Switch panel |
 | Return / Backspace | Open / go to the parent folder |
 | Space, Insert | Mark the file under the cursor |
-| F3, F4 | View (Quick Look), edit |
+| F3, F4 | View (Quick Look, or Bifora's viewer if chosen), edit |
+| Shift+F3 | Compare two files side by side |
 | F5, F6, Shift+F6 | Copy, move, rename |
 | F7, F8, Shift+F8 | New folder, move to Trash, delete permanently |
 | Option+F5, Option+F9 | Pack, unpack |
