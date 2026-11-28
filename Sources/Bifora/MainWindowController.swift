@@ -434,6 +434,26 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
+    /// View → Calculate Folder Sizes (Option+Cmd+Return): every folder of
+    /// the active panel.
+    @objc func calculateFolderSizes(_ sender: Any?) {
+        active.computeAllSizes()
+    }
+
+    /// Commands → What Takes Space: the folder of the active panel, read
+    /// once, shown largest first.
+    @objc func showDiskUsage(_ sender: Any?) {
+        guard !active.isRemote else { return NSSound.beep() }
+        DiskUsageWindowController.show(active.workingDirectory) { [weak self] url in self?.reveal(url) }
+    }
+
+    /// Commands → Clean Up Build Folders: `node_modules`, `.build`,
+    /// `target`, `bin` and `obj`… under the folder of the active panel.
+    @objc func cleanUpBuildFolders(_ sender: Any?) {
+        guard !active.isRemote else { return NSSound.beep() }
+        CleanupWindowController.show(active.workingDirectory) { [weak self] url in self?.reveal(url) }
+    }
+
     /// File → Make Symbolic Link (Ctrl+Shift+F5): a link to the file or
     /// folder under the cursor, in the folder of the other panel.
     @objc func makeSymbolicLink(_ sender: Any?) {

@@ -67,12 +67,14 @@ public enum DirectoryLoader {
     }
 
     /// Directories first, then files, each group ordered by `order`.
-    /// When sorting by extension or size, directories stay sorted by name.
-    public static func sort(_ items: [FileItem], by order: FileSortOrder) -> [FileItem] {
-        items.sorted { precedes($0, $1, order) }
+    /// When sorting by extension or size, directories stay sorted by name;
+    /// by size, those in `folderSizes` (by name) go by theirs, ahead of
+    /// those not measured.
+    public static func sort(_ items: [FileItem], by order: FileSortOrder, folderSizes: [String: Int64] = [:]) -> [FileItem] {
+        items.sorted { precedes($0, $1, order, folderSizes) }
     }
 
-    private static func precedes(_ a: FileItem, _ b: FileItem, _ order: FileSortOrder) -> Bool {
+    private static func precedes(_ a: FileItem, _ b: FileItem, _ order: FileSortOrder, _ folderSizes: [String: Int64]) -> Bool {
         if a.isNavigable != b.isNavigable { return a.isNavigable }
 
         let byName = a.name.localizedStandardCompare(b.name)
@@ -83,7 +85,11 @@ public enum DirectoryLoader {
         case .ext:
             if !a.isNavigable { primary = a.ext.localizedStandardCompare(b.ext) }
         case .size:
-            if !a.isNavigable { primary = compare(a.size, b.size) }
+            if !a.isNavigable {
+                primary = compare(a.size, b.size)
+            } else if !folderSizes.isEmpty {
+                primary = compare(folderSizes[a.name] ?? -1, folderSizes[b.name] ?? -1)
+            }
         case .date:
             primary = compare(a.modified ?? .distantPast, b.modified ?? .distantPast)
         case .allocated:

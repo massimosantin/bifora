@@ -133,6 +133,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `quickText:` prints what it finds, `quickGo:` chooses the first,
     /// `showChecksums:` opens the checksums of the files, `checksums:` prints
     /// them, `checksumCompare:<value>` compares them,
+    /// `showDiskUsage:` opens What Takes Space, `diskUsage:` prints it,
+    /// `diskUsageOpen:name` goes into a folder (`..` up), `diskUsageTrash:name`
+    /// trashes an entry; `cleanUpBuildFolders:` opens the cleanup, `cleanup:`
+    /// prints it, `cleanupUntick:a|b` unticks projects, `cleanupTrash:` trashes,
     /// `searchInFiles:` opens Search in Files, `codeSearch:…` fills and runs it,
     /// `codeSearchText:` prints it, `codeSearchOpen:3` and `codeSearchView:3`
     /// open a row in the editor and in the viewer,
@@ -351,6 +355,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 QuickOpenController.shared.debugChoose(modifiers: action.hasSuffix("option") ? .option : [])
             } else if action == "checksums:" {
                 FileHandle.standardError.write(Data("checksums:\n\(ChecksumWindowController.debugFrontmost?.debugText ?? "(none)")\n".utf8))
+            } else if action == "diskUsage:" {
+                FileHandle.standardError.write(Data("diskUsage:\n\(DiskUsageWindowController.debugFrontmost?.debugText ?? "(none)")\n".utf8))
+            } else if action.hasPrefix("diskUsageOpen:") {
+                DiskUsageWindowController.debugFrontmost?.debugOpen(String(action.dropFirst(14)))
+            } else if action.hasPrefix("diskUsageTrash:") {
+                DiskUsageWindowController.debugFrontmost?.debugTrash(String(action.dropFirst(15)))
+            } else if action == "cleanup:" {
+                FileHandle.standardError.write(Data("cleanup:\n\(CleanupWindowController.debugFrontmost?.debugText ?? "(none)")\n".utf8))
+            } else if action.hasPrefix("cleanupUntick:") {
+                CleanupWindowController.debugFrontmost?.debugUntick(action.dropFirst(14).split(separator: "|").map(String.init))
+            } else if action == "cleanupTrash:" {
+                CleanupWindowController.debugFrontmost?.debugTrash()
             } else if action.hasPrefix("checksumCompare:") {
                 ChecksumWindowController.debugFrontmost?.debugCompare(String(action.dropFirst(16)))
             } else if action.hasPrefix("codeSearch:") {
@@ -594,6 +610,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 (CompareWindowController.debugFrontmost?.window, "-compare.png"),
                 (CodeSearchWindowController.shared.window, "-codesearch.png"),
                 (ChecksumWindowController.debugFrontmost?.window, "-checksum.png"),
+                (DiskUsageWindowController.debugFrontmost?.window, "-space.png"),
+                (CleanupWindowController.debugFrontmost?.window, "-cleanup.png"),
                 (QuickOpenController.shared.window, "-quick.png"),
             ] {
                 guard let window, window.isVisible, let frame = window.contentView?.superview,

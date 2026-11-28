@@ -427,7 +427,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         historyToken += 1
         items = list
         marked.removeAll()
-        computedSizes.removeAll()
+        forgetSizes()
         trackGit(readAgain: false)
         table.reloadData()
         restoreCursor(name: name, fallbackRow: 0)
@@ -472,7 +472,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         commits = [:]
         historyToken += 1
         marked.removeAll()
-        computedSizes.removeAll()
+        forgetSizes()
         watcher = nil
         items = resultRows(rows)
         trackGit(readAgain: false)
@@ -716,7 +716,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         history = request
         commits = [:]
         marked.removeAll()
-        computedSizes.removeAll()
+        forgetSizes()
         watcher = nil
         items = resultRows([])
         trackGit(readAgain: false)
@@ -927,7 +927,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         items = list
         let names = Set(list.map(\.name))
         if sameFolder { marked.formIntersection(names) } else { marked.removeAll() }
-        computedSizes.removeAll()
+        forgetSizes()
         watcher = nil
         trackGit(readAgain: false)
         table.reloadData()
@@ -1098,6 +1098,65 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
     }
 
+    /// The job measuring all the folders, stopped when the panel moves.
+    private var sizesJob: StopFlag?
+
+    private func forgetSizes() {
+        computedSizes.removeAll()
+        sizesJob?.stop()
+        sizesJob = nil
+    }
+
+    /// View → Calculate Folder Sizes: every folder of the panel, a row at a
+    /// time; sorted by size, the folders then go by theirs.
+    func computeAllSizes() {
+        guard remote == nil, history == nil else {
+            NSSound.beep()
+            return
+        }
+        let folders = items.filter { $0.isDirectory && !$0.isParentEntry && computedSizes[$0.name] == nil }
+        guard !folders.isEmpty else {
+            resortBySize()
+            return
+        }
+        if archive != nil {
+            folders.forEach(computeSize(of:))
+            resortBySize()
+            return
+        }
+        sizesJob?.stop()
+        let flag = StopFlag()
+        sizesJob = flag
+        let directory = currentURL.path
+        let jobs = folders.map { ($0.name, $0.url) }
+        showNotice(L("Calcolo delle dimensioni di %d cartelle…", jobs.count))
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            for (name, url) in jobs {
+                if flag.isStopped { return }
+                let size = FileOperation.treeSize(url, shouldStop: { flag.isStopped })
+                DispatchQueue.main.async {
+                    guard let self, !flag.isStopped, self.currentURL.path == directory,
+                          let row = self.items.firstIndex(where: { $0.name == name }) else { return }
+                    self.computedSizes[name] = size
+                    self.reloadRow(row)
+                    self.updateFooter()
+                }
+            }
+            DispatchQueue.main.async {
+                guard let self, !flag.isStopped, self.currentURL.path == directory else { return }
+                self.sizesJob = nil
+                self.resortBySize()
+                let total = jobs.reduce(Int64(0)) { $0 + (self.computedSizes[$1.0] ?? 0) }
+                self.showNotice(L("Cartelle: %d, in tutto %@", jobs.count, Format.bytes(total)))
+            }
+        }
+    }
+
+    private func resortBySize() {
+        guard sortOrder.key == .size else { return }
+        tableView(table, sortDescriptorsDidChange: table.sortDescriptors)
+    }
+
     private func computeSize(of item: FileItem) {
         // On a server the size of a folder would mean reading all of it.
         guard remote == nil else { return }
@@ -1141,7 +1200,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         let cursorName = cursorItem?.name
         let parent = items.first { $0.isParentEntry }
         items = (parent.map { [$0] } ?? [])
-            + DirectoryLoader.sort(items.filter { !$0.isParentEntry }, by: sortOrder)
+            + DirectoryLoader.sort(items.filter { !$0.isParentEntry }, by: sortOrder, folderSizes: computedSizes)
         table.reloadData()
         restoreCursor(name: cursorName, fallbackRow: 0)
     }

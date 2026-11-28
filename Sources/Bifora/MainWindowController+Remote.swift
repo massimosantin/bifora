@@ -17,7 +17,8 @@ extension MainWindowController {
         #selector(gitStageAll(_:)), #selector(gitCommit(_:)), #selector(gitDiff(_:)), #selector(gitShowChanges(_:)),
         #selector(gitHistory(_:)), #selector(gitFetch(_:)), #selector(gitPull(_:)), #selector(gitPush(_:)),
         #selector(gitStashPush(_:)), #selector(gitIgnore(_:)), #selector(gitShowStatus(_:)), #selector(gitInit(_:)),
-        #selector(gitClone(_:)),
+        #selector(gitClone(_:)), #selector(calculateFolderSizes(_:)), #selector(showDiskUsage(_:)),
+        #selector(cleanUpBuildFolders(_:)),
     ]
 
     /// Commands that need files on this Mac in the other panel too.

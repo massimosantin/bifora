@@ -161,6 +161,17 @@ from, and the measure of the two lights.
   context, sent to an SFTP server, packed or staged in git, Bifora asks
   first, and in small files it also recognises keys and tokens of AWS,
   GitHub, OpenAI, Anthropic, Slack, Google and Stripe.
+- **Disk space.** View → Calculate Folder Sizes (Option+Cmd+Return)
+  measures every folder of the panel, and sorting by size then orders the
+  folders too. Commands → What Takes Space reads the folder of the panel
+  once and shows what it holds, largest first, with its share of the
+  whole: Return goes into a folder, Backspace comes back up, and an item
+  can be shown in the panel or moved to the Trash. Commands → Clean Up
+  Build Folders finds what tools make again by themselves (`node_modules`,
+  `.build`, `target`, `bin` and `obj`, `__pycache__`, `.venv`, Gradle and
+  Flutter builds, `Pods`, and Xcode's DerivedData if asked), each only
+  next to the file of its project, and moves the ticked ones to the Trash;
+  a folder where git keeps files is left alone.
 - **Your editor.** Choose Visual Studio Code, Cursor, Zed, Xcode, TextMate,
   Sublime Text, BBEdit, a JetBrains IDE or any other application for F4,
   which then opens the marked files in it; Option+F4 opens the folder (or
@@ -224,6 +235,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Cmd+T, Cmd+W, Ctrl+Tab | New tab, close tab, next tab |
 | Option+F1, Option+F2 | Locations of the left and right panel |
 | Ctrl+Cmd+K | Connect the active panel to an SFTP server |
+| Option+Cmd+Return | Calculate the sizes of all folders in the panel |
 | Cmd+L, Ctrl+Return | Command line, insert the file name into it |
 | Shift+Return | Run the command in the terminal chosen in the settings |
 | Ctrl+Cmd+A | Launch the coding agent (claude unless chosen) here |

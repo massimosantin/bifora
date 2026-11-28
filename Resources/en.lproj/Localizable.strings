@@ -8,6 +8,7 @@
 "%@ ha modifiche non in un commit o file nuovi" = "%@ has changes not committed or new files";
 "%@ liberi" = "%@ free";
 "%@ non è installato su questo Mac: si usa Terminale." = "%@ is not installed on this Mac: Terminal is used.";
+"%@ su disco in %@ elementi" = "%@ on disk in %@ items";
 "%@ — cronologia" = "%@ — history";
 "%@ — file modificati" = "%@ — changed files";
 "%@ — risultati della ricerca" = "%@ — search results";
@@ -53,6 +54,7 @@
 "Almeno" = "At least";
 "Altra applicazione…" = "Other Application…";
 "Altro comando" = "Other command";
+"Anche la DerivedData di Xcode" = "Xcode's DerivedData too";
 "Anche nel confronto dei file; ⌘+ e ⌘− cambiano la dimensione." = "In the comparison of files too; ⌘+ and ⌘− change the size.";
 "Annulla azione" = "Undo";
 "Annulla" = "Cancel";
@@ -86,6 +88,8 @@
 "Branch dei remote" = "Remote Branches";
 "Branch: %@" = "Branch: %@";
 "byte" = "bytes";
+"Calcola le dimensioni delle cartelle" = "Calculate Folder Sizes";
+"Calcolo delle dimensioni di %d cartelle…" = "Calculating the sizes of %d folders…";
 "Calcolo: %@ di %@ file…" = "Computing: %@ of %@ files…";
 "Cambia" = "Change";
 "Cambia indirizzo" = "Change Address";
@@ -101,7 +105,13 @@
 "Cartella superiore" = "Enclosing Folder";
 "cartella" = "folder";
 "Cartella" = "Folder";
+"Cartella superiore (⌫)" = "Enclosing folder (⌫)";
 "Cartella:" = "Folder:";
+"Cartelle che gli strumenti rifanno da soli: node_modules accanto a package.json, .build accanto a Package.swift, target accanto a Cargo.toml o pom.xml, bin e obj accanto a un progetto .NET, e altre. Vanno nel Cestino." = "Folders that tools make again by themselves: node_modules next to package.json, .build next to Package.swift, target next to Cargo.toml or pom.xml, bin and obj next to a .NET project, and others. They go to the Trash.";
+"Cartelle di build in %@" = "Build Folders in %@";
+"cartelle lette: %@" = "folders read: %@";
+"Cartelle: %@, %@ in tutto  ·  spuntate: %@, %@" = "Folders: %@, %@ in all  ·  ticked: %@, %@";
+"Cartelle: %d, in tutto %@" = "Folders: %d, %@ in all";
 "Cerca file (⌘F)" = "Finds files (⌘F)";
 "Cerca file" = "Find Files";
 "Cerca file…" = "Find Files…";
@@ -157,6 +167,7 @@
 "Comprimi %@ nell'archivio (.zip, .tar.gz, .7z…):" = "Pack %@ into the archive (.zip, .tar.gz, .7z…):";
 "Comprimi" = "Pack";
 "Comprimi…" = "Pack…";
+"con file tenuti da git, lasciate stare: %@" = "with files kept by git, left alone: %@";
 "Conflitti: %@ (in rosso)" = "Conflicts: %@ (in red)";
 "Confronta con:" = "Compare with:";
 "Confronta due file riga per riga (⇧F3)" = "Compare two files line by line (⇧F3)";
@@ -198,6 +209,8 @@
 "corrisponde" = "matches";
 "Corrisponde: %@ di %@" = "Matching: %@ of %@";
 "Corrispondono: %@; diversi: %@; assenti o illeggibili: %@" = "Matching: %@; different: %@; missing or unreadable: %@";
+"Cosa occupa spazio in %@" = "What Takes Space in %@";
+"Cosa occupa spazio…" = "What Takes Space…";
 "Cosa è cambiato" = "What Changed";
 "Crea collegamento simbolico" = "Make Symbolic Link";
 "Crea collegamento simbolico…" = "Make Symbolic Link…";
@@ -311,6 +324,7 @@
 "Formattato" = "Formatted";
 "Gestisci segnalibri…" = "Manage Bookmarks…";
 "git ha segnalato un errore." = "git reported an error.";
+"Git tiene dei file in questa cartella: non è solo una cartella di build" = "Git keeps files in this folder: it is not only a build folder";
 "Già seguiti da git: %d" = "Already tracked by git: %d";
 "Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo." = "Archives can only be read. To change what is in one, unpack it, edit it and pack it again.";
 "I %d commit più recenti" = "The %d most recent commits";
@@ -390,6 +404,7 @@
 "La nuova lingua viene usata dal prossimo avvio di Bifora." = "The new language is used the next time Bifora starts.";
 "La radice del repository" = "The top of the repository";
 "Lasciali fuori" = "Leave Them Out";
+"Le cartelle di ~/Library/Developer/Xcode/DerivedData, una per progetto" = "The folders of ~/Library/Developer/Xcode/DerivedData, one per project";
 "Le modifiche messe da parte vanno perse." = "The stashed changes are lost.";
 "Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build." = "Files changed in the period, and folders that contain some, get a yellow background; the status line says how many. With View → Highlight Changes from Now only the changes made from that moment count: handy before letting an agent work or starting a build.";
 "Legge di nuovo i due file (⌘R)" = "Reads both files again (⌘R)";
@@ -398,6 +413,10 @@
 "Lettura dei file…" = "Reading the files…";
 "Lettura delle righe…" = "Reading the lines…";
 "Lettura dello stato in corso…" = "Reading the status…";
+"Lettura…" = "Reading…";
+"Lettura… %@ cartelle" = "Reading… %@ folders";
+"Libera %@ quando il Cestino viene svuotato." = "It frees %@ when the Trash is emptied.";
+"Liberano %@ quando il Cestino viene svuotato. %@ le rifà alla prossima installazione o build." = "They free %@ when the Trash is emptied. %@ makes them again at the next install or build.";
 "Lingua del sistema" = "System language";
 "Lingua" = "Language";
 "Lingua:" = "Language:";
@@ -409,9 +428,11 @@
 "Metti da parte" = "Stash";
 "Metti da parte le modifiche" = "Stash Changes";
 "Metti da parte le modifiche…" = "Stash Changes…";
+"Misura in corso…" = "Measuring…";
 "Modello dei nomi (per esempio *.jpg; *.png):" = "Name pattern (for example *.jpg; *.png):";
 "Modello:" = "Pattern:";
 "Modifica" = "Edit";
+"Modificata" = "Modified";
 "Modificati da poco: %d" = "Changed lately: %d";
 "modificato" = "modified";
 "Modificato %@" = "Modified %@";
@@ -445,6 +466,7 @@
 "Nascondi altre" = "Hide Others";
 "Nascondi Bifora" = "Hide Bifora";
 "Nei file:" = "In files:";
+"Nel Cestino: %@ di %@" = "In the Trash: %@ of %@";
 "Nel modello: d giorno, M mese, y anno, H ora (h con AM/PM, a), m minuti, s secondi." = "In the pattern: d day, M month, y year, H hour (h with AM/PM, a), m minutes, s seconds.";
 "Nella cartella c'è già un file con questo nome." = "The folder already has a file with this name.";
 "Nelle cartelle di un repository: il branch accanto al percorso, una colonna con lo stato di ogni file e i file ignorati attenuati." = "In the folders of a repository: the branch next to the path, a column with the state of each file, and ignored files dimmed.";
@@ -456,6 +478,7 @@
 "Nessun file di testo da copiare." = "No text files to copy.";
 "Nessun segnalibro" = "No bookmarks";
 "Nessun server trovato" = "No servers found";
+"Nessuna cartella di build." = "No build folders.";
 "Nessuna destinazione specificata." = "No destination given.";
 "Nessuna differenza dall'ultimo commit." = "No changes since the last commit.";
 "Nessuna modifica: la cartella di lavoro è pulita." = "No changes: the working tree is clean.";
@@ -518,11 +541,14 @@
 "Personalizza barra strumenti…" = "Customize Toolbar…";
 "Personalizzato" = "Custom";
 "più di %@" = "more than %@";
+"Porta il pannello attivo sull'elemento scelto" = "Takes the active panel to the chosen item";
+"Porta il pannello attivo sulla cartella scelta" = "Takes the active panel to the chosen folder";
 "Preferiti" = "Favourites";
 "Preparazione del contesto…" = "Preparing the context…";
 "Prima di %@, controlla che possano davvero uscire da qui." = "Before %@, check that they can really leave this Mac.";
 "Probabilmente contiene segreti: %@" = "Probably holds secrets: %@";
 "Progetto" = "Project";
+"Pulisci le cartelle di build…" = "Clean Up Build Folders…";
 "Pull" = "Pull";
 "Pull in corso" = "Pulling";
 "Push" = "Push";
@@ -530,6 +556,7 @@
 "Quali file confronto?" = "Which files should be compared?";
 "Qualsiasi data" = "Any date";
 "Qualsiasi dimensione" = "Any size";
+"Quota" = "Share";
 "Radice del disco" = "Disk Root";
 "Remote" = "Remotes";
 "Rendi eseguibile o no" = "Make Executable or Not";
@@ -539,6 +566,7 @@
 "Riavvia ora" = "Restart Now";
 "Ricarica" = "Reload";
 "Ricerca dei server…" = "Looking for servers…";
+"Ricerca in %@…" = "Looking in %@…";
 "Ricerca in corso…" = "Searching…";
 "Ricerca…" = "Searching…";
 "Ricorda nel Portachiavi" = "Remember in the Keychain";
@@ -619,6 +647,8 @@
 "Sposta giù" = "Move Down";
 "Sposta nel Cestino (F8)" = "Moves to the Trash (F8)";
 "Sposta nel Cestino" = "Move to Trash";
+"Sposta nel Cestino l'elemento scelto" = "Moves the chosen item to the Trash";
+"Sposta nel Cestino le cartelle spuntate" = "Moves the ticked folders to the Trash";
 "Sposta o rinomina (F6)" = "Moves or renames (F6)";
 "Sposta su" = "Move Up";
 "Sposta" = "Move";
@@ -626,13 +656,16 @@
 "Sposta/Rinomina…" = "Move/Rename…";
 "Spostamento in corso" = "Moving";
 "Spostamento nel Cestino" = "Moving to Trash";
+"Spostare %@ cartelle nel Cestino?" = "Move %@ folders to the Trash?";
 "Spostare %@?" = "Move %@?";
 "Spostare nel Cestino %@?" = "Move %@ to the Trash?";
+"Spostare «%@» nel Cestino?" = "Move “%@” to the Trash?";
 "Stage" = "Stage";
 "Stash" = "Stash";
 "Stato" = "Status";
 "Stato del file nel repository git" = "State of the file in the git repository";
 "Stato — %@" = "Status — %@";
+"Strumento" = "Tool";
 "Su" = "Up";
 "Su questo Mac git non è installato." = "git is not installed on this Mac.";
 "Su questo Mac git non è installato: lo installano Xcode e i Command Line Tools di Apple." = "git is not installed on this Mac: Xcode and Apple's Command Line Tools install it.";
