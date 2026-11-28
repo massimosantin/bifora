@@ -932,3 +932,76 @@ private let zeros = String(repeating: "0", count: 40)
         #expect(added.contains("+brand new"))
     }
 }
+
+extension GitRepositoryTests {
+    @Test func readsTheListOfWorktrees() {
+        let text = """
+        worktree /work/app
+        HEAD 1111111111111111111111111111111111111111
+        branch refs/heads/main
+
+        worktree /work/app-topic
+        HEAD 2222222222222222222222222222222222222222
+        branch refs/heads/topic/one
+        locked reason given
+
+        worktree /work/app-old
+        HEAD 3333333333333333333333333333333333333333
+        detached
+        prunable gitdir file points to non-existent location
+
+        """
+        let trees = Git.parseWorktrees(text)
+        #expect(trees.map(\.path.path) == ["/work/app", "/work/app-topic", "/work/app-old"])
+        #expect(trees.map(\.branch) == ["main", "topic/one", nil])
+        #expect(trees.map(\.isMain) == [true, false, false])
+        #expect(trees.map(\.isLocked) == [false, true, false])
+        #expect(trees.map(\.isPrunable) == [false, false, true])
+        #expect(trees[0].head == "1111111111111111111111111111111111111111")
+        #expect(Git.suggestedWorktreePath(for: "topic/one", beside: URL(fileURLWithPath: "/work/app")).path == "/work/app-topic-one")
+    }
+
+    @Test func addsListsAndRemovesWorktrees() throws {
+        let box = try Sandbox()
+        try box.dir("repo")
+        try git(box, "init", "-q", in: "repo")
+        try box.file("repo/a.txt", "one\n")
+        try git(box, "add", "-A", in: "repo")
+        try git(box, "commit", "-q", "-m", "one", in: "repo")
+        let repo = box.url("repo")
+
+        // A new branch in a new folder, and a branch that already exists.
+        try Git.addWorktree(at: box.url("repo-topic"), branch: "topic", createBranch: true, in: repo)
+        try git(box, "branch", "other", in: "repo")
+        try Git.addWorktree(at: box.url("repo-other"), branch: "other", createBranch: false, in: repo)
+        #expect(box.read("repo-topic/a.txt") == "one\n")
+        var trees = try Git.worktrees(in: repo)
+        #expect(trees.map { $0.path.resolvingSymlinksInPath().lastPathComponent } == ["repo", "repo-other", "repo-topic"])
+        #expect(trees.map(\.branch) == ["main", "other", "topic"])
+        // The same list from inside a linked working tree.
+        #expect(try Git.worktrees(in: box.url("repo-topic")).count == 3)
+        #expect(Git.locate(box.url("repo-topic"))?.root.lastPathComponent == "repo-topic")
+
+        // A branch checked out elsewhere, and names git would read as options, are refused.
+        #expect(throws: GitError.self) { try Git.addWorktree(at: box.url("again"), branch: "topic", createBranch: false, in: repo) }
+        #expect(throws: GitError.self) { try Git.addWorktree(at: box.url("x"), branch: "-f", createBranch: true, in: repo) }
+
+        // Changes not committed hold a removal back until it is forced.
+        try box.file("repo-topic/new.txt", "draft\n")
+        do {
+            try Git.removeWorktree(box.url("repo-topic"), in: repo)
+            Issue.record("a working tree with changes was removed")
+        } catch {
+            #expect(Git.isDirtyWorktree(error))
+        }
+        try Git.removeWorktree(box.url("repo-topic"), force: true, in: repo)
+        #expect(!box.exists("repo-topic"))
+
+        // A folder deleted by hand is forgotten by prune.
+        try FileManager.default.removeItem(at: box.url("repo-other"))
+        trees = try Git.worktrees(in: repo)
+        #expect(trees.last?.isPrunable == true)
+        try Git.pruneWorktrees(in: repo)
+        #expect(try Git.worktrees(in: repo).count == 1)
+    }
+}

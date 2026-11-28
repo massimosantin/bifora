@@ -190,6 +190,9 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             self, selector: #selector(gitPreferenceChanged(_:)), name: Preferences.gitDidChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(columnsChanged(_:)), name: Preferences.columnsDidChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(recentPreferenceChanged(_:)), name: Preferences.recentChangesDidChange, object: nil)
+        followRecentChanges()
     }
 
     /// A real directory for whatever needs one (running commands, opening
@@ -821,6 +824,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         table.reloadData()
         restoreCursor(name: cursorName, fallbackRow: row)
         updateFooter()
+        checkRecentChanges(restart: true)
     }
 
     private static func isDirectory(_ url: URL) -> Bool {
@@ -1271,7 +1275,9 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     func numberOfRows(in tableView: NSTableView) -> Int { items.count }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-        CursorRowView()
+        let view = CursorRowView()
+        view.tint = items.indices.contains(row) && isRecent(items[row]) ? Self.recentTint : nil
+        return view
     }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
@@ -1322,6 +1328,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         } else {
             cell.textField?.textColor = dimmed ? .secondaryLabelColor : .labelColor
         }
+        if key == .name, isRecent(item) { cell.toolTip = recentDescription(of: item) }
         // Long values are cut: the tooltip has them whole.
         switch key {
         case .linkTarget: cell.toolTip = broken ? L("Link interrotto: %@", text) : (text.isEmpty ? nil : text)
@@ -1423,6 +1430,110 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         item.isDirectory ? (computedSizes[item.name] ?? 0) : item.size
     }
 
+    // MARK: - Recent changes
+
+    private static let recentTint = NSColor.systemYellow.withAlphaComponent(0.24)
+    /// Folders with something changed inside lately, by path.
+    private var recentFolders = Set<String>()
+    private var recentScan: StopFlag?
+    private var recentTimer: Timer?
+
+    /// From when changes are highlighted; nil when they are not.
+    private var recentThreshold: Date? {
+        let preferences = Preferences.shared
+        guard preferences.highlightsRecentChanges, history == nil else { return nil }
+        return RecentChanges.threshold(period: preferences.recentChangesPeriod, mark: preferences.recentChangesMark)
+    }
+
+    func isRecent(_ item: FileItem) -> Bool {
+        guard !item.isParentEntry, let threshold = recentThreshold else { return false }
+        return RecentChanges.isRecent(item.modified, since: threshold)
+            || item.isDirectory && recentFolders.contains(item.url.path)
+    }
+
+    private func recentDescription(of item: FileItem) -> String {
+        if let modified = item.modified, let threshold = recentThreshold, modified >= threshold {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.locale = Locale(identifier: Localization.language)
+            return L("Modificato %@", formatter.localizedString(for: modified, relativeTo: Date()))
+        }
+        return L("Contiene file modificati da poco")
+    }
+
+    @objc private func recentPreferenceChanged(_ notification: Notification) {
+        followRecentChanges()
+        if recentThreshold == nil { recentFolders = [] }
+        updateRecentRows()
+        checkRecentChanges(restart: true)
+    }
+
+    /// While changes are highlighted, every few seconds: the folders are
+    /// looked into again, files written in place are noticed, and rows
+    /// whose change has become old lose their colour.
+    private func followRecentChanges() {
+        guard Preferences.shared.highlightsRecentChanges else {
+            recentTimer?.invalidate()
+            recentTimer = nil
+            return
+        }
+        guard recentTimer == nil else { return }
+        recentTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] timer in
+            MainActor.assumeIsolated {
+                guard let self else { return timer.invalidate() }
+                // Only the panel on show; a tab behind another waits.
+                guard self.view.window != nil else { return }
+                self.checkRecentChanges()
+            }
+        }
+    }
+
+    private func updateRecentRows() {
+        table.enumerateAvailableRowViews { view, row in
+            guard let view = view as? CursorRowView, items.indices.contains(row) else { return }
+            view.tint = isRecent(items[row]) ? Self.recentTint : nil
+        }
+        updateFooter()
+    }
+
+    /// Looks, in the background, into the folders of the list for recent
+    /// changes, and at the dates of its files, which a file written in
+    /// place changes without its folder telling.
+    /// With `restart` a look already under way is dropped: the list changed.
+    private func checkRecentChanges(restart: Bool = false) {
+        guard let threshold = recentThreshold, isViewLoaded else { return }
+        if restart {
+            recentScan?.stop()
+            recentScan = nil
+        }
+        guard recentScan == nil else { return }
+        let flag = StopFlag()
+        recentScan = flag
+        let inArchive = archive != nil
+        let folders = items.filter { $0.isDirectory && !$0.isParentEntry && !$0.isPackage && !$0.isSymlink }
+            .map(\.url)
+        let files = inArchive ? [] : items.filter { !$0.isDirectory && !$0.isParentEntry }.map { ($0.url, $0.modified) }
+        Task.detached(priority: .utility) {
+            var found = Set<String>()
+            if !inArchive {
+                for url in folders where !flag.isStopped {
+                    if RecentChanges.folderHasChanges(url, since: threshold, shouldStop: { flag.isStopped }) {
+                        found.insert(url.path)
+                    }
+                }
+            }
+            let stale = files.contains { url, known in
+                (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate != known
+            }
+            let result = found
+            await MainActor.run { [weak self] in
+                guard let self, self.recentScan === flag else { return }
+                self.recentScan = nil
+                self.recentFolders = result
+                if stale { self.refresh() } else { self.updateRecentRows() }
+            }
+        }
+    }
+
     private func updateFooter() {
         if history != nil {
             // Who made the commit under the cursor, and how many there are.
@@ -1444,6 +1555,10 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             text = L(
                 "Selezionati %d di %d — %@ di %@", selection.count, entries.count,
                 Format.bytes(selectedSize), Format.bytes(total))
+        }
+        if recentThreshold != nil {
+            let recent = entries.filter { isRecent($0) }.count
+            if recent > 0 { text += "  ·  " + L("Modificati da poco: %d", recent) }
         }
         let values = try? currentURL.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         if let free = values?.volumeAvailableCapacityForImportantUsage {

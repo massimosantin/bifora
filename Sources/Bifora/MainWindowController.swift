@@ -300,6 +300,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(sortBySize(_:)): check(active.sortOrder.key == .size)
         case #selector(toggleTypeToCommandLine(_:)): check(typeToCommandLine)
         case #selector(toggleConsole(_:)): check(!console.isHidden)
+        case #selector(toggleRecentMark(_:)):
+            // The item says from when changes are highlighted, once a moment is marked.
+            let mark = Preferences.shared.highlightsRecentChanges ? Preferences.shared.recentChangesMark : nil
+            check(mark != nil)
+            menuItem.title = mark.map {
+                L("Modifiche evidenziate dalle %@", DateFormatter.localizedString(from: $0, dateStyle: .none, timeStyle: .short))
+            } ?? L("Evidenzia le modifiche da adesso")
         default: break
         }
         return canPerform(menuItem.action)
@@ -370,6 +377,23 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// Cmd+T: a new tab on the same directory.
     @objc func newPanelTab(_ sender: Any?) {
         activePane.newTab(at: active.currentURL)
+    }
+
+    /// View → Highlight Changes from Now: changes count from this moment,
+    /// in every panel, until chosen again. It turns the highlighting on.
+    @objc func toggleRecentMark(_ sender: Any?) {
+        let preferences = Preferences.shared
+        if preferences.highlightsRecentChanges, preferences.recentChangesMark != nil {
+            preferences.recentChangesMark = nil
+        } else {
+            preferences.recentChangesMark = Date()
+            preferences.highlightsRecentChanges = true
+        }
+    }
+
+    /// Opens `url` in a new tab of the active panel.
+    func openTab(at url: URL) {
+        activePane.newTab(at: url)
     }
 
     @objc func openInNewTab(_ sender: Any?) {

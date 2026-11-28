@@ -126,7 +126,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `viewerMode:1` changes the mode of the viewer, `viewerFollow:`
     /// follows its file, `viewerFind:` searches it, `viewer:` and
     /// `compare:` print their status lines, `builtInViewer=on` sets what
-    /// F3 opens,
+    /// F3 opens, `recent=on` (off, mark, or a period in seconds) the
+    /// highlighting of recent changes,
     /// `console:` prints the output pane, `gitStatusText:` prints the
     /// status window (also saved as `…-status.png`), `gitStatusFill:`
     /// presses its button and `gitStatusGo:path` goes to one of its files,
@@ -242,7 +243,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // gitMenu:stashes|Riprendi chooses an item by the titles
                 // (or their beginnings) that lead to it.
                 let fields = action.dropFirst(8).split(separator: "|").map(String.init)
-                let kinds: [String: GitMenuList.Kind] = ["branches": .branches, "stashes": .stashes, "remotes": .remotes]
+                let kinds: [String: GitMenuList.Kind] = ["branches": .branches, "stashes": .stashes, "remotes": .remotes, "worktrees": .worktrees]
                 if let name = fields.first, let kind = kinds[name], let controller = mainWindowController {
                     if fields.count == 1 {
                         FileHandle.standardError.write(Data("\(name):\n\(controller.debugGitMenu(kind))\n".utf8))
@@ -310,6 +311,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action.hasPrefix("builtInViewer=") {
                 // builtInViewer=on / off: what F3 opens, as in the settings.
                 Preferences.shared.usesBuiltInViewer = action.hasSuffix("=on")
+            } else if action.hasPrefix("recent=") {
+                // recent=on / off / mark / 300: highlighting of recent changes,
+                // from now on, or for a period in seconds.
+                let value = String(action.dropFirst(7))
+                switch value {
+                case "on", "off": Preferences.shared.highlightsRecentChanges = value == "on"
+                case "mark": mainWindowController?.toggleRecentMark(nil)
+                default:
+                    Preferences.shared.recentChangesPeriod = TimeInterval(value) ?? 900
+                    Preferences.shared.recentChangesMark = nil
+                }
             } else if action.hasPrefix("viewerMode:") {
                 // viewerMode:1 shows the last viewer opened in hexadecimal
                 // (0 text, 2 laid out).

@@ -91,6 +91,7 @@ enum MainMenu {
         let menu = NSMenu(title: L("Vista"))
         menu.addItem(item(L("Aggiorna"), #selector(MainWindowController.refresh(_:)), "r"))
         menu.addItem(item(L("Mostra file nascosti"), #selector(MainWindowController.toggleHidden(_:)), ".", [.command, .shift]))
+        menu.addItem(item(L("Evidenzia le modifiche da adesso"), #selector(MainWindowController.toggleRecentMark(_:)), "", []))
         menu.addItem(.separator())
         menu.addItem(item(L("Ordina per nome"), #selector(MainWindowController.sortByName(_:)), fkey(3), [.control]))
         menu.addItem(item(L("Ordina per estensione"), #selector(MainWindowController.sortByExt(_:)), fkey(4), [.control]))
@@ -174,7 +175,7 @@ enum MainMenu {
         menu.addItem(item(L("Push"), #selector(MainWindowController.gitPush(_:)), "", []))
         menu.addItem(.separator())
         // Filled when opened, with what the repository has then.
-        for (title, list) in [(L("Branch"), GitMenuList.branches), (L("Stash"), .stashes), (L("Remote"), .remotes)] {
+        for (title, list) in [(L("Branch"), GitMenuList.branches), (L("Stash"), .stashes), (L("Remote"), .remotes), (L("Worktree"), .worktrees)] {
             let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             let submenu = NSMenu(title: title)
             submenu.delegate = list

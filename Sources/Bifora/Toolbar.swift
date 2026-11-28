@@ -59,6 +59,8 @@ enum MainToolbar {
                        "arrow.left.arrow.right", #selector(MainWindowController.swapPanels(_:))),
         ToolbarCommand("syncPanels", L("Uguaglia"), L("Apre nell'altro pannello la stessa cartella (⌘E)"),
                        "equal.circle", #selector(MainWindowController.syncPanels(_:))),
+        ToolbarCommand("toggleRecentMark", L("Da adesso"), L("Evidenzia i file modificati da questo momento"),
+                       "clock.badge", #selector(MainWindowController.toggleRecentMark(_:))),
         ToolbarCommand("toggleHidden", L("File nascosti"), L("Mostra o nasconde i file nascosti (⇧⌘.)"),
                        hiddenSymbol(shown: false), #selector(MainWindowController.toggleHidden(_:))),
 

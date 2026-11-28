@@ -25,6 +25,8 @@ final class Preferences {
     /// Posted when a setting of the viewer changes: colours, line numbers,
     /// wrapping, size of the text.
     static let viewerDidChange = Notification.Name("Bifora.ViewerPreferencesDidChange")
+    /// Posted when what counts as a recent change, or whether it shows, changes.
+    static let recentChangesDidChange = Notification.Name("Bifora.RecentChangesDidChange")
 
     private enum Key {
         static let language = "language"
@@ -42,6 +44,9 @@ final class Preferences {
         static let viewerLineNumbers = "viewerLineNumbers"
         static let viewerWraps = "viewerWraps"
         static let viewerFontSize = "viewerFontSize"
+        static let highlightsRecent = "highlightsRecentChanges"
+        static let recentPeriod = "recentChangesPeriod"
+        static let recentMark = "recentChangesMark"
         /// The system's own key: which language AppKit uses for this app.
         static let appleLanguages = "AppleLanguages"
     }
@@ -158,6 +163,35 @@ final class Preferences {
                 : Self.defaultViewerFontSize
         }
         set { setViewer(Double(newValue), Key.viewerFontSize) }
+    }
+
+    /// The panels give a yellow background to files changed lately, and to
+    /// folders with such files inside. Off unless chosen.
+    var highlightsRecentChanges: Bool {
+        get { defaults.bool(forKey: Key.highlightsRecent) }
+        set { setRecent(newValue, Key.highlightsRecent) }
+    }
+
+    /// How far back a change counts as recent, in seconds; 15 minutes
+    /// unless chosen.
+    var recentChangesPeriod: TimeInterval {
+        get {
+            let period = defaults.double(forKey: Key.recentPeriod)
+            return period > 0 ? period : 15 * 60
+        }
+        set { setRecent(newValue, Key.recentPeriod) }
+    }
+
+    /// A moment chosen with View → Highlight Changes from Now: changes
+    /// count from it instead of for the period.
+    var recentChangesMark: Date? {
+        get { defaults.object(forKey: Key.recentMark) as? Date }
+        set { setRecent(newValue, Key.recentMark) }
+    }
+
+    private func setRecent(_ value: Any?, _ key: String) {
+        if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+        NotificationCenter.default.post(name: Self.recentChangesDidChange, object: self)
     }
 
     private func setViewer(_ value: Any, _ key: String) {

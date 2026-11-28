@@ -350,6 +350,17 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
     private let coloursBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let numbersBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let wrapBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let recentBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private var periodPopUp = NSPopUpButton()
+
+    private static func periodTitle(_ seconds: TimeInterval) -> String {
+        switch seconds {
+        case ..<3600: return L("Ultimi %d minuti", Int(seconds / 60))
+        case 3600: return L("Ultima ora")
+        case ..<(24 * 3600): return L("Ultime %d ore", Int(seconds / 3600))
+        default: return L("Ultime 24 ore")
+        }
+    }
 
     override func loadView() {
         for (box, title) in [
@@ -368,10 +379,32 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
         addRow(nil, numbersBox)
         addRow(nil, wrapBox)
         addRow(nil, note(L("Valgono nel visualizzatore e, tranne l'andare a capo, anche nel confronto dei file (File → Confronta file, ⇧F3). Con ⌘+ e ⌘− si cambia la dimensione del testo.")))
+        recentBox.title = L("Evidenzia i file modificati da poco")
+        recentBox.target = self
+        recentBox.action = #selector(recentChanged(_:))
+        periodPopUp = popUp(RecentChanges.periods.map(Self.periodTitle), action: #selector(recentChanged(_:)))
+        addRow(L("Modifiche:"), recentBox)
+        addRow(L("Periodo:"), periodPopUp)
+        addRow(nil, note(L("Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build.")))
         finishLayout(width: 560)
         reload()
         NotificationCenter.default.addObserver(
             self, selector: #selector(preferencesChanged(_:)), name: Preferences.viewerDidChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(preferencesChanged(_:)), name: Preferences.recentChangesDidChange, object: nil)
+    }
+
+    @objc private func recentChanged(_ sender: Any?) {
+        let preferences = Preferences.shared
+        let period = RecentChanges.periods[max(0, periodPopUp.indexOfSelectedItem)]
+        if preferences.recentChangesPeriod != period {
+            preferences.recentChangesPeriod = period
+            // A period chosen replaces the moment marked.
+            preferences.recentChangesMark = nil
+        }
+        if preferences.highlightsRecentChanges != (recentBox.state == .on) {
+            preferences.highlightsRecentChanges = recentBox.state == .on
+        }
     }
 
     private func reload() {
@@ -380,6 +413,9 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
         coloursBox.state = preferences.viewerColours ? .on : .off
         numbersBox.state = preferences.viewerLineNumbers ? .on : .off
         wrapBox.state = preferences.viewerWraps ? .on : .off
+        recentBox.state = preferences.highlightsRecentChanges ? .on : .off
+        periodPopUp.selectItem(at: RecentChanges.periods.firstIndex(of: preferences.recentChangesPeriod) ?? 1)
+        periodPopUp.isEnabled = preferences.highlightsRecentChanges
     }
 
     @objc private func preferencesChanged(_ notification: Notification) {

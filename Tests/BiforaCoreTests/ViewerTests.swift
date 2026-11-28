@@ -253,3 +253,38 @@ import Testing
         #expect(try FileBytes.firstDifference(a, c) == 2)
     }
 }
+
+@Suite struct RecentChangesTests {
+    @Test func countsFromTheMarkOrThePeriod() {
+        let now = Date(timeIntervalSince1970: 10_000)
+        #expect(RecentChanges.threshold(period: 600, mark: nil, now: now) == Date(timeIntervalSince1970: 9_400))
+        let mark = Date(timeIntervalSince1970: 5_000)
+        #expect(RecentChanges.threshold(period: 600, mark: mark, now: now) == mark)
+        #expect(RecentChanges.isRecent(Date(timeIntervalSince1970: 9_500), since: Date(timeIntervalSince1970: 9_400)))
+        #expect(!RecentChanges.isRecent(Date(timeIntervalSince1970: 9_000), since: Date(timeIntervalSince1970: 9_400)))
+        #expect(!RecentChanges.isRecent(nil, since: Date.distantPast))
+    }
+
+    @Test func findsChangesDeepInAFolder() throws {
+        let box = try Sandbox()
+        let old = Date().addingTimeInterval(-7200)
+        func age(_ path: String) throws {
+            try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: box.url(path).path)
+        }
+        try box.file("quiet/a/b.txt")
+        try box.file("busy/a/deep/c.txt")
+        try box.file("gitonly/.git/index")
+        for path in ["quiet/a/b.txt", "quiet/a", "quiet", "busy/a/deep", "busy/a", "busy",
+                     "gitonly/.git", "gitonly"] { try age(path) }
+        let hourAgo = Date().addingTimeInterval(-3600)
+        #expect(!RecentChanges.folderHasChanges(box.url("quiet"), since: hourAgo))
+        #expect(RecentChanges.folderHasChanges(box.url("busy"), since: hourAgo))
+        // What git does in its own folder is not a change of the files.
+        #expect(!RecentChanges.folderHasChanges(box.url("gitonly"), since: hourAgo))
+        // A file just removed changes its folder.
+        try FileManager.default.removeItem(at: box.url("quiet/a/b.txt"))
+        #expect(RecentChanges.folderHasChanges(box.url("quiet"), since: hourAgo))
+        // Past the limit the answer is no.
+        #expect(!RecentChanges.folderHasChanges(box.url("busy"), since: hourAgo, limit: 1))
+    }
+}

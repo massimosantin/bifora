@@ -205,8 +205,9 @@ Expected: every test passes. They cover the core module (no user interface):
 | Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
 | Comparing and synchronizing folders | Rows on one side, newer, equal, of different size, a file against a folder, folders on one side with what they hold, without subfolders, by content, dates ignored, two seconds and one hour apart, hidden files and name patterns, symbolic links by target, names in either Unicode form and with other capitals, cancellation. Actions proposed for each direction and for a mirror, which actions a row allows, a whole folder as one step and a partial one made at the destination, copies both ways with deletions, a file replacing a folder. The marks of Compare Folders between two panels. |
 | Bookmarks | Naming, no duplicates, move, rename, change path, remove, saving and loading. |
+| Recent changes | The moment from which changes count (period or mark), files changed after it, folders with a change deep inside, a file removed, changes inside `.git` left out, the limit of entries looked at. |
 | Viewer and comparison of files | Text told from binary data, the encoding guessed (byte order marks, UTF-8 cut at the end of a sample, Windows Latin 1), bytes decoded without losing the rest of the text, characters cut in two kept for later, line endings, lines split; the index of the lines of a large file read in pieces; the language of a file from its name; colours of code (comments, strings over several lines, escapes, numbers, keywords, `#` in a shell), of JSON keys, YAML, INI sections, XML tags, Markdown, patches and logs; JSON laid out with keys in order and empty containers kept, binary property lists as XML; hexadecimal rows; two texts lined up (changed, added, removed lines, runs of differences, whitespace ignored), the changed part of a line, the first byte where two files differ. |
-| Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. Parsing of the log, history of the repository, of a file, of a folder and through a rename, a repository with no commits, a commit exported as an archive and read back, a commit as a patch. Remotes listed, added, changed, removed, and names that git would read as options refused; push (first, later, refused, with no remote to go to), fetch, pull, a command cancelled; branches listed, created, switched (also refused over changes), deleted (merged, unmerged, forced), a branch of a remote followed; changes stashed with new files, shown, applied, popped, dropped. A repository made in a folder (first branch, `.gitignore` added only if missing), the folder name of a clone from its address, a clone made, refused where something exists and from an address that is not there; ignore patterns for names with `*`, `[`, `\`, trailing spaces, written once and read back by git. |
+| Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. Parsing of the log, history of the repository, of a file, of a folder and through a rename, a repository with no commits, a commit exported as an archive and read back, a commit as a patch. Remotes listed, added, changed, removed, and names that git would read as options refused; push (first, later, refused, with no remote to go to), fetch, pull, a command cancelled; branches listed, created, switched (also refused over changes), deleted (merged, unmerged, forced), a branch of a remote followed; worktrees listed (parsed and on a real repository, also from a linked one), added with a new and an existing branch, refused for a branch checked out elsewhere and for names read as options, removed (refused with changes until forced), pruned once their folder is gone; changes stashed with new files, shown, applied, popped, dropped. A repository made in a folder (first branch, `.gitignore` added only if missing), the folder name of a clone from its address, a clone made, refused where something exists and from an address that is not there; ignore patterns for names with `*`, `[`, `\`, trailing spaces, written once and read back by git. |
 
 ## Manual test cases
 
@@ -476,6 +477,33 @@ Left panel on `/tmp/mc-view/L`, right panel on `/tmp/mc-view/R`.
 | C-04 | Compare a file with a copy of itself with CRLF line endings; with Ignore whitespace, a copy with tabs for spaces. | "The text is the same; only the line endings differ"; "The text is the same, whitespace aside". | never |
 | C-05 | Compare `random.bin` with another binary file. | "Binary files: compared byte by byte" and the first byte where they differ. | never |
 
+### 12d. Recent changes and worktrees
+
+Setup: a repository whose files are two hours old, then one file changed deep
+inside and one created.
+
+```bash
+W=/tmp/mc-recent; rm -rf "$W" && mkdir -p "$W/app/src/deep" "$W/app/docs" && cd "$W/app"
+git init -q && echo a > README.md && echo b > src/deep/x.swift && echo c > docs/guide.md
+git add -A && git -c user.name=T -c user.email=t@example.com commit -q -m one
+find . -path ./.git -prune -o -exec touch -A -020000 {} +
+echo changed > src/deep/x.swift && echo new > notes.md
+```
+
+Left panel on `/tmp/mc-recent/app`.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| R-01 | Settings → For Developers: tick "Highlight files changed lately", period Last 15 minutes. | `src` and `notes.md` get a yellow background, `docs` and `README.md` do not; the status line says "Changed lately: 2"; the tooltip of `notes.md` says when it was modified. | scripted |
+| R-02 | `touch docs/guide.md` in a terminal; `printf x >> README.md`. | Within a few seconds `docs` and `README.md` turn yellow too, though README is written in place. | never |
+| R-03 | View → Highlight Changes from Now. | Every row goes back to normal; the item now reads "Changes Highlighted since" and the time, ticked. A file changed afterwards turns yellow. Choosing the item again goes back to the period. | scripted (title and rows) |
+| R-04 | Wait past the period with nothing changing. | The rows lose their colour within seconds of becoming old. | never |
+| W-01 | Git → Worktree. | The main working tree is listed, ticked, with its branch and folder; New Worktree… below. | scripted |
+| W-02 | New Worktree…, branch `feature`, the folder proposed (`/tmp/mc-recent/app-feature`). | The folder is made with `feature` checked out and opens in a new tab of the active panel; the list shows both, the new one ticked when its tab is active. | scripted |
+| W-03 | A branch only on a remote, as `origin/topic`, typed as `topic`. | The new worktree follows `origin/topic`. | never |
+| W-04 | Create a file in the new worktree, then Remove Worktree → feature from the main one. | A question, then a second one because of the changes; after it the folder is gone and the branch stays. | scripted |
+| W-05 | Delete a worktree folder by hand, open the list. | It shows "(folder gone)", dimmed; "Forget Worktrees That Are Gone" removes it. | never |
+
 ### 13. Bookmarks
 
 | ID | Steps | Expected | Checked |
@@ -634,6 +662,10 @@ These are choices or gaps, not failures.
   The comparison of files works line by line up to 16 MB a file; larger
   and binary files are compared byte by byte only, and nothing can be
   copied from one side to the other.
+- The highlighting of recent changes looks into each folder of the list
+  every five seconds, up to 20,000 entries a folder; changes deeper than
+  that are not seen, and build folders (`node_modules`, `.build`) count like
+  any other. Inside archives only the dates of the rows count.
 - The colours of the viewer come from a simple scanner, not a parser:
   regular expressions in JavaScript and nested string interpolation can
   confuse them.

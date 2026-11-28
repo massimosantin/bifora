@@ -173,6 +173,35 @@ public struct GitBranch: Hashable, Sendable {
     public let upstream: String?
 }
 
+/// A working tree of a repository: the main one, or one added with
+/// `git worktree add` that has a branch of its own checked out.
+public struct GitWorktree: Hashable, Sendable {
+    public let path: URL
+    /// The commit checked out; nil in a bare repository.
+    public let head: String?
+    /// The branch checked out, without `refs/heads/`; nil when detached.
+    public let branch: String?
+    /// The first one listed: where the repository itself lives.
+    public let isMain: Bool
+    public let isBare: Bool
+    public let isLocked: Bool
+    /// Its folder is gone: `git worktree prune` forgets it.
+    public let isPrunable: Bool
+
+    public init(
+        path: URL, head: String?, branch: String?, isMain: Bool,
+        isBare: Bool = false, isLocked: Bool = false, isPrunable: Bool = false
+    ) {
+        self.path = path
+        self.head = head
+        self.branch = branch
+        self.isMain = isMain
+        self.isBare = isBare
+        self.isLocked = isLocked
+        self.isPrunable = isPrunable
+    }
+}
+
 /// Changes put aside with `git stash`.
 public struct GitStash: Hashable, Sendable {
     /// How git names it: `stash@{0}` is the latest.
@@ -729,6 +758,80 @@ public enum Git {
     public static func isUnmerged(_ error: Error) -> Bool {
         if case GitError.failed(let message) = error { return message.contains("not fully merged") }
         return false
+    }
+
+    // MARK: - Working trees
+
+    /// The working trees of the repository, the main one first.
+    public static func worktrees(in root: URL) throws -> [GitWorktree] {
+        parseWorktrees(try succeed(["worktree", "list", "--porcelain"], in: root))
+    }
+
+    /// Reads `git worktree list --porcelain`: one block of lines for each
+    /// working tree, blocks separated by an empty line.
+    static func parseWorktrees(_ text: String) -> [GitWorktree] {
+        var trees: [GitWorktree] = []
+        for block in text.components(separatedBy: "\n\n") {
+            var path: String?, head: String?, branch: String?
+            var bare = false, locked = false, prunable = false
+            for line in block.split(separator: "\n") {
+                let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
+                let value = parts.count > 1 ? parts[1] : ""
+                switch parts.first {
+                case "worktree": path = value
+                case "HEAD": head = value
+                case "branch": branch = value.hasPrefix("refs/heads/") ? String(value.dropFirst(11)) : value
+                case "bare": bare = true
+                case "locked": locked = true
+                case "prunable": prunable = true
+                default: break
+                }
+            }
+            guard let path else { continue }
+            trees.append(GitWorktree(
+                path: URL(fileURLWithPath: path, isDirectory: true), head: head, branch: branch,
+                isMain: trees.isEmpty, isBare: bare, isLocked: locked, isPrunable: prunable))
+        }
+        return trees
+    }
+
+    /// Adds a working tree in `path` with `branch` checked out: a new
+    /// branch from the commit checked out here when `createBranch`, else a
+    /// branch that is not checked out anywhere yet.
+    public static func addWorktree(at path: URL, branch: String, createBranch: Bool, in root: URL) throws {
+        let name = try checked(branch)
+        let arguments = createBranch
+            ? ["worktree", "add", "-b", name, "--", path.path]
+            : ["worktree", "add", "--", path.path, name]
+        _ = try succeed(arguments, in: root)
+    }
+
+    /// Removes a working tree and its folder. Without `force` git refuses
+    /// one with changes not committed or files it does not know;
+    /// `isDirtyWorktree` tells that refusal apart.
+    public static func removeWorktree(_ path: URL, force: Bool = false, in root: URL) throws {
+        _ = try succeed(["worktree", "remove"] + (force ? ["--force"] : []) + ["--", path.path], in: root)
+    }
+
+    /// True for the error of `removeWorktree` on a working tree with changes.
+    public static func isDirtyWorktree(_ error: Error) -> Bool {
+        if case GitError.failed(let message) = error {
+            return message.contains("modified or untracked files") || message.contains("use --force")
+        }
+        return false
+    }
+
+    /// Forgets the working trees whose folder is gone.
+    public static func pruneWorktrees(in root: URL) throws {
+        _ = try succeed(["worktree", "prune"], in: root)
+    }
+
+    /// Where a new working tree for `branch` goes by default: beside the
+    /// repository, named after it and the branch (`Bifora-topic`).
+    public static func suggestedWorktreePath(for branch: String, beside root: URL) -> URL {
+        let safe = branch.map { $0 == "/" || $0 == ":" || $0 == " " ? "-" : $0 }
+        return root.deletingLastPathComponent()
+            .appendingPathComponent(root.lastPathComponent + "-" + String(safe), isDirectory: true)
     }
 
     // MARK: - Stash

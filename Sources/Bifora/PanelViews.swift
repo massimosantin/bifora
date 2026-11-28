@@ -77,6 +77,18 @@ final class FileTableView: NSTableView {
 final class CursorRowView: NSTableRowView {
     override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
 
+    /// The background of a row that stands out: a file changed lately.
+    var tint: NSColor? {
+        didSet { if tint != oldValue { needsDisplay = true } }
+    }
+
+    override func drawBackground(in dirtyRect: NSRect) {
+        super.drawBackground(in: dirtyRect)
+        guard let tint else { return }
+        tint.setFill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 1.5, dy: 0.5), xRadius: 3, yRadius: 3).fill()
+    }
+
     override var isEmphasized: Bool {
         didSet { needsDisplay = true }
     }

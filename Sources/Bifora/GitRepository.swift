@@ -6,12 +6,13 @@ import BiforaCore
 @MainActor
 final class GitMenuList: NSObject, NSMenuDelegate {
     enum Kind {
-        case branches, stashes, remotes
+        case branches, stashes, remotes, worktrees
     }
 
     static let branches = GitMenuList(.branches)
     static let stashes = GitMenuList(.stashes)
     static let remotes = GitMenuList(.remotes)
+    static let worktrees = GitMenuList(.worktrees)
 
     private let kind: Kind
 
@@ -194,6 +195,7 @@ extension MainWindowController {
         case .branches: fillBranches(menu, root: root)
         case .stashes: fillStashes(menu, root: root)
         case .remotes: fillRemotes(menu, root: root)
+        case .worktrees: fillWorktrees(menu, root: root)
         }
         return true
     }
@@ -281,6 +283,99 @@ extension MainWindowController {
         }
         if !remotes.isEmpty { menu.addItem(.separator()) }
         menu.addItem(entry(L("Aggiungi remote…"), #selector(gitAddRemote(_:))))
+    }
+
+    /// The working trees of the repository, the one shown ticked; a
+    /// choice opens it in a new tab.
+    private func fillWorktrees(_ menu: NSMenu, root: URL) {
+        let trees = ((try? Git.worktrees(in: root)) ?? []).filter { !$0.isBare }
+        let here = root.resolvingSymlinksInPath().path
+        func title(_ tree: GitWorktree) -> String {
+            let name = tree.branch ?? tree.head.map { L("commit %@", String($0.prefix(7))) } ?? "?"
+            return "\(name) — \((tree.path.path as NSString).abbreviatingWithTildeInPath)"
+        }
+        for tree in trees {
+            let item = entry(
+                tree.isPrunable ? title(tree) + "  " + L("(cartella sparita)") : title(tree),
+                tree.isPrunable ? nil : #selector(gitOpenWorktree(_:)), tree.path.path)
+            item.state = tree.path.resolvingSymlinksInPath().path == here ? .on : .off
+            if tree.isLocked { item.toolTip = L("Bloccato: git non lo rimuove né lo dimentica") }
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        menu.addItem(entry(L("Nuovo worktree…"), #selector(gitNewWorktree(_:))))
+        let removable = trees.filter {
+            !$0.isMain && !$0.isPrunable && $0.path.resolvingSymlinksInPath().path != here
+        }
+        if !removable.isEmpty {
+            let holder = entry(L("Rimuovi worktree"), nil)
+            let submenu = NSMenu()
+            for tree in removable {
+                submenu.addItem(entry(title(tree) + "…", #selector(gitRemoveWorktree(_:)), tree.path.path))
+            }
+            holder.submenu = submenu
+            menu.addItem(holder)
+        }
+        if trees.contains(where: \.isPrunable) {
+            menu.addItem(entry(L("Dimentica i worktree spariti"), #selector(gitPruneWorktrees(_:))))
+        }
+    }
+
+    // MARK: - Worktrees
+
+    @objc func gitOpenWorktree(_ sender: Any?) {
+        guard let path = value(of: sender) else { return }
+        openTab(at: URL(fileURLWithPath: path, isDirectory: true))
+    }
+
+    /// Asks for a branch and a folder, makes the working tree and opens it
+    /// in a new tab. A branch that does not exist is made from the commit
+    /// checked out; one only on a remote is made to follow it.
+    @objc func gitNewWorktree(_ sender: Any?) {
+        guard let root = active.gitRoot, let status = active.gitStatus else { return }
+        let from = status.branch ?? String(status.commit?.prefix(7) ?? "")
+        guard let branch = Prompt.text(
+            title: L("Nuovo worktree"),
+            message: L("Branch da aprire nel nuovo worktree. Un nome che non esiste ancora crea un branch nuovo da %@:", from),
+            defaultValue: "", okTitle: L("Avanti"))?.trimmingCharacters(in: .whitespaces), !branch.isEmpty else { return }
+        let branches = (try? Git.branches(in: root)) ?? []
+        let exists = branches.contains { !$0.isRemote && $0.name == branch }
+        let onRemote = branches.contains { $0.isRemote && $0.name.hasSuffix("/" + branch) }
+        let main = ((try? Git.worktrees(in: root)) ?? []).first?.path ?? root
+        guard let folder = Prompt.text(
+            title: L("Nuovo worktree"), message: L("Cartella del worktree, che non deve esistere:"),
+            defaultValue: Git.suggestedWorktreePath(for: branch, beside: main).path, okTitle: L("Crea"))?
+            .trimmingCharacters(in: .whitespaces), !folder.isEmpty else { return }
+        let path = URL(fileURLWithPath: (folder as NSString).expandingTildeInPath, isDirectory: true)
+        change(root, { try Git.addWorktree(at: path, branch: branch, createBranch: !exists && !onRemote, in: root) },
+               then: { [weak self] in self?.openTab(at: path) })
+    }
+
+    @objc func gitRemoveWorktree(_ sender: Any?) {
+        guard let root = active.gitRoot, let path = value(of: sender) else { return }
+        let url = URL(fileURLWithPath: path, isDirectory: true)
+        let shown = (path as NSString).abbreviatingWithTildeInPath
+        guard Prompt.confirm(
+            title: L("Rimuovere il worktree %@?", shown),
+            message: L("La cartella viene eliminata; il branch e i suoi commit restano nel repository."),
+            okTitle: L("Rimuovi"), scriptable: true) else { return }
+        change(root, { try Git.removeWorktree(url, in: root) }, recover: { [weak self] error in
+            guard Git.isDirtyWorktree(error) else { return false }
+            if Prompt.confirm(
+                title: L("%@ ha modifiche non in un commit o file nuovi", shown),
+                message: L("Rimuovendolo quelle modifiche vanno perse.") + "\n\n" + L("L'operazione non può essere annullata."),
+                okTitle: L("Rimuovi comunque"), destructive: true, scriptable: true) {
+                DispatchQueue.main.async {
+                    self?.change(root, { try Git.removeWorktree(url, force: true, in: root) })
+                }
+            }
+            return true
+        })
+    }
+
+    @objc func gitPruneWorktrees(_ sender: Any?) {
+        guard let root = active.gitRoot else { return }
+        change(root, { try Git.pruneWorktrees(in: root) })
     }
 
     /// A click on the branch in the header of a panel: the Branch menu, there.

@@ -111,7 +111,13 @@ from, and the measure of the two lights.
   hexadecimal, JSON and property lists (binary ones too) laid out, logs of
   any size opened at once and followed as they grow, as with `tail -f`.
   Compare Files (Shift+F3) shows two files side by side, the lines that
-  changed lined up and the changed words marked.
+  changed lined up and the changed words marked. Files changed lately, and
+  folders with such files inside, can get a yellow background: in the last
+  minutes or hours, or since a moment marked with View → Highlight Changes
+  from Now, to see at a glance what a build or an agent has touched.
+- **Worktrees.** Git → Worktree lists the working trees of the repository
+  and opens each in a tab; it makes a new one for a branch, beside the
+  repository, and removes those no longer needed.
 - **Drag and drop** between the panels and with other apps.
 - **Customisable toolbar**, and a clickable row of function keys: a right click on one lists what it does with Shift, Option and Control, and while Shift or Option is held the buttons show and run those commands.
 - **English and Italian**, chosen in the settings independently of the formats

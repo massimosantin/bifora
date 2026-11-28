@@ -3,6 +3,7 @@
 "%1$@ %2$@ in:" = "%1$@ %2$@ to:";
 "%1$@ — cronologia di %2$@" = "%1$@ — history of %2$@";
 "%@ byte" = "%@ bytes";
+"%@ ha modifiche non in un commit o file nuovi" = "%@ has changes not committed or new files";
 "%@ liberi" = "%@ free";
 "%@ non è installato su questo Mac: si usa Terminale." = "%@ is not installed on this Mac: Terminal is used.";
 "%@ — cronologia" = "%@ — history";
@@ -13,6 +14,7 @@
 "%d trovati — %@" = "%d found — %@";
 "%d trovati" = "%d found";
 "%d trovati, ricerca interrotta" = "%d found, search stopped";
+"(cartella sparita)" = "(folder gone)";
 "1 byte" = "1 byte";
 "A capo" = "Wrap";
 "Abbreviate (%@)" = "Abbreviated (%@)";
@@ -51,8 +53,10 @@
 "Automatica (%@)" = "Automatic (%@)";
 "Avanti" = "Forward";
 "Avvia ricerca" = "Start Search";
+"Bloccato: git non lo rimuove né lo dimentica" = "Locked: git neither removes nor forgets it";
 "Blocchi di differenze: %@" = "Blocks of differences: %@";
 "Branch" = "Branch";
+"Branch da aprire nel nuovo worktree. Un nome che non esiste ancora crea un branch nuovo da %@:" = "Branch to check out in the new worktree. A name that does not exist yet makes a new branch from %@:";
 "Branch dei remote" = "Remote Branches";
 "Branch: %@" = "Branch: %@";
 "byte" = "bytes";
@@ -61,6 +65,7 @@
 "Cambia indirizzo…" = "Change Address…";
 "Cambia pannello" = "Switch Panel";
 "Cancella output" = "Clear Output";
+"Cartella del worktree, che non deve esistere:" = "Folder of the worktree, which must not exist:";
 "Cartella Inizio (⇧⌘H)" = "Home folder (⇧⌘H)";
 "Cartella non tracciata: %@" = "Untracked folder: %@";
 "Cartella precedente (⌥←)" = "Previous folder (⌥←)";
@@ -91,6 +96,7 @@
 "Comandi" = "Commands";
 "Comando zsh" = "zsh command";
 "Commit" = "Commit";
+"commit %@" = "commit %@";
 "Commit su %@" = "Commit to %@";
 "Commit: %d" = "Commits: %d";
 "Commit…" = "Commit…";
@@ -109,6 +115,7 @@
 "Connetti al server…" = "Connect to Server…";
 "Connetti" = "Connect";
 "Contiene conflitti" = "Contains conflicts";
+"Contiene file modificati da poco" = "Contains files changed lately";
 "Contiene modifiche in stage" = "Contains staged changes";
 "Contiene modifiche in stage e non in stage" = "Contains staged and unstaged changes";
 "Contiene modifiche non in stage" = "Contains changes not staged";
@@ -129,6 +136,7 @@
 "Crea" = "Create";
 "Creare un repository git in «%@»?" = "Create a git repository in “%@”?";
 "Cronologia" = "History";
+"Da adesso" = "From Now";
 "Data" = "Date";
 "Date:" = "Dates:";
 "Del sistema (%@)" = "System (%@)";
@@ -149,6 +157,7 @@
 "Dimensione:" = "Size:";
 "Dimensioni dei file:" = "File sizes:";
 "Dimensioni: %@ e %@." = "Sizes: %@ and %@.";
+"Dimentica i worktree spariti" = "Forget Worktrees That Are Gone";
 "Distingui maiuscole e minuscole" = "Match case";
 "Documenti" = "Documents";
 "Download" = "Downloads";
@@ -179,6 +188,9 @@
 "Estrai" = "Extract";
 "Estrai…" = "Unpack…";
 "Estrazione in corso" = "Extracting";
+"Evidenzia i file modificati da poco" = "Highlight files changed lately";
+"Evidenzia i file modificati da questo momento" = "Highlight the files changed from this moment";
+"Evidenzia le modifiche da adesso" = "Highlight Changes from Now";
 "F2 Aggiorna" = "F2 Refresh";
 "F3 apre i file nel visualizzatore di Bifora" = "F3 opens files in Bifora's viewer";
 "F3 Visualizza" = "F3 View";
@@ -264,9 +276,11 @@
 "L'operazione continua nel pannello delle operazioni e la finestra torna libera" = "The operation goes on in the operations panel and the window is free again";
 "L'operazione non può essere annullata." = "This cannot be undone.";
 "L'operazione sull'archivio non è riuscita." = "The archive operation failed.";
+"La cartella viene eliminata; il branch e i suoi commit restano nel repository." = "The folder is deleted; the branch and its commits stay in the repository.";
 "La cartella «%@» non esiste." = "The folder “%@” does not exist.";
 "La nuova lingua viene usata dal prossimo avvio di Bifora." = "The new language is used the next time Bifora starts.";
 "Le modifiche messe da parte vanno perse." = "The stashed changes are lost.";
+"Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build." = "Files changed in the period, and folders that contain some, get a yellow background; the status line says how many. With View → Highlight Changes from Now only the changes made from that moment count: handy before letting an agent work or starting a build.";
 "Legge di nuovo i due file (⌘R)" = "Reads both files again (⌘R)";
 "Lettura delle righe…" = "Reading the lines…";
 "Lettura dello stato in corso…" = "Reading the status…";
@@ -280,9 +294,13 @@
 "Modello dei nomi (per esempio *.jpg; *.png):" = "Name pattern (for example *.jpg; *.png):";
 "Modello:" = "Pattern:";
 "Modifica" = "Edit";
+"Modificati da poco: %d" = "Changed lately: %d";
 "modificato" = "modified";
+"Modificato %@" = "Modified %@";
 "Modificato:" = "Modified:";
 "Modifiche" = "Changes";
+"Modifiche evidenziate dalle %@" = "Changes Highlighted since %@";
+"Modifiche:" = "Changes:";
 "Mostra barra strumenti" = "Show Toolbar";
 "Mostra contenuto pacchetto" = "Show Package Contents";
 "Mostra cronologia" = "Show History";
@@ -343,6 +361,8 @@
 "Nuovo branch…" = "New Branch…";
 "Nuovo indirizzo di «%@»:" = "New address of “%@”:";
 "Nuovo nome per «%@»:" = "New name for “%@”:";
+"Nuovo worktree" = "New Worktree";
+"Nuovo worktree…" = "New Worktree…";
 "Offset in esadecimale:" = "Offset in hexadecimal:";
 "Oggi" = "Today";
 "Operazione annullata." = "Operation cancelled.";
@@ -356,6 +376,7 @@
 "Per sviluppatori" = "For Developers";
 "Percorso da aprire nel pannello attivo:" = "Path to open in the active panel:";
 "Percorso" = "Path";
+"Periodo:" = "Period:";
 "Personalizza barra strumenti…" = "Customize Toolbar…";
 "Personalizzato" = "Custom";
 "Preferiti" = "Favourites";
@@ -380,7 +401,11 @@
 "Righe cambiate: %@, aggiunte: %@, tolte: %@" = "Lines changed: %@, added: %@, removed: %@";
 "Righe: %@" = "Lines: %@";
 "Rilegge le cartelle (F2)" = "Reads the folders again (F2)";
+"Rimuovendolo quelle modifiche vanno perse." = "Removing it loses those changes.";
 "Rimuovere il remote «%@»?" = "Remove the remote “%@”?";
+"Rimuovere il worktree %@?" = "Remove the worktree %@?";
+"Rimuovi comunque" = "Remove Anyway";
+"Rimuovi worktree" = "Remove Worktree";
 "Rimuovi «%@»" = "Remove “%@”";
 "Rimuovi" = "Remove";
 "Rimuovi…" = "Remove…";
@@ -460,6 +485,10 @@
 "Tra due date" = "Between two dates";
 "Tutte le modifiche, anche i file nuovi, vengono tolte dalla cartella e conservate: si riprendono dal menu Stash. Descrizione (facoltativa):" = "Every change, new files too, is taken out of the folder and kept: take them back from the Stash menu. Description (optional):";
 "Uguaglia" = "Match";
+"Ultima ora" = "Last hour";
+"Ultime %d ore" = "Last %d hours";
+"Ultime 24 ore" = "Last 24 hours";
+"Ultimi %d minuti" = "Last %d minutes";
 "Ultimi 30 giorni" = "Last 30 days";
 "Ultimi 7 giorni" = "Last 7 days";
 "Ultimo anno" = "Last year";
@@ -482,6 +511,7 @@
 "Volumi del pannello sinistro" = "Volumes of the Left Panel";
 "Volumi" = "Volumes";
 "Volumi, cloud, preferiti e rete" = "Volumes, cloud, favourites and network";
+"Worktree" = "Worktree";
 "«%@» esiste già" = "“%@” already exists";
 "«%@» ha commit che non sono in nessun altro branch" = "“%@” has commits that are in no other branch";
 "«%@» non esiste nell'archivio." = "“%@” is not in the archive.";
