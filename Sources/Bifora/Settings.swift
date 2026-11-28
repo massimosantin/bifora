@@ -352,6 +352,7 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
     private let wrapBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let recentBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private var periodPopUp = NSPopUpButton()
+    private var contextPopUp = NSPopUpButton()
 
     private static func periodTitle(_ seconds: TimeInterval) -> String {
         switch seconds {
@@ -386,12 +387,19 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
         addRow(L("Modifiche:"), recentBox)
         addRow(L("Periodo:"), periodPopUp)
         addRow(nil, note(L("Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build.")))
+        contextPopUp = popUp([L("Markdown"), L("XML, con i tag <document>")], action: #selector(contextChanged(_:)))
+        addRow(L("Copia come contesto:"), contextPopUp)
+        addRow(nil, note(L("File → Copia come contesto (⌥⇧⌘C) mette negli appunti i file segnati con il loro percorso, pronti da incollare in una chat con un modello linguistico. Le cartelle portano i file che contengono: in un repository quelli che git non ignora, altrove tutti tranne i nascosti e le cartelle delle dipendenze e delle build. Restano fuori i file binari e quelli oltre 256 KB; il testo si ferma a 1 MB.")))
         finishLayout(width: 560)
         reload()
         NotificationCenter.default.addObserver(
             self, selector: #selector(preferencesChanged(_:)), name: Preferences.viewerDidChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(preferencesChanged(_:)), name: Preferences.recentChangesDidChange, object: nil)
+    }
+
+    @objc private func contextChanged(_ sender: Any?) {
+        Preferences.shared.contextFormat = contextPopUp.indexOfSelectedItem == 1 ? .xml : .markdown
     }
 
     @objc private func recentChanged(_ sender: Any?) {
@@ -416,6 +424,7 @@ final class DeveloperSettingsViewController: SettingsSectionViewController {
         recentBox.state = preferences.highlightsRecentChanges ? .on : .off
         periodPopUp.selectItem(at: RecentChanges.periods.firstIndex(of: preferences.recentChangesPeriod) ?? 1)
         periodPopUp.isEnabled = preferences.highlightsRecentChanges
+        contextPopUp.selectItem(at: preferences.contextFormat == .xml ? 1 : 0)
     }
 
     @objc private func preferencesChanged(_ notification: Notification) {

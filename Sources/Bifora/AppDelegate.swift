@@ -126,7 +126,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `viewerMode:1` changes the mode of the viewer, `viewerFollow:`
     /// follows its file, `viewerFind:` searches it, `viewer:` and
     /// `compare:` print their status lines, `builtInViewer=on` sets what
-    /// F3 opens, `recent=on` (off, mark, or a period in seconds) the
+    /// F3 opens, `footer:` prints the status line of the active panel,
+    /// `pasteboard:` the text copied, `contextFormat=xml` sets the format
+    /// of Copy as Context, `recent=on` (off, mark, or a period in seconds) the
     /// highlighting of recent changes,
     /// `console:` prints the output pane, `gitStatusText:` prints the
     /// status window (also saved as `…-status.png`), `gitStatusFill:`
@@ -330,6 +332,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ViewerWindowController.debugFrontmost?.debugFollow()
             } else if action == "viewerFind:" {
                 ViewerWindowController.debugFrontmost?.debugFind()
+            } else if action == "footer:" {
+                // Prints the status line of the active panel and its tooltip.
+                FileHandle.standardError.write(Data("footer: \(mainWindowController?.debugFooter ?? "")\n".utf8))
+            } else if action == "pasteboard:" {
+                // Prints the text on the pasteboard.
+                FileHandle.standardError.write(Data("pasteboard:\n\(NSPasteboard.general.string(forType: .string) ?? "")\n".utf8))
+            } else if action.hasPrefix("contextFormat=") {
+                Preferences.shared.contextFormat = ContextFormat(rawValue: String(action.dropFirst(14))) ?? .markdown
             } else if action == "viewer:" {
                 // Prints the status line of the last viewer opened.
                 FileHandle.standardError.write(Data("viewer: \(ViewerWindowController.debugFrontmost?.debugStatus ?? "(nessuno)")\n".utf8))

@@ -53,6 +53,7 @@
 "Automatica (%@)" = "Automatic (%@)";
 "Avanti" = "Forward";
 "Avvia ricerca" = "Start Search";
+"binario" = "binary";
 "Bloccato: git non lo rimuove né lo dimentica" = "Locked: git neither removes nor forgets it";
 "Blocchi di differenze: %@" = "Blocks of differences: %@";
 "Branch" = "Branch";
@@ -114,6 +115,7 @@
 "Connetti al server" = "Connect to Server";
 "Connetti al server…" = "Connect to Server…";
 "Connetti" = "Connect";
+"Contesto" = "Context";
 "Contiene conflitti" = "Contains conflicts";
 "Contiene file modificati da poco" = "Contains files changed lately";
 "Contiene modifiche in stage" = "Contains staged changes";
@@ -121,6 +123,9 @@
 "Contiene modifiche non in stage" = "Contains changes not staged";
 "Continua" = "Continue";
 "Contrai" = "Minimize";
+"Copia come contesto" = "Copy as Context";
+"Copia come contesto:" = "Copy as Context:";
+"Copia i file con il loro percorso, per una chat con un modello linguistico (⌥⇧⌘C)" = "Copy the files with their paths, for a chat with a language model (⌥⇧⌘C)";
 "Copia il percorso negli appunti (⌥⌘C)" = "Copies the path to the clipboard (⌥⌘C)";
 "Copia in corso" = "Copying";
 "Copia nell'altro pannello (F5)" = "Copies to the other panel (F5)";
@@ -178,6 +183,7 @@
 "Esadecimale" = "Hex";
 "Esadecimale (⌘2)" = "Hexadecimal (⌘2)";
 "Esci da Bifora" = "Quit Bifora";
+"Esclusi: %@" = "Left out: %@";
 "Esegue i comandi di «Esegui nel Terminale» (⇧↩ nella riga di comando) e apre «Apri il Terminale qui» (⌥⌘T). Un'applicazione che Bifora non conosce riceve lo script da aprire, come quando lo si apre dal Finder." = "Runs the commands of “Run in Terminal” (⇧↩ in the command line) and opens “Open Terminal Here” (⌥⌘T). An application Bifora does not know is given the script to open, as when it is opened from Finder.";
 "Esegue l'operazione in secondo piano, senza bloccare la finestra (⌥↩)" = "Runs the operation in the background, without blocking the window (⌥↩)";
 "Esegui nel Terminale" = "Run in Terminal";
@@ -204,12 +210,14 @@
 "Fetch" = "Fetch";
 "Fetch in corso" = "Fetching";
 "File binari: confrontati byte per byte." = "Binary files: compared byte by byte.";
+"File copiati come contesto: %@, circa %@ token" = "Files copied as context: %@, about %@ tokens";
 "file grande: mostrato una riga alla volta" = "large file: shown a line at a time";
 "File in stage: %d. Con modifiche non in stage: %d." = "Staged files: %d. With changes not staged: %d.";
 "File modificati: %d" = "Changed files: %d";
 "File nascosti" = "Hidden Files";
 "File" = "File";
 "File troppo grandi per il confronto riga per riga: confrontati byte per byte." = "Files too large to compare line by line: compared byte by byte.";
+"File → Copia come contesto (⌥⇧⌘C) mette negli appunti i file segnati con il loro percorso, pronti da incollare in una chat con un modello linguistico. Le cartelle portano i file che contengono: in un repository quelli che git non ignora, altrove tutti tranne i nascosti e le cartelle delle dipendenze e delle build. Restano fuori i file binari e quelli oltre 256 KB; il testo si ferma a 1 MB." = "File → Copy as Context (⌥⇧⌘C) puts the marked files on the clipboard with their paths, ready to paste into a chat with a language model. Folders bring the files they contain: in a repository those git does not ignore, elsewhere all but hidden ones and the folders of dependencies and builds. Binary files and files over 256 KB are left out; the text stops at 1 MB.";
 "Finder" = "Finder";
 "Finestra" = "Window";
 "Formati" = "Formats";
@@ -237,6 +245,7 @@
 "Il testo è uguale, a parte gli spazi." = "The text is the same, whitespace aside.";
 "Il testo è uguale; cambia solo il modo di andare a capo (%@ e %@)." = "The text is the same; only the line endings differ (%@ and %@).";
 "Il testo è uguale; cambiano i byte (codifica, BOM o fine del file)." = "The text is the same; the bytes differ (encoding, BOM or end of file).";
+"illeggibile" = "unreadable";
 "Impaginazione…" = "Laying out…";
 "Impossibile spostare «%@» nel Cestino" = "Cannot move “%@” to the Trash";
 "Impostazioni" = "Settings";
@@ -288,6 +297,7 @@
 "Lingua" = "Language";
 "Lingua:" = "Language:";
 "Manda a capo le righe lunghe" = "Wrap long lines";
+"Markdown" = "Markdown";
 "Metti da parte" = "Stash";
 "Metti da parte le modifiche" = "Stash Changes";
 "Metti da parte le modifiche…" = "Stash Changes…";
@@ -331,6 +341,7 @@
 "nessun branch" = "no branch";
 "Nessun branch: commit %@" = "No branch: commit %@";
 "Nessun commit" = "No commits yet";
+"Nessun file di testo da copiare." = "No text files to copy.";
 "Nessun segnalibro" = "No bookmarks";
 "Nessun server trovato" = "No servers found";
 "Nessuna destinazione specificata." = "No destination given.";
@@ -365,6 +376,7 @@
 "Nuovo worktree…" = "New Worktree…";
 "Offset in esadecimale:" = "Offset in hexadecimal:";
 "Oggi" = "Today";
+"oltre il limite di %@" = "past the limit of %@";
 "Operazione annullata." = "Operation cancelled.";
 "Operazione non riuscita" = "The operation failed";
 "Operazioni in corso" = "Operations in Progress";
@@ -379,7 +391,9 @@
 "Periodo:" = "Period:";
 "Personalizza barra strumenti…" = "Customize Toolbar…";
 "Personalizzato" = "Custom";
+"più di %@" = "more than %@";
 "Preferiti" = "Favourites";
+"Preparazione del contesto…" = "Preparing the context…";
 "Pull" = "Pull";
 "Pull in corso" = "Pulling";
 "Push" = "Push";
@@ -512,6 +526,7 @@
 "Volumi" = "Volumes";
 "Volumi, cloud, preferiti e rete" = "Volumes, cloud, favourites and network";
 "Worktree" = "Worktree";
+"XML, con i tag <document>" = "XML, with <document> tags";
 "«%@» esiste già" = "“%@” already exists";
 "«%@» ha commit che non sono in nessun altro branch" = "“%@” has commits that are in no other branch";
 "«%@» non esiste nell'archivio." = "“%@” is not in the archive.";

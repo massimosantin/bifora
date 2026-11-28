@@ -115,6 +115,11 @@ from, and the measure of the two lights.
   folders with such files inside, can get a yellow background: in the last
   minutes or hours, or since a moment marked with View → Highlight Changes
   from Now, to see at a glance what a build or an agent has touched.
+- **Copy as Context.** File → Copy as Context (Option+Shift+Cmd+C) puts
+  the marked files on the clipboard with their paths, in Markdown or in
+  `<document>` tags, ready to paste into a chat with a language model;
+  folders bring the files git does not ignore, binary files stay out, and
+  the status line says about how many tokens it makes.
 - **Worktrees.** Git → Worktree lists the working trees of the repository
   and opens each in a tab; it makes a new one for a branch, beside the
   repository, and removes those no longer needed.
@@ -155,6 +160,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | F5, F6, Shift+F6 | Copy, move, rename |
 | F7, F8, Shift+F8 | New folder, move to Trash, delete permanently |
 | Option+F5, Option+F9 | Pack, unpack |
+| Option+Shift+Cmd+C | Copy the marked files as context for a language model |
 | Option+Return in their prompt | Copy, move, pack or unpack in the background |
 | Option+Cmd+O | Operations in progress |
 | Cmd+F or Option+F7 | Find files |

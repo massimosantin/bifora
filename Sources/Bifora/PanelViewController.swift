@@ -1166,6 +1166,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             (L("Nuova cartella…"), #selector(MainWindowController.newFolder(_:))),
             (L("Mostra nel Finder"), #selector(MainWindowController.revealInFinder(_:))),
             (L("Copia percorso"), #selector(MainWindowController.copyPath(_:))),
+            (L("Copia come contesto"), #selector(MainWindowController.copyAsContext(_:))),
         ]
         for entry in entries {
             if let (title, action) = entry {
@@ -1534,7 +1535,34 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         }
     }
 
+    private var notice: String?
+    private var noticeToken = 0
+
+    /// A message in the status line for a few seconds, such as what a
+    /// command has done; `details` is its tooltip.
+    func showNotice(_ text: String, details: String? = nil) {
+        notice = text
+        noticeToken += 1
+        let token = noticeToken
+        footer.toolTip = details
+        updateFooter()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+            guard let self, self.noticeToken == token else { return }
+            self.notice = nil
+            self.footer.toolTip = nil
+            self.updateFooter()
+        }
+    }
+
+    #if DEBUG
+    var debugFooter: String { footer.stringValue + (footer.toolTip.map { "\n  " + $0.replacingOccurrences(of: "\n", with: "\n  ") } ?? "") }
+    #endif
+
     private func updateFooter() {
+        if let notice {
+            footer.stringValue = notice
+            return
+        }
         if history != nil {
             // Who made the commit under the cursor, and how many there are.
             let count = items.count - 1

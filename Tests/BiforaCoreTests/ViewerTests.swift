@@ -288,3 +288,101 @@ import Testing
         #expect(!RecentChanges.folderHasChanges(box.url("busy"), since: hourAgo, limit: 1))
     }
 }
+
+@Suite struct ContextExportTests {
+    @Test func writesMarkdownAndXML() throws {
+        let box = try Sandbox()
+        try box.file("src/a.swift", "let a = 1\n")
+        try box.file("README.md", "Uses ```code``` and ````more````")
+        let files = ContextExport.collect([box.url("src/a.swift"), box.url("README.md")], base: box.root, gitRoot: nil)
+        #expect(files.map(\.path) == ["README.md", "src/a.swift"])
+
+        let markdown = ContextExport.make(files, format: .markdown)
+        #expect(markdown.text == """
+        ## README.md
+
+        `````markdown
+        Uses ```code``` and ````more````
+        `````
+
+        ## src/a.swift
+
+        ```swift
+        let a = 1
+        ```
+
+        """)
+        #expect(markdown.files == ["README.md", "src/a.swift"])
+        #expect(markdown.estimatedTokens == (markdown.text.unicodeScalars.count + 3) / 4)
+
+        let xml = ContextExport.make(Array(files.suffix(1)), format: .xml)
+        #expect(xml.text == """
+        <documents>
+        <document>
+        <source>src/a.swift</source>
+        <document_content>
+        let a = 1
+        </document_content>
+        </document>
+        </documents>
+
+        """)
+        #expect(ContextExport.make([], format: .xml).text.isEmpty)
+    }
+
+    @Test func leavesOutWhatDoesNotBelong() throws {
+        let box = try Sandbox()
+        try box.file("app/main.c", "int main(void) { return 0; }\n")
+        try box.file("app/.env", "SECRET=1\n")
+        try box.file("app/node_modules/lib/index.js", "module.exports = 1\n")
+        try box.file("app/big.txt", String(repeating: "x", count: 2000))
+        try Data([0, 1, 2, 3]).write(to: box.url("app/blob.bin"))
+        try box.file("app/z.txt", String(repeating: "y", count: 500))
+
+        // Outside git: hidden files and the folders of dependencies are left out.
+        let files = ContextExport.collect([box.url("app")], base: box.url("app"), gitRoot: nil)
+        #expect(files.map(\.path) == ["big.txt", "blob.bin", "main.c", "z.txt"])
+        let result = ContextExport.make(files, format: .markdown, fileLimit: 1000, totalLimit: 400)
+        #expect(result.files == ["main.c"])
+        #expect(result.skipped == [
+            SkippedFile(path: "big.txt", reason: .tooLarge),
+            SkippedFile(path: "blob.bin", reason: .binary),
+            SkippedFile(path: "z.txt", reason: .overLimit),
+        ])
+        // A hidden file chosen by hand is kept: it was asked for.
+        #expect(ContextExport.collect([box.url("app/.env")], base: box.url("app"), gitRoot: nil).map(\.path) == [".env"])
+        // Paths outside the base are written whole; the same file once.
+        let twice = ContextExport.collect([box.url("app/main.c"), box.url("app/main.c")], base: box.url("other"), gitRoot: nil)
+        #expect(twice.count == 1)
+        #expect(twice[0].path.hasSuffix("/app/main.c"))
+    }
+
+    @Test func followsGitInARepository() throws {
+        let box = try Sandbox()
+        try box.file(".gitignore", "*.log\nsecret/\n")
+        try box.file("src/a.swift", "a")
+        try box.file("src/debug.log", "noise")
+        try box.file("src/new.swift", "untracked")
+        try box.file("secret/key.txt", "k")
+        let neutral = ["-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+        _ = try Git.run(["init", "-q"], in: box.root)
+        _ = try Git.run(neutral + ["add", ".gitignore", "src/a.swift"], in: box.root)
+        _ = try Git.run(neutral + ["commit", "-q", "-m", "one"], in: box.root)
+
+        let all = ContextExport.collect([box.root], base: box.root, gitRoot: box.root)
+        #expect(all.map(\.path) == [".gitignore", "src/a.swift", "src/new.swift"])
+        let folder = ContextExport.collect([box.url("src")], base: box.root, gitRoot: box.root)
+        #expect(folder.map(\.path) == ["src/a.swift", "src/new.swift"])
+        // An ignored file chosen by hand is kept.
+        #expect(ContextExport.collect([box.url("src/debug.log")], base: box.root, gitRoot: box.root).map(\.path) == ["src/debug.log"])
+    }
+
+    @Test func picksFenceAndLanguage() {
+        #expect(ContextExport.fence(for: "plain") == "```")
+        #expect(ContextExport.fence(for: "a ```` b") == "`````")
+        #expect(ContextExport.language(of: "x/View.tsx") == "tsx")
+        #expect(ContextExport.language(of: "Makefile") == "makefile")
+        #expect(ContextExport.language(of: "notes.txt") == "")
+        #expect(ContextExport.language(of: "main.go") == "go")
+    }
+}

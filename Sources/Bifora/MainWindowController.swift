@@ -281,7 +281,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
              #selector(invertMarks(_:)), #selector(openInNewTab(_:)):
             return !active.isShowingHistory
         // Archives are read-only.
-        case #selector(moveFiles(_:)), #selector(renameFile(_:)), #selector(newFolder(_:)),
+        case #selector(moveFiles(_:)), #selector(renameFile(_:)), #selector(newFolder(_:)), #selector(copyAsContext(_:)),
              #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)),
              #selector(packFiles(_:)), #selector(paste(_:)):
             return active.archive == nil && !active.isShowingHistory
@@ -921,6 +921,50 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         NSPasteboard.general.setString(paths.joined(separator: "\n"), forType: .string)
     }
 
+    /// File → Copy as Context: the marked files, or the one under the
+    /// cursor, folders with the files inside, as one text to paste into a
+    /// chat with a language model. The status line says what went in.
+    @objc func copyAsContext(_ sender: Any?) {
+        let panel = active
+        let urls = panel.targets()
+        guard panel.archive == nil, !panel.isShowingHistory, !urls.isEmpty else {
+            NSSound.beep()
+            return
+        }
+        let gitRoot = Git.executable == nil ? nil : Git.locate(panel.workingDirectory)?.root
+        let base = gitRoot ?? panel.currentURL
+        let format = Preferences.shared.contextFormat
+        panel.showNotice(L("Preparazione del contesto…"))
+        DispatchQueue.global(qos: .userInitiated).async {
+            let files = ContextExport.collect(urls, base: base, gitRoot: gitRoot)
+            let result = ContextExport.make(files, format: format)
+            DispatchQueue.main.async {
+                let formatter = Preferences.shared.formatter
+                func number(_ value: Int) -> String { formatter.decimalNumber(Double(value), maxDecimals: 0) }
+                let skipped = result.skipped.map { file -> String in
+                    let reason: String
+                    switch file.reason {
+                    case .binary: reason = L("binario")
+                    case .tooLarge: reason = L("più di %@", Format.bytes(Int64(ContextExport.fileLimit)))
+                    case .overLimit: reason = L("oltre il limite di %@", Format.bytes(Int64(ContextExport.totalLimit)))
+                    case .unreadable: reason = L("illeggibile")
+                    }
+                    return "\(file.path) — \(reason)"
+                }
+                guard !result.files.isEmpty else {
+                    NSSound.beep()
+                    panel.showNotice(L("Nessun file di testo da copiare."), details: skipped.joined(separator: "\n"))
+                    return
+                }
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(result.text, forType: .string)
+                var text = L("File copiati come contesto: %@, circa %@ token", number(result.files.count), number(result.estimatedTokens))
+                if !skipped.isEmpty { text += "  ·  " + L("Esclusi: %@", number(skipped.count)) }
+                panel.showNotice(text, details: skipped.isEmpty ? nil : skipped.joined(separator: "\n"))
+            }
+        }
+    }
+
     // MARK: - Quick Look
 
     private var previewURL: URL? {
@@ -1401,6 +1445,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     func debugChooseLocation(titled title: String) -> Bool { activePane.debugChooseLocation(titled: title) }
     func debugGit() -> String { active.debugGit() }
     func debugRows() -> String { active.debugRows() }
+    var debugFooter: String { active.debugFooter }
     func debugSetCursor(onRowNamed name: String) -> Bool {
         guard let row = active.items.firstIndex(where: { $0.name == name || $0.name.hasPrefix(name + " ") }) else { return false }
         active.setCursor(row)

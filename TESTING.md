@@ -206,6 +206,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Comparing and synchronizing folders | Rows on one side, newer, equal, of different size, a file against a folder, folders on one side with what they hold, without subfolders, by content, dates ignored, two seconds and one hour apart, hidden files and name patterns, symbolic links by target, names in either Unicode form and with other capitals, cancellation. Actions proposed for each direction and for a mirror, which actions a row allows, a whole folder as one step and a partial one made at the destination, copies both ways with deletions, a file replacing a folder. The marks of Compare Folders between two panels. |
 | Bookmarks | Naming, no duplicates, move, rename, change path, remove, saving and loading. |
 | Recent changes | The moment from which changes count (period or mark), files changed after it, folders with a change deep inside, a file removed, changes inside `.git` left out, the limit of entries looked at. |
+| Copy as Context | Markdown with a fence longer than any run of backticks inside, XML in `<document>` tags, paths from the base or whole outside it, each file once; outside git hidden files and the folders of dependencies left out, inside git ignored files left out of folders but kept when chosen; binary, too large and over the limit left out with their reason. |
 | Viewer and comparison of files | Text told from binary data, the encoding guessed (byte order marks, UTF-8 cut at the end of a sample, Windows Latin 1), bytes decoded without losing the rest of the text, characters cut in two kept for later, line endings, lines split; the index of the lines of a large file read in pieces; the language of a file from its name; colours of code (comments, strings over several lines, escapes, numbers, keywords, `#` in a shell), of JSON keys, YAML, INI sections, XML tags, Markdown, patches and logs; JSON laid out with keys in order and empty containers kept, binary property lists as XML; hexadecimal rows; two texts lined up (changed, added, removed lines, runs of differences, whitespace ignored), the changed part of a line, the first byte where two files differ. |
 | Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. Parsing of the log, history of the repository, of a file, of a folder and through a rename, a repository with no commits, a commit exported as an archive and read back, a commit as a patch. Remotes listed, added, changed, removed, and names that git would read as options refused; push (first, later, refused, with no remote to go to), fetch, pull, a command cancelled; branches listed, created, switched (also refused over changes), deleted (merged, unmerged, forced), a branch of a remote followed; worktrees listed (parsed and on a real repository, also from a linked one), added with a new and an existing branch, refused for a branch checked out elsewhere and for names read as options, removed (refused with changes until forced), pruned once their folder is gone; changes stashed with new files, shown, applied, popped, dropped. A repository made in a folder (first branch, `.gitignore` added only if missing), the folder name of a clone from its address, a clone made, refused where something exists and from an address that is not there; ignore patterns for names with `*`, `[`, `\`, trailing spaces, written once and read back by git. |
 
@@ -503,6 +504,27 @@ Left panel on `/tmp/mc-recent/app`.
 | W-03 | A branch only on a remote, as `origin/topic`, typed as `topic`. | The new worktree follows `origin/topic`. | never |
 | W-04 | Create a file in the new worktree, then Remove Worktree → feature from the main one. | A question, then a second one because of the changes; after it the folder is gone and the branch stays. | scripted |
 | W-05 | Delete a worktree folder by hand, open the list. | It shows "(folder gone)", dimmed; "Forget Worktrees That Are Gone" removes it. | never |
+
+### 12e. Copy as Context
+
+Setup: a repository with an ignored log, an ignored build folder and a binary file.
+
+```bash
+C=/tmp/mc-context; rm -rf "$C" && mkdir -p "$C/proj/src" "$C/proj/build" && cd "$C/proj"
+git init -q && printf 'build/\n*.log\n' > .gitignore
+printf 'func greet() -> String {\n    "hello"\n}\n' > src/greet.swift && printf '# Proj\n' > README.md
+echo noise > src/run.log && echo out > build/out.o && head -c 300 /dev/urandom > src/icon.bin
+```
+
+Left panel on `/tmp/mc-context/proj`. These tests replace the text on the clipboard.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| X-01 | Cursor on `src`, File → Copy as Context (Option+Shift+Cmd+C); paste into a text editor. | `## src/greet.swift` and its code in a ```` ```swift ```` block. The status line says one file copied, about how many tokens, one left out; its tooltip says `src/icon.bin — binary`. `run.log` is not there. | scripted |
+| X-02 | Settings → For Developers → Copy as Context: XML; mark `README.md` and `src`; copy. | `<documents>` with a `<document>` for each, `<source>` with the path, `<document_content>` with the text. | scripted |
+| X-03 | Mark `src/run.log` itself and copy. | It is copied: a file chosen by hand counts even when git ignores it. | never |
+| X-04 | Copy a folder outside any repository with a `.env`, `node_modules` and a file over 256 KB. | The `.env` and `node_modules` are left out; the large file is left out with its reason in the tooltip. | never |
+| X-05 | Copy Path vs Copy as Context in the context menu of a row; both in an archive. | Both are in the menu; Copy as Context is dimmed inside an archive and in a history. | never |
 
 ### 13. Bookmarks
 

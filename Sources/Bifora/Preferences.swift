@@ -47,6 +47,7 @@ final class Preferences {
         static let highlightsRecent = "highlightsRecentChanges"
         static let recentPeriod = "recentChangesPeriod"
         static let recentMark = "recentChangesMark"
+        static let contextFormat = "contextFormat"
         /// The system's own key: which language AppKit uses for this app.
         static let appleLanguages = "AppleLanguages"
     }
@@ -187,6 +188,12 @@ final class Preferences {
     var recentChangesMark: Date? {
         get { defaults.object(forKey: Key.recentMark) as? Date }
         set { setRecent(newValue, Key.recentMark) }
+    }
+
+    /// How Copy as Context writes the files: Markdown unless chosen.
+    var contextFormat: ContextFormat {
+        get { defaults.string(forKey: Key.contextFormat).flatMap(ContextFormat.init(rawValue:)) ?? .markdown }
+        set { defaults.set(newValue.rawValue, forKey: Key.contextFormat) }
     }
 
     private func setRecent(_ value: Any?, _ key: String) {
