@@ -68,6 +68,8 @@ enum MainToolbar {
                        "doc.text.magnifyingglass", #selector(MainWindowController.viewFile(_:))),
         ToolbarCommand("copyAsContext", L("Contesto"), L("Copia i file con il loro percorso, per una chat con un modello linguistico (⌥⇧⌘C)"),
                        "doc.on.clipboard", #selector(MainWindowController.copyAsContext(_:))),
+        ToolbarCommand("searchInFiles", L("Cerca nel testo"), L("Cerca un testo nelle righe dei file (⇧⌘F)"),
+                       "text.magnifyingglass", #selector(MainWindowController.searchInFiles(_:))),
         ToolbarCommand("compareFiles", L("Confronta file"), L("Confronta due file riga per riga (⇧F3)"),
                        "rectangle.split.2x1", #selector(MainWindowController.compareFiles(_:))),
         ToolbarCommand("openFolderInEditor", L("Progetto"), L("Apre la cartella nell'editor (⌥F4)"),

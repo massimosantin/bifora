@@ -132,6 +132,7 @@ enum MainMenu {
         altFind.isHidden = true
         altFind.allowsKeyEquivalentWhenHidden = true
         menu.addItem(altFind)
+        menu.addItem(item(L("Cerca nel testo…"), #selector(MainWindowController.searchInFiles(_:)), "f", [.command, .shift]))
         menu.addItem(item(L("Sincronizza cartelle…"), #selector(MainWindowController.synchronizeDirectories(_:)), "s", [.command, .option]))
         menu.addItem(.separator())
         menu.addItem(item(L("Riga di comando"), #selector(MainWindowController.focusCommandLine(_:)), "l"))

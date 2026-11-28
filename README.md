@@ -120,6 +120,11 @@ from, and the measure of the two lights.
   `<document>` tags, ready to paste into a chat with a language model;
   folders bring the files git does not ignore, binary files stay out, and
   the status line says about how many tokens it makes.
+- **Search in Files** (Shift+Cmd+F): a text, a whole word or a regular
+  expression looked for line by line, as `grep` does, in the folder of the
+  active panel; files git ignores are skipped. Results come grouped by file
+  with the lines around them; Return opens the editor at the line, F3 the
+  viewer there.
 - **Multi-Rename** (Ctrl+M), as in Total Commander: the marked files, or
   all those of the list, renamed together from masks for the name and the
   extension (`[N]`, `[N2-5]`, `[E]`, a counter `[C]`, the folder `[P]`, the
@@ -177,6 +182,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Option+Return in their prompt | Copy, move, pack or unpack in the background |
 | Option+Cmd+O | Operations in progress |
 | Cmd+F or Option+F7 | Find files |
+| Shift+Cmd+F | Search in Files: lines with a text, with the editor a key away |
 | Shift+F2, Option+Cmd+S | Compare the two panels, synchronize their folders |
 | Ctrl+D, Cmd+D | Bookmarks, bookmark this folder |
 | Ctrl+S, Ctrl+U | Git: stage, unstage the marked files |

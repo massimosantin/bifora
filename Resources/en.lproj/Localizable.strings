@@ -60,6 +60,7 @@
 "Apri in una nuova scheda" = "Open in a New Tab";
 "Apri" = "Open";
 "Apri la cartella nell'editor" = "Open Folder in Editor";
+"Apri nell'editor (↩)" = "Open in Editor (↩)";
 "Archivio" = "Archive";
 "Automatica (%@)" = "Automatic (%@)";
 "Avanti" = "Forward";
@@ -86,10 +87,14 @@
 "Cartella superiore" = "Enclosing Folder";
 "cartella" = "folder";
 "Cartella" = "Folder";
+"Cartella:" = "Folder:";
 "Cerca file (⌘F)" = "Finds files (⌘F)";
 "Cerca file" = "Find Files";
 "Cerca file…" = "Find Files…";
 "Cerca" = "Find";
+"Cerca nel testo" = "Search in Files";
+"Cerca nel testo…" = "Search in Files…";
+"Cerca un testo nelle righe dei file (⇧⌘F)" = "Search for a text in the lines of the files (⇧⌘F)";
 "Cerca:" = "Find:";
 "Chiudi l'output" = "Close the output";
 "Chiudi le altre schede" = "Close Other Tabs";
@@ -207,6 +212,7 @@
 "Esegui nel Terminale" = "Run in Terminal";
 "Esegui" = "Run";
 "Esempio:" = "Example:";
+"Espressione regolare" = "Regular expression";
 "Espressione regolare ($1 nella sostituzione)" = "Regular expression ($1 in the replacement)";
 "Espressione regolare non valida: %@" = "Invalid regular expression: %@";
 "Est." = "Ext.";
@@ -229,6 +235,8 @@
 "F8 Elimina" = "F8 Delete";
 "Fa di questa cartella un repository git" = "Makes this folder a git repository";
 "Facoltativo: testo che il file deve contenere" = "Optional: text the file must contain";
+"Ferma" = "Stop";
+"ferma alle prime %@" = "stopped at the first %@";
 "Fetch" = "Fetch";
 "Fetch in corso" = "Fetching";
 "File binari: confrontati byte per byte." = "Binary files: compared byte by byte.";
@@ -302,6 +310,7 @@
 "Interrompi comando" = "Stop Command";
 "Interrompi ed esci" = "Stop and Quit";
 "Interrompi" = "Stop";
+"interrotta" = "stopped";
 "interrotto" = "interrupted";
 "Inverte la selezione (⌘*)" = "Inverts the selection (⌘*)";
 "Inverti selezione" = "Invert Selection";
@@ -364,6 +373,7 @@
 "Nasconde l'output (Esc)" = "Hides the output (Esc)";
 "Nascondi altre" = "Hide Others";
 "Nascondi Bifora" = "Hide Bifora";
+"Nei file:" = "In files:";
 "Nel modello: d giorno, M mese, y anno, H ora (h con AM/PM, a), m minuti, s secondi." = "In the pattern: d day, M month, y year, H hour (h with AM/PM, a), m minutes, s seconds.";
 "Nella cartella c'è già un file con questo nome." = "The folder already has a file with this name.";
 "Nelle cartelle di un repository: il branch accanto al percorso, una colonna con lo stato di ogni file e i file ignorati attenuati." = "In the folders of a repository: the branch next to the path, a column with the state of each file, and ignored files dimmed.";
@@ -418,6 +428,7 @@
 "Ordina per estensione" = "Sort by Extension";
 "Ordina per nome" = "Sort by Name";
 "Output" = "Output";
+"Parola intera" = "Whole word";
 "passo" = "step";
 "Per sviluppatori" = "For Developers";
 "Percorso da aprire nel pannello attivo:" = "Path to open in the active panel:";
@@ -448,6 +459,8 @@
 "Ridimensiona" = "Zoom";
 "Riga di comando" = "Command Line";
 "Righe cambiate: %@, aggiunte: %@, tolte: %@" = "Lines changed: %@, added: %@, removed: %@";
+"Righe intorno: %@" = "Lines around: %@";
+"Righe trovate: %@ in %@ file; file letti: %@" = "Lines found: %@ in %@ files; files read: %@";
 "Righe: %@" = "Lines: %@";
 "Rilegge le cartelle (F2)" = "Reads the folders again (F2)";
 "Rimuovendolo quelle modifiche vanno perse." = "Removing it loses those changes.";
@@ -472,6 +485,7 @@
 "Riprendi le ultime messe da parte" = "Pop the Latest Stash";
 "Ripristina" = "Redo";
 "Risultati" = "Results";
+"Salta i file che git ignora (fuori da un repository: nascosti, dipendenze, build)" = "Skip the files git ignores (outside a repository: hidden ones, dependencies, builds)";
 "Salta tutti" = "Skip All";
 "Salta" = "Skip";
 "Scambia i due pannelli (⌘U)" = "Swaps the two panels (⌘U)";
@@ -535,6 +549,7 @@
 "Testo (⌘1)" = "Text (⌘1)";
 "Testo contenuto:" = "Containing text:";
 "Testo da cercare:" = "Text to find:";
+"Testo o espressione regolare" = "Text or regular expression";
 "Testo:" = "Text:";
 "tipo cambiato" = "type changed";
 "Togli" = "Unstage";
@@ -544,6 +559,7 @@
 "Tutte le modifiche, anche i file nuovi, vengono tolte dalla cartella e conservate: si riprendono dal menu Stash. Descrizione (facoltativa):" = "Every change, new files too, is taken out of the folder and kept: take them back from the Stash menu. Description (optional):";
 "TUTTE MAIUSCOLE" = "ALL CAPITALS";
 "tutte minuscole" = "all small";
+"Tutti i file; per esempio *.swift; *.cs" = "All files; for example *.swift; *.cs";
 "Uguaglia" = "Match";
 "Ultima ora" = "Last hour";
 "Ultime %d ore" = "Last %d hours";
@@ -567,6 +583,7 @@
 "Viene eliminato solo qui, non sui remote." = "It is deleted only here, not on the remotes.";
 "Vista" = "View";
 "Visualizza" = "View";
+"Visualizza (F3)" = "View (F3)";
 "Visualizza con Bifora" = "View in Bifora";
 "Visualizzatore:" = "Viewer:";
 "Volumi del pannello destro" = "Volumes of the Right Panel";

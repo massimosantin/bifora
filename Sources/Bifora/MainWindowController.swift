@@ -735,6 +735,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         search.show(directory: active.workingDirectory, includeHidden: showHidden)
     }
 
+    /// Commands → Search in Files (Shift+Cmd+F): lines with a text or a
+    /// regular expression, in the folder of the active panel.
+    @objc func searchInFiles(_ sender: Any?) {
+        let search = CodeSearchWindowController.shared
+        search.onReveal = { [weak self] url in self?.reveal(url) }
+        search.show(directory: active.workingDirectory)
+    }
+
     /// Shows a file in the active panel: its folder, the cursor on it.
     func reveal(_ url: URL) {
         if url.lastPathComponent.hasPrefix("."), !showHidden { toggleHidden(nil) }

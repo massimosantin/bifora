@@ -129,6 +129,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `compare:` print their status lines, `builtInViewer=on` sets what
     /// F3 opens, `footer:` prints the status line of the active panel,
     /// `pasteboard:` the text copied, `editor=<bundle id>` the editor of F4,
+    /// `searchInFiles:` opens Search in Files, `codeSearch:…` fills and runs it,
+    /// `codeSearchText:` prints it, `codeSearchOpen:3` and `codeSearchView:3`
+    /// open a row in the editor and in the viewer,
     /// `multiRename:` opens the multi-rename sheet, `renameSet:…` fills it,
     /// `renamePlan:` prints it, `renameGo:` and `renameUndo:` press its buttons,
     /// `contextFormat=xml` sets the format
@@ -334,6 +337,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ViewerWindowController.debugFrontmost?.debugSetMode(Int(action.dropFirst(11)) ?? 0)
             } else if action == "viewerFollow:" {
                 ViewerWindowController.debugFrontmost?.debugFollow()
+            } else if action.hasPrefix("codeSearch:") {
+                // codeSearch:text|files|regex|case|word|context|ignored
+                CodeSearchWindowController.shared.debugSearch(
+                    action.dropFirst(11).split(separator: "|", omittingEmptySubsequences: false).map(String.init))
+            } else if action == "codeSearchText:" {
+                FileHandle.standardError.write(Data("code search:\n\(CodeSearchWindowController.shared.debugText)\n".utf8))
+            } else if action.hasPrefix("codeSearchOpen:") || action.hasPrefix("codeSearchView:") {
+                CodeSearchWindowController.shared.debugOpen(
+                    row: Int(action.split(separator: ":").last ?? "") ?? 0, viewing: action.hasPrefix("codeSearchView:"))
             } else if action.hasPrefix("renameSet:") {
                 // renameSet:mask|ext|search|replace|regex|case|start|step|digits
                 MultiRenameController.debugCurrent?.debugSet(
@@ -554,10 +566,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let path = (snapshotPath as NSString).deletingPathExtension + "-about.png"
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
-            // The last viewer and the last comparison of files opened.
+            // The last viewer and the last comparison of files opened, and
+            // Search in Files.
             for (window, suffix) in [
                 (ViewerWindowController.debugFrontmost?.window, "-viewer.png"),
                 (CompareWindowController.debugFrontmost?.window, "-compare.png"),
+                (CodeSearchWindowController.shared.window, "-codesearch.png"),
             ] {
                 guard let window, window.isVisible, let frame = window.contentView?.superview,
                       let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { continue }

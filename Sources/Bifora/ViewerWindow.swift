@@ -29,16 +29,19 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     /// The viewer of `url`, or a new one. `displayPath` is where the file
     /// is shown to be, when that is not where it is read from (a file in
     /// an archive is read from a copy).
-    static func show(_ url: URL, displayPath: String? = nil) {
+    /// With `line`, the viewer opens on that line, selected.
+    static func show(_ url: URL, displayPath: String? = nil, line: Int? = nil) {
         if let viewer = open.first(where: { $0.url == url }) {
             viewer.reload()
             viewer.window?.makeKeyAndOrderFront(nil)
+            if let line { viewer.reveal(line: line) }
             return
         }
         let viewer = ViewerWindowController(url: url, displayPath: displayPath ?? url.path)
         open.append(viewer)
         viewer.showWindow(nil)
         viewer.window?.makeKeyAndOrderFront(nil)
+        if let line { viewer.reveal(line: line) }
     }
 
     #if DEBUG
@@ -78,6 +81,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     private var indexing: StopFlag?
     private var searching: StopFlag?
     private var lastSearch = ""
+    /// A line to show once the lines of a large file have been found.
+    private var pendingLine: Int?
 
     private var followTimer: Timer?
 
@@ -452,6 +457,10 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
                 self.rowsTable.reloadData()
                 self.updateStatus()
                 if self.followBox.state == .on { self.scrollToEnd() }
+                if let line = self.pendingLine {
+                    self.pendingLine = nil
+                    self.select(row: line - 1)
+                }
             }
         }
     }
@@ -875,7 +884,15 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
             title: L("Vai alla riga"), message: L("Numero della riga, da 1 a %@:", String(count)),
             defaultValue: "", okTitle: L("Vai")),
             let number = Int(answer.trimmingCharacters(in: .whitespaces)), number >= 1, number <= count else { return }
+        reveal(line: number)
+    }
+
+    /// Selects a line, from 1, and brings it into view. In a large file
+    /// whose lines are still being found, as soon as they are.
+    func reveal(line number: Int) {
+        guard mode == .text else { return }
         if showsText {
+            guard number >= 1, number <= ruler.lineCount else { return }
             let start = ruler.starts[number - 1]
             let end = number < ruler.starts.count ? ruler.starts[number] : (textView.string as NSString).length
             let range = NSRange(location: start, length: max(0, end - start))
@@ -883,6 +900,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
             textView.scrollRangeToVisible(range)
             textView.showFindIndicator(for: range)
             window?.makeFirstResponder(textView)
+        } else if indexing != nil {
+            pendingLine = number
         } else {
             select(row: number - 1)
         }
@@ -921,12 +940,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     }
 
     /// `viewerLine:30` selects that line, as Go to Line does.
-    func debugSelectLine(_ number: Int) {
-        guard number >= 1, number <= ruler.lineCount else { return }
-        let start = ruler.starts[number - 1]
-        textView.setSelectedRange(NSRange(location: start, length: 0))
-        textView.scrollRangeToVisible(NSRange(location: start, length: 0))
-    }
+    func debugSelectLine(_ number: Int) { reveal(line: number) }
 
     var debugStatus: String {
         var status = statusLabel.stringValue
