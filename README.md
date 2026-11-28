@@ -16,6 +16,8 @@ adapted to the conventions of the Mac.
 It is a native app written in Swift with AppKit, with no third-party
 dependencies.
 
+![The Bifora window: two file panels side by side, two files marked in red in the left one, a command line and a row of function keys underneath](docs/manual/images/en/main-window.png)
+
 ## The name
 
 A *bifora* is a window divided in two by a slender column, each half closed
