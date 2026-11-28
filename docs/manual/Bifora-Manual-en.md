@@ -15,12 +15,18 @@ It is a native app written in Swift with AppKit, with no third-party dependencie
 - Archives (zip, tar, 7z and more) that open like folders, plus packing and unpacking.
 - File search by name, content, size and date.
 - A command line running your own `zsh`, and a terminal one key away.
-- Git built in: status per file, staging, diffs, commits, history, branches, stash and remotes.
+- Git built in: status per file, staging, diffs, commits, history, branches, stash, remotes and worktrees.
+- Folders of servers over SFTP, in a panel like any other.
+- Tools for developers: a viewer with syntax colours, file comparison, your editor on F4, search in files, Go to File, multi-rename and checksums.
+- Help for working with AI agents: files copied as context for a language model, an agent launched in the folder, Bifora as an MCP server, and a warning before secrets leave the Mac.
+- Project commands from `package.json`, Makefiles and other project files, and commands of your own.
+- What takes disk space, and a cleanup of build folders.
 
 ### Requirements
 
 - macOS 14 (Sonoma) or later.
 - `git`, for the Git features. Xcode or Apple's Command Line Tools install it; without it the rest of Bifora works and the Git settings say it is missing.
+- For the rest, the tools you already use when they are installed: the `ssh` and `sftp` of macOS for servers, your editor, your agent, and the tools of your projects (npm, make, swift, cargo…).
 - To build from source: a full Xcode installation. The Command Line Tools alone cannot build the package.
 
 ### Building and launching
@@ -160,6 +166,8 @@ Folders stay above files and the `..` row stays first. **Shift+Cmd+.** shows or 
 
 The Size column shows \<DIR> for folders and \<PKG> for apps and other packages. Press **Space** on a folder to compute its size; Space also marks it (section 4).
 
+**View → Calculate Folder Sizes** (**Option+Cmd+Return**) computes the size of every folder of the panel, a row at a time, and the status line gives the total when it is done. Sorted by size, the folders are then ordered by theirs too. To see what fills a folder, level by level, use What Takes Space (section 11).
+
 ## 4. Selecting files
 
 Bifora distinguishes the **cursor** (the highlighted row) from **marks** (the files picked for an operation). A command acts on the marked files of the active panel; with nothing marked, it acts on the file under the cursor. The status line shows how many files are marked and their total size.
@@ -217,7 +225,10 @@ Every operation acts on the marked files of the active panel, or on the file und
 | Copy files to the clipboard | Cmd+C | As in Finder |
 | Paste files from the clipboard | Cmd+V | Copies them into the active panel |
 | Copy Path | Option+Cmd+C | Full paths of the targets, one per line |
+| Copy as Context | Option+Shift+Cmd+C | The files with their contents, for a language model (section 12) |
 | Show in Finder | Shift+Cmd+R | Selects the item in a Finder window |
+| Multi-Rename… | Ctrl+M | Renames many files at once from a pattern |
+| Make Symbolic Link… | Ctrl+Shift+F5 | A link to the item, in the folder of the other panel |
 
 ### Copy and move
 
@@ -253,6 +264,39 @@ When an item cannot be copied, for example a socket or device file, the error di
 **Shift+F6** asks for the new name with only the base name selected, so the extension stays unless you change it. A name cannot contain `/`.
 
 **F7** asks for a name. A path such as `a/b/c` creates the intermediate folders too.
+
+### Multi-Rename (Ctrl+M)
+
+File → **Multi-Rename…** renames the marked files together, or every file of the list when nothing is marked. The new name is built from two masks, one for the name and one for the extension, where these placeholders stand for parts of the old name:
+
+| Placeholder | Stands for |
+| --- | --- |
+| `[N]` | The name, without the extension |
+| `[N1-3]` | Letters 1 to 3 of the name |
+| `[N4-]` | The name from the fourth letter on |
+| `[E]` | The extension |
+| `[C]` | A counter: its start, step and digits are set below the masks |
+| `[P]` | The name of the folder the file is in |
+| `[Y]-[M]-[D]` | The date the file was modified |
+| `[h].[m].[s]` | The time it was modified |
+
+The **Placeholders** menu inserts them. Below, **Find** and **Replace with** change a text in every name, also as a regular expression (`$1` in the replacement stands for the first group), and **Letters** sets the capitals: As they are, all small, ALL CAPITALS, First letter capital or Capitals For Each Word.
+
+![The Multi-Rename sheet renaming six photos to Venice-001.JPG and on](images/en/multi-rename.png)
+
+*Multi-Rename: six photos renamed with the mask `Venice-[C]` and a counter of three digits.*
+
+The list shows every old and new name as you type. Names that would clash, or that a file cannot have, are shown in red with the reason, and **Rename** stays dimmed until there are none. Names swapped between files are handled. After renaming, **Undo Renaming** puts the old names back while the sheet is open.
+
+### Checksums, links and the executable bit
+
+- File → **Checksums…** computes the MD5, SHA-1, SHA-256 and SHA-512 of the marked files; the menu at the top chooses which one is shown. Paste a value into **Compare with** to check it: the matching file is marked in green. **Copy** and **Save…** write the checksums as `shasum` does. On a file of checksums, such as `SHA256SUMS` or `name.sha256`, the same command checks every file it lists.
+- File → **Make Symbolic Link…** (**Ctrl+Shift+F5**) makes, in the folder of the other panel, a link to the item under the cursor.
+- File → **Make Executable or Not** sets the executable bits of the marked files, or clears them when they are all set.
+
+![The Checksums window showing the SHA-256 of a zip file, matching the value pasted in](images/en/checksums.png)
+
+*Checksums: the SHA-256 of a download compared with the value published for it.*
 
 ### Trash and permanent deletion
 
@@ -380,15 +424,57 @@ If the archive exists, Bifora asks before replacing it. The archive is written u
 
 ## 7. Viewing, editing and searching
 
-F3 previews with Quick Look, F4 opens the file in your text editor, and Cmd+F finds files across a folder tree.
+F3 shows the file under the cursor, Shift+F3 compares two files, F4 opens it in your editor, and three searches find files by name, lines by their text, and any file of a project by a few letters.
 
 ### Viewing (F3)
 
 **F3** opens the Quick Look preview of the file under the cursor; F3 again closes it. While the preview is open, Up, Down, Home, End, Page Up and Page Down keep moving through the list and the preview follows the cursor. Files inside an archive are previewed too.
 
+With Settings → For Developers → Viewer → **F3 opens files in Bifora's viewer**, F3 opens text in Bifora's own viewer instead, while pictures, PDFs, audio and video stay in Quick Look. File → **View in Bifora** opens the viewer whatever that setting says.
+
+![Bifora's viewer showing a Swift file with syntax colours and line numbers](images/en/viewer.png)
+
+*The viewer on a Swift file: colours, line numbers, and at the bottom the lines, size, encoding, line endings and language.*
+
+The viewer shows:
+
+- **Text**, with syntax colours and line numbers for source code (Swift, C, C++, Objective-C, C#, Java, Kotlin, JavaScript, TypeScript, Go, Rust, Python, Ruby, PHP, shell scripts, SQL, JSON, YAML, TOML, XML, HTML, CSS, Markdown, Makefiles and Dockerfiles), and the encoding chosen by itself or from the menu.
+- **Hex**, any file as bytes in hexadecimal and as text.
+- **Formatted**, JSON and property lists (binary ones too) laid out with indentation.
+
+Texts up to 16 MB are read whole; larger ones, such as long logs, open at once and are shown a line at a time. **Follow** keeps showing what is added at the end of the file as it grows, as `tail -f` does, and reads the file again when a log is rotated.
+
+| Key | In the viewer |
+| --- | --- |
+| Cmd+1 / Cmd+2 / Cmd+3 | Text / Hex / Formatted |
+| Cmd+F | Find; Cmd+G and Shift+Cmd+G find the next and previous |
+| Cmd+L | Go to a line |
+| Cmd+R | Read the file again |
+| Cmd+= / Cmd+− / Cmd+0 | Larger / smaller text / the usual size |
+| F4 | Open the file in your editor at the line you are reading |
+| Cmd+W | Close |
+
+**Colours**, **Line numbers** and **Wrap** are switches at the top of the window; their defaults are in Settings → For Developers → Viewer.
+
+### Comparing files (Shift+F3)
+
+File → **Compare Files** (**Shift+F3**) shows two files side by side: the two marked ones, or the file under the cursor and the file with the same name (or under the cursor) in the other panel.
+
+![Two versions of Forecast.swift side by side, with the changed lines in yellow and the removed ones in red](images/en/compare-files.png)
+
+*Compare Files: changed lines in yellow with the changed words marked, lines only one side has in red or green facing a gap.*
+
+Lines that only one file has face a gap in the other, so both sides scroll together. **Cmd+Down** and **Cmd+Up** go to the next and previous difference, and the title says which one you are at. **Ignore whitespace** leaves out changes of spaces only. **Reload** (**Cmd+R**) reads both files again. **F4** opens the side with the keyboard in your editor, at the line of the cursor.
+
+The comparison shows the differences; it does not change the files. Files larger than 16 MB, and binary files, are compared byte by byte: the window says whether they are the same and where they first differ.
+
 ### Editing (F4)
 
-**F4** opens the file under the cursor in the app macOS uses for plain text, or in TextEdit when there is none. To use another editor, make it the default for plain text in Finder (Get Info → Open with → Change All). F4 does nothing on folders, inside archives or in a history list.
+**F4** opens the marked files, or the file under the cursor, in your editor. Choose it in Settings → For Developers → Editor and Agent: Visual Studio Code, Cursor, Zed, Xcode, TextMate, Sublime Text, BBEdit, the JetBrains IDEs and any other application. Without a choice, F4 uses the app macOS uses for plain text, or TextEdit.
+
+**Option+F4** (File → **Open Folder in Editor**) opens a folder as a project: the folder under the cursor, else the repository you are in, else the folder shown. From the viewer, from Compare Files and from Search in Files, F4 opens the file at the right line, in the editors that allow it.
+
+F4 does nothing on folders, inside archives or in a history list. On an SFTP server it edits a copy and sends every save back (section 10).
 
 ### Finding files (Cmd+F or Option+F7)
 
@@ -417,9 +503,34 @@ With the results:
 - **Go to File** opens the file's folder in the active panel with the cursor on it.
 - **Show in Panel** turns every result into the list of the active panel. From there copy, move, pack or delete them together with the usual keys.
 
+### Searching in files (Shift+Cmd+F)
+
+Commands → **Search in Files…** looks for a text in the files of the active panel's folder, line by line, as `grep` does.
+
+![Search in Files showing the lines with "temperature" in a project, grouped by file](images/en/search-in-files.png)
+
+*Search in Files: "temperature" as a whole word, with one line of context around each match.*
+
+- **Find** is the text; **Regular expression**, **Match case** and **Whole word** change how it is matched.
+- **In files** limits the search to some names, for example `*.swift; *.ts`.
+- **Lines around** shows that many lines before and after each match.
+- **Skip the files git ignores** leaves out what `.gitignore` names; outside a repository, hidden files and the folders of dependencies and builds.
+
+The results come grouped by file, with each match marked. **Return** (Open in Editor) opens the file in your editor at the line, **F3** shows it in the viewer at the line, and **Show in Panel** lists the files found in the active panel.
+
+### Go to File (Cmd+P)
+
+Go → **Go to File…** finds any file of the repository the panel is in (of its folder, outside a repository) from a few letters of its name, as the quick open of an editor does. The letters need only appear in order: `fore` finds `Forecast.swift` and `ForecastTests.swift`.
+
+![Go to File with "fore" typed and two files found](images/en/go-to-file.png)
+
+*Go to File: the letters typed are marked in each name.*
+
+**Return** takes the panel to the file, **Cmd+Return** opens it in your editor, **Option+Return** in the viewer, and **Esc** closes the box.
+
 ## 8. Git integration
 
-Inside a git repository the panels show the state of every file, and the **Git** menu stages, compares, commits and syncs. The commands apply to the repository of the active panel, and to its marked files or the file under the cursor. Outside a repository only Create Repository… and Clone Repository… are available. Git features need `git` installed (section 12).
+Inside a git repository the panels show the state of every file, and the **Git** menu stages, compares, commits and syncs. The commands apply to the repository of the active panel, and to its marked files or the file under the cursor. Outside a repository only Create Repository… and Clone Repository… are available. Git features need `git` installed (section 16).
 
 ### What the panels show
 
@@ -507,6 +618,14 @@ The **Stash** submenu puts changes aside and takes them back:
 
 The **Remote** submenu adds a remote, changes its address, or removes it. Removing a remote only makes the repository forget it.
 
+### Worktrees
+
+A worktree is another folder of the same repository, checked out on another branch, so that two branches can be open at once. The **Worktree** submenu lists them, with a tick on the one you are in; choosing one opens it in a new tab.
+
+- **New Worktree…** asks for a branch (a name that does not exist yet makes a new branch from the current one) and for the folder, which must not exist; Bifora proposes one next to the repository.
+- **Remove Worktree** removes one of the others, its folder included, after a question. Changes not committed in it are lost, and git refuses when there are some unless you confirm again.
+- **Forget Worktrees That Are Gone** appears when the folder of a worktree was deleted by hand.
+
 ### Creating and cloning repositories
 
 - **Create Repository…** makes the folder shown a repository. The files stay as they are: Bifora adds the hidden `.git` folder and, if there is none, a `.gitignore` that leaves out Finder's `.DS_Store` files.
@@ -570,13 +689,206 @@ The output pane opens when a command prints something. It keeps the output of ea
 
 Both use the terminal chosen in Settings → Terminal: Terminal, iTerm2, Ghostty, kitty, WezTerm or Alacritty when installed, or any other app picked with **Other Application…**. An app Bifora does not know is given a script to open, as when you open one from Finder. If the chosen terminal is uninstalled, Terminal is used and Settings says so.
 
-## 10. Settings
+## 10. SFTP servers
 
-Open Settings with **Cmd+,** (Bifora → Settings…). It has five sections, listed alphabetically in the interface language. Changes apply at once, except the language.
+A panel can show a folder of a server reached with SSH, and most commands work there as on this Mac.
+
+### Connecting
+
+Go → **Connect to SFTP Server…** (**Ctrl+Cmd+K**) asks for an address, in any of these forms:
+
+- `user@server`, which opens your home folder there;
+- `user@server:/var/www`, or `server:folder` for a folder under the home folder;
+- `sftp://user@server:2222/var/www`, with a port;
+- a host of `~/.ssh/config`, by its name.
+
+The Locations dropdown of each panel lists the hosts of `~/.ssh/config` and the servers used lately, under SFTP. A tab left on a server connects again at the next launch.
+
+Bifora uses the `ssh` and `sftp` of macOS, so your keys, `ssh-agent` and `~/.ssh/config` work as in Terminal, and one connection is shared by everything done on the same server. The first time it meets a server, Bifora shows its key and asks whether to trust it. A passphrase or a password is asked in Bifora's own dialog; **Remember in the Keychain** keeps the password for the next time.
+
+### Working on the server
+
+| Key | On a server |
+| --- | --- |
+| F3, Return | Copy the file to this Mac and show it in the viewer, or open it in its application |
+| F4 | Edit it: see below |
+| F5 / F6 | Copy / move between the server and this Mac, or between two servers |
+| Shift+F6 | Rename |
+| F7 | New folder |
+| F8 | Delete, after a question: a server has no Trash |
+
+Copies and moves go file by file: the progress names each file, and before anything is copied Bifora asks about each file that is already there (Overwrite, Overwrite All, Skip, Skip All, Cancel), with the size and date of both. A file cannot replace a folder nor a folder a file: those are left out and named at the end. A move removes from the source only what was copied. Between two folders of the same server a move is a rename; between two servers the files pass through this Mac.
+
+**F4** copies the file to a temporary folder and opens it in your editor. Each time you save it, about a second later, the file goes back to the server, and the status line of the panel says so. This works while Bifora is open, and replaces the file on the server without checking whether someone else changed it meanwhile.
+
+Commands that need files on this Mac, such as packing, checksums, git or Search in Files, are dimmed while the active panel is on a server.
+
+## 11. Disk space
+
+Three commands show where the space goes and give back what build tools can make again.
+
+### Folder sizes
+
+**View → Calculate Folder Sizes** (**Option+Cmd+Return**) measures every folder of the panel (section 3).
+
+### What Takes Space
+
+Commands → **What Takes Space…** reads the folder of the active panel once, all the way down, and shows what it holds, largest first, with the share of each item as a bar.
+
+![What Takes Space inside a project, with web and .build the largest folders](images/en/what-takes-space.png)
+
+*What Takes Space: the folders and files of a project, largest first.*
+
+**Return** or a double-click goes into a folder, and **Backspace** or the arrow at the top comes back up. **Show in Panel** takes the active panel to the item; **Move to Trash** moves it to the Trash after a question, and the sizes above it shrink. Sizes are what the files take on disk.
+
+### Cleaning up build folders
+
+Commands → **Clean Up Build Folders…** looks, under the folder of the active panel, for the folders that build tools and package managers make again by themselves. Each counts only next to the file of its project, so a folder that happens to have the same name is left alone:
+
+| Folder | Next to | Tool |
+| --- | --- | --- |
+| `node_modules`, `.next`, `.nuxt`, `.turbo`, `.parcel-cache` | `package.json` | Node.js |
+| `.build` | `Package.swift` | Swift Package Manager |
+| `target` | `Cargo.toml` or `pom.xml` | Cargo, Maven |
+| `bin`, `obj` | a `.csproj`, `.fsproj` or `.vbproj` | .NET |
+| `build`, `.gradle` | `build.gradle` or `settings.gradle` | Gradle |
+| `build`, `.dart_tool` | `pubspec.yaml` | Flutter, Dart |
+| `__pycache__` | `.py` files | Python |
+| `.venv`, `venv` | `pyvenv.cfg` inside it | Python |
+| `Pods` | `Podfile` | CocoaPods |
+| `DerivedData` | an `.xcodeproj` or `.xcworkspace` | Xcode |
+
+![Clean Up Build Folders listing node_modules and .build of a project, both ticked](images/en/build-folders.png)
+
+*Clean Up Build Folders: what can go, with its size and the date it was last changed.*
+
+**Xcode's DerivedData too** adds the folders of `~/Library/Developer/Xcode/DerivedData`, one for each project. A folder where git keeps files is shown dimmed and cannot be ticked. **Move to Trash** moves the ticked folders to the Trash; the next install or build makes them again.
+
+## 12. Working with agents and language models
+
+Bifora helps both ways: it hands files to a chat or an agent, and it lets an agent see and show what you are working on.
+
+![Panels inside a repository: three files changed lately with a yellow background, the git states, and .env in purple](images/en/developer-panels.png)
+
+*A project in both panels: the files changed lately have a yellow background, `.env` has its name in purple because it holds secrets.*
+
+### Copy as Context (Option+Shift+Cmd+C)
+
+File → **Copy as Context** puts the marked files on the clipboard, each with its path and its content, ready to paste into a chat with a language model. A folder brings the files it holds: in a repository those git does not ignore, elsewhere all but hidden files and the folders of dependencies and builds. Binary files and files over 256 KB stay out, and the text stops at 1 MB. The status line says how many files were copied and about how many tokens they make.
+
+The format is Markdown, with each file in a fenced block, or XML with `<document>` tags, as chosen in Settings → For Developers → File.
+
+### Files changed lately
+
+With Settings → For Developers → File → **Highlight files changed lately**, the rows of the files changed in the chosen period (the last minutes, hours or day), and of the folders that hold such files, get a yellow background, and the status line counts them. View → **Highlight Changes from Now** counts only what changes from that moment: useful before letting an agent work or starting a build, to see at a glance what it touched.
+
+### Secrets
+
+Files that usually hold secrets have their name in purple: `.env` and its variants (not `.env.example`), private SSH keys, certificates and keys (`.pem`, `.p12`…), password databases, and credentials such as `.npmrc`, `.netrc` or `credentials.json`. Before such files are copied as context, sent to an SFTP server, packed into an archive or staged in git, Bifora names them and asks; in small files it also recognises keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google and Stripe. Copy as Context offers **Leave Them Out**; the other commands **Go On Anyway** or Cancel. Settings → For Developers → File turns this off.
+
+### Launch Agent Here (Ctrl+Cmd+A)
+
+Commands → **Launch Agent Here** starts a coding agent in the terminal chosen in Settings → Terminal, with your shell configuration, as if you typed it. Settings → For Developers → Editor and Agent chooses Claude Code, Codex, Gemini CLI, Aider, OpenCode or any other command (options included, such as `claude --continue`), and whether it starts in the folder of the panel or at the top of its repository. The agent must be installed.
+
+### Bifora for agents (MCP)
+
+Bifora can act as an MCP server, so that an agent such as Claude Code can ask which files you have selected and which folders you are looking at, and show you things in Bifora. It cannot change, move or delete files.
+
+1. Tick Settings → For Developers → Editor and Agent → **Agents can read the panels and show you files (MCP)**.
+2. Click **Copy the Command for Claude Code** and run it in a terminal; it adds Bifora to Claude Code for every project. For other agents (Claude Desktop, Cursor, Codex…), click **Copy the JSON Entry** and paste it into the `mcpServers` section of their configuration.
+3. Ask the agent, for example, "which files have I selected in Bifora?".
+
+![The Editor and Agent page of the For Developers settings, with the Agents option ticked](images/en/settings-developers.png)
+
+*Settings → For Developers → Editor and Agent: the editor of F4, the agent of Ctrl+Cmd+A, and the MCP server.*
+
+The agent starts Bifora's own program with `--mcp`, which passes each request to the Bifora you see through a connection only your user of the Mac can open; when Bifora is not running it is opened. The tools it offers:
+
+| Tool | What it does |
+| --- | --- |
+| `get_selection` | The marked files of a panel, or the file under the cursor |
+| `get_state` | Both panels: folder, kind (folder, archive, server, list), active side, cursor and marked files |
+| `show_path` | Shows a folder, or a file with the cursor on it, in a panel |
+| `mark_files` | Marks files of one folder in a panel |
+| `show_files` | Lists files from any folders in the active panel, for example those the agent changed |
+| `view_file` | Opens a file in the viewer, at a line |
+| `compare_files` | Opens the comparison of two files |
+
+With the option off, the agent is told where to turn it on, and Bifora is not opened.
+
+## 13. Project commands and your own commands
+
+### Project commands
+
+Commands → **Project Commands** lists, each time it opens, the commands of the project files in the folder of the active panel and in the folders above it, up to the top of the repository (outside a repository, of the folder only):
+
+| Project file | Commands |
+| --- | --- |
+| `package.json` | Its scripts, run with npm, pnpm, yarn or bun as the project uses (its `packageManager`, or its lock file) |
+| `deno.json` | Its tasks |
+| Makefile | Its targets; a `## comment` on the line becomes the tooltip |
+| justfile | Its recipes that need no arguments |
+| `Package.swift` | build, test, build (release), run |
+| `Cargo.toml` | build, check, test, run |
+| `go.mod` | build, test, vet, and run with a `main.go` |
+| `.csproj`, `.sln` | build, test, run |
+
+A command runs in the folder of its project file, with the output in the output pane, as from the command line; **Ctrl+C** stops it. Hold **Option** while the menu is open to run it in the terminal instead. **Repeat Last Project Command** (**Ctrl+Cmd+R**) runs the last one again.
+
+### Your own commands
+
+Settings → **Commands** keeps commands you write yourself. Each has a name, a command line, where it runs, and **Ask before running it**. In the command line, placeholders stand for what is in the panels when it runs:
+
+| Placeholder | Stands for |
+| --- | --- |
+| `{files}` | The marked files, or the file under the cursor |
+| `{file}` | The file under the cursor |
+| `{name}`, `{base}`, `{ext}` | Its name, its name without the extension, its extension |
+| `{dir}` | The folder of the active panel |
+| `{other}` | The folder of the other panel |
+| `{otherFile}` | The file under the cursor of the other panel |
+| `{repo}` | The top of the git repository |
+| `{ask:Question}` | A value asked when the command runs |
+
+Bifora puts each value in quotes for the shell, so write the placeholders without quotes: `code {files}`, `rsync -av {files} {other}`, `tar czf {ask:Archive name}.tar.gz {files}`. `{{` and `}}` stand for the braces themselves.
+
+![The Commands page of Settings, with four commands and what the first one would run now](images/en/settings-commands.png)
+
+*Settings → Commands: under the command, what it would run with the panels as they are now.*
+
+A command runs:
+
+- **In the command output pane**, like the command line;
+- **In the Terminal**, for programs that ask questions;
+- **In the background**, out of sight: the status line says when it is done, and a message shows the end of its output if it fails.
+
+**Add** makes an empty command or one from the examples. The commands are in Commands → **My Commands**, and the first nine also run with **Ctrl+Option+1** to **9**. A command whose placeholder has nothing to stand for (no file in the other panel, no repository) is not run, and a message says why.
+
+## 14. Settings
+
+Open Settings with **Cmd+,** (Bifora → Settings…). It has eight sections, listed alphabetically in the interface language. Changes apply at once, except the language.
 
 ### Bookmarks
 
 The list of bookmarked folders, with Name and Path columns. **Add…** picks a folder; **Remove**, **Move Up** and **Move Down** edit the list. The same list opens from the star in each panel (Ctrl+D), and Cmd+D adds the active panel's folder.
+
+### Columns
+
+Which columns each panel shows, and in what order: tick the columns and drag them. Besides Name, Ext., Size and Modified there are Kind, Created, Attributes changed, Last opened, Added, Permissions, Owner, Group, Link target, Tags, On disk, Flags and Hard links. Each panel has its own columns, the same for all its tabs; a right click on the column headers chooses them too.
+
+### Commands
+
+Your own commands (section 13).
+
+### For Developers
+
+Three pages, chosen at the top:
+
+- **Viewer**: whether F3 opens Bifora's viewer, and the defaults of syntax colours, line numbers and wrapping (section 7).
+- **Editor and Agent**: the editor of F4 and Option+F4 (section 7), the agent of Launch Agent Here and where it starts, and the MCP server for agents (section 12).
+- **File**: secrets, the highlighting of files changed lately and its period, and the format of Copy as Context (section 12).
+
+Hold the pointer on an option to read more about it.
 
 ### Formats
 
@@ -614,7 +926,7 @@ A few choices live in the menus rather than in Settings, and are remembered too:
 - **View → Show Toolbar** and **Customize Toolbar…**, to add, remove and reorder toolbar buttons.
 - Sort order, tabs, folders and window size, which are restored per panel and per tab.
 
-## 11. Keyboard shortcut reference
+## 15. Keyboard shortcut reference
 
 Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection keys act on the file list that has the focus; every other command is also in the menus.
 
@@ -626,6 +938,7 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Panels | Refresh | F2, Cmd+R |
 | Panels | Show hidden files | Shift+Cmd+. |
 | Panels | Sort by name / extension / date / size | Ctrl+F3 / F4 / F5 / F6 |
+| Panels | Calculate Folder Sizes | Option+Cmd+Return |
 | Cursor | First / last row | Home / End |
 | Cursor | Page up / down | Page Up / Page Down |
 | Open | Open the item | Return |
@@ -640,6 +953,8 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Go | Volumes | Shift+Cmd+C |
 | Go | Disk root | Cmd+/ |
 | Go | Go to Folder… | Shift+Cmd+G |
+| Go | Go to File… | Cmd+P |
+| Go | Connect to SFTP Server… | Ctrl+Cmd+K |
 | Go | Locations of the left / right panel | Option+F1 / Option+F2 |
 | Go | Bookmarks | Ctrl+D |
 | Go | Add to Bookmarks | Cmd+D |
@@ -656,8 +971,10 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Selection | Invert Selection | keypad *, Cmd+* |
 | Selection | Select All / Deselect All | Cmd+A / Shift+Cmd+A |
 | Selection | Compare Folders | Shift+F2 |
-| Files | View (Quick Look) | F3 |
-| Files | Edit | F4 |
+| Files | View (Quick Look or Bifora's viewer) | F3 |
+| Files | Compare Files | Shift+F3 |
+| Files | Edit in your editor | F4 |
+| Files | Open Folder in Editor | Option+F4 |
 | Files | Copy | F5 |
 | Files | Move / Rename | F6 |
 | Files | Rename in place | Shift+F6 |
@@ -666,13 +983,20 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Files | Delete Permanently | Shift+F8, Shift+Forward Delete |
 | Files | Copy / paste files via the clipboard | Cmd+C / Cmd+V |
 | Files | Copy Path | Option+Cmd+C |
+| Files | Copy as Context | Option+Shift+Cmd+C |
+| Files | Multi-Rename… | Ctrl+M |
+| Files | Make Symbolic Link… | Ctrl+Shift+F5 |
 | Files | Show in Finder | Shift+Cmd+R |
 | Archives | Pack | Option+F5 |
 | Archives | Unpack | Option+F9 |
 | Operations | Run in the background (in a dialog) | Option+Return |
 | Operations | Operations in Progress | Option+Cmd+O |
 | Search | Find Files | Cmd+F, Option+F7 |
+| Search | Search in Files… | Shift+Cmd+F |
 | Commands | Synchronize Folders… | Option+Cmd+S |
+| Commands | Launch Agent Here | Ctrl+Cmd+A |
+| Commands | Repeat Last Project Command | Ctrl+Cmd+R |
+| Commands | My Commands, the first nine | Ctrl+Option+1 … 9 |
 | Command line | Focus the command line | Cmd+L |
 | Command line | Run in Bifora / in the terminal | Return / Shift+Return |
 | Command line | Insert file name / full path | Ctrl+Return / Ctrl+Shift+Return |
@@ -688,6 +1012,13 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Git | Show Diff | Option+F3 |
 | Git | Show Changed Files | Ctrl+G |
 | Git | Show History | Ctrl+L |
+| Viewer | Text / Hex / Formatted | Cmd+1 / Cmd+2 / Cmd+3 |
+| Viewer | Find, next, previous | Cmd+F, Cmd+G, Shift+Cmd+G |
+| Viewer | Go to a line | Cmd+L |
+| Viewer | Larger / smaller / usual text | Cmd+= / Cmd+− / Cmd+0 |
+| Viewer, Compare | Open in the editor at the line | F4 |
+| Viewer, Compare | Read the files again | Cmd+R |
+| Compare | Next / previous difference | Cmd+Down / Cmd+Up |
 | App | Settings | Cmd+, |
 | App | Minimize | Cmd+M |
 | App | Hide Bifora / Hide Others | Cmd+H / Option+Cmd+H |
@@ -695,7 +1026,7 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 
 On a Mac keyboard without F-keys labels, hold **fn** to use F1–F12, or turn on "Use F1, F2, etc. keys as standard function keys" in System Settings → Keyboard. Without a numeric keypad, use Cmd++, Cmd+− and Cmd+\* for group selection. Most Mac keyboards have no Insert key: use Space or Shift+Down to mark instead.
 
-## 12. Troubleshooting and FAQ
+## 16. Troubleshooting and FAQ
 
 Most problems come from macOS permissions, a missing `git`, or a limit Bifora sets on purpose. Find the symptom below.
 
@@ -718,6 +1049,13 @@ Most problems come from macOS permissions, a missing `git`, or a limit Bifora se
 | A copy stops with an error part-way | The disk is full or a share went away | Free space or reconnect, then copy again; choose Skip All for files already there |
 | The language did not change | It applies at the next launch | Click Restart Now in Settings → Language |
 | Quitting asks about running operations | Background operations are still running | Wait, or choose Stop and Quit; completed work stays |
+| F3 opens Quick Look, not the viewer | Bifora's viewer is off | Tick Settings → For Developers → Viewer → F3 opens files in Bifora's viewer, or use File → View in Bifora |
+| F4 opens TextEdit | No editor is chosen | Choose one in Settings → For Developers → Editor and Agent |
+| An SFTP server cannot be reached, or refuses the login | ssh cannot connect with what it knows | Try `ssh user@server` in Terminal: Bifora uses the same keys and `~/.ssh/config` |
+| Packing, checksums or git are dimmed | The active panel is on an SFTP server | Copy the files to this Mac first |
+| The agent says Bifora does not take requests | The MCP option is off | Tick Agents in Settings → For Developers → Editor and Agent |
+| Project Commands says "No project files here" | No project file in the folder, or above it inside the repository | Go to the folder of the project |
+| "Nothing to put in place of {other}" | A placeholder has nothing to stand for, here because the other panel is on a server | Change the panels, or the command |
 
 ### Frequently asked questions
 
@@ -725,6 +1063,8 @@ Most problems come from macOS permissions, a missing `git`, or a limit Bifora se
 
 **Where are my settings stored?** In the preferences domain `it.santin.Bifora`. To back them up or reset Bifora, use `defaults export it.santin.Bifora backup.plist` and `defaults delete it.santin.Bifora` while it is not running.
 
-**Why does F4 open the wrong editor?** F4 uses the default app for plain text. Change it in Finder with Get Info → Open with → Change All on a `.txt` file.
+**Why does F4 open the wrong editor?** F4 uses the editor chosen in Settings → For Developers → Editor and Agent, and without a choice the default app for plain text.
 
 **Can I browse a commit like a folder?** Yes. Ctrl+L shows the history in the other panel; Return on a commit opens its files as they were.
+
+**Does an agent connected through MCP see all my files?** No: only what the panels show and what you mark. It can show you files, but it cannot change, move or delete them, and only programs of your own user can reach Bifora.
