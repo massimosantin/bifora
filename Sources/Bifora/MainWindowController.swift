@@ -268,6 +268,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
              #selector(gitPush(_:)), #selector(gitStashPush(_:)), #selector(gitIgnore(_:)),
              #selector(gitShowStatus(_:)):
             return canPerformGit(action)
+        case #selector(compareDirectories(_:)):
+            return !leftPane.current.isShowingHistory && !rightPane.current.isShowingHistory
         case #selector(gitInit(_:)), #selector(gitClone(_:)):
             return canMakeRepository(action)
         // The rows of a history are commits: nothing to do to them as files.
@@ -699,6 +701,56 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// be marked, copied, moved, deleted.
     private func showResults(_ items: [FileItem], in root: URL) {
         active.showResults(items, in: root)
+        window?.makeKeyAndOrderFront(nil)
+        active.focus()
+    }
+
+    // MARK: - Comparing folders
+
+    /// Shift+F2: marks in each panel what the other one lacks and the newer
+    /// of two files with the same name, ready to be copied across with F5.
+    @objc func compareDirectories(_ sender: Any?) {
+        let left = leftPane.current
+        let right = rightPane.current
+        guard !left.isShowingHistory, !right.isShowingHistory else {
+            NSSound.beep()
+            return
+        }
+        let caseSensitive = NameMatching.isCaseSensitive(left.currentURL) && NameMatching.isCaseSensitive(right.currentURL)
+        let marks = PanelComparison.marks(left: left.items, right: right.items, caseSensitive: caseSensitive)
+        left.mark(names: marks.left)
+        right.mark(names: marks.right)
+        if marks.isEmpty {
+            Prompt.inform(
+                title: L("Nessuna differenza"),
+                message: L("I due pannelli hanno gli stessi file, con le stesse date e dimensioni."))
+        }
+    }
+
+    /// Option+Cmd+S: the window that compares the folders of the two
+    /// panels, subfolders included, and makes them alike.
+    @objc func synchronizeDirectories(_ sender: Any?) {
+        let sync = SyncWindowController.shared
+        sync.onReveal = { [weak self] left, right in self?.reveal(left: left, right: right) }
+        sync.onChange = { [weak self] in self?.refresh(nil) }
+        sync.show(
+            left: leftPane.current.workingDirectory, right: rightPane.current.workingDirectory,
+            includeHidden: showHidden)
+    }
+
+    /// Shows a file in each panel: its folder, the cursor on it. Where it
+    /// is missing, the nearest folder above that exists.
+    private func reveal(left: URL, right: URL) {
+        func show(_ url: URL, in panel: PanelViewController) {
+            let fm = FileManager.default
+            var folder = url.deletingLastPathComponent()
+            while !fm.fileExists(atPath: folder.path), folder.path != "/" { folder = folder.deletingLastPathComponent() }
+            let name = fm.fileExists(atPath: url.path) ? url.lastPathComponent : nil
+            if name?.hasPrefix(".") == true, !showHidden { toggleHidden(nil) }
+            panel.navigate(to: folder, cursorOn: name)
+        }
+        show(left, in: leftPane.current)
+        show(right, in: rightPane.current)
         window?.makeKeyAndOrderFront(nil)
         active.focus()
     }

@@ -190,6 +190,18 @@ Select Group… and Deselect Group… ask for a name pattern. Patterns use shell
 
 The `..` row is never marked. Marks belong to the tab: each tab keeps its own.
 
+### Comparing the two panels (Shift+F2)
+
+Selection → **Compare Folders** compares the lists of the two panels by name and marks in each one:
+
+- what the other panel lacks, files and folders alike;
+- the newer of two files with the same name (dates less than two seconds apart count as equal);
+- both files when they have the same date but a different size, and both items when a file in one panel has the name of a folder in the other.
+
+Folders found in both panels are not looked into: to compare what they hold, use Synchronize Folders (section 5). Names match whatever their capitals when either volume ignores capitals, as macOS volumes usually do. When nothing differs, a message says that the panels hold the same files.
+
+The marks are ordinary marks: **F5** in each panel then copies what is missing or newer to the other side.
+
 ## 5. File operations
 
 Every operation acts on the marked files of the active panel, or on the file under the cursor when nothing is marked. Copy and move propose the folder of the other panel as the destination.
@@ -258,6 +270,61 @@ Copy, move, pack and unpack can run in the background, side by side, while the w
 - The Dock icon shows how many are running.
 - When an operation goes to the background, the marks in its panel are cleared, so the panel is free for the next task.
 - Quitting while operations run asks first: **Stop and Quit** stops them, and what they already did stays done.
+
+### Synchronizing folders (Option+Cmd+S)
+
+Commands → **Synchronize Folders…** opens a window that compares the folders of the left and right panel, subfolders included, and makes them alike. It is not modal: the panels stay usable while it is open.
+
+![The Synchronize Folders window: files to copy to the left, files to move to the Trash struck through in red, equal files with an equals sign](images/en/sync-folders.png)
+
+*Synchronize Folders: left to right, deleting from the right what the left lacks.*
+
+The two folders are compared as soon as the window opens; **Compare** does it again, and so does any change of the options:
+
+| Option | What it does |
+| --- | --- |
+| Left, Right | The two folders. The button beside them swaps them |
+| Subfolders | Compare the whole trees; without it only the files of the two folders themselves |
+| By content | Read files of the same size and compare them byte by byte. Slower, but exact: two files with the same content are equal whatever their dates |
+| Ignore dates | Only size (and content) count |
+| Ignore differences of exactly one hour | Equal dates one hour apart, as FAT disks show after a change of daylight saving time |
+| Hidden files | Include hidden files and folders |
+| Files | Compare only the files matching these patterns, as `*.jpg; *.png`. Folders are always compared |
+
+Every row is a file or folder that is on one side only, or on both sides; folders on both sides have no row of their own, only what they hold does. The name is coloured by what was found: blue where the left one is alone or newer, green for the right one, red when the two differ with nothing to tell which is newer (same date, different size) or when a file faces a folder, grey when equal. The column in the middle shows what synchronizing will do:
+
+| Mark | Action |
+| --- | --- |
+| → | Copy to the right, replacing what is there |
+| ← | Copy to the left, replacing what is there |
+| ✕ | Move to the Trash; the side that goes is struck through in red |
+| = | Nothing: the files are equal |
+| ≠ | Nothing, although the files differ |
+
+The **Direction** sets the action each row starts with:
+
+- **Both ways**: what is on one side only, or newer, is copied to the other side. Files that differ with the same date are left alone.
+- **Left to right** or **Right to left**: what is missing or older at the destination is copied there; what is newer at the destination, and what only the destination has, is left alone.
+- With **Delete from the destination what the source lacks**, one way only, the destination becomes an exact copy of the source: extra files go to the Trash, and every file that differs is replaced, even a newer one.
+
+**Show** hides or shows the rows on the left only, on the right only, different and equal (equal ones are hidden at first).
+
+To change what happens to some rows, select them (Cmd-click and Shift-click select several) and:
+
+| Key or action | Effect |
+| --- | --- |
+| → or > | Copy to the right |
+| ← or < | Copy to the left |
+| = | No action |
+| Backspace | Move to the Trash, for files on one side only |
+| Space | Back to the action the direction proposes |
+| Click on the middle column | Next action: →, ←, none |
+| Right-click | All of these, Delete on the Left and Delete on the Right included |
+| Return, double-click | Show the file in both panels |
+
+An action given to a folder also goes to all it holds. Changing the direction gives every row its proposed action again.
+
+The status line counts the rows and sums up what will happen. **Synchronize…** (Return) shows the same summary and asks before starting; when something is to be deleted the question says so. Then the files are copied, the folders that are partly copied are made, and the deletions go to the Trash (where there is none, as on network shares, Bifora asks before deleting for good). A progress bar and **Stop** (or Esc) follow the work, and the window cannot be closed meanwhile. At the end the folders are compared again and both panels are refreshed.
 
 ### Errors and full disks
 
@@ -588,6 +655,7 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Selection | Deselect Group… | keypad −, Cmd+− |
 | Selection | Invert Selection | keypad *, Cmd+* |
 | Selection | Select All / Deselect All | Cmd+A / Shift+Cmd+A |
+| Selection | Compare Folders | Shift+F2 |
 | Files | View (Quick Look) | F3 |
 | Files | Edit | F4 |
 | Files | Copy | F5 |
@@ -604,6 +672,7 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Operations | Run in the background (in a dialog) | Option+Return |
 | Operations | Operations in Progress | Option+Cmd+O |
 | Search | Find Files | Cmd+F, Option+F7 |
+| Commands | Synchronize Folders… | Option+Cmd+S |
 | Command line | Focus the command line | Cmd+L |
 | Command line | Run in Bifora / in the terminal | Return / Shift+Return |
 | Command line | Insert file name / full path | Ctrl+Return / Ctrl+Shift+Return |

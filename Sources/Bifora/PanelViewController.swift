@@ -955,6 +955,11 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         setMarks(select ? marked.union(matching) : marked.subtracting(matching))
     }
 
+    /// Marks exactly the rows with these names.
+    func mark(names: Set<String>) {
+        setMarks(names)
+    }
+
     private func setMarks(_ names: Set<String>) {
         marked = history == nil ? names : []
         let row = table.selectedRow

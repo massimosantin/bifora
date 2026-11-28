@@ -65,6 +65,13 @@ from, and the measure of the two lights.
   taken on disk, file system flags and hard links. The left and right panels
   have their own columns: right-click a column header, or choose them in the
   settings.
+- **Compare and synchronize folders.** Shift+F2 marks in each panel the
+  files the other one lacks and the newer of two with the same name, ready
+  to be copied across. Synchronize Folders compares the two folders down
+  through their subfolders (by date and size, or byte by byte), proposes
+  for every file a copy in either direction or a deletion, lets each one
+  be changed, then does it all: both ways, one way, or mirroring one folder
+  onto the other.
 - **Find files.** By name or wildcard, contained text, size and date. Results
   can become the content of a panel, to copy, move or pack them together.
 - **Locations.** A dropdown per panel with volumes, cloud drives (iCloud
@@ -137,6 +144,7 @@ granted (Desktop, Documents, local network…) after every rebuild.
 | Option+Return in their prompt | Copy, move, pack or unpack in the background |
 | Option+Cmd+O | Operations in progress |
 | Cmd+F or Option+F7 | Find files |
+| Shift+F2, Option+Cmd+S | Compare the two panels, synchronize their folders |
 | Ctrl+D, Cmd+D | Bookmarks, bookmark this folder |
 | Ctrl+S, Ctrl+U | Git: stage, unstage the marked files |
 | Ctrl+T | Git: status of the repository in a window |

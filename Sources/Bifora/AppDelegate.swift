@@ -27,12 +27,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// then removes what it leaves half done (a partial archive, the
     /// staging folder of an extraction) before the app goes.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let controller = mainWindowController, controller.hasOperations else { return .terminateNow }
+        let sync = SyncWindowController.shared
+        guard let controller = mainWindowController, controller.hasOperations || sync.isBusy else { return .terminateNow }
         guard Prompt.confirm(
             title: L("Ci sono operazioni in corso"),
             message: L("Uscendo vengono interrotte; quello che hanno già fatto resta."),
             okTitle: L("Interrompi ed esci"), scriptable: true) else { return .terminateCancel }
-        controller.cancelAllOperations { NSApp.reply(toApplicationShouldTerminate: true) }
+        // The operations of the window and the synchronization, if any.
+        var waiting = 2
+        let stopped = {
+            waiting -= 1
+            if waiting == 0 { NSApp.reply(toApplicationShouldTerminate: true) }
+        }
+        controller.cancelAllOperations(then: stopped)
+        sync.stop(then: stopped)
         return .terminateLater
     }
 
@@ -102,6 +110,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `console:` prints the output pane, `gitStatusText:` prints the
     /// status window (also saved as `…-status.png`), `gitStatusFill:`
     /// presses its button and `gitStatusGo:path` goes to one of its files,
+    /// `syncText:` prints the synchronization window (also saved as
+    /// `…-sync.png`), `syncAction:path=copyToLeft` changes the action of a
+    /// row, `syncDirection:leftToRight+delete` and `syncOption:content=on`
+    /// set its choices, `syncStart:` presses Synchronize and `syncGo:path`
+    /// shows a row in the panels,
     /// `wait:2` pauses. The commit message comes from `BIFORA_ANSWERS`.
     private func runSnapshotIfRequested() {
         let environment = ProcessInfo.processInfo.environment
@@ -295,6 +308,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 SearchWindowController.shared.feedToPanel(nil)
             } else if action.hasPrefix("searchGo:") {
                 SearchWindowController.shared.debugReveal(row: Int(action.dropFirst(9)) ?? 0)
+            } else if action == "syncText:" {
+                // Prints what the synchronization window shows.
+                FileHandle.standardError.write(Data("\(SyncWindowController.shared.debugText)\n".utf8))
+            } else if action.hasPrefix("syncAction:") {
+                // syncAction:docs/a.txt=copyToLeft (or none, deleteLeft, proposed…).
+                let pair = action.dropFirst(11).split(separator: "=", maxSplits: 1).map(String.init)
+                if pair.count != 2 || !SyncWindowController.shared.debugSetAction(path: pair[0], action: pair[1]) {
+                    FileHandle.standardError.write(Data("Riga assente: \(action)\n".utf8))
+                }
+            } else if action.hasPrefix("syncDirection:") {
+                // syncDirection:leftToRight+delete
+                SyncWindowController.shared.debugSetDirection(String(action.dropFirst(14)))
+            } else if action.hasPrefix("syncOption:") {
+                // syncOption:content=on, syncOption:pattern=*.txt, syncOption:equal=on…
+                let pair = action.dropFirst(11).split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+                SyncWindowController.shared.debugSetOption(pair[0], pair.count > 1 ? pair[1] : "")
+            } else if action == "syncStart:" {
+                // Presses Synchronize; the question is answered from BIFORA_ANSWERS.
+                SyncWindowController.shared.debugStart()
+            } else if action.hasPrefix("syncGo:") {
+                if !SyncWindowController.shared.debugReveal(path: String(action.dropFirst(7))) {
+                    FileHandle.standardError.write(Data("Riga assente: \(action)\n".utf8))
+                }
             } else if action.hasPrefix("wait:") {
                 pause = Double(action.dropFirst(5)) ?? 1
             } else {
@@ -332,6 +368,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let path = (snapshotPath as NSString).deletingPathExtension + "-search.png"
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
                 FileHandle.standardError.write(Data("ricerca: \(SearchWindowController.shared.debugStatus)\n".utf8))
+            }
+            // The synchronization window too, when it is open.
+            if let sync = SyncWindowController.shared.window, sync.isVisible,
+               let frame = sync.contentView?.superview,
+               let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+                frame.cacheDisplay(in: frame.bounds, to: image)
+                let path = (snapshotPath as NSString).deletingPathExtension + "-sync.png"
+                try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
             // The git status window too, when it is open.
             if let status = GitStatusWindowController.shared.window, status.isVisible,

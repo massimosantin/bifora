@@ -199,6 +199,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Places | Names of cloud folders, finding them, which drive a folder is in, network server addresses, typed server addresses. |
 | Localisation and formats | Language choice, every text has an English translation with the same arguments, date styles, thousands separators, sizes abbreviated and in bytes. |
 | Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
+| Comparing and synchronizing folders | Rows on one side, newer, equal, of different size, a file against a folder, folders on one side with what they hold, without subfolders, by content, dates ignored, two seconds and one hour apart, hidden files and name patterns, symbolic links by target, names in either Unicode form and with other capitals, cancellation. Actions proposed for each direction and for a mirror, which actions a row allows, a whole folder as one step and a partial one made at the destination, copies both ways with deletions, a file replacing a folder. The marks of Compare Folders between two panels. |
 | Bookmarks | Naming, no duplicates, move, rename, change path, remove, saving and loading. |
 | Git | Parsing of `git status` (branch, upstream, changes, renames, conflicts, untracked, ignored), state of any path and of the folders above it, finding the repository from a subfolder, a linked working tree and a stray `.git`; on real repositories: changes, ahead/behind, conflicts, detached HEAD, and that reading the state writes nothing. Staging files, folders and deletions, names with `*` and `[`, unstaging (also before the first commit), commit with what is staged, nothing to commit, a hook that refuses, differences staged, not staged and of an untracked file. Parsing of the log, history of the repository, of a file, of a folder and through a rename, a repository with no commits, a commit exported as an archive and read back, a commit as a patch. Remotes listed, added, changed, removed, and names that git would read as options refused; push (first, later, refused, with no remote to go to), fetch, pull, a command cancelled; branches listed, created, switched (also refused over changes), deleted (merged, unmerged, forced), a branch of a remote followed; changes stashed with new files, shown, applied, popped, dropped. A repository made in a folder (first branch, `.gitignore` added only if missing), the folder name of a clone from its address, a clone made, refused where something exists and from an address that is not there; ignore patterns for names with `*`, `[`, `\`, trailing spaces, written once and read back by git. |
 
@@ -404,6 +405,35 @@ that each operation lasts long enough to watch.
 | S-12 | In that list: F8 on a test file; F6 on another. | The files are trashed / moved and leave the list. | never |
 | S-13 | Press Return on `..` in the list. | Back to the folder that was searched. | scripted |
 | S-14 | Search a folder that does not exist. | A message in the status line; nothing else happens. | never |
+
+### 12b. Comparing and synchronizing folders
+
+Setup for these tests (not part of the common test folders):
+
+```bash
+S=/tmp/mc-sync; rm -rf "$S" && mkdir -p "$S/L/docs/deep" "$S/L/newdir" "$S/R/docs" "$S/R/olddir" && cd "$S"
+echo same > L/same.txt; cp -p L/same.txt R/same.txt
+echo new > L/newer.txt; echo old > R/newer.txt; touch -t 202601011200 R/newer.txt
+echo l > L/only-left.txt; echo r > R/only-right.txt
+echo a > L/docs/a.txt; cp -p L/docs/a.txt R/docs/a.txt
+echo b > L/docs/deep/b.txt; echo x > L/newdir/x.txt; echo o > R/olddir/o.txt
+echo abc > L/size.txt; echo abcd > R/size.txt; touch -t 202601011200 L/size.txt R/size.txt
+```
+
+Left panel on `/tmp/mc-sync/L`, right panel on `/tmp/mc-sync/R`.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| Y-01 | Selection → Compare Folders (Shift+F2). | Left: `newdir`, `newer.txt`, `only-left.txt`, `size.txt` marked. Right: `olddir`, `only-right.txt`, `size.txt` marked. `docs` and `same.txt` are not. | scripted |
+| Y-02 | Shift+F2 with both panels on the same folder. | A message says the panels hold the same files; nothing is marked. | never |
+| Y-03 | Commands → Synchronize Folders… (Option+Cmd+S). | The window opens on the two folders and lists `docs/deep`, `docs/deep/b.txt`, `newdir`, `newdir/x.txt` and `only-left.txt` with →, `olddir`, `olddir/o.txt` and `only-right.txt` with ←, `newer.txt` with → and `size.txt` with ≠. Equal files are hidden; Show → Equal shows `same.txt` and `docs/a.txt` with =. | scripted |
+| Y-04 | Direction Left to right; then tick Delete from the destination…. | Right-only rows lose their arrow; `size.txt` gets →. With the box ticked the right-only rows get ✕ and their right side is struck through. | scripted |
+| Y-05 | Select a row and press ←, →, =, Space; click the middle column; right-click. | The action changes accordingly; Space goes back to the proposed one; the click cycles →, ←, none; the menu offers every action. On `newdir` the action goes to `newdir/x.txt` too. | scripted (keys and clicks never) |
+| Y-06 | Back to Both ways, set `only-right.txt` to = and `size.txt` to →, press Synchronize…, confirm. | The files are copied both ways, `docs/deep` and `newdir` appear on the right and `olddir` on the left; `only-right.txt` stays only on the right. The list is compared again and both panels refresh. | scripted |
+| Y-07 | Direction Right to left with Delete…, Synchronize…. | The question says how many files go to the Trash; after it, `only-left.txt` and `newdir` are in the Trash and the left folder matches the right one. | never |
+| Y-08 | Tick By content, Ignore dates, a pattern `*.md`. | The list is compared again each time, with what each option implies. | scripted (options set by code) |
+| Y-09 | Double-click a row, or press Return. | Both panels open the folders of the row, the cursor on the file where it exists. | scripted |
+| Y-10 | Start a synchronization of a large folder and press Stop (or Esc); try to close the window meanwhile. | It stops; the window does not close while it runs. Quitting meanwhile asks first. | never |
 
 ### 13. Bookmarks
 

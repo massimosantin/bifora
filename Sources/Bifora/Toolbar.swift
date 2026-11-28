@@ -48,6 +48,11 @@ enum MainToolbar {
         ToolbarCommand("findFiles", L("Cerca"), L("Cerca file (⌘F)"),
                        "magnifyingglass", #selector(MainWindowController.findFiles(_:))),
 
+        ToolbarCommand("compareDirectories", L("Confronta"), L("Seleziona nei due pannelli i file che mancano dall'altra parte o sono più recenti (⇧F2)"),
+                       "square.split.2x1", #selector(MainWindowController.compareDirectories(_:))),
+        ToolbarCommand("synchronizeDirectories", L("Sincronizza"), L("Confronta e sincronizza le cartelle dei due pannelli (⌥⌘S)"),
+                       "arrow.left.arrow.right.circle", #selector(MainWindowController.synchronizeDirectories(_:))),
+
         ToolbarCommand("newPanelTab", L("Nuova scheda"), L("Nuova scheda sulla stessa cartella (⌘T)"),
                        "plus.rectangle.on.rectangle", #selector(MainWindowController.newPanelTab(_:))),
         ToolbarCommand("swapPanels", L("Scambia"), L("Scambia i due pannelli (⌘U)"),

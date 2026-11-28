@@ -194,6 +194,18 @@ Seleziona gruppo… e Deseleziona gruppo… chiedono un modello dei nomi. I mode
 
 La riga `..` non viene mai selezionata. La selezione appartiene alla scheda: ogni scheda ha la sua.
 
+### Confrontare i due pannelli (Maiusc+F2)
+
+Selezione → **Confronta cartelle** confronta per nome gli elenchi dei due pannelli e seleziona in ciascuno:
+
+- ciò che manca nell'altro pannello, file e cartelle;
+- il più recente di due file con lo stesso nome (date distanti meno di due secondi contano come uguali);
+- entrambi i file quando hanno la stessa data ma dimensioni diverse, ed entrambi gli elementi quando un file in un pannello ha il nome di una cartella nell'altro.
+
+Nelle cartelle presenti in entrambi i pannelli non si guarda dentro: per confrontarne il contenuto c'è Sincronizza cartelle (capitolo 5). I nomi corrispondono senza badare a maiuscole e minuscole quando uno dei due volumi non le distingue, come di solito i volumi di macOS. Quando non c'è nessuna differenza, un messaggio dice che i pannelli hanno gli stessi file.
+
+È una selezione come le altre: **F5** in ciascun pannello copia poi dall'altra parte ciò che manca o è più recente.
+
 ## 5. Operazioni sui file
 
 Ogni operazione agisce sui file selezionati del pannello attivo, o sul file sotto il cursore se non c'è selezione. Copia e sposta propongono come destinazione la cartella dell'altro pannello.
@@ -262,6 +274,61 @@ Copia, sposta, comprimi ed estrai possono proseguire in secondo piano, una accan
 - L'icona nel Dock mostra quante sono in corso.
 - Quando un'operazione passa in secondo piano, la selezione nel suo pannello viene tolta, così il pannello è libero per il lavoro successivo.
 - Uscire mentre ci sono operazioni in corso chiede prima conferma: **Interrompi ed esci** le ferma, e ciò che hanno già fatto resta.
+
+### Sincronizzare le cartelle (Opzione+Cmd+S)
+
+Comandi → **Sincronizza cartelle…** apre una finestra che confronta le cartelle del pannello sinistro e destro, sottocartelle comprese, e le rende uguali. Non è modale: i pannelli restano utilizzabili mentre è aperta.
+
+![La finestra Sincronizza cartelle: file da copiare a sinistra, file da spostare nel Cestino barrati in rosso, file uguali con il segno uguale](images/it/sync-folders.png)
+
+*Sincronizza cartelle: da sinistra a destra, eliminando a destra ciò che a sinistra manca.*
+
+Le due cartelle vengono confrontate appena la finestra si apre; **Confronta** lo rifà, e lo stesso succede a ogni cambio delle opzioni:
+
+| Opzione | Cosa fa |
+| --- | --- |
+| Sinistra, Destra | Le due cartelle. Il pulsante accanto le scambia |
+| Sottocartelle | Confronta gli alberi interi; senza, solo i file delle due cartelle |
+| Per contenuto | Legge i file della stessa dimensione e li confronta byte per byte. Più lento, ma esatto: due file con lo stesso contenuto sono uguali qualunque sia la loro data |
+| Ignora la data | Contano solo dimensione (e contenuto) |
+| Ignora differenze di un'ora esatta | Date distanti un'ora contano come uguali, come capita ai dischi FAT dopo il cambio dell'ora legale |
+| File nascosti | Comprende file e cartelle nascosti |
+| File | Confronta solo i file che corrispondono a questi modelli, come `*.jpg; *.png`. Le cartelle si confrontano sempre |
+
+Ogni riga è un file o una cartella che sta da una parte sola, oppure da tutte e due; le cartelle presenti da entrambe le parti non hanno una riga propria, solo il loro contenuto. Il nome ha il colore di ciò che si è trovato: blu dove quello di sinistra è solo o più recente, verde per quello di destra, rosso quando i due sono diversi senza che si possa dire quale sia più recente (stessa data, dimensione diversa) o quando un file si trova di fronte a una cartella, grigio quando sono uguali. La colonna in mezzo mostra cosa farà la sincronizzazione:
+
+| Segno | Azione |
+| --- | --- |
+| → | Copia a destra, sostituendo ciò che c'è |
+| ← | Copia a sinistra, sostituendo ciò che c'è |
+| ✕ | Sposta nel Cestino; la parte che se ne va è barrata in rosso |
+| = | Niente: i file sono uguali |
+| ≠ | Niente, anche se i file sono diversi |
+
+La **Direzione** stabilisce l'azione da cui parte ogni riga:
+
+- **Nei due sensi**: ciò che sta da una parte sola, o è più recente, viene copiato dall'altra parte. I file diversi con la stessa data restano come sono.
+- **Da sinistra a destra** o **Da destra a sinistra**: ciò che nella destinazione manca o è più vecchio viene copiato lì; ciò che nella destinazione è più recente, e ciò che c'è solo nella destinazione, resta com'è.
+- Con **Elimina dalla destinazione ciò che manca nell'origine**, solo in un senso, la destinazione diventa una copia esatta dell'origine: i file in più vanno nel Cestino, e ogni file diverso viene sostituito, anche se più recente.
+
+**Mostra** nasconde o mostra le righe solo a sinistra, solo a destra, diverse e uguali (quelle uguali all'inizio sono nascoste).
+
+Per cambiare cosa succede ad alcune righe, selezionale (Cmd-clic e Maiusc-clic ne selezionano più d'una) e:
+
+| Tasto o azione | Effetto |
+| --- | --- |
+| → oppure > | Copia a destra |
+| ← oppure < | Copia a sinistra |
+| = | Nessuna azione |
+| Backspace | Sposta nel Cestino, per i file che stanno da una parte sola |
+| Spazio | Torna all'azione proposta dalla direzione |
+| Clic sulla colonna in mezzo | Azione successiva: →, ←, nessuna |
+| Clic destro | Tutte queste, comprese Elimina a sinistra ed Elimina a destra |
+| Invio, doppio clic | Mostra il file nei due pannelli |
+
+L'azione data a una cartella va anche a tutto ciò che contiene. Cambiare la direzione ridà a ogni riga l'azione proposta.
+
+La riga di stato conta le righe e riassume cosa succederà. **Sincronizza…** (Invio) mostra lo stesso riepilogo e chiede prima di cominciare; quando c'è qualcosa da eliminare la domanda lo dice. Poi i file vengono copiati, le cartelle copiate solo in parte vengono create, e le eliminazioni vanno nel Cestino (dove non c'è, come sui volumi di rete, Bifora chiede prima di eliminare definitivamente). Una barra di avanzamento e **Interrompi** (o Esc) accompagnano il lavoro, e nel frattempo la finestra non si può chiudere. Alla fine le cartelle vengono confrontate di nuovo e i due pannelli aggiornati.
 
 ### Errori e dischi pieni
 
@@ -592,6 +659,7 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | Selezione | Deseleziona gruppo… | − del tastierino, Cmd+− |
 | Selezione | Inverti selezione | \* del tastierino, Cmd+\* |
 | Selezione | Seleziona tutto / Deseleziona tutto | Cmd+A / Maiusc+Cmd+A |
+| Selezione | Confronta cartelle | Maiusc+F2 |
 | File | Visualizza (Quick Look) | F3 |
 | File | Modifica | F4 |
 | File | Copia | F5 |
@@ -608,6 +676,7 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | Operazioni | Esegui in secondo piano (in una finestra) | Opzione+Invio |
 | Operazioni | Operazioni in corso | Opzione+Cmd+O |
 | Ricerca | Cerca file | Cmd+F, Opzione+F7 |
+| Comandi | Sincronizza cartelle… | Opzione+Cmd+S |
 | Riga di comando | Porta il focus nella riga di comando | Cmd+L |
 | Riga di comando | Esegui in Bifora / nel terminale | Invio / Maiusc+Invio |
 | Riga di comando | Inserisci nome / percorso completo del file | Ctrl+Invio / Ctrl+Maiusc+Invio |

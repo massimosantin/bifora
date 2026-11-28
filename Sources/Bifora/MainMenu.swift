@@ -80,6 +80,8 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.addItem(item(L("Seleziona tutto"), #selector(MainWindowController.markAll(_:)), "", []))
         menu.addItem(item(L("Deseleziona tutto"), #selector(MainWindowController.unmarkAll(_:)), "a", [.command, .shift]))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Confronta cartelle"), #selector(MainWindowController.compareDirectories(_:)), fkey(2), [.shift]))
         return menu
     }
 
@@ -124,6 +126,7 @@ enum MainMenu {
         altFind.isHidden = true
         altFind.allowsKeyEquivalentWhenHidden = true
         menu.addItem(altFind)
+        menu.addItem(item(L("Sincronizza cartelle…"), #selector(MainWindowController.synchronizeDirectories(_:)), "s", [.command, .option]))
         menu.addItem(.separator())
         menu.addItem(item(L("Riga di comando"), #selector(MainWindowController.focusCommandLine(_:)), "l"))
         menu.addItem(item(L("Inserisci nome del file"), #selector(MainWindowController.insertNameIntoCommandLine(_:)), "\r", [.control]))
