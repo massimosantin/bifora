@@ -1,0 +1,150 @@
+/* Print style for the user manual PDFs (see Scripts/build-manual-pdf.sh). */
+
+@page {
+  size: A4;
+  margin: 18mm 16mm 20mm 16mm;
+}
+
+:root {
+  --text: #1d1d1f;
+  --muted: #6e6e73;
+  --rule: #d2d2d7;
+  --accent: #1f4e8c;
+  --code-bg: #f5f5f7;
+}
+
+html {
+  font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.45;
+  color: var(--text);
+  background: #fff;
+}
+
+body {
+  margin: 0;
+}
+
+h1.title {
+  font-size: 28pt;
+  color: var(--accent);
+  margin: 40mm 0 4pt;
+}
+
+p.date {
+  color: var(--muted);
+  font-style: italic;
+  margin: 0;
+}
+
+h2 {
+  font-size: 17pt;
+  color: var(--accent);
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 3pt;
+  margin-top: 0;
+  break-before: page;
+}
+
+h3 {
+  font-size: 12.5pt;
+  margin: 16pt 0 4pt;
+  break-after: avoid;
+}
+
+p, li {
+  orphans: 3;
+  widows: 3;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+code {
+  font-family: "SF Mono", Menlo, Monaco, monospace;
+  font-size: 9pt;
+  background: var(--code-bg);
+  padding: 0 2pt;
+  border-radius: 3pt;
+}
+
+pre {
+  background: var(--code-bg);
+  padding: 6pt 8pt;
+  border-radius: 4pt;
+  break-inside: avoid;
+}
+
+pre code {
+  padding: 0;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 6pt 0 10pt;
+  font-size: 9.5pt;
+}
+
+th, td {
+  border: 1px solid var(--rule);
+  padding: 3pt 6pt;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: var(--code-bg);
+}
+
+tr {
+  break-inside: avoid;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  max-height: 120mm;
+  margin: 8pt auto 2pt;
+  border: 1px solid var(--rule);
+  border-radius: 4pt;
+}
+
+/* The caption is the italic paragraph right after a picture. */
+p:has(> img) + p {
+  text-align: center;
+  color: var(--muted);
+  font-size: 9pt;
+  margin-top: 2pt;
+}
+
+p:has(> img) {
+  break-inside: avoid;
+  break-after: avoid;
+  margin-bottom: 0;
+}
+
+/* Table of contents, on the title page. */
+nav#TOC {
+  margin-top: 24mm;
+}
+
+#toc-title {
+  break-before: auto;
+}
+
+nav#TOC ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+nav#TOC > ul > li {
+  margin: 3pt 0;
+  font-weight: 600;
+}
+
+nav#TOC > ul > li > ul {
+  display: none;
+}

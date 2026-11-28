@@ -1,0 +1,665 @@
+# Bifora – Manuale d'uso
+
+*Ultimo aggiornamento: 28 novembre 2026*
+
+## 1. Introduzione
+
+Bifora è un file manager "ortodosso" per macOS: due pannelli affiancati, una riga di comando sotto di essi e ogni operazione a portata di tastiera. Per tasti e comportamento segue soprattutto Total Commander, adattato alle convenzioni del Mac, e prende spunto anche da Norton Commander, Midnight Commander e FAR Manager.
+
+È un'app nativa scritta in Swift con AppKit, senza dipendenze di terze parti. L'interfaccia è disponibile in italiano e in inglese.
+
+### Che cosa fa
+
+- Due pannelli con schede; ogni scheda ricorda la propria cartella, il cursore, la selezione, l'ordinamento e la cronologia.
+- Copia, sposta, rinomina, elimina e Cestino, con operazioni che possono proseguire in secondo piano.
+- Archivi (zip, tar, 7z e altri) che si aprono come cartelle, con compressione ed estrazione.
+- Ricerca dei file per nome, contenuto, dimensione e data.
+- Una riga di comando che usa il tuo `zsh` e un terminale a un tasto di distanza.
+- Git integrato: stato di ogni file, stage, differenze, commit, cronologia, branch, stash e remote.
+
+### Requisiti
+
+- macOS 14 (Sonoma) o successivo.
+- `git`, per le funzioni Git. Lo installano Xcode o i Command Line Tools di Apple; senza, il resto di Bifora funziona e le impostazioni Git segnalano che manca.
+- Per compilare dai sorgenti: un'installazione completa di Xcode. I soli Command Line Tools non bastano.
+
+### Compilazione e avvio
+
+Dalla cartella del progetto, compila e apri l'app:
+
+```bash
+Scripts/build-app.sh --run
+```
+
+Il comando compila la configurazione release in `build/Bifora.app` con una firma ad hoc e la apre. `Scripts/build-app.sh debug` compila invece la configurazione di debug. Per tenerla, copia `Bifora.app` nella cartella Applicazioni.
+
+Poiché la firma è ad hoc, dopo ogni ricompilazione macOS chiede di nuovo i permessi già concessi (Scrivania, Documenti, rete locale). Concedili: senza, i pannelli non possono elencare quelle cartelle.
+
+### Dove Bifora conserva il suo stato
+
+Impostazioni, segnalibri, schede, cartelle e disposizione della finestra stanno nel dominio di preferenze `it.santin.Bifora` e vengono ripristinati all'avvio successivo.
+
+### Convenzioni
+
+Nel manuale i nomi dei tasti sono abbreviati così: **Cmd** (⌘), **Opzione** (⌥), **Ctrl** (⌃), **Maiusc** (⇧), **Invio** (↩), **Canc** per la cancellazione in avanti (⌦) e **Backspace** per quella all'indietro (⌫). I nomi di menu e pulsanti sono quelli dell'interfaccia italiana.
+
+## 2. La finestra principale
+
+La finestra è una cornice con due aperture: un pannello sinistro e uno destro, ognuno con le sue schede, e sotto una riga di comando e una barra di pulsanti in comune. Un solo pannello alla volta è attivo; Tab passa all'altro.
+
+![La finestra principale di Bifora con due pannelli; nel pannello sinistro due elementi sono selezionati in rosso](images/it/main-window.png)
+
+*La finestra principale. Il pannello sinistro è attivo, con due elementi selezionati (in rosso) e il cursore su bilancio.xlsx; la riga di stato conta la selezione.*
+
+Dall'alto in basso la finestra contiene:
+
+1. **Barra strumenti** – pulsanti per i comandi più usati. Vista → Mostra barra strumenti la nasconde; Vista → Personalizza barra strumenti… la modifica.
+2. **Intestazione del pannello** (una per pannello) – il menu dei luoghi, la stella dei segnalibri, la fila delle schede con il pulsante **+** e il percorso della cartella mostrata. Dentro un repository git l'intestazione mostra anche il branch, con i commit da inviare e da ricevere.
+3. **Elenco dei file** – una riga per elemento, con le colonne Nome, Est., Dimensione e Modificato, più una colonna Git dentro un repository. La prima riga, `..`, porta alla cartella superiore.
+4. **Riga di stato** (una per pannello) – quanti file e cartelle contiene la cartella e la loro dimensione totale, oppure, se ci sono file selezionati, "Selezionati *n* di *m* — *dimensione* di *dimensione*". Mostra anche lo spazio libero sul volume.
+5. **Pannello dell'output** – compare quando un comando della riga di comando stampa qualcosa. Ctrl+O lo mostra o lo nasconde; Esc lo nasconde.
+6. **Riga di comando** – un prompt `zsh` nella cartella del pannello attivo (sezione 9).
+7. **Barra dei tasti funzione** – F2 Aggiorna, F3 Visualizza, F4 Modifica, F5 Copia, F6 Sposta, F7 Nuova cartella, F8 Elimina. Ognuno è anche un pulsante cliccabile.
+
+### Pannello attivo e pannello inattivo
+
+I comandi agiscono sul pannello **attivo**: sui file selezionati o, se non ce ne sono, sul file sotto il cursore. Copia e sposta mandano i file nella cartella del pannello **inattivo**. Fai clic in un pannello o premi Tab per renderlo attivo.
+
+### Schede
+
+Ogni pannello può contenere più schede. Una scheda ricorda la propria cartella, il cursore, la selezione, l'ordinamento e la cronologia avanti/indietro, e legge la sua cartella solo la prima volta che viene mostrata.
+
+| Azione | Tasto |
+| --- | --- |
+| Nuova scheda sulla stessa cartella | Cmd+T |
+| Apri la cartella sotto il cursore in una nuova scheda | Cmd+Invio |
+| Chiudi la scheda | Cmd+W |
+| Chiudi le altre schede | Opzione+Cmd+W |
+| Scheda successiva / precedente | Ctrl+Tab / Ctrl+Maiusc+Tab |
+
+Con il tasto destro su una scheda puoi duplicarla (Duplica scheda) o chiuderla. Schede, cartelle e disposizione della finestra tornano all'avvio successivo.
+
+### Menu
+
+Ogni comando è nella barra dei menu con la sua scorciatoia: **File**, **Composizione**, **Selezione**, **Vista**, **Schede**, **Comandi**, **Git**, **Vai** e **Finestra**. Il tasto destro su un file apre un menu contestuale più breve con Apri, Visualizza, Modifica, Copia, Sposta/Rinomina, Rinomina, Sposta nel Cestino, Comprimi, Estrai, Nuova cartella, Mostra nel Finder e Copia percorso.
+
+### Trascinamento
+
+Trascina i file da un pannello all'altro, oppure tra Bifora e il Finder o altre app.
+
+## 3. Navigazione
+
+Sposta il cursore con le frecce e premi Invio per aprire ciò che c'è sotto; Backspace torna su. Tutto quello che segue funziona anche dal menu **Vai**.
+
+### Spostare il cursore
+
+| Tasto | Porta a |
+| --- | --- |
+| Freccia su / giù | Riga precedente / successiva |
+| Inizio / Fine | Prima / ultima riga |
+| Pag↑ / Pag↓ | Una schermata su / giù |
+
+### Aprire gli elementi
+
+- **Invio** (o doppio clic) su una cartella vi entra. Su un file lo apre con la sua app predefinita.
+- Su un archivio (zip, tar, 7z…) Invio lo apre come una cartella (sezione 6).
+- Su un'app o un altro pacchetto, Invio la avvia. **Maiusc+Cmd+Freccia giù** o **Ctrl+Pag↓** entra invece nel pacchetto (File → Mostra contenuto pacchetto).
+- **Backspace**, **Cmd+Freccia su**, **Ctrl+Pag↑** o Invio sulla riga `..` portano alla cartella superiore, con il cursore sulla cartella da cui si proveniva.
+
+### Cronologia
+
+Ogni scheda ricorda le cartelle visitate. **Opzione+Freccia sinistra** torna indietro e **Opzione+Freccia destra** va avanti, come in un browser.
+
+### Luoghi standard
+
+| Luogo | Tasto |
+| --- | --- |
+| Inizio (cartella Inizio) | Maiusc+Cmd+H |
+| Scrivania | Maiusc+Cmd+D |
+| Documenti | Maiusc+Cmd+O |
+| Download | Opzione+Cmd+L |
+| Applicazioni | Opzione+Cmd+A |
+| Volumi | Maiusc+Cmd+C |
+| Radice del disco | Cmd+/ |
+| Vai alla cartella… | Maiusc+Cmd+G |
+
+Vai alla cartella… accetta un percorso assoluto, uno relativo al pannello o uno che inizia con `~`. Se il percorso indica un file, il pannello apre la sua cartella con il cursore sul file.
+
+### Menu dei luoghi
+
+Il menu a sinistra nell'intestazione di ogni pannello elenca, come la barra laterale del Finder: dischi e volumi con il loro spazio libero, unità cloud (iCloud Drive, OneDrive, Proton Drive, Google Drive, Dropbox…), cartelle preferite e i file server trovati sulla rete locale. **Opzione+F1** apre quello del pannello sinistro, **Opzione+F2** quello del destro.
+
+Scegliendo un volume o un'unità cloud si torna all'ultima cartella vista su di esso. **Connetti al server…** chiede un indirizzo come `smb://server/condivisione`; macOS chiede la password e monta la condivisione, che si apre in quel pannello.
+
+### Segnalibri
+
+I segnalibri sono un elenco di cartelle condiviso dai due pannelli.
+
+- **Ctrl+D**, o un clic sulla stella nell'intestazione del pannello, mostra l'elenco. Scegline uno per andarci.
+- **Cmd+D** aggiunge ai segnalibri la cartella del pannello attivo. La stella piena indica che la cartella mostrata è già un segnalibro; lo stesso menu permette di rimuoverla.
+- **Gestisci segnalibri…** (anche in Impostazioni → Segnalibri) aggiunge, rimuove, rinomina e riordina con Sposta su / Sposta giù.
+
+### Lavorare con i due pannelli
+
+| Azione | Tasto |
+| --- | --- |
+| Cambia pannello | Tab o Maiusc+Tab |
+| Scambia le cartelle dei due pannelli | Cmd+U |
+| Apri la stessa cartella nell'altro pannello (Destinazione = origine) | Cmd+E |
+
+### Ordinamento e visualizzazione
+
+Fai clic sull'intestazione di una colonna per ordinare in base a essa; un altro clic inverte l'ordine. Da tastiera:
+
+| Ordina per | Tasto |
+| --- | --- |
+| Nome | Ctrl+F3 |
+| Estensione | Ctrl+F4 |
+| Data | Ctrl+F5 |
+| Dimensione | Ctrl+F6 |
+
+Le cartelle restano sopra i file e la riga `..` resta la prima. **Maiusc+Cmd+.** mostra o nasconde i file nascosti. **F2** o **Cmd+R** rilegge entrambi i pannelli; Bifora si aggiorna comunque da solo quando i file cambiano.
+
+### Dimensione delle cartelle
+
+La colonna Dimensione mostra \<DIR> per le cartelle e \<PKG> per le app e gli altri pacchetti. Premi **Spazio** su una cartella per calcolarne la dimensione; Spazio la seleziona anche (sezione 4).
+
+## 4. Selezione dei file
+
+Bifora distingue il **cursore** (la riga evidenziata) dalla **selezione** (i file scelti per un'operazione, mostrati in rosso). Un comando agisce sui file selezionati del pannello attivo; se non ce ne sono, agisce sul file sotto il cursore. La riga di stato mostra quanti file sono selezionati e la loro dimensione totale.
+
+### Selezionare un file alla volta
+
+| Tasto | Effetto |
+| --- | --- |
+| Ins | Seleziona o deseleziona il file sotto il cursore e scende |
+| Spazio | Seleziona o deseleziona il file sotto il cursore e resta lì; su una cartella ne calcola anche la dimensione |
+| Maiusc+Freccia giù / Maiusc+Freccia su | Seleziona o deseleziona e scende / sale, per selezionare una serie di file |
+
+### Selezionare per modello
+
+| Comando | Tasto |
+| --- | --- |
+| Seleziona gruppo… | + del tastierino o Cmd++ |
+| Deseleziona gruppo… | − del tastierino o Cmd+− |
+| Inverti selezione | \* del tastierino o Cmd+\* |
+| Seleziona tutto | Cmd+A |
+| Deseleziona tutto | Maiusc+Cmd+A |
+
+Seleziona gruppo… e Deseleziona gruppo… chiedono un modello dei nomi. I modelli usano i caratteri jolly della shell e non distinguono maiuscole e minuscole:
+
+- `*` sta per una sequenza qualsiasi di caratteri, `?` per un solo carattere.
+- Più modelli si separano con `;`, per esempio `*.jpg; *.png`.
+- `*.*` corrisponde a tutti i file, con o senza estensione.
+
+La riga `..` non viene mai selezionata. La selezione appartiene alla scheda: ogni scheda ha la sua.
+
+## 5. Operazioni sui file
+
+Ogni operazione agisce sui file selezionati del pannello attivo, o sul file sotto il cursore se non c'è selezione. Copia e sposta propongono come destinazione la cartella dell'altro pannello.
+
+| Operazione | Tasto | Note |
+| --- | --- | --- |
+| Copia | F5 | Nell'altro pannello o in qualsiasi percorso scritto |
+| Sposta/Rinomina | F6 | Sposta; con un solo file e un nome nuovo, lo rinomina |
+| Rinomina | Maiusc+F6 | Rinomina sul posto il file sotto il cursore |
+| Nuova cartella | F7 | Crea una cartella nel pannello attivo |
+| Sposta nel Cestino | F8, Canc o Cmd+Backspace | Chiede prima conferma |
+| Elimina definitivamente | Maiusc+F8 o Maiusc+Canc | Non si può annullare |
+| Copia i file negli appunti | Cmd+C | Come nel Finder |
+| Incolla i file dagli appunti | Cmd+V | Li copia nel pannello attivo |
+| Copia percorso | Opzione+Cmd+C | I percorsi completi, uno per riga |
+| Mostra nel Finder | Maiusc+Cmd+R | Seleziona l'elemento in una finestra del Finder |
+
+### Copiare e spostare
+
+1. Seleziona i file, o metti il cursore su uno di essi.
+2. Premi **F5** per copiare o **F6** per spostare. Una finestra mostra che cosa verrà copiato e propone la cartella dell'altro pannello.
+3. Correggi la destinazione se serve e premi **Invio** (o fai clic su Copia / Sposta). Premi **Opzione+Invio**, o fai clic su **In secondo piano**, per eseguirla in secondo piano.
+
+Come viene interpretata la destinazione:
+
+- È una cartella **in cui** copiare quando termina con `/`, quando è una cartella esistente, o quando si copia più di un file.
+- Altrimenti, con un solo file, è il suo nuovo nome completo: F6 con un nome nuovo rinomina, o sposta e rinomina.
+- I percorsi relativi partono dalla cartella del pannello attivo e `~` indica la cartella Inizio.
+- Una cartella non può essere copiata o spostata dentro sé stessa, nemmeno attraverso un link simbolico o con maiuscole diverse.
+
+Sullo stesso volume la copia viene clonata quando il file system lo permette (APFS): è istantanea e non occupa spazio in più.
+
+### Quando un file esiste già
+
+Se nella destinazione c'è un file con lo stesso nome, Bifora mostra entrambi, con dimensione e data, e chiede:
+
+| Pulsante | Effetto |
+| --- | --- |
+| Sovrascrivi | Sostituisce questo file |
+| Sovrascrivi tutti | Sostituisce questo e tutti i casi successivi |
+| Salta | Lascia questo file com'è |
+| Salta tutti | Lascia com'è ogni caso successivo |
+| Annulla | Interrompe l'operazione |
+
+Quando un elemento non può essere copiato, per esempio un socket o un dispositivo, la finestra di errore offre Salta, Salta tutti o Annulla; l'operazione prosegue con l'elemento successivo, a meno che tu non annulli.
+
+### Rinomina e Nuova cartella
+
+**Maiusc+F6** chiede il nuovo nome con selezionato solo il nome di base, così l'estensione resta se non la cambi. Un nome non può contenere `/`.
+
+**F7** chiede un nome. Un percorso come `a/b/c` crea anche le cartelle intermedie.
+
+### Cestino ed eliminazione definitiva
+
+**F8** sposta gli elementi nel Cestino dopo una conferma che li elenca. **Maiusc+F8** li elimina per sempre, dopo una conferma che avvisa che l'operazione non può essere annullata.
+
+Alcuni volumi non hanno un Cestino, come accade di solito con le condivisioni di rete. Quando un elemento non può andare nel Cestino, Bifora chiede prima: **Elimina** (questo elemento per sempre), **Elimina tutti**, **Salta** o **Annulla**. Senza quella risposta non viene eliminato nulla.
+
+### Operazioni in secondo piano
+
+Copia, sposta, comprimi ed estrai possono proseguire in secondo piano, una accanto all'altra, mentre la finestra resta utilizzabile.
+
+- Avviane una in secondo piano con **In secondo piano** oppure **Opzione+Invio** nella sua finestra.
+- Un'operazione già avviata mostra un foglio di avanzamento; il suo pulsante **In secondo piano** la manda in secondo piano e libera la finestra.
+- Il pannello **Operazioni in corso** (menu Finestra, **Opzione+Cmd+O**) le elenca con la destinazione, una barra di avanzamento e un pulsante per interromperle. Compare quando ne parte una e si chiude dopo l'ultima.
+- L'icona nel Dock mostra quante sono in corso.
+- Quando un'operazione passa in secondo piano, la selezione nel suo pannello viene tolta, così il pannello è libero per il lavoro successivo.
+- Uscire mentre ci sono operazioni in corso chiede prima conferma: **Interrompi ed esci** le ferma, e ciò che hanno già fatto resta.
+
+### Errori e dischi pieni
+
+Se la destinazione si riempie, o una condivisione di rete scompare, la copia si ferma con un errore invece di riprovare all'infinito. I file già copiati restano; l'errore indica quale file non è riuscito.
+
+### Annullare
+
+Le operazioni sui file non si possono annullare dal menu Composizione. Nel dubbio usa il Cestino (F8) invece dell'eliminazione definitiva.
+
+## 6. Archivi
+
+Gli archivi si aprono come cartelle: premi Invio su uno di essi per girarci dentro. Bifora li legge con il `tar` di sistema (libarchive), quindi non serve installare altro.
+
+| Formato | Estensioni | Apertura ed estrazione | Creazione |
+| --- | --- | --- | --- |
+| Zip | `.zip`, `.jar` (solo apertura) | Sì | `.zip` |
+| Tar | `.tar` | Sì | Sì |
+| Tar + gzip | `.tar.gz`, `.tgz` | Sì | Sì |
+| Tar + bzip2 | `.tar.bz2`, `.tbz`, `.tbz2` | Sì | `.tar.bz2`, `.tbz` |
+| Tar + xz | `.tar.xz`, `.txz` | Sì | Sì |
+| Tar + zstd | `.tar.zst` | Sì | No |
+| 7-Zip | `.7z` | Sì | Sì |
+| RAR | `.rar` | Sì | No |
+| cpio | `.cpio` | Sì | No |
+
+### Navigare in un archivio
+
+- **Invio** su un archivio vi entra; `..` al suo livello più alto torna alla cartella che lo contiene.
+- **F3** mostra l'anteprima di un file dell'archivio, da una copia estratta a parte.
+- **Invio** su un file dentro un archivio lo estrae in una posizione temporanea e lo apre.
+- Un archivio viene letto una volta e ricordato finché il file non cambia, quindi spostarsi tra le sue cartelle è rapido.
+
+![Il pannello sinistro mostra la cartella Foto dentro Foto.zip](images/it/archive.png)
+
+*Dentro un archivio: il percorso attraversa Foto.zip come se fosse una cartella.*
+
+Gli archivi sono di sola lettura. Rinomina, elimina, nuova cartella e copia dentro un archivio vengono rifiutate con il messaggio: "Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo."
+
+### Estrarre
+
+- Dentro un archivio, seleziona i file e premi **F5** (o **Opzione+F9**). Vengono estratti nell'altro pannello, mantenendo le loro cartelle.
+- Fuori, seleziona uno o più archivi e premi **Opzione+F9** (File → Estrai…). Conferma o correggi la cartella di destinazione; il contenuto va direttamente lì.
+- Più archivi vengono estratti uno dopo l'altro, fermandosi al primo errore.
+
+### Comprimere
+
+1. Seleziona i file e le cartelle da comprimere.
+2. Premi **Opzione+F5** (File → Comprimi…). La finestra propone la cartella dell'altro pannello e un nome: quello del file per un solo elemento, quello della cartella corrente per più elementi, con `.zip`.
+3. Cambia l'estensione per scegliere il formato, per esempio `foto.tar.gz` o `foto.7z`. Una destinazione che termina con `/` mantiene il nome proposto.
+4. Premi **Invio**, oppure **Opzione+Invio** per il secondo piano.
+
+Se l'archivio esiste già, Bifora chiede prima di sostituirlo. L'archivio viene scritto con un nome temporaneo e messo al suo posto solo quando è completo, quindi una compressione annullata o fallita non lascia file a metà. I percorsi dentro l'archivio sono relativi alla cartella mostrata.
+
+## 7. Visualizzazione, modifica e ricerca
+
+F3 mostra l'anteprima con Quick Look, F4 apre il file nel tuo editor di testo e Cmd+F cerca i file in tutto un albero di cartelle.
+
+### Visualizzare (F3)
+
+**F3** apre l'anteprima Quick Look del file sotto il cursore; un altro F3 la chiude. Con l'anteprima aperta, Freccia su, Freccia giù, Inizio, Fine, Pag↑ e Pag↓ continuano a muoversi nell'elenco e l'anteprima segue il cursore. Funziona anche con i file dentro un archivio.
+
+### Modificare (F4)
+
+**F4** apre il file sotto il cursore con l'app che macOS usa per il testo semplice, o con TextEdit se non ce n'è una. Per usare un altro editor, rendilo predefinito per il testo semplice nel Finder (Ottieni informazioni → Apri con → Modifica tutto). F4 non fa nulla sulle cartelle, dentro gli archivi o in un elenco della cronologia.
+
+### Cercare i file (Cmd+F oppure Opzione+F7)
+
+La finestra Cerca file cerca per impostazione predefinita nella cartella del pannello attivo. Non è modale: i pannelli restano utilizzabili durante la ricerca e i risultati restano lì per tornarci.
+
+![La finestra Cerca file con quattro PDF trovati](images/it/find-files.png)
+
+*Cerca file: ricerca di "pdf" in una cartella e nelle sue sottocartelle.*
+
+| Campo | Che cosa fa |
+| --- | --- |
+| Cerca | Nomi o modelli separati da `;`. Una parola senza `*` o `?` corrisponde in qualsiasi punto del nome: `rel` trova `relazione-finale.txt`. Vuoto trova tutti i file. |
+| In | La cartella da cui partire |
+| Testo contenuto | Testo facoltativo che il file deve contenere. I file vengono letti a pezzi, come UTF-8 o UTF-16 |
+| Dimensione | Qualsiasi dimensione, Almeno o Al massimo, in byte, KB, MB o GB |
+| Modificato | Qualsiasi data, Oggi, Ultimi 7 giorni, Ultimi 30 giorni, Ultimo anno o Tra due date |
+| Sottocartelle | Cerca in tutto l'albero, o solo nella cartella stessa |
+| File nascosti | Include file e cartelle nascosti |
+| Dentro i pacchetti | Cerca anche dentro le app e gli altri pacchetti |
+| Distingui maiuscole e minuscole | Rende la ricerca del testo contenuto sensibile alle maiuscole |
+
+Fai clic su **Avvia ricerca**. L'elenco mostra nome, cartella, dimensione e data di ogni file man mano che viene trovato. **Esc** ferma una ricerca in corso, e chiude la finestra quando non ce n'è nessuna. Una ricerca si ferma dopo 20.000 risultati; se compare quel messaggio, restringila.
+
+Con i risultati:
+
+- **Vai al file** apre la cartella del file nel pannello attivo con il cursore sul file.
+- **Mostra nel pannello** trasforma tutti i risultati nell'elenco del pannello attivo. Da lì puoi copiarli, spostarli, comprimerli o eliminarli insieme con i soliti tasti.
+
+## 8. Integrazione con Git
+
+Dentro un repository git i pannelli mostrano lo stato di ogni file, e il menu **Git** aggiunge allo stage, confronta, fa commit e sincronizza. I comandi agiscono sul repository del pannello attivo e sui suoi file selezionati, o sul file sotto il cursore. Fuori da un repository sono disponibili solo Crea repository… e Clona repository…. Le funzioni Git richiedono `git` installato (sezione 12).
+
+### Che cosa mostrano i pannelli
+
+L'intestazione del pannello mostra il branch accanto al percorso, seguito da:
+
+- `↑n` – commit da inviare; `↓n` – commit da ricevere; `●n` – percorsi modificati.
+- Con una HEAD staccata compare l'identificativo breve del commit tra parentesi invece del branch.
+- Passandoci sopra con il mouse si leggono il percorso del repository, il branch remoto seguito e i conteggi a parole.
+
+La colonna **Git** contrassegna ogni file con le lettere di `git status`:
+
+| Segno | Significato |
+| --- | --- |
+| Lettera verde | Modifica in stage: M modificato, A aggiunto, D eliminato, R rinominato, C copiato, T tipo cambiato |
+| Lettera arancione | Lo stesso, non in stage. Un file può averle entrambe, per esempio M verde e M arancione |
+| `?` arancione | Non tracciato |
+| `U` rossa | In conflitto |
+| `●` su una cartella | Modifiche al suo interno: rosso con conflitti, arancione con modifiche non in stage, verde con sole modifiche in stage |
+| Nome attenuato | Ignorato da git |
+
+Passa con il mouse su un segno per leggerne il significato. I segni seguono il repository mentre cambia, anche per modifiche fatte fuori da Bifora. Impostazioni → Git li disattiva.
+
+![Un repository nel pannello sinistro con la colonna Git, e la cronologia di style.css nel pannello destro](images/it/git-panel.png)
+
+*A sinistra: la colonna Git e il branch nell'intestazione (main, 4 percorsi modificati). A destra: la cronologia di style.css, aperta con Ctrl+L.*
+
+### Stage e commit
+
+| Comando | Tasto | Che cosa fa |
+| --- | --- | --- |
+| Aggiungi allo stage | Ctrl+S | Aggiunge le modifiche dei file scelti. Una cartella vale per tutto ciò che contiene, file eliminati compresi |
+| Togli dallo stage | Ctrl+U | Toglie dall'indice i file scelti; i file stessi non vengono toccati |
+| Aggiungi tutto allo stage | – | Aggiunge allo stage ogni modifica del repository |
+| Commit… | Maiusc+Cmd+K | Fa il commit di ciò che è in stage |
+
+La finestra del commit indica il branch, conta i file in stage e quelli con modifiche non in stage, e chiede il messaggio. Spunta **Includi tutte le modifiche, anche i file nuovi** per aggiungere prima tutto allo stage.
+
+![La finestra del commit con il campo del messaggio e la casella Includi tutte le modifiche](images/it/git-commit.png)
+
+*La finestra del commit (il messaggio è un esempio).*
+
+### Vedere che cosa è cambiato
+
+- **Stato** (**Ctrl+T**) apre una finestra con ciò che dice `git status`: il branch, come sta rispetto al remote e ogni file modificato. Prima i conflitti, poi i file in stage, quelli non in stage e quelli non tracciati; sono elencati anche i file eliminati e rinominati. La finestra segue il repository finché resta aperta. **Vai al file** (o Invio) porta al file in un pannello; **Mostra nel pannello a fianco** passa l'intero elenco al pannello accanto a quello attivo.
+- **Mostra file modificati** (**Ctrl+G**) fa di tutti i file modificati del repository l'elenco del pannello attivo, per selezionarli, aggiungerli allo stage e confrontarli lì.
+- **Mostra differenze** (**Opzione+F3**) apre una finestra con le modifiche dall'ultimo commit, colorate come una patch: righe aggiunte in verde, righe tolte in rosso, parti in stage e non in stage separate. Sulla riga `..` riguarda tutta la cartella mostrata. Le patch molto lunghe vengono tagliate; per il resto usa `git diff` dalla riga di comando.
+
+![La finestra Stato con quattro file modificati](images/it/git-status.png)
+
+*La finestra Stato (Ctrl+T).*
+
+![La finestra delle differenze con le modifiche in stage, non in stage e non tracciate, a colori](images/it/git-diff.png)
+
+*La finestra delle differenze (Opzione+F3) sull'intero repository.*
+
+### Cronologia
+
+**Mostra cronologia** (**Ctrl+L**) elenca i commit nel pannello accanto a quello attivo, una riga per commit, fino ai 2.000 più recenti.
+
+- Con dei file selezionati, o il cursore su un file, è la loro cronologia; un singolo file viene seguito anche attraverso le rinomine.
+- Sulla riga `..` è la cronologia della cartella mostrata.
+- **Invio** su un commit apre i suoi file com'erano allora, come una cartella. **F5** copia fuori una vecchia versione; **Opzione+F3** mostra che cosa ha cambiato quel commit.
+
+I vecchi commit vengono conservati come archivi in cache, quindi una scheda lasciata dentro un commit si riapre all'avvio successivo. La cache si svuota dopo una settimana di inutilizzo.
+
+### Fetch, pull e push
+
+| Comando | Che cosa fa |
+| --- | --- |
+| Fetch | Scarica le novità dai remote senza toccare i tuoi file |
+| Pull | Scarica le novità e aggiorna il branch |
+| Push | Invia al remote i commit del branch |
+
+Durante l'esecuzione compare un foglio con un pulsante per interrompere; i messaggi di git finiscono nel pannello dell'output. Se il branch non segue un branch remoto e i remote sono più di uno, fai il primo push dalla riga di comando.
+
+### Branch, stash e remote
+
+Il sottomenu **Branch**, che si apre anche facendo clic sul branch nell'intestazione di un pannello, elenca i branch locali e quelli dei remote per passare dall'uno all'altro, più **Nuovo branch…** ed **Elimina branch**. Eliminare un branch con commit che non stanno in nessun altro branch chiede una seconda conferma, con **Elimina comunque**. L'eliminazione è solo locale.
+
+Il sottomenu **Stash** mette da parte le modifiche e le riprende:
+
+- **Metti da parte le modifiche…** toglie dalla cartella ogni modifica, file nuovi compresi, e la conserva, con una descrizione facoltativa.
+- **Riprendi le ultime messe da parte** riporta le più recenti.
+- Ogni stash ha **Applica e conserva**, **Riprendi**, **Mostra differenze** ed **Elimina…**. Uno stash eliminato è perso.
+
+Il sottomenu **Remote** aggiunge un remote, ne cambia l'indirizzo o lo rimuove. Rimuovere un remote fa solo sì che il repository lo dimentichi.
+
+### Creare e clonare repository
+
+- **Crea repository…** trasforma in repository la cartella mostrata. I file restano come sono: Bifora aggiunge la cartella nascosta `.git` e, se manca, un `.gitignore` che esclude i file `.DS_Store` del Finder.
+- **Clona repository…** chiede un indirizzo, come `git@github.com:nome/progetto.git`, e lo clona in una nuova cartella dentro quella mostrata.
+- **Aggiungi a .gitignore** scrive i file e le cartelle scelti nel `.gitignore` del repository, come nomi esatti. Bifora avvisa se alcuni sono già tracciati: restano tracciati finché non esegui `git rm --cached` su di essi.
+
+## 9. Riga di comando e terminale
+
+La riga sotto i pannelli esegue i comandi in un vero `zsh`, nella cartella del pannello attivo. Invio esegue un comando dentro Bifora; Maiusc+Invio lo esegue in una finestra di terminale.
+
+### Scrivere un comando
+
+Non serve fare clic sulla riga di comando. Con **Scrivi nella riga di comando dai pannelli** attivo (menu Comandi, attivo per impostazione predefinita), ogni tasto stampabile premuto in un elenco di file va nella riga di comando, mentre l'elenco mantiene il focus. Spazio e i tasti di selezione del tastierino selezionano ancora i file finché la riga è vuota.
+
+| Tasto | Nell'elenco dei file, con del testo nella riga |
+| --- | --- |
+| Invio | Esegue il comando in Bifora |
+| Maiusc+Invio | Esegue il comando nel terminale scelto nelle Impostazioni |
+| Backspace | Cancella l'ultimo carattere |
+| Freccia sinistra / destra | Entra nella riga per modificarla |
+| Esc | Svuota la riga; con la riga vuota, nasconde il pannello dell'output |
+
+**Cmd+L** porta il focus nella riga. Lì Freccia su e Freccia giù scorrono i comandi precedenti, e Tab, o Esc con la riga vuota, torna all'elenco dei file.
+
+### Inserire nomi e percorsi
+
+| Comando | Tasto |
+| --- | --- |
+| Inserisci nome del file (sotto il cursore) | Ctrl+Invio |
+| Inserisci percorso del file (completo) | Ctrl+Maiusc+Invio |
+| Inserisci cartella corrente | Ctrl+P |
+
+I nomi con spazi o caratteri che la shell interpreterebbe vengono racchiusi tra apici singoli.
+
+### Come vengono eseguiti i comandi
+
+- zsh parte come shell di login interattiva, quindi `.zprofile` e `.zshrc` valgono: PATH, alias e funzioni funzionano come nel Terminale.
+- Pipe, caratteri jolly e variabili funzionano tutti. Dietro il comando non c'è un terminale: lo standard input è vuoto, e output ed errori arrivano insieme. Per i programmi interattivi come `vim`, `top` o `ssh` usa Maiusc+Invio.
+- Quando il comando termina, il pannello segue la shell nella cartella in cui è finita, quindi `cd`, `cd .. && make`, `pushd` o un salto di `zoxide` spostano il pannello.
+- Dentro un archivio, i comandi vengono eseguiti nella cartella che contiene l'archivio.
+- Si esegue un comando alla volta; **Ctrl+C** (Comandi → Interrompi comando) lo interrompe.
+
+### Il pannello dell'output
+
+Il pannello dell'output si apre quando un comando stampa qualcosa. Conserva l'output dei comandi precedenti, con il codice di uscita di ognuno e un pulsante per fermare quello in corso. Colori e sequenze di escape vengono tolti.
+
+![Il pannello dell'output sotto i pannelli con il risultato di du -sh](images/it/command-output.png)
+
+*Il pannello dell'output dopo aver eseguito `du -sh *` dalla riga di comando.*
+
+| Comando | Tasto |
+| --- | --- |
+| Mostra o nasconde l'output | Ctrl+O |
+| Nasconde l'output | Esc |
+| Cancella output | Cmd+K |
+
+### Finestre di terminale
+
+- **Maiusc+Invio** esegue la riga di comando in una nuova finestra di terminale, nella cartella del pannello attivo.
+- **Apri il Terminale qui** (**Opzione+Cmd+T**) apre un terminale in quella cartella.
+
+Entrambi usano il terminale scelto in Impostazioni → Terminale: Terminale, iTerm2, Ghostty, kitty, WezTerm o Alacritty se installati, oppure qualsiasi altra app scelta con **Altra applicazione…**. Un'app che Bifora non conosce riceve uno script da aprire, come quando lo si apre dal Finder. Se il terminale scelto viene disinstallato, si usa Terminale e le Impostazioni lo segnalano.
+
+## 10. Impostazioni
+
+Apri le Impostazioni con **Cmd+,** (Bifora → Impostazioni…). Hanno cinque sezioni, in ordine alfabetico nella lingua dell'interfaccia. Le modifiche valgono subito, tranne la lingua.
+
+### Formati
+
+Come vengono scritte date, numeri e dimensioni dei file, indipendentemente dalla lingua dell'interfaccia. La riga **Esempio** mostra il risultato.
+
+| Impostazione | Scelte |
+| --- | --- |
+| Date | Del sistema; 31/12/2026 23:59; 12/31/2026 11:59 PM; 2026-12-31 23:59; 31.12.2026 23:59; Personalizzato |
+| Modello (date personalizzate) | d giorno, M mese, y anno, H ora (h con AM/PM, a), m minuti, s secondi; per esempio `dd/MM/yyyy HH:mm` |
+| Numeri | Del sistema; 1.234,56; 1,234.56; 1 234,56; 1'234.56 |
+| Dimensioni dei file | Abbreviate (1,2 MB) o In byte (1.234.567) |
+
+![La sezione Formati della finestra Impostazioni](images/it/settings-formats.png)
+
+*Impostazioni → Formati.*
+
+### Git
+
+**Mostra lo stato di git nei pannelli** attiva o disattiva il branch nell'intestazione del pannello, la colonna Git e l'attenuazione dei file ignorati. Se `git` manca, questa sezione lo segnala: lo installano Xcode e i Command Line Tools di Apple.
+
+### Lingua
+
+**Lingua** sceglie italiano, inglese o la lingua del sistema (inglese se il sistema non usa né l'una né l'altra). La nuova lingua si usa dal prossimo avvio; **Riavvia ora** riavvia subito Bifora.
+
+### Segnalibri
+
+L'elenco delle cartelle nei segnalibri, con le colonne Nome e Percorso. **Aggiungi…** sceglie una cartella; **Rimuovi**, **Sposta su** e **Sposta giù** modificano l'elenco. Lo stesso elenco si apre dalla stella di ogni pannello (Ctrl+D), e Cmd+D aggiunge la cartella del pannello attivo.
+
+### Terminale
+
+**Terminale** sceglie l'app usata da Maiusc+Invio nella riga di comando e da Apri il Terminale qui (Opzione+Cmd+T). Elenca i terminali conosciuti che sono installati, più **Altra applicazione…** per qualsiasi altra app (sezione 9).
+
+### Altre preferenze
+
+Alcune scelte stanno nei menu invece che nelle Impostazioni, e vengono ricordate anch'esse:
+
+- **Comandi → Scrivi nella riga di comando dai pannelli** (attivo per impostazione predefinita).
+- **Vista → Mostra file nascosti** (Maiusc+Cmd+.).
+- **Vista → Mostra barra strumenti** e **Personalizza barra strumenti…**, per aggiungere, togliere e riordinare i pulsanti.
+- Ordinamento, schede, cartelle e dimensione della finestra, ripristinati per pannello e per scheda.
+
+## 11. Scorciatoie da tastiera
+
+Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti di Cursore, Apertura e Selezione agiscono sull'elenco di file che ha il focus; ogni altro comando è anche nei menu.
+
+| Area | Azione | Tasto |
+| --- | --- | --- |
+| Pannelli | Cambia pannello | Tab, Maiusc+Tab |
+| Pannelli | Scambia pannelli | Cmd+U |
+| Pannelli | Destinazione = origine | Cmd+E |
+| Pannelli | Aggiorna | F2, Cmd+R |
+| Pannelli | Mostra file nascosti | Maiusc+Cmd+. |
+| Pannelli | Ordina per nome / estensione / data / dimensione | Ctrl+F3 / F4 / F5 / F6 |
+| Cursore | Prima / ultima riga | Inizio / Fine |
+| Cursore | Pagina su / giù | Pag↑ / Pag↓ |
+| Apertura | Apri l'elemento | Invio |
+| Apertura | Entra in un'app o un pacchetto | Maiusc+Cmd+Freccia giù, Ctrl+Pag↓ |
+| Apertura | Cartella superiore | Backspace, Cmd+Freccia su, Ctrl+Pag↑ |
+| Vai | Indietro / Avanti | Opzione+Freccia sinistra / Opzione+Freccia destra |
+| Vai | Inizio | Maiusc+Cmd+H |
+| Vai | Scrivania | Maiusc+Cmd+D |
+| Vai | Documenti | Maiusc+Cmd+O |
+| Vai | Download | Opzione+Cmd+L |
+| Vai | Applicazioni | Opzione+Cmd+A |
+| Vai | Volumi | Maiusc+Cmd+C |
+| Vai | Radice del disco | Cmd+/ |
+| Vai | Vai alla cartella… | Maiusc+Cmd+G |
+| Vai | Luoghi del pannello sinistro / destro | Opzione+F1 / Opzione+F2 |
+| Vai | Segnalibri | Ctrl+D |
+| Vai | Aggiungi ai segnalibri | Cmd+D |
+| Schede | Nuova scheda | Cmd+T |
+| Schede | Apri cartella in una nuova scheda | Cmd+Invio |
+| Schede | Chiudi scheda | Cmd+W |
+| Schede | Chiudi le altre schede | Opzione+Cmd+W |
+| Schede | Scheda successiva / precedente | Ctrl+Tab / Ctrl+Maiusc+Tab |
+| Selezione | Seleziona e scendi | Ins |
+| Selezione | Seleziona e resta (e calcola la dimensione di una cartella) | Spazio |
+| Selezione | Seleziona e scendi / sali | Maiusc+Freccia giù / Maiusc+Freccia su |
+| Selezione | Seleziona gruppo… | + del tastierino, Cmd++ |
+| Selezione | Deseleziona gruppo… | − del tastierino, Cmd+− |
+| Selezione | Inverti selezione | \* del tastierino, Cmd+\* |
+| Selezione | Seleziona tutto / Deseleziona tutto | Cmd+A / Maiusc+Cmd+A |
+| File | Visualizza (Quick Look) | F3 |
+| File | Modifica | F4 |
+| File | Copia | F5 |
+| File | Sposta/Rinomina | F6 |
+| File | Rinomina sul posto | Maiusc+F6 |
+| File | Nuova cartella | F7 |
+| File | Sposta nel Cestino | F8, Canc, Cmd+Backspace |
+| File | Elimina definitivamente | Maiusc+F8, Maiusc+Canc |
+| File | Copia / incolla file tramite gli appunti | Cmd+C / Cmd+V |
+| File | Copia percorso | Opzione+Cmd+C |
+| File | Mostra nel Finder | Maiusc+Cmd+R |
+| Archivi | Comprimi | Opzione+F5 |
+| Archivi | Estrai | Opzione+F9 |
+| Operazioni | Esegui in secondo piano (in una finestra) | Opzione+Invio |
+| Operazioni | Operazioni in corso | Opzione+Cmd+O |
+| Ricerca | Cerca file | Cmd+F, Opzione+F7 |
+| Riga di comando | Porta il focus nella riga di comando | Cmd+L |
+| Riga di comando | Esegui in Bifora / nel terminale | Invio / Maiusc+Invio |
+| Riga di comando | Inserisci nome / percorso completo del file | Ctrl+Invio / Ctrl+Maiusc+Invio |
+| Riga di comando | Inserisci cartella corrente | Ctrl+P |
+| Riga di comando | Interrompi il comando | Ctrl+C |
+| Riga di comando | Mostra o nasconde l'output | Ctrl+O |
+| Riga di comando | Cancella output | Cmd+K |
+| Riga di comando | Svuota la riga, poi nasconde l'output | Esc |
+| Riga di comando | Apri il Terminale qui | Opzione+Cmd+T |
+| Git | Aggiungi allo stage / Togli dallo stage | Ctrl+S / Ctrl+U |
+| Git | Commit… | Maiusc+Cmd+K |
+| Git | Finestra dello stato | Ctrl+T |
+| Git | Mostra differenze | Opzione+F3 |
+| Git | Mostra file modificati | Ctrl+G |
+| Git | Mostra cronologia | Ctrl+L |
+| App | Impostazioni | Cmd+, |
+| App | Contrai | Cmd+M |
+| App | Nascondi Bifora / Nascondi altre | Cmd+H / Opzione+Cmd+H |
+| App | Esci | Cmd+Q |
+
+Su una tastiera Mac i cui tasti funzione hanno altre etichette, tieni premuto **fn** per usare F1–F12, oppure attiva "Usa i tasti F1, F2 ecc. come tasti funzione standard" in Impostazioni di Sistema → Tastiera. Senza tastierino numerico usa Cmd++, Cmd+− e Cmd+\* per la selezione per gruppi. La maggior parte delle tastiere Mac non ha il tasto Ins: per selezionare usa Spazio o Maiusc+Freccia giù.
+
+## 12. Risoluzione dei problemi e domande frequenti
+
+La maggior parte dei problemi viene dai permessi di macOS, da `git` mancante o da un limite che Bifora pone di proposito. Cerca il sintomo qui sotto.
+
+| Sintomo | Causa | Che cosa fare |
+| --- | --- | --- |
+| macOS chiede di nuovo l'accesso a Scrivania, Documenti o rete locale | L'app è stata ricompilata e la sua firma ad hoc è cambiata | Concedi di nuovo l'accesso. Succede dopo ogni ricompilazione |
+| Una cartella appare vuota o non si apre | La protezione della privacy di macOS ha negato l'accesso | Consentilo in Impostazioni di Sistema → Privacy e sicurezza → File e cartelle (o Accesso completo al disco) |
+| Il menu Git è disattivato | Il pannello attivo non è dentro un repository | Entra nel repository, oppure usa Crea repository… / Clona repository… |
+| Non compaiono il branch né la colonna Git | `git` non è installato, o l'opzione è disattivata | Installa Xcode o i Command Line Tools (`xcode-select --install`), poi controlla Impostazioni → Git |
+| F8 chiede di eliminare definitivamente | Il volume non ha un Cestino, come la maggior parte delle condivisioni di rete | Conferma solo se sei sicuro; altrimenti annulla e copia prima i file altrove |
+| Rinomina, elimina o nuova cartella vengono rifiutate dentro un archivio | Gli archivi sono di sola lettura | Estrai, modifica e comprimi di nuovo |
+| "formato non supportato" durante la compressione | Quell'estensione non si può scrivere | Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z |
+| Un programma interattivo (vim, top, ssh) si blocca o non stampa nulla | La riga di comando non ha un terminale e ha l'input vuoto | Premi Ctrl+C, poi eseguilo con Maiusc+Invio |
+| Un comando non fa nulla con Invio | Un altro comando è ancora in corso | Aspetta, o fermalo con Ctrl+C |
+| Maiusc+Invio apre Terminale e non il tuo terminale | Il terminale scelto non è più installato | Scegline un altro in Impostazioni → Terminale |
+| "Mostrati i primi 20000 risultati" | La ricerca ha raggiunto il limite | Restringi nome, cartella, dimensione o data |
+| La cronologia mostra "I 2000 commit più recenti" | La cronologia elenca al massimo 2.000 commit | Per quelli più vecchi usa `git log` dalla riga di comando |
+| Una differenza termina con "il resto è stato tagliato" | Le patch molto lunghe vengono tagliate per mantenere reattiva la finestra | Esegui `git diff` dalla riga di comando |
+| Il push fallisce: "invialo la prima volta dalla riga di comando" | Il branch non segue un branch remoto e i remote sono più di uno | Esegui una volta `git push -u <remote> <branch>` |
+| Una copia si ferma con un errore a metà | Il disco è pieno o una condivisione è scomparsa | Libera spazio o ricollegati, poi copia di nuovo; scegli Salta tutti per i file già presenti |
+| La lingua non è cambiata | Vale dal prossimo avvio | Fai clic su Riavvia ora in Impostazioni → Lingua |
+| Uscendo, Bifora chiede delle operazioni in corso | Ci sono ancora operazioni in secondo piano | Aspetta, o scegli Interrompi ed esci; il lavoro già fatto resta |
+
+### Domande frequenti
+
+**Posso annullare una copia, uno spostamento o un'eliminazione?** No. Preferisci F8 (Cestino) a Maiusc+F8, che non si può annullare.
+
+**Dove sono salvate le impostazioni?** Nel dominio di preferenze `it.santin.Bifora`. Per farne una copia o azzerare Bifora usa `defaults export it.santin.Bifora copia.plist` e `defaults delete it.santin.Bifora` mentre l'app non è in esecuzione.
+
+**Perché F4 apre l'editor sbagliato?** F4 usa l'app predefinita per il testo semplice. Cambiala nel Finder con Ottieni informazioni → Apri con → Modifica tutto su un file `.txt`.
+
+**Posso sfogliare un commit come una cartella?** Sì. Ctrl+L mostra la cronologia nell'altro pannello; Invio su un commit apre i suoi file com'erano allora.
