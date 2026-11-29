@@ -4,6 +4,24 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## 0.6.6 — 2026-11-29
+
+- **A real terminal under the panels**: the command line types into your
+  own `zsh`, kept open, where `vi`, `top`, `less` and `sudo` work. A `cd`
+  in the shell moves the panel and moving the panel takes the shell along;
+  a program that keeps running gets the keyboard and gives it back. Ctrl+O
+  shows it, Ctrl+Option+O (or the zoom button) in the whole window, and on
+  a server or in a container it is a shell there (`ssh`, `docker exec`).
+- **Detach the terminal** into a window of its own; another shell starts
+  under the panels.
+- **Terminal or command output**, in Settings → Terminal: the command line
+  can still run each line on its own with its output and exit code, as
+  before; Ctrl+O shows the one chosen, Ctrl+Shift+O the other.
+- **Help → Acknowledgements**: the licences of Sparkle, SwiftTerm and
+  Solarized, also in `THIRD-PARTY-NOTICES.md`.
+- Fixed: Markdown laid out in the viewer did not wrap its paragraphs when
+  Wrap was off.
+
 ## 0.6.5 — 2026-11-29
 
 - **The SFTP Servers window** (Ctrl+Cmd+K): servers kept by name, in
