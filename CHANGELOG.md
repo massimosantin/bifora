@@ -4,6 +4,23 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## 0.6.5 — 2026-11-29
+
+- **The SFTP Servers window** (Ctrl+Cmd+K): servers kept by name, in
+  groups, each with its user, port, start folder, an SSH key of its own,
+  notes and its password in the Keychain; the servers used lately and the
+  hosts of `~/.ssh/config` with them. The locations dropdown and the Dock
+  menu list the saved servers by name.
+- **Servers with no SFTP** (routers, NAS boxes, devices with Dropbear or
+  BusyBox) open through their shell: `ls`, `cat`, `mkdir`, `mv`, `rm` over
+  the same connection, nothing to install.
+- **The command line on a server or in a container** runs there, in the
+  panel's folder, and a `cd` moves the panel; Shift+Return and Open
+  Terminal Here open `ssh` (or `docker exec`) in the terminal. On a server
+  that offers only SFTP it is dimmed.
+- Fixed: the output pane showed its first lines, not the last, when it
+  opened or grew after a command.
+
 ## 0.6.4 — 2026-11-29
 
 - **Markdown as it reads** in the viewer's Formatted mode (Cmd+3):
