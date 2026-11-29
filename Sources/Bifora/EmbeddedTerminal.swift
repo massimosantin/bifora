@@ -181,7 +181,7 @@ final class TerminalPane: NSView {
         closeButton.refusesFirstResponder = true
         closeButton.target = self
         closeButton.action = #selector(closeClicked(_:))
-        closeButton.toolTip = L("Nasconde il terminale (⌃O)")
+        closeButton.toolTip = L("Nascondi il terminale")
         for (button, symbol, tip, action) in [
             (zoomButton, "arrow.up.left.and.arrow.down.right", L("Terminale a tutta finestra, e ritorno (⌃⌥O)"), #selector(zoomClicked(_:))),
             (detachButton, "arrow.up.right.square", L("Sposta questa shell in una finestra sua; qui ne parte un'altra"), #selector(detachClicked(_:))),

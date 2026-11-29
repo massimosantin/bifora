@@ -288,6 +288,13 @@ public final class DockerConnection: RemoteFileSystem, @unchecked Sendable {
 
     public var acceptsCommands: Bool? { tool != nil }
 
+    public func scriptLaunch() -> RemoteLaunch? {
+        guard let tool else { return nil }
+        let path = DockerTool.candidateFolders(path: ProcessInfo.processInfo.environment["PATH"],
+                                               home: FileManager.default.homeDirectoryForCurrentUser).joined(separator: ":")
+        return RemoteLaunch(executable: tool, arguments: ["exec", "-i", name, "sh", "-s"], environment: ["PATH": path])
+    }
+
     /// `exec -it` in the folder, with bash when the container has it.
     public func terminalLaunch(folder: String, command: String) -> RemoteLaunch {
         let shell = "if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi"

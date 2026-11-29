@@ -782,9 +782,18 @@ Non serve fare clic sulla riga di comando. Con **Scrivi nella riga di comando da
 
 I nomi con spazi o caratteri che la shell interpreterebbe vengono racchiusi tra apici singoli.
 
+### Terminale o output dei comandi
+
+La riga di comando lavora in uno di due modi, scelto in Impostazioni → Terminale → **Riga di comando**:
+
+- **Nel terminale integrato** (il predefinito): la riga viene scritta in una vera shell sotto i pannelli, tenuta aperta, dove funzionano i programmi interattivi. Vedi *Il terminale* qui sotto.
+- **Nell'output dei comandi**: ogni riga viene eseguita per conto suo, da una `zsh` a parte, e il suo output va nel pannello dell'output con il codice di uscita. Vedi *L'output dei comandi* qui sotto.
+
+Entrambi i pannelli ci sono sempre: **Ctrl+O** mostra o nasconde quello in cui scrive la riga di comando, **Ctrl+Maiusc+O** l'altro (le voci del menu spostano i loro tasti quando la scelta cambia). I comandi di progetto e i comandi personali usano sempre il pannello dell'output.
+
 ### Il terminale
 
-La riga di comando scrive in un vero terminale sotto i pannelli: la tua `zsh`, avviata una volta e tenuta aperta, con i tuoi `.zprofile` e `.zshrc`, il tuo prompt, gli alias, la cronologia e i colori. Funzionano i programmi che occupano lo schermo o fanno domande: `vi`, `top`, `less`, `htop`, `git commit` che apre il tuo editor, `sudo` che chiede la password.
+Con il terminale integrato scelto, la riga di comando scrive in un vero terminale sotto i pannelli: la tua `zsh`, avviata una volta e tenuta aperta, con i tuoi `.zprofile` e `.zshrc`, il tuo prompt, gli alias, la cronologia e i colori. Funzionano i programmi che occupano lo schermo o fanno domande: `vi`, `top`, `less`, `htop`, `git commit` che apre il tuo editor, `sudo` che chiede la password.
 
 - **Invio** sulla riga di comando scrive la riga nel terminale, che si apre sotto i pannelli. Un comando che finisce subito lascia la tastiera ai pannelli; uno ancora in corso dopo mezzo secondo (`vi`, `top`, una domanda) riceve la tastiera, e la restituisce ai pannelli quando finisce. I pannelli vengono riletti quando la shell torna al prompt.
 - Se nel terminale sta ancora girando un programma, Invio emette un suono, tiene la riga e dà la tastiera al terminale.
@@ -796,7 +805,7 @@ La riga di comando scrive in un vero terminale sotto i pannelli: la tua `zsh`, a
 
 | Comando | Tasto |
 | --- | --- |
-| Mostra o nasconde il terminale, con la tastiera | Ctrl+O |
+| Mostra o nasconde il terminale, con la tastiera | Ctrl+O (Ctrl+Maiusc+O con l'output dei comandi scelto) |
 | Torna ai pannelli, dal prompt | Ctrl+O |
 | Tastiera al terminale, o di nuovo ai pannelli, qualunque cosa giri | Ctrl+Cmd+O |
 | Terminale a tutta finestra (pannelli nascosti), e ritorno | Ctrl+Opzione+O, o il pulsante di zoom della sua barra |
@@ -811,15 +820,29 @@ Il font è quello della riga di comando, e i colori quelli dell'output del tema 
 
 Quando il pannello attivo è su un server SFTP o in un contenitore, il terminale mostra invece una shell lì: `ssh` con un terminale sul collegamento che il pannello ha già, avviata nella cartella del pannello (per un contenitore, `docker exec -it`, con bash se c'è). Ogni posto tiene la sua shell finché gira, e il terminale mostra quella del pannello attivo. Bifora non può sapere quando una shell su un server aspetta al prompt, quindi una riga mandata lì dà subito la tastiera al terminale, e il pannello non segue un `cd` fatto lì.
 
-Un server che offre solo SFTP, senza shell, non accetta comandi: la riga di comando è disattivata e lo dice, e il terminale mostra la shell di questo Mac. Torna attiva appena il pannello attivo è altrove.
+Un server che offre solo SFTP, senza shell, non accetta comandi, in nessuno dei due modi: la riga di comando è disattivata e lo dice, e il terminale mostra la shell di questo Mac. Torna attiva appena il pannello attivo è altrove.
 
 ### L'output dei comandi
 
-I comandi di progetto e i comandi personali girano ancora fuori dal terminale, con l'output in un pannello a parte che conserva l'output dei comandi precedenti, il codice di uscita di ognuno e un pulsante per fermare quello in corso; si apre da solo quando stampano qualcosa.
+Con l'output dei comandi scelto, ogni riga della riga di comando viene eseguita per conto suo:
+
+- zsh parte come shell di login interattiva, quindi `.zprofile` e `.zshrc` valgono: PATH, alias e funzioni funzionano come nel Terminale.
+- Pipe, caratteri jolly e variabili funzionano tutti. Dietro il comando non c'è un terminale: lo standard input è vuoto, e output ed errori arrivano insieme. Per i programmi interattivi come `vim`, `top` o `ssh` usa Maiusc+Invio, o passa al terminale integrato.
+- Quando il comando termina, il pannello segue la shell nella cartella in cui è finita, quindi `cd`, `cd .. && make`, `pushd` o un salto di `zoxide` spostano il pannello.
+- Dentro un archivio, i comandi vengono eseguiti nella cartella che contiene l'archivio.
+- Si esegue un comando alla volta; **Ctrl+C** (Comandi → Interrompi comando) lo interrompe.
+- Su un server SFTP o in un contenitore il comando viene eseguito lì, con `sh` nella cartella del pannello, sul collegamento che il pannello ha già (per un contenitore, con `docker exec`); un `cd` sposta il pannello sul server. Gli alias della tua shell di login lì non valgono, perché il comando lo esegue `sh`. Interrompi chiude il collegamento del comando; un programma sul server che non scrive nulla può continuare finché non termina.
+
+Il pannello dell'output, dove scrivono anche i comandi di progetto e i comandi personali, conserva l'output dei comandi precedenti, con il codice di uscita di ognuno e un pulsante per fermare quello in corso. Colori e sequenze di escape vengono tolti. Mostra le ultime righe man mano che arrivano, anche dopo che si apre o si ingrandisce; scorrere indietro per leggere lo ferma, e scorrere fino in fondo lo fa ripartire.
+
+![Il pannello dell'output sotto i pannelli con il risultato di du -sh](images/it/command-output.png)
+
+*Il pannello dell'output dopo aver eseguito `du -sh *` dalla riga di comando.*
 
 | Comando | Tasto |
 | --- | --- |
-| Mostra o nasconde l'output | Ctrl+Maiusc+O |
+| Mostra o nasconde l'output | Ctrl+O con l'output dei comandi scelto, altrimenti Ctrl+Maiusc+O |
+| Nasconde l'output | Esc |
 | Cancella output | Cmd+K |
 | Interrompe il comando | Ctrl+C |
 
@@ -1040,7 +1063,7 @@ Bifora mette ogni valore tra virgolette per la shell, quindi scrivi i segnaposto
 
 Un comando si esegue:
 
-- **Nel pannello dei comandi**, come la riga di comando;
+- **Nel pannello dell'output dei comandi**;
 - **Nel Terminale**, per i programmi che fanno domande;
 - **In secondo piano**, senza vederlo: la riga di stato dice quando ha finito, e se non riesce un messaggio mostra la fine del suo output.
 

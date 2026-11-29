@@ -21,6 +21,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Updates.shared.start()
         AppTheme.shared.applyMode()
         NSApp.mainMenu = MainMenu.build()
+        MainMenu.applyCommandLineMode()
+        NotificationCenter.default.addObserver(forName: Preferences.commandLineModeDidChange, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { MainMenu.applyCommandLineMode() }
+        }
         let controller = MainWindowController()
         mainWindowController = controller
         controller.showWindow(nil)

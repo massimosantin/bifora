@@ -778,9 +778,18 @@ You do not need to click the command line. With **Type into the Command Line fro
 
 Names with spaces or characters the shell would interpret are wrapped in single quotes.
 
+### Terminal or command output
+
+The command line works in one of two ways, chosen in Settings → Terminal → **Command line**:
+
+- **In the built-in terminal** (the default): the line is typed into a real shell under the panels, kept open, where interactive programs work. See *The terminal* below.
+- **In the command output**: each line runs on its own, as a separate `zsh`, and its output goes to the output pane with its exit code. See *The command output* below.
+
+Both panes are always there: **Ctrl+O** shows or hides the one the command line writes into, **Ctrl+Shift+O** the other one (the menu items move their keys when the choice changes). The project commands and your own commands always use the output pane.
+
 ### The terminal
 
-The command line types into a real terminal under the panels: your `zsh`, started once and kept open, with your `.zprofile` and `.zshrc`, your prompt, aliases, history and colours. Programs that take the whole screen or ask questions work in it: `vi`, `top`, `less`, `htop`, `git commit` opening your editor, `sudo` asking for your password.
+With the built-in terminal chosen, the command line types into a real terminal under the panels: your `zsh`, started once and kept open, with your `.zprofile` and `.zshrc`, your prompt, aliases, history and colours. Programs that take the whole screen or ask questions work in it: `vi`, `top`, `less`, `htop`, `git commit` opening your editor, `sudo` asking for your password.
 
 - **Return** on the command line types the line into the terminal, which opens under the panels. A command that ends at once leaves the keyboard in the panels; one still running after half a second (`vi`, `top`, a question) gets the keyboard, and gives it back to the panels when it ends. The panels are read again when the shell is back at its prompt.
 - If a program is still running in the terminal, Return beeps, keeps the line and gives the keyboard to the terminal.
@@ -792,7 +801,7 @@ The command line types into a real terminal under the panels: your `zsh`, starte
 
 | Command | Key |
 | --- | --- |
-| Show or hide the terminal, with the keyboard | Ctrl+O |
+| Show or hide the terminal, with the keyboard | Ctrl+O (Ctrl+Shift+O with the command output chosen) |
 | Back to the panels, from the prompt | Ctrl+O |
 | Keyboard to the terminal, or back to the panels, whatever runs | Ctrl+Cmd+O |
 | Terminal in the whole window (panels hidden), and back | Ctrl+Option+O, or the zoom button of its bar |
@@ -807,15 +816,29 @@ The font is the one of the command line, and the colours those of the output of 
 
 When the active panel is on an SFTP server or in a container, the terminal shows a shell there instead: `ssh` with a terminal over the connection the panel already has, started in the panel's folder (for a container, `docker exec -it`, with bash when there is one). Each place keeps its own shell while it runs, and the terminal shows the one of the active panel. Bifora cannot tell when a shell on a server waits at its prompt, so a line sent there gives the keyboard to the terminal at once, and the panel does not follow a `cd` made there.
 
-A server that offers only SFTP, with no shell, takes no commands: the command line is dimmed and says so, and the terminal shows the shell of this Mac. It comes back as soon as the active panel is somewhere else.
+A server that offers only SFTP, with no shell, takes no commands, in either way: the command line is dimmed and says so, and the terminal shows the shell of this Mac. It comes back as soon as the active panel is somewhere else.
 
-### The output of commands
+### The command output
 
-The project commands and your own commands still run apart from the terminal, with their output in a pane of its own that keeps the output of earlier commands, the exit code of each and a button to stop the running one; it opens by itself when they print something.
+With the command output chosen, each line of the command line runs on its own:
+
+- zsh starts as a login, interactive shell, so `.zprofile` and `.zshrc` apply: your PATH, aliases and functions work as in Terminal.
+- Pipes, globbing and variables all work. There is no terminal behind the command: standard input is empty, and output and errors arrive together. Use Shift+Return, or switch to the built-in terminal, for interactive programs such as `vim`, `top` or `ssh`.
+- When the command ends, the panel follows the shell to the folder it ended in, so `cd`, `cd .. && make`, `pushd` or a `zoxide` jump move the panel.
+- Inside an archive, commands run in the folder that holds the archive.
+- One command runs at a time; **Ctrl+C** (Commands → Stop Command) interrupts it.
+- On an SFTP server or in a container the command runs there, with `sh` in the panel's folder, over the connection the panel already has (for a container, with `docker exec`); a `cd` moves the panel on the server. Your login shell's aliases do not apply there, since the command is run by `sh`. Stop closes the connection of the command; a program on the server that writes nothing may go on until it ends.
+
+The output pane, where also the project commands and your own commands write, keeps the output of earlier commands, with the exit code of each and a button to stop the running one. Colours and escape sequences are stripped. It shows the last lines as they come, also after it opens or grows; scrolling back to read stops that, and scrolling to the end starts it again.
+
+![The output pane under the panels showing the result of du -sh](images/en/command-output.png)
+
+*The output pane after running `du -sh *` from the command line.*
 
 | Command | Key |
 | --- | --- |
-| Show or hide the output | Ctrl+Shift+O |
+| Show or hide the output | Ctrl+O with the command output chosen, else Ctrl+Shift+O |
+| Hide the output | Esc |
 | Clear Output | Cmd+K |
 | Stop the command | Ctrl+C |
 
@@ -1036,7 +1059,7 @@ Bifora puts each value in quotes for the shell, so write the placeholders withou
 
 A command runs:
 
-- **In the command output pane**, like the command line;
+- **In the command output pane**;
 - **In the Terminal**, for programs that ask questions;
 - **In the background**, out of sight: the status line says when it is done, and a message shows the end of its output if it fails.
 

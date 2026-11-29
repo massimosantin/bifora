@@ -135,8 +135,8 @@ enum MainToolbar {
                        "sparkles", #selector(MainWindowController.launchAgent(_:))),
         ToolbarCommand("openTerminalHere", L("Terminale"), L("Apre il Terminale in questa cartella (⌥⌘T)"),
                        "terminal", #selector(MainWindowController.openTerminalHere(_:))),
-        ToolbarCommand("toggleConsole", L("Terminale"), L("Mostra o nasconde il terminale (⌃O)"),
-                       "rectangle.bottomthird.inset.filled", #selector(MainWindowController.toggleTerminal(_:))),
+        ToolbarCommand("toggleConsole", L("Terminale"), L("Mostra o nasconde il terminale o l'output, dove scrive la riga di comando (⌃O)"),
+                       "rectangle.bottomthird.inset.filled", #selector(MainWindowController.toggleCommandPane(_:))),
     ]
 
     /// The buttons of a fresh installation. File operations are left to the

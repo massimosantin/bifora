@@ -6,6 +6,23 @@ import BiforaCore
 /// button bar all share one implementation.
 @MainActor
 enum MainMenu {
+    /// Ctrl+O for the pane the command line writes into (the terminal or
+    /// the output), Ctrl+Shift+O for the other one.
+    static func applyCommandLineMode() {
+        let terminalFirst = Preferences.shared.commandLineMode == .terminal
+        func find(_ menu: NSMenu?, _ action: Selector) -> NSMenuItem? {
+            for item in menu?.items ?? [] {
+                if item.action == action { return item }
+                if let found = find(item.submenu, action) { return found }
+            }
+            return nil
+        }
+        let terminal = find(NSApp.mainMenu, #selector(MainWindowController.toggleTerminal(_:)))
+        let output = find(NSApp.mainMenu, #selector(MainWindowController.toggleConsole(_:)))
+        terminal?.keyEquivalentModifierMask = terminalFirst ? [.control] : [.control, .shift]
+        output?.keyEquivalentModifierMask = terminalFirst ? [.control, .shift] : [.control]
+    }
+
     static func build() -> NSMenu {
         let main = NSMenu()
         for menu in [appMenu(), fileMenu(), editMenu(), markMenu(), viewMenu(), panelsMenu(), toolsMenu(), commandsMenu(), gitMenu(), goMenu(), windowMenu(), helpMenu()] {

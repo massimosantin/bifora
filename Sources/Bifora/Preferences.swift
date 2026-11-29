@@ -18,6 +18,7 @@ final class Preferences {
     static let formatsDidChange = Notification.Name("Bifora.FormatsDidChange")
     /// Posted when the git state must be shown or hidden in the panels.
     static let gitDidChange = Notification.Name("Bifora.GitPreferenceDidChange")
+    static let commandLineModeDidChange = Notification.Name("Bifora.CommandLineModeDidChange")
     /// Posted when the columns of a side change; the side is the
     /// `PanelSide` raw value under `sideKey` in the user info.
     static let columnsDidChange = Notification.Name("Bifora.ColumnsDidChange")
@@ -37,6 +38,7 @@ final class Preferences {
         static let sizeStyle = "sizeStyle"
         static let showsGitStatus = "showsGitStatus"
         static let terminalApp = "terminalApp"
+        static let commandLineMode = "commandLineMode"
         static let permissionsStyle = "permissionsStyle"
         static let ownerStyle = "ownerStyle"
         static func columns(_ side: PanelSide) -> String { side.rawValue + "Columns" }
@@ -130,6 +132,25 @@ final class Preferences {
             } else {
                 defaults.set(newValue, forKey: Key.terminalApp)
             }
+        }
+    }
+
+    /// Where the command line runs its lines.
+    enum CommandLineMode: String {
+        /// Typed into the terminal under the panels, a real shell kept open.
+        case terminal
+        /// Each line run on its own, its output and exit code in the output
+        /// pane.
+        case output
+    }
+
+    /// The terminal unless the output was chosen.
+    var commandLineMode: CommandLineMode {
+        get { defaults.string(forKey: Key.commandLineMode).flatMap(CommandLineMode.init(rawValue:)) ?? .terminal }
+        set {
+            guard newValue != commandLineMode else { return }
+            defaults.set(newValue.rawValue, forKey: Key.commandLineMode)
+            NotificationCenter.default.post(name: Self.commandLineModeDidChange, object: self)
         }
     }
 

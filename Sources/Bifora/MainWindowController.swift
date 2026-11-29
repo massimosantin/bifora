@@ -90,7 +90,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     let functionKeyBar = FunctionKeyBar()
     private var consoleHidden: NSLayoutConstraint?
     private var consoleShown: NSLayoutConstraint?
-    private var runningCommand: ShellCommand?
+    private var runningCommand: ConsoleCommand?
     /// The command shown last in the output pane, for its Repeat.
     private var lastConsoleRun: (command: String, directory: URL)?
     #if DEBUG
@@ -164,6 +164,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
         NotificationCenter.default.addObserver(
             self, selector: #selector(formatsChanged(_:)), name: Preferences.formatsDidChange, object: nil)
+
+        NotificationCenter.default.addObserver(forName: Preferences.commandLineModeDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateCommandLine() }
+        }
 
         stateReady = true
         activate(activePane)
@@ -364,8 +368,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         commandLine.directory = Self.describe(remote)
         let accepts = RemoteSessions.shared.connection(for: remote).acceptsCommands != false
+        let output = Preferences.shared.commandLineMode == .output
         commandLine.setAvailable(accepts, placeholder: !accepts ? L("Questo server offre solo SFTP: niente comandi")
-                                 : remote.isContainer ? L("Comando nel contenitore") : L("Comando sul server"))
+            : remote.isContainer ? (output ? L("Comando sh nel contenitore") : L("Comando nel contenitore"))
+            : (output ? L("Comando sh sul server") : L("Comando sul server")))
     }
 
     /// A folder of a server as the command line and the output show it.
@@ -1104,8 +1110,23 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             remember(command)
             return
         }
+        // Each line on its own, its output in the output pane.
+        if Preferences.shared.commandLineMode == .output {
+            guard runningCommand == nil else {
+                NSSound.beep()
+                return
+            }
+            remember(command)
+            runInConsole(command, directory: panel.remote?.url ?? panel.workingDirectory, panel: panel)
+            return
+        }
         guard sendToTerminal(command) else { return }
         remember(command)
+    }
+
+    /// The toolbar's button: the pane the command line writes into.
+    @objc func toggleCommandPane(_ sender: Any?) {
+        if Preferences.shared.commandLineMode == .terminal { toggleTerminal(sender) } else { toggleConsole(sender) }
     }
 
     /// Runs a line in zsh in `directory`, the output in the console; when it
@@ -1116,6 +1137,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         lastConsoleRun = (command, directory)
+        if let location = RemoteLocation(url: directory) {
+            runRemotely(command, in: location, panel: panel)
+            return
+        }
         let shell = ShellCommand(command, directory: directory)
         shell.onOutput = { [weak self] text in
             // Synchronous on purpose: a command that floods the output is
@@ -1158,12 +1183,56 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         UserDefaults.standard.set(commandLine.history.entries, forKey: Defaults.commandHistory)
     }
 
+    /// A line run with sh in a folder of a server or container, through
+    /// the connection of the panel, its output in the output pane.
+    private func runRemotely(_ command: String, in location: RemoteLocation, panel: PanelViewController) {
+        let connection = RemoteSessions.shared.connection(for: location)
+        let remote = RemoteCommand(command: command, folder: location.path) {
+            try RemoteSessions.connect(connection)
+            guard let launch = connection.scriptLaunch() else {
+                throw SFTPError.failed(L("Questo server offre solo SFTP: niente comandi"))
+            }
+            return launch
+        }
+        remote.onOutput = { [weak self] text in
+            DispatchQueue.main.sync {
+                guard let self else { return }
+                self.console.append(TerminalText.plain(text))
+                self.setConsoleVisible(true)
+            }
+        }
+        remote.onExit = { [weak self] result in
+            DispatchQueue.main.async {
+                self?.commandFinished(remote, result: result, panel: panel, startedIn: location.url)
+            }
+        }
+        console.begin(command: command, directory: Self.describe(location))
+        runningCommand = remote
+        remote.start()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            if self?.runningCommand === remote { self?.setConsoleVisible(true) }
+        }
+    }
+
     private func commandFinished(
-        _ shell: ShellCommand, result: ShellCommand.Result, panel: PanelViewController, startedIn directory: URL
+        _ shell: ConsoleCommand, result: ShellCommand.Result, panel: PanelViewController, startedIn directory: URL
     ) {
         if runningCommand === shell { runningCommand = nil }
         console.finish(exitCode: result.exitCode, interrupted: result.wasTerminated)
         if result.exitCode != 0 { setConsoleVisible(true) }
+        if let location = RemoteLocation(url: directory) {
+            // Both panels read again first: on a server that is a new
+            // listing, which would cancel the move below.
+            leftPane.refreshAll()
+            rightPane.refreshAll()
+            // A cd on the server moves the panel there, if it is still on it.
+            if let final = result.directory?.path, final != location.path, panel.remote?.server == location.server {
+                var target = location
+                target.path = final
+                panel.navigate(to: target.url, presentErrors: false)
+            }
+            return
+        }
         if let final = result.directory, final.standardizedFileURL.path != directory.path {
             panel.navigate(to: final, presentErrors: false)
         }

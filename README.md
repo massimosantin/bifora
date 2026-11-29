@@ -66,7 +66,10 @@ from, and the measure of the two lights.
   there, `ssh` or `docker exec`, in the panel's folder; on a server that
   offers only SFTP the command line is dimmed. Shift+Return runs the
   command in a terminal window instead: Terminal, iTerm2, Ghostty, kitty,
-  WezTerm, Alacritty or another one chosen in the settings.
+  WezTerm, Alacritty or another one chosen in the settings. In Settings →
+  Terminal the command line can instead run each line on its own, its
+  output and exit code in a pane of output, as Bifora did before the
+  terminal (on a server, with `sh` over the panel's connection).
 - **Archives.** Zip, tar (with any compression), 7z and more open like
   folders. Pack with Option+F5, unpack with Option+F9. Zips protected by a
   password open too: Bifora asks for it once and remembers it until it

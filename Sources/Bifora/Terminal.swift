@@ -58,6 +58,7 @@ enum TerminalLauncher {
 
 /// Which terminal runs the commands sent to the terminal.
 final class TerminalSettingsViewController: SettingsSectionViewController {
+    private var modePopUp = NSPopUpButton()
     private var terminalPopUp = NSPopUpButton()
     private let missingNote = NSTextField(wrappingLabelWithString: "")
     /// The terminals in the order of the choices; "Other application…"
@@ -65,12 +66,16 @@ final class TerminalSettingsViewController: SettingsSectionViewController {
     private var choices: [TerminalApp] = []
 
     override func loadView() {
+        modePopUp = popUp([L("Nel terminale integrato"), L("Nell'output dei comandi")], action: #selector(modeChanged(_:)))
+        modePopUp.selectItem(at: Preferences.shared.commandLineMode == .terminal ? 0 : 1)
+        addRow(L("Riga di comando:"), modePopUp)
+        addRow(nil, note(L("Il terminale integrato è una shell vera sotto i pannelli, sempre aperta: vi, top e le domande funzionano, e un cd sposta il pannello. L'output dei comandi esegue ogni riga per conto suo e ne mostra l'output con il codice di uscita. Ctrl+O mostra quello scelto, Ctrl+Maiusc+O l'altro.")))
         terminalPopUp = popUp([], action: #selector(changed(_:)))
         missingNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         missingNote.textColor = .systemOrange
         missingNote.preferredMaxLayoutWidth = 360
 
-        addRow(L("Terminale:"), terminalPopUp)
+        addRow(L("Terminale esterno:"), terminalPopUp)
         addRow(nil, missingNote)
         addRow(nil, note(L("Esegue i comandi di «Esegui nel Terminale» (⇧↩ nella riga di comando) e apre «Apri il Terminale qui» (⌥⌘T). Un'applicazione che Bifora non conosce riceve lo script da aprire, come quando lo si apre dal Finder.")))
 
@@ -82,11 +87,15 @@ final class TerminalSettingsViewController: SettingsSectionViewController {
         commandNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         commandNote.textColor = .secondaryLabelColor
         commandNote.preferredMaxLayoutWidth = 360
-        addRow(L("Riga di comando:"), installButton)
+        addRow(L("Comando bifora:"), installButton)
         addRow(nil, commandNote)
         finishLayout(width: 560)
         reload()
         reloadCommand()
+    }
+
+    @objc private func modeChanged(_ sender: Any?) {
+        Preferences.shared.commandLineMode = modePopUp.indexOfSelectedItem == 0 ? .terminal : .output
     }
 
     // MARK: - The bifora command
