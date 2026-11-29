@@ -330,7 +330,7 @@ with Sparkle's `generate_keys`; the public half is `SUPublicEDKey` in
 `Resources/Info.plist`). To release:
 
 1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in
-   `Resources/Info.plist` and commit.
+   `Resources/Info.plist`, add the version to `CHANGELOG.md`, and commit.
 2. Run `Scripts/release.sh`: it builds the universal app, zips it as
    `build/Bifora-<version>-macOS.zip`, signs the zip with
    `sign_update` (macOS asks once to let it use the key in the Keychain) and
@@ -459,6 +459,7 @@ Every command is also in the menu bar, with its shortcut.
 | `Scripts/build-app.sh` | Builds the app bundle (`--universal` for Apple silicon and Intel). |
 | `Scripts/release.sh` | Builds, zips and signs a release and adds it to `appcast.xml`. |
 | `appcast.xml` | The versions installed copies can update to. |
+| `CHANGELOG.md` | What each release added. |
 | `Scripts/make-icon.sh` | Rebuilds `AppIcon.icns` after a change to the drawing. |
 
 Interface texts are written in Italian in the code and looked up in
@@ -490,7 +491,8 @@ build and how it should behave.
 
 ## Status
 
-This is a young project at version 0.6.3. It is usable day to day, but see
+This is a young project at version 0.6.3; [CHANGELOG.md](CHANGELOG.md)
+lists what each release added. It is usable day to day, but see
 the known limitations in [TESTING.md](TESTING.md#known-limitations) before
 trusting it with files that matter.
 

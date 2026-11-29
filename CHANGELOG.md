@@ -1,0 +1,108 @@
+# Changelog
+
+What each release of Bifora added, newest first. Every release is on
+[GitHub](https://github.com/massimosantin/bifora/releases), with the app,
+the manual in English and Italian, and fuller notes.
+
+## 0.6.3 — 2026-11-29
+
+- **Zip archives protected by a password open.** The names are listed
+  without the password; the first time a file has to come out (F5,
+  Option+F9, Return, F3, Quick Look) the password is asked, asked again
+  when wrong, and remembered for that archive until Bifora quits.
+- **Pack with Password…** (File → Archive) makes a zip encrypted with
+  AES-256. Only zips can be protected.
+- Fixed: extracting from a protected zip could leave Bifora waiting
+  forever, and a wrong password left files full of zeros.
+- Fixed: the fields of the password dialogs, of the passphrase of an SFTP
+  key and of Open Docker Container had no width and could not be used.
+
+## 0.6.2 — 2026-11-29
+
+- **Settings → Appearance in four pages**: Theme, Colours, Name Colours,
+  Fonts, each with its preview, instead of one very tall page.
+
+## 0.6.1 — 2026-11-29
+
+- Colours and name rules can be changed on any theme: the first change to
+  a ready-made one makes a copy "(custom)" and uses it.
+- The colour lists say what they are for, with Light and Dark heads; a new
+  name rule gets a colour that reads on the theme's background.
+- The viewer's font size is on the Appearance page.
+
+## 0.6.0 — 2026-11-29
+
+- **Settings → Appearance**, with a live preview.
+- **Light or dark** for Bifora alone, or as the system is.
+- **Themes of colours** for the panels, the bar above them, the Git
+  letters, the command line, the output and the viewer: System, Classic
+  Blue, Solarized and High Contrast, each light and dark.
+- **Your own themes**: change any colour, light and dark; rename, delete,
+  export and import them as JSON.
+- **Colours for names by kind**, with patterns such as `*.zip;*.7z`.
+- **Fonts** for the panels (the rows follow), the command line and the
+  viewer.
+
+## 0.5.3 — 2026-11-29
+
+- **The Dock icon's menu**: what is going on (operations in the background,
+  the repository of the active panel), what can be opened (a new Bifora
+  window, a new tab on either side, the folder of the front Finder window)
+  and where to go (recent folders, bookmarks, places, disks, SFTP servers,
+  containers, Go to Folder). Folders open in the active panel, with Option
+  in the other one.
+- **Owner and group in Change Attributes** (Cmd+I); another user, or a
+  group you are not in, asks for an administrator's password.
+
+## 0.5.2 — 2026-11-29
+
+- **Drag tabs** along their bar to reorder them, or onto the other panel's
+  bar to move them there (with Option, to copy them).
+
+## 0.5.1 — 2026-11-29
+
+- Fixed: the `bifora` command, run through its link, wrote in Italian
+  whatever the language of the app.
+
+## 0.5.0 — 2026-11-29
+
+- **Automatic updates** with Sparkle: Bifora → Check for Updates, and
+  checks by itself once allowed; each version is signed.
+- **Merge conflicts** resolved one conflict at a time, ours and theirs side
+  by side (Git → Resolve Conflict…).
+- **Compare with a branch or commit**: the files that differ, and the
+  folder as it was there in the other panel.
+- **Docker and Podman containers** in a panel, like an SFTP server.
+- **Quick filter** (Option+Cmd+F), **quick view** in the other panel
+  (Ctrl+Q), **recent folders** (Option+Down).
+- **Change Attributes** (Cmd+I): dates, permissions and Finder tags.
+- **Spotlight** in Find Files, in the folder or on the whole Mac.
+
+## 0.4.0 — 2026-11-28
+
+- **The `bifora` command**: opens folders of the terminal in Bifora
+  (`bifora -l`, `-r`, a file at a line, a comparison of two files).
+- **Menus in order**: File, Panels, Tools, Commands, and a Help menu with
+  the manual and the keyboard shortcuts.
+- **Right-click menus** on files, folders, the path, the branch, tabs, the
+  command line, the output, commits, the viewer and the search windows.
+- **New File** (Shift+F4) and **Reopen Closed Tab** (Shift+Cmd+T).
+
+## 0.3.0 — 2026-11-28
+
+- **For developers**: the built-in viewer with syntax colours and file
+  comparison; your editor on F4; Search in Files and Go to File; Git
+  worktrees and recent changes highlighted.
+- **For agents**: Copy as Context, Launch Agent Here, Bifora as an MCP
+  server, and a warning before secrets leave the Mac.
+- **SFTP panels**, **disk space** (folder sizes, What Takes Space, Clean Up
+  Build Folders), **project commands**, **your own commands**,
+  multi-rename, checksums, links and the executable bit.
+
+## 0.2.0 — 2026-11-28
+
+The first release: two panels with tabs; keyboard first with a row of
+function keys; a command line running `zsh`; archives opened like folders;
+operations in the background; columns of your choice; Compare and
+Synchronize Folders; Find Files; locations and bookmarks; Git in the
+panels, from status to push; English and Italian.
