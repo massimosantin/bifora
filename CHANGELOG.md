@@ -4,6 +4,13 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## 0.6.4 — 2026-11-29
+
+- **Markdown as it reads** in the viewer's Formatted mode (Cmd+3):
+  headings, bold and italic, lists, quotes, code, tables and links that
+  open in the browser, in the colours of the theme.
+- The README says who Bifora is for and where it comes from.
+
 ## 0.6.3 — 2026-11-29
 
 - **Zip archives protected by a password open.** The names are listed
