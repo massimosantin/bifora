@@ -68,10 +68,10 @@ final class AppTheme {
     }
 
     /// A copy of `theme` the user can change, with a free name.
-    func duplicate(_ theme: Theme) -> Theme {
+    func duplicate(_ theme: Theme, name: String? = nil) -> Theme {
         var copy = theme
         copy.id = UUID().uuidString
-        copy.name = ThemeLibrary.uniqueName(L("%@ (copia)", theme.name), among: allThemes)
+        copy.name = ThemeLibrary.uniqueName(name ?? L("%@ (copia)", theme.name), among: allThemes)
         save(copy)
         return copy
     }
