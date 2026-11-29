@@ -8,6 +8,15 @@
         <description>Versions of Bifora</description>
         <language>en</language>
         <item>
+            <title>Bifora 0.6.4</title>
+            <pubDate>Sun, 29 Nov 2026 12:07:32 +0000</pubDate>
+            <sparkle:version>13</sparkle:version>
+            <sparkle:shortVersionString>0.6.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:releaseNotesLink>https://github.com/massimosantin/bifora/releases/tag/v0.6.4</sparkle:releaseNotesLink>
+            <enclosure url="https://github.com/massimosantin/bifora/releases/download/v0.6.4/Bifora-0.6.4-macOS.zip" type="application/octet-stream" sparkle:edSignature="l/Q9zrcztoA9nX3AM8w3SKVsRA5v1VA4G/T+Ef9VENQxyxxBfZLY21DlNh3g+HjZ5z5zfhgIi7mUujKSBQzKDA==" length="11073559"/>
+        </item>
+        <item>
             <title>Bifora 0.6.3</title>
             <pubDate>Sun, 29 Nov 2026 03:17:17 +0000</pubDate>
             <sparkle:version>12</sparkle:version>
