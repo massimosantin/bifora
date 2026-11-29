@@ -92,6 +92,8 @@ Ogni pannello può contenere più schede. Una scheda ricorda la propria cartella
 | Riapri l'ultima scheda chiusa | Maiusc+Cmd+T |
 | Scheda successiva / precedente | Ctrl+Tab / Ctrl+Maiusc+Tab |
 
+Trascina una scheda lungo la barra per metterla in un altro punto fra le schede; una linea mostra dove andrà. Lasciala sulla barra delle schede dell'altro pannello per spostarla lì, in quel punto, con la sua cartella e il suo ordinamento; tieni premuto **Opzione** mentre la lasci per copiarla invece. L'unica scheda di un pannello viene sempre copiata, perché un pannello ne tiene sempre una.
+
 Con il tasto destro su una scheda puoi duplicarla, aprirla o spostarla nell'altro pannello, copiarne il percorso, chiuderla, chiudere le altre o quelle alla sua destra, o riaprire l'ultima chiusa. Schede, cartelle e disposizione della finestra tornano all'avvio successivo.
 
 ### Menu

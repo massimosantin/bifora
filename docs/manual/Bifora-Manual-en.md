@@ -88,6 +88,8 @@ Each panel can hold several tabs. A tab keeps its own folder, cursor, marks, sor
 | Reopen the tab closed last | Shift+Cmd+T |
 | Next / previous tab | Ctrl+Tab / Ctrl+Shift+Tab |
 
+Drag a tab along the bar to put it elsewhere among the tabs; a line shows where it will go. Drop it on the tab bar of the other panel to move it there, at that place, with its folder and sort order; hold **Option** while dropping to copy it instead. The only tab of a panel is always copied, since a panel always keeps one.
+
 Right-click a tab to duplicate it, open or move it to the other panel, copy its path, close it, close the others or those to its right, or reopen the one closed last. Tabs, folders and the window layout come back at the next launch.
 
 ### Menus

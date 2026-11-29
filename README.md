@@ -38,8 +38,9 @@ from, and the measure of the two lights.
 ## Features
 
 - **Two panels with tabs.** Each tab keeps its own folder, cursor, selection,
-  sort order and history. Tabs, folders and window layout are restored at the
-  next launch.
+  sort order and history. Drag a tab along its bar to reorder the tabs, or
+  onto the other panel's to move it there (with Option, to copy it). Tabs,
+  folders and window layout are restored at the next launch.
 - **Keyboard first.** F3 view, F4 edit, F5 copy, F6 move, F7 new folder, F8
   trash (where there is no Trash, as on network shares, it asks before
   deleting for good); Insert and Space to mark files; `+`, `-`, `*` on the

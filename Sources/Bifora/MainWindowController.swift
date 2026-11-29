@@ -252,6 +252,31 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         activate(target)
     }
 
+    /// A tab dragged onto the other pane's tab bar: opened there where it
+    /// was dropped, and closed where it was unless copied (the last tab of
+    /// a pane is always copied: a pane is never left without one).
+    func pane(_ pane: PaneController, receivedTabFrom bar: TabBarView, index: Int, at position: Int, copy: Bool) {
+        guard let source = [leftPane, rightPane].first(where: { $0.owns(bar) }), source !== pane,
+              let state = source.tabState(index) else { return }
+        pane.insertTab(at: state.url, sort: state.sort, position: position)
+        if !copy, source.canCloseTab { source.closeTab(index) }
+        activate(pane)
+    }
+
+    #if DEBUG
+    /// `tabDrop:left:2:0` drops the third tab of the left bar before the
+    /// first of the same bar; `tabDrop:left:0:1:right:copy` onto the right
+    /// bar, copied. Then prints the tabs of both panes.
+    func debugDropTab(_ fields: [String]) -> String {
+        func pane(_ name: String) -> PaneController { name == "right" ? rightPane : leftPane }
+        guard fields.count >= 3, let index = Int(fields[1]), let position = Int(fields[2]) else { return "tabDrop: ?" }
+        let source = pane(fields[0])
+        let target = fields.count > 3 ? pane(fields[3]) : source
+        target.debugTabBar.drop(from: source.debugTabBar, index: index, at: position, copy: fields.last == "copy")
+        return "tabs: L[\(leftPane.debugTabs)]  R[\(rightPane.debugTabs)]"
+    }
+    #endif
+
     /// Panels → Reopen Closed Tab (Shift+Cmd+T).
     @objc func reopenClosedTab(_ sender: Any?) {
         activePane.reopenClosedTab()

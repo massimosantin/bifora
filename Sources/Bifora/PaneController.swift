@@ -14,6 +14,8 @@ protocol PaneDelegate: AnyObject {
     func pane(_ pane: PaneController, receivedDrop urls: [URL], into directory: URL, move: Bool)
     /// A tab opened in the other pane, and closed here when it is moved.
     func pane(_ pane: PaneController, sendTabAt url: URL, closingIndex: Int?)
+    /// A tab of another tab bar dropped on this pane's, before `position`.
+    func pane(_ pane: PaneController, receivedTabFrom bar: TabBarView, index: Int, at position: Int, copy: Bool)
 }
 
 extension FileSortOrder {
@@ -132,6 +134,14 @@ final class PaneController: NSViewController, PanelDelegate {
         tabBar.onClose = { [weak self] index in self?.closeTab(index) }
         tabBar.onNew = { [weak self] in self?.duplicateTab(nil) }
         tabBar.menuProvider = { [weak self] index in self?.tabMenu(for: index) }
+        tabBar.onDrop = { [weak self] source, index, position, copy in
+            guard let self else { return }
+            if source === self.tabBar {
+                self.moveTab(from: index, before: position)
+            } else {
+                self.delegate?.pane(self, receivedTabFrom: source, index: index, at: position, copy: copy)
+            }
+        }
 
         container.translatesAutoresizingMaskIntoConstraints = false
 
@@ -244,6 +254,39 @@ final class PaneController: NSViewController, PanelDelegate {
     }
 
     var canCloseTab: Bool { tabs.count > 1 }
+
+    /// Whether `bar` is the tab bar of this pane.
+    func owns(_ bar: TabBarView) -> Bool { bar === tabBar }
+
+    /// A tab dragged along its bar: the one at `index` goes before the one
+    /// that was at `position` (`tabs.count`: last). The tab shown stays shown.
+    func moveTab(from index: Int, before position: Int) {
+        guard tabs.indices.contains(index), (0...tabs.count).contains(position) else { return }
+        let destination = position > index ? position - 1 : position
+        guard destination != index else { return }
+        let shown = current
+        tabs.insert(tabs.remove(at: index), at: destination)
+        selectedIndex = tabs.firstIndex { $0 === shown } ?? 0
+        reloadTabBar()
+        delegate?.paneStateDidChange(self)
+    }
+
+    /// A tab brought from the other pane, at `position`, and shown.
+    func insertTab(at url: URL, sort: FileSortOrder, position: Int) {
+        let panel = makeTab(TabState(url: url, sort: sort))
+        let index = max(0, min(position, tabs.count))
+        tabs.insert(panel, at: index)
+        if index <= selectedIndex { selectedIndex += 1 }
+        selectTab(index)
+        reloadTabBar()
+        delegate?.paneStateDidChange(self)
+    }
+
+    /// The folder and the sort order of a tab.
+    func tabState(_ index: Int) -> (url: URL, sort: FileSortOrder)? {
+        guard let url = shownURL(index) else { return nil }
+        return (url, tabs[index].sortOrder)
+    }
 
     /// The folders of the tabs closed lately, the last one last.
     private(set) var closedTabs: [URL] = []
@@ -369,6 +412,12 @@ final class PaneController: NSViewController, PanelDelegate {
     }
 
     #if DEBUG
+    var debugTabBar: TabBarView { tabBar }
+
+    var debugTabs: String {
+        tabs.enumerated().map { "\($0.offset == selectedIndex ? ">" : " ")\($0.element.tabTitle)" }.joined(separator: " | ")
+    }
+
     var debugTabMenu: String {
         tabMenu(for: selectedIndex).items.filter { !$0.isSeparatorItem }
             .map { "  \($0.isEnabled ? "on " : "off") \($0.title)" }.joined(separator: "\n")
@@ -831,15 +880,30 @@ final class PaneController: NSViewController, PanelDelegate {
     }
 }
 
-/// The strip of tabs of a pane, with a "+" button at the end.
-final class TabBarView: NSView {
+extension NSPasteboard.PasteboardType {
+    /// A tab of Bifora being dragged: its index, as text.
+    static let biforaTab = NSPasteboard.PasteboardType("it.santin.bifora.tab")
+}
+
+/// The strip of tabs of a pane, with a "+" button at the end. A tab is
+/// dragged along it to reorder the tabs, or onto the other pane's to move
+/// it there (with Option, to copy it).
+final class TabBarView: NSView, NSDraggingSource {
     var onSelect: ((Int) -> Void)?
     var onClose: ((Int) -> Void)?
     var onNew: (() -> Void)?
     var menuProvider: ((Int) -> NSMenu?)?
+    /// A tab dropped here: the bar it comes from, its index there, the
+    /// index it goes before, and whether it is copied.
+    var onDrop: ((TabBarView, Int, Int, Bool) -> Void)?
 
     private let stack = NSStackView()
     private let addButton: NSButton
+    /// Where a dragged tab would go.
+    private let marker = NSBox()
+
+    /// The tab being dragged, while a drag runs.
+    private static var dragged: (bar: TabBarView, index: Int)?
 
     init() {
         let plus = NSImage(systemSymbolName: "plus", accessibilityDescription: L("Nuova scheda")) ?? NSImage()
@@ -860,8 +924,15 @@ final class TabBarView: NSView {
         addButton.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium)
         addButton.contentTintColor = .secondaryLabelColor
 
+        marker.boxType = .custom
+        marker.borderWidth = 0
+        marker.fillColor = .controlAccentColor
+        marker.isHidden = true
+
         addSubview(stack)
         addSubview(addButton)
+        addSubview(marker)
+        registerForDraggedTypes([.biforaTab])
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -889,6 +960,110 @@ final class TabBarView: NSView {
 
     @objc private func addClicked(_ sender: Any?) {
         onNew?()
+    }
+
+    // MARK: - Dragging a tab
+
+    /// A press on a tab: it is selected at once; if the mouse then moves,
+    /// the tab is dragged.
+    fileprivate func press(_ index: Int, with event: NSEvent) {
+        onSelect?(index)
+        guard let window else { return }
+        let start = event.locationInWindow
+        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
+            if next.type == .leftMouseUp { return }
+            let point = next.locationInWindow
+            if hypot(point.x - start.x, point.y - start.y) >= 4 {
+                beginDrag(index, with: next)
+                return
+            }
+        }
+    }
+
+    private func beginDrag(_ index: Int, with event: NSEvent) {
+        guard stack.arrangedSubviews.indices.contains(index) else { return }
+        let tab = stack.arrangedSubviews[index]
+        let item = NSPasteboardItem()
+        item.setString(String(index), forType: .biforaTab)
+        let dragging = NSDraggingItem(pasteboardWriter: item)
+        let frame = convert(tab.bounds, from: tab)
+        var picture = NSImage(size: tab.bounds.size)
+        if let rep = tab.bitmapImageRepForCachingDisplay(in: tab.bounds) {
+            tab.cacheDisplay(in: tab.bounds, to: rep)
+            picture = NSImage(size: tab.bounds.size)
+            picture.addRepresentation(rep)
+        }
+        dragging.setDraggingFrame(frame, contents: picture)
+        Self.dragged = (self, index)
+        beginDraggingSession(with: [dragging], event: event, source: self)
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        context == .withinApplication ? [.move, .copy] : []
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        Self.dragged = nil
+    }
+
+    /// The index a tab dropped at `point` goes before.
+    func insertionIndex(at point: NSPoint) -> Int {
+        let tabs = stack.arrangedSubviews
+        for (index, tab) in tabs.enumerated() where point.x < convert(tab.bounds, from: tab).midX {
+            return index
+        }
+        return tabs.count
+    }
+
+    private func operation(for info: NSDraggingInfo) -> NSDragOperation {
+        guard let dragged = Self.dragged else { return [] }
+        // To the other pane: moved, or copied with Option.
+        if dragged.bar !== self, NSEvent.modifierFlags.contains(.option) { return .copy }
+        return .move
+    }
+
+    private func showMarker(at position: Int) {
+        let tabs = stack.arrangedSubviews
+        let x: CGFloat
+        if tabs.isEmpty {
+            x = 0
+        } else if position < tabs.count {
+            x = convert(tabs[position].bounds, from: tabs[position]).minX - 1.5
+        } else {
+            x = convert(tabs[tabs.count - 1].bounds, from: tabs[tabs.count - 1]).maxX + 0.5
+        }
+        marker.frame = NSRect(x: max(0, x), y: (bounds.height - 20) / 2, width: 2, height: 20)
+        marker.isHidden = false
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        draggingUpdated(sender)
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let operation = operation(for: sender)
+        if operation.isEmpty {
+            marker.isHidden = true
+        } else {
+            showMarker(at: insertionIndex(at: convert(sender.draggingLocation, from: nil)))
+        }
+        return operation
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        marker.isHidden = true
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        marker.isHidden = true
+        guard let dragged = Self.dragged else { return false }
+        let position = insertionIndex(at: convert(sender.draggingLocation, from: nil))
+        drop(from: dragged.bar, index: dragged.index, at: position, copy: operation(for: sender) == .copy)
+        return true
+    }
+
+    func drop(from bar: TabBarView, index: Int, at position: Int, copy: Bool) {
+        onDrop?(bar, index, position, copy)
     }
 }
 
@@ -970,7 +1145,7 @@ private final class TabItemView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        bar?.onSelect?(index)
+        bar?.press(index, with: event)
     }
 
     override func otherMouseDown(with event: NSEvent) {

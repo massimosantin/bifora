@@ -358,6 +358,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 FileHandle.standardError.write(Data("attributes: \(AttributesSheetController.debugCurrent?.debugText ?? "(no sheet)")\n".utf8))
             } else if action == "attributesApply:" {
                 AttributesSheetController.debugCurrent?.debugApply()
+            } else if action.hasPrefix("tabDrop:") {
+                let fields = action.dropFirst(8).split(separator: ":").map(String.init)
+                FileHandle.standardError.write(Data("\(mainWindowController?.debugDropTab(fields) ?? "")\n".utf8))
             } else if action == "updateInBackground:" {
                 // Looks for an update as the automatic check does.
                 FileHandle.standardError.write(Data("updater: \(Updates.shared.isAvailable ? "on" : "off")\n".utf8))

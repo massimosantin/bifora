@@ -327,6 +327,8 @@ Unless stated, the destination is the folder of the other panel.
 | T-06 | Open several tabs on both sides, quit, relaunch. | All tabs come back with their folders, sort orders, selected tab and active panel. | scripted |
 | T-07 | Remove a folder shown in a background tab, relaunch. | That tab opens the nearest existing ancestor. | scripted |
 | T-08 | Open nine tabs in one panel. | Tabs shrink and truncate; the panel does not widen. | scripted |
+| T-09 | Drag a tab along its bar, before the first and after the last; drop it where it was. | A line shows where it goes; the tabs are reordered, the dragged tab stays shown; dropped in place, nothing changes. | scripted, and by mouse |
+| T-10 | Drag a tab onto the other panel's bar; again with Option; drag the only tab of a panel. | Moved there at the line, with its folder and sort order, shown, and that panel active; with Option, copied; the only tab is copied. | scripted, and by mouse (move) |
 
 ### 7. Locations dropdown
 
