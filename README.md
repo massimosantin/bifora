@@ -8,13 +8,23 @@ Bifora is an [orthodox file manager](https://en.wikipedia.org/wiki/File_manager#
 for macOS: two file panels side by side, a command line under them, and
 every operation within reach of the keyboard.
 
-It is inspired by the orthodox file managers that came before it — Norton
-Commander, File Commander, Total Commander, Midnight Commander, FAR Manager
-and others — and follows Total Commander most closely for keys and behaviour,
-adapted to the conventions of the Mac.
+Bifora is meant for anyone who works with files on a Mac. Some of its
+features are designed with developers in mind — a viewer for source code,
+Git in the panels, the commands of a project, tools for AI agents — but none
+of them is needed to use it, and the most specialised ones are turned on in
+Settings → For Developers.
 
-It is a native app written in Swift with AppKit, with no third-party
-dependencies.
+It draws on the orthodox file managers that came before it — Norton
+Commander, File Commander, Total Commander, Midnight Commander, FAR Manager
+and others — and above all on two that I know well: Norton Commander, which I
+used in the days of DOS, and the excellent Total Commander, which I have used
+on Windows for many years with great satisfaction. On macOS I missed
+something like them, and Bifora grew out of that. It follows Total Commander
+most closely for keys and behaviour, adapted to the conventions of the Mac.
+
+It is a native app written in Swift with AppKit; its only third-party
+dependency is [Sparkle](https://sparkle-project.org), which keeps it up to
+date.
 
 ![The Bifora window: two file panels side by side, two files marked in red in the left one, a command line and a row of function keys underneath](docs/manual/images/en/main-window.png)
 
