@@ -557,7 +557,7 @@
 "Inverti selezione" = "Invert Selection";
 "Inverti" = "Invert";
 "Invia i commit del branch al remote" = "Sends the commits of the branch to the remote";
-"JSON e property list impaginati (⌘3)" = "JSON and property lists laid out (⌘3)";
+"JSON e property list impaginati, Markdown come si legge (⌘3)" = "JSON and property lists laid out, Markdown as it reads (⌘3)";
 "L'anteprima mostra i file di questo Mac: apri il file con F3." = "The quick view shows files of this Mac: open this one with F3.";
 "L'archivio è protetto da password." = "The archive is protected by a password.";
 "L'operazione continua nel pannello delle operazioni e la finestra torna libera" = "The operation goes on in the operations panel and the window is free again";

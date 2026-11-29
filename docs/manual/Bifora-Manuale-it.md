@@ -536,7 +536,7 @@ Il visualizzatore mostra:
 
 - **Testo**, con i colori della sintassi e i numeri di riga per il codice (Swift, C, C++, Objective-C, C#, Java, Kotlin, JavaScript, TypeScript, Go, Rust, Python, Ruby, PHP, script di shell, SQL, JSON, YAML, TOML, XML, HTML, CSS, Markdown, Makefile e Dockerfile), e la codifica scelta da sé o dal menu.
 - **Esadecimale**, qualsiasi file come byte in esadecimale e come testo.
-- **Formattato**, JSON e property list (anche binarie) impaginati con i rientri.
+- **Formattato**, JSON e property list (anche binarie) impaginati con i rientri, e il Markdown come si legge: titoli, grassetto e corsivo, elenchi, citazioni, codice, tabelle e link che si aprono nel browser. Testo mostra lo stesso Markdown come sorgente, con i suoi segni colorati.
 
 I testi fino a 16 MB sono letti per intero; quelli più grandi, come i log lunghi, si aprono subito e si mostrano una riga alla volta. **Segui** continua a mostrare ciò che si aggiunge in fondo al file mentre cresce, come fa `tail -f`, e rilegge il file quando un log viene ruotato.
 

@@ -532,7 +532,7 @@ The viewer shows:
 
 - **Text**, with syntax colours and line numbers for source code (Swift, C, C++, Objective-C, C#, Java, Kotlin, JavaScript, TypeScript, Go, Rust, Python, Ruby, PHP, shell scripts, SQL, JSON, YAML, TOML, XML, HTML, CSS, Markdown, Makefiles and Dockerfiles), and the encoding chosen by itself or from the menu.
 - **Hex**, any file as bytes in hexadecimal and as text.
-- **Formatted**, JSON and property lists (binary ones too) laid out with indentation.
+- **Formatted**, JSON and property lists (binary ones too) laid out with indentation, and Markdown shown as it reads: headings, bold and italic, lists, quotes, code, tables and links that open in the browser. Text shows the same Markdown as source, with its marks coloured.
 
 Texts up to 16 MB are read whole; larger ones, such as long logs, open at once and are shown a line at a time. **Follow** keeps showing what is added at the end of the file as it grows, as `tail -f` does, and reads the file again when a log is rotated.
 

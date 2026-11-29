@@ -167,7 +167,8 @@ from, and the measure of the two lights.
 - **For developers.** A section of the settings turns on what is meant
   for whoever writes software. Bifora's own viewer, in place of Quick Look
   on F3: source code with colours and line numbers, any file in
-  hexadecimal, JSON and property lists (binary ones too) laid out, logs of
+  hexadecimal, JSON and property lists (binary ones too) laid out,
+  Markdown shown as it reads (headings, lists, code, tables, links), logs of
   any size opened at once and followed as they grow, as with `tail -f`.
   Compare Files (Shift+F3) shows two files side by side, the lines that
   changed lined up and the changed words marked. Files changed lately, and

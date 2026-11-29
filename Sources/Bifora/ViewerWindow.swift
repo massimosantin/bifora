@@ -21,7 +21,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     private static let longestRowLine = 4_000
 
     private enum Rows { case lines, hex }
-    private enum FormatKind { case json, propertyList }
+    private enum FormatKind { case json, propertyList, markdown }
 
     private static var open: [ViewerWindowController] = []
     private static let frameKey = "ViewerWindowFrame"
@@ -61,6 +61,10 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     /// The language of what the text view shows: the file's, or JSON or
     /// XML once laid out.
     private var shownLanguage: SyntaxLanguage?
+    /// True while the text view shows Markdown laid out, not text; laid
+    /// out at that size of the viewer's text.
+    private var showsMarkdown = false
+    private var markdownSize: CGFloat = 0
     private var formatKind: FormatKind?
     private var reader: FileReader?
     private var firstLoad = true
@@ -156,7 +160,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         }
         modeControl.setToolTip(L("Testo (⌘1)"), forSegment: 0)
         modeControl.setToolTip(L("Esadecimale (⌘2)"), forSegment: 1)
-        modeControl.setToolTip(L("JSON e property list impaginati (⌘3)"), forSegment: 2)
+        modeControl.setToolTip(L("JSON e property list impaginati, Markdown come si legge (⌘3)"), forSegment: 2)
         modeControl.trackingMode = .selectOne
         modeControl.controlSize = .small
         modeControl.target = self
@@ -284,6 +288,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         let name = (displayPath as NSString).lastPathComponent.lowercased()
         if PrettyFormat.isBinaryPropertyList(sample) || name.hasSuffix(".plist") {
             formatKind = .propertyList
+        } else if !isBinary, language == .markdown {
+            formatKind = .markdown
         } else if !isBinary, language == .json || sample.first(where: { ![9, 10, 13, 32].contains($0) }).map({ $0 == 0x7B || $0 == 0x5B }) == true {
             formatKind = .json
         } else {
@@ -345,12 +351,17 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         guard let kind = formatKind else { return }
         let data = reader?.bytes(0..<min(fileSize, Self.textLimit)) ?? Data()
         let encoding = self.encoding
+        if kind == .markdown {
+            loadMarkdown(TextSniffer.decode(data, as: encoding))
+            return
+        }
         setText("")
         message = L("Impaginazione…")
         Task.detached(priority: .userInitiated) {
             let result: String? = switch kind {
             case .json: PrettyFormat.json(TextSniffer.decode(data, as: encoding))
             case .propertyList: PrettyFormat.propertyList(data)
+            case .markdown: nil
             }
             await MainActor.run { [weak self] in
                 guard let self, self.mode == .formatted else { return }
@@ -369,7 +380,33 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         }
     }
 
+    /// Markdown laid out in the background, then shown as it reads.
+    private func loadMarkdown(_ source: String) {
+        setText("")
+        message = L("Impaginazione…")
+        let size = Preferences.shared.viewerFontSize
+        Task.detached(priority: .userInitiated) {
+            let blocks = MarkdownDocument.blocks(from: source)
+            await MainActor.run { [weak self] in
+                guard let self, self.mode == .formatted, self.formatKind == .markdown else { return }
+                self.message = nil
+                self.showsMarkdown = true
+                self.markdownSize = size
+                self.highlightGeneration += 1
+                self.shownLanguage = nil
+                self.ruler.showsNumbers = false
+                self.textView.textStorage?.setAttributedString(MarkdownStyle.render(blocks, size: size))
+                self.textView.setSelectedRange(NSRange(location: 0, length: 0))
+                self.textView.scroll(.zero)
+                self.ruler.refresh()
+                self.updateControls()
+                self.updateStatus()
+            }
+        }
+    }
+
     private func setText(_ text: String) {
+        showsMarkdown = false
         let font = SourceStyle.font()
         textView.textStorage?.setAttributedString(NSAttributedString(string: text, attributes: SourceStyle.attributes(font: font)))
         textView.font = font
@@ -609,9 +646,9 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         }
         encodingPopUp.isEnabled = mode == .text
         let textMode = showsText
-        coloursBox.isEnabled = textMode
-        wrapBox.isEnabled = textMode
-        numbersBox.isEnabled = mode != .hex
+        coloursBox.isEnabled = textMode && !showsMarkdown
+        wrapBox.isEnabled = textMode && !showsMarkdown
+        numbersBox.isEnabled = mode != .hex && !showsMarkdown
         followBox.isEnabled = mode != .formatted
     }
 
@@ -647,6 +684,13 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     @objc private func preferencesChanged(_ notification: Notification) {
         let colours = coloursBox.state == .on
         applyPreferences()
+        // Markdown is laid out again, in the new size.
+        if showsMarkdown {
+            ruler.showsNumbers = false
+            SourceStyle.setWraps(true, textView, in: textScroll)
+            if markdownSize != Preferences.shared.viewerFontSize { display() }
+            return
+        }
         let font = SourceStyle.font()
         if let storage = textView.textStorage, storage.length > 0, textView.font != font {
             let attributes = SourceStyle.attributes(font: font)
