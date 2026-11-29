@@ -369,6 +369,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action.hasPrefix("tabDrop:") {
                 let fields = action.dropFirst(8).split(separator: ":").map(String.init)
                 FileHandle.standardError.write(Data("\(mainWindowController?.debugDropTab(fields) ?? "")\n".utf8))
+            } else if action.hasPrefix("passwordDialog:") {
+                // passwordDialog:confirm saves the password alert, as it would
+                // show, next to the snapshot as …-password.png.
+                let made = Prompt.passwordAlert(title: L("Archivio protetto"), message: L("«%@» è protetto da una password. Scrivila per estrarre i file.", "locked.zip"),
+                                                confirming: action.hasSuffix("confirm"))
+                made.alert.layout()
+                if let view = made.alert.window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                    view.cacheDisplay(in: view.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?
+                        .write(to: URL(fileURLWithPath: (snapshotPath as NSString).deletingPathExtension + "-password.png"))
+                }
+                FileHandle.standardError.write(Data("password field: \(made.first.frame) in \(made.alert.accessoryView?.frame ?? .zero), editable \(made.first.isEditable)\n".utf8))
             } else if action.hasPrefix("appearancePage:") {
                 // appearancePage:text, :duplicate, :color=text=#112233, :rule, :show=2
                 let page = SettingsWindowController.shared.debugAppearance

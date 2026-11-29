@@ -80,6 +80,9 @@ extension MainWindowController {
             }
             let folder = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
             folder.placeholderString = L("Cartella (vuoto: quella di lavoro)")
+            // In a stack a field has no width of its own: it is given one.
+            popup.widthAnchor.constraint(equalToConstant: 320).isActive = true
+            folder.widthAnchor.constraint(equalToConstant: 320).isActive = true
             let stack = NSStackView(views: [popup, folder])
             stack.orientation = .vertical
             stack.alignment = .leading

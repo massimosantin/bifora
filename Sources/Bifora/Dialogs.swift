@@ -98,25 +98,41 @@ enum Prompt {
         #endif
         var note = message
         while true {
-            let alert = NSAlert()
-            alert.messageText = title
-            alert.informativeText = note
-            alert.addButton(withTitle: L("OK"))
-            alert.addButton(withTitle: L("Annulla")).keyEquivalent = "\u{1b}"
-            let first = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
-            first.placeholderString = L("Password")
-            let second = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
-            second.placeholderString = L("Ripeti la password")
-            let stack = NSStackView(views: confirming ? [first, second] : [first])
-            stack.orientation = .vertical
-            stack.spacing = 8
-            stack.frame = NSRect(x: 0, y: 0, width: 300, height: confirming ? 56 : 24)
-            alert.accessoryView = stack
-            alert.window.initialFirstResponder = first
+            let (alert, first, second) = passwordAlert(title: title, message: note, confirming: confirming)
+            // In front, with the keyboard, whatever else is open.
+            NSApp.activate(ignoringOtherApps: true)
             guard alert.runModal() == .alertFirstButtonReturn, !first.stringValue.isEmpty else { return nil }
-            if !confirming || first.stringValue == second.stringValue { return first.stringValue }
+            if !confirming || first.stringValue == second?.stringValue { return first.stringValue }
             note = L("Le due password non sono uguali: scrivila di nuovo.")
         }
+    }
+
+    /// The alert of `password`: the fields placed by hand in a view of
+    /// their size, as an alert's accessory view wants them.
+    static func passwordAlert(title: String, message: String, confirming: Bool)
+        -> (alert: NSAlert, first: NSSecureTextField, second: NSSecureTextField?) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: L("OK"))
+        alert.addButton(withTitle: L("Annulla")).keyEquivalent = "\u{1b}"
+        let width: CGFloat = 300, height: CGFloat = 24, gap: CGFloat = 8
+        let holder = NSView(frame: NSRect(x: 0, y: 0, width: width, height: confirming ? height * 2 + gap : height))
+        let first = NSSecureTextField(frame: NSRect(x: 0, y: confirming ? height + gap : 0, width: width, height: height))
+        first.placeholderString = L("Password")
+        holder.addSubview(first)
+        var second: NSSecureTextField?
+        if confirming {
+            let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: width, height: height))
+            field.placeholderString = L("Ripeti la password")
+            holder.addSubview(field)
+            first.nextKeyView = field
+            field.nextKeyView = first
+            second = field
+        }
+        alert.accessoryView = holder
+        alert.window.initialFirstResponder = first
+        return (alert, first, second)
     }
 
     /// `scriptable` lets the scripted checks answer it ("yes" confirms):

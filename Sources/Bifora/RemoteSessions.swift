@@ -201,6 +201,8 @@ enum RemotePrompt {
         alert.informativeText = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
         let remember = NSButton(checkboxWithTitle: L("Ricorda nel Portachiavi"), target: nil, action: nil)
+        // In a stack a field has no width of its own: it is given one.
+        field.widthAnchor.constraint(equalToConstant: 300).isActive = true
         let accessory = NSStackView(views: offersKeychain ? [field, remember] : [field])
         accessory.orientation = .vertical
         accessory.alignment = .leading
