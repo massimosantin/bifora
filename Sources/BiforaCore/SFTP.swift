@@ -240,6 +240,7 @@ public final class SFTPConnection: @unchecked Sendable {
     private var running: Process?
     private var cancelled = false
     private var knownTransport: Transport?
+    private var knownCommands: Bool?
 
     public init(server: RemoteLocation) {
         self.server = server.server
@@ -249,6 +250,13 @@ public final class SFTPConnection: @unchecked Sendable {
     public internal(set) var transport: Transport? {
         get { lock.withLock { knownTransport } }
         set { lock.withLock { knownTransport = newValue } }
+    }
+
+    /// Whether the server runs commands (one that offers only SFTP does
+    /// not); nil until it has been asked.
+    public internal(set) var acceptsCommands: Bool? {
+        get { lock.withLock { knownCommands } }
+        set { lock.withLock { knownCommands = newValue } }
     }
 
     /// Where the sockets of the master connections are: short, as a socket
@@ -261,6 +269,11 @@ public final class SFTPConnection: @unchecked Sendable {
 
     private var controlOptions: [String] {
         ["-o", "ControlPath=\(Self.controlDirectory.path)/%C"]
+    }
+
+    /// The options of an ssh started in a terminal.
+    var terminalOptions: [String] {
+        controlOptions + extraOptions + portOption.ssh
     }
 
     private var portOption: (ssh: [String], sftp: [String]) {
@@ -307,9 +320,11 @@ public final class SFTPConnection: @unchecked Sendable {
     /// reason given: the shell is then asked to tell itself.
     private func probeTransport() throws -> Transport {
         let result = try run("/usr/bin/sftp", sftpArguments(), input: Data("pwd\n".utf8), timeout: 60)
-        if result.status == 0 { return .sftp }
         let shell = try run("/usr/bin/ssh", shellArguments(ShellScript.probeCommand), timeout: 60)
-        if shell.status == 0, shell.output.contains(ShellScript.probeAnswer) { return .shell }
+        let answers = shell.status == 0 && shell.output.contains(ShellScript.probeAnswer)
+        acceptsCommands = answers
+        if result.status == 0 { return .sftp }
+        if answers { return .shell }
         throw SFTPError.failed(Self.reason(result.errors))
     }
 

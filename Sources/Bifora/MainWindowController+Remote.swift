@@ -10,7 +10,7 @@ extension MainWindowController {
         #selector(packFiles(_:)), #selector(packFilesWithPassword(_:)), #selector(unpackFiles(_:)), #selector(copyAsContext(_:)),
         #selector(showChecksums(_:)), #selector(multiRename(_:)), #selector(compareFiles(_:)),
         #selector(makeSymbolicLink(_:)), #selector(toggleExecutable(_:)), #selector(revealInFinder(_:)),
-        #selector(showPackageContents(_:)), #selector(openFolderInEditor(_:)), #selector(openTerminalHere(_:)),
+        #selector(showPackageContents(_:)), #selector(openFolderInEditor(_:)),
         #selector(launchAgent(_:)), #selector(findFiles(_:)), #selector(searchInFiles(_:)), #selector(quickOpen(_:)),
         #selector(compareDirectories(_:)), #selector(synchronizeDirectories(_:)), #selector(addBookmark(_:)),
         #selector(paste(_:)), #selector(copy(_:)), #selector(gitStage(_:)), #selector(gitUnstage(_:)),

@@ -76,7 +76,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     let functionKeyBar = FunctionKeyBar()
     private var consoleHidden: NSLayoutConstraint?
     private var consoleShown: NSLayoutConstraint?
-    private var runningCommand: ShellCommand?
+    private var runningCommand: ConsoleCommand?
     /// The command shown last in the output pane, for its Repeat.
     private var lastConsoleRun: (command: String, directory: URL)?
     #if DEBUG
@@ -312,7 +312,26 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private func updateTitle() {
         let path = (active.currentURL.path as NSString).abbreviatingWithTildeInPath
         window?.title = "Bifora — \(path)"
-        commandLine.directory = (active.workingDirectory.path as NSString).abbreviatingWithTildeInPath
+        updateCommandLine()
+    }
+
+    /// Where the command line runs: this Mac, or the server or container
+    /// of the active panel, if it takes commands.
+    private func updateCommandLine() {
+        guard let remote = active.remote else {
+            commandLine.directory = (active.workingDirectory.path as NSString).abbreviatingWithTildeInPath
+            commandLine.setAvailable(true, placeholder: L("Comando zsh"))
+            return
+        }
+        commandLine.directory = Self.describe(remote)
+        let accepts = RemoteSessions.shared.connection(for: remote).acceptsCommands != false
+        commandLine.setAvailable(accepts, placeholder: !accepts ? L("Questo server offre solo SFTP: niente comandi")
+                                 : remote.isContainer ? L("Comando sh nel contenitore") : L("Comando sh sul server"))
+    }
+
+    /// A folder of a server as the command line and the output show it.
+    static func describe(_ location: RemoteLocation) -> String {
+        (location.isContainer ? location.host : location.title) + ":" + (location.path.isEmpty ? "~" : location.path)
     }
 
     // MARK: - Menu and toolbar validation
@@ -334,6 +353,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(runCommandLine(_:)), #selector(runCommandLineInTerminal(_:)):
             return !commandLine.isEmpty
         case #selector(stopCommand(_:)): return runningCommand != nil
+        case #selector(runCommandLine(_:)), #selector(runCommandLineInTerminal(_:)), #selector(openTerminalHere(_:)):
+            return active.remote.map { RemoteSessions.shared.connection(for: $0).acceptsCommands != false } ?? true
         case #selector(reopenClosedTab(_:)): return !activePane.closedTabs.isEmpty
         case #selector(repeatProjectCommand(_:)): return lastProjectCommand != nil && runningCommand == nil
         case #selector(runProjectCommand(_:)): return runningCommand == nil
@@ -698,7 +719,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         // Anything printable. Option stays allowed: on many keyboards it is
         // how [ ] { } ~ and @ are typed.
-        guard typeToCommandLine, modifiers.isDisjoint(with: [.command, .control]),
+        guard typeToCommandLine, commandLine.isAvailable, modifiers.isDisjoint(with: [.command, .control]),
               let typed = event.characters, !typed.isEmpty,
               typed.unicodeScalars.allSatisfy({ scalar in
                   scalar.value >= 0x20 && scalar.value != 0x7F && !(0xF700...0xF8FF).contains(scalar.value)
@@ -743,7 +764,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     /// Ctrl+P: the directory of the active panel.
     @objc func insertDirectoryIntoCommandLine(_ sender: Any?) {
-        var path = active.workingDirectory.path
+        var path = active.remote.map { $0.path.isEmpty ? "~" : $0.path } ?? active.workingDirectory.path
         if !path.hasSuffix("/") { path += "/" }
         commandLine.insert(ShellQuote.quote(path))
     }
@@ -752,6 +773,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     @objc func runCommandLineInTerminal(_ sender: Any?) { runCommandLine(inTerminal: true) }
 
     @objc func openTerminalHere(_ sender: Any?) {
+        // On a server or in a container: a shell there, in the folder.
+        if let remote = active.remote {
+            let connection = RemoteSessions.shared.connection(for: remote)
+            openInTerminal(connection.terminalCommand(folder: remote.path, command: ""),
+                           directory: FileManager.default.homeDirectoryForCurrentUser)
+            return
+        }
         openInTerminal("", directory: active.workingDirectory)
     }
 
@@ -795,8 +823,25 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// follows it to the directory it was left in, so `cd` works.
     private func runCommandLine(inTerminal: Bool) {
         let command = commandLine.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !command.isEmpty else { return }
+        guard !command.isEmpty, commandLine.isAvailable else { return }
         let panel = active
+        // On a server or in a container the command runs there.
+        if let remote = panel.remote {
+            if inTerminal {
+                let connection = RemoteSessions.shared.connection(for: remote)
+                guard openInTerminal(connection.terminalCommand(folder: remote.path, command: command),
+                                     directory: FileManager.default.homeDirectoryForCurrentUser) else { return }
+                remember(command)
+                return
+            }
+            guard runningCommand == nil else {
+                NSSound.beep()
+                return
+            }
+            remember(command)
+            runInConsole(command, directory: remote.url, panel: panel)
+            return
+        }
         // Inside an archive there is no directory to run in: its folder is used.
         let directory = panel.workingDirectory
         if inTerminal {
@@ -820,6 +865,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         lastConsoleRun = (command, directory)
+        if let location = RemoteLocation(url: directory) {
+            runRemotely(command, in: location, panel: panel)
+            return
+        }
         let shell = ShellCommand(command, directory: directory)
         shell.onOutput = { [weak self] text in
             // Synchronous on purpose: a command that floods the output is
@@ -851,6 +900,37 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
+    /// A line run with sh in a folder of a server or container, through
+    /// the connection of the panel.
+    private func runRemotely(_ command: String, in location: RemoteLocation, panel: PanelViewController) {
+        let connection = RemoteSessions.shared.connection(for: location)
+        let remote = RemoteCommand(command: command, folder: location.path) {
+            try RemoteSessions.connect(connection)
+            guard let launch = connection.scriptLaunch() else {
+                throw SFTPError.failed(L("Questo server offre solo SFTP: niente comandi"))
+            }
+            return launch
+        }
+        remote.onOutput = { [weak self] text in
+            DispatchQueue.main.sync {
+                guard let self else { return }
+                self.console.append(TerminalText.plain(text))
+                self.setConsoleVisible(true)
+            }
+        }
+        remote.onExit = { [weak self] result in
+            DispatchQueue.main.async {
+                self?.commandFinished(remote, result: result, panel: panel, startedIn: location.url)
+            }
+        }
+        console.begin(command: command, directory: Self.describe(location))
+        runningCommand = remote
+        remote.start()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            if self?.runningCommand === remote { self?.setConsoleVisible(true) }
+        }
+    }
+
     private func remember(_ command: String) {
         addToHistory(command)
         commandLine.clear()
@@ -863,12 +943,24 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     private func commandFinished(
-        _ shell: ShellCommand, result: ShellCommand.Result, panel: PanelViewController, startedIn directory: URL
+        _ shell: ConsoleCommand, result: ShellCommand.Result, panel: PanelViewController, startedIn directory: URL
     ) {
         if runningCommand === shell { runningCommand = nil }
         console.finish(exitCode: result.exitCode, interrupted: result.wasTerminated)
         if result.exitCode != 0 { setConsoleVisible(true) }
-        if let final = result.directory, final.standardizedFileURL.path != directory.path {
+        if let location = RemoteLocation(url: directory) {
+            // Both panels read again first: on a server that is a new
+            // listing, which would cancel the move below.
+            leftPane.refreshAll()
+            rightPane.refreshAll()
+            // A cd on the server moves the panel there, if it is still on it.
+            if let final = result.directory?.path, final != location.path, panel.remote?.server == location.server {
+                var target = location
+                target.path = final
+                panel.navigate(to: target.url, presentErrors: false)
+            }
+            return
+        } else if let final = result.directory, final.standardizedFileURL.path != directory.path {
             panel.navigate(to: final, presentErrors: false)
         }
         leftPane.refreshAll()

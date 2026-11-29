@@ -71,8 +71,9 @@ final class TestServer {
     let user = NSUserName()
     private let pidFile: URL
 
-    /// `sftp` false: a server that offers only its shell.
-    init?(sftp: Bool = true) throws {
+    /// `sftp` false: a server that offers only its shell; `onlySFTP`: one
+    /// that offers nothing else.
+    init?(sftp: Bool = true, onlySFTP: Bool = false) throws {
         box = try Sandbox()
         let root = box.root
         func run(_ tool: String, _ arguments: [String]) -> Int32 {
@@ -104,6 +105,7 @@ final class TestServer {
         UsePAM no
         StrictModes no
         \(sftp ? "Subsystem sftp internal-sftp" : "")
+        \(onlySFTP ? "ForceCommand internal-sftp" : "")
 
         """
         try config.write(to: root.appendingPathComponent("sshd_config"), atomically: true, encoding: .utf8)

@@ -786,9 +786,19 @@ Names with spaces or characters the shell would interpret are wrapped in single 
 - Inside an archive, commands run in the folder that holds the archive.
 - One command runs at a time; **Ctrl+C** (Commands → Stop Command) interrupts it.
 
+### On a server or in a container
+
+When the active panel is on an SFTP server or in a container, the command line works there: the prompt shows the server and its folder, and the command runs with `sh` in that folder, over the connection the panel already has (for a container, with `docker exec`). Output and errors come to the output pane as usual, and a `cd` moves the panel on the server. Your login shell's aliases do not apply, since the command is run by `sh`.
+
+**Shift+Return** and **Open Terminal Here** open `ssh` in the terminal, already in the panel's folder, and leave your shell there (`docker exec -it` with bash, or sh, for a container).
+
+A server that offers only SFTP, with no shell, takes no commands: the command line is dimmed and says so, and what you type in the panel is not sent to it. It comes back as soon as the active panel is somewhere else.
+
+Stop closes the connection of the command; a program on the server that writes nothing may go on until it ends.
+
 ### The output pane
 
-The output pane opens when a command prints something. It keeps the output of earlier commands, with the exit code of each and a button to stop the running one. Colours and escape sequences are stripped.
+The output pane opens when a command prints something. It keeps the output of earlier commands, with the exit code of each and a button to stop the running one. Colours and escape sequences are stripped. It shows the last lines as they come, also after it opens or grows; scrolling back to read stops that, and scrolling to the end starts it again.
 
 ![The output pane under the panels showing the result of du -sh](images/en/command-output.png)
 
@@ -867,7 +877,7 @@ Copies and moves go file by file: the progress names each file, and before anyth
 
 **F4** copies the file to a temporary folder and opens it in your editor. Each time you save it, about a second later, the file goes back to the server, and the status line of the panel says so. This works while Bifora is open, and replaces the file on the server without checking whether someone else changed it meanwhile.
 
-Commands that need files on this Mac, such as packing, checksums, git or Search in Files, are dimmed while the active panel is on a server.
+Commands that need files on this Mac, such as packing, checksums, git or Search in Files, are dimmed while the active panel is on a server. The command line runs on the server instead (section 9).
 
 ### Servers with no SFTP
 

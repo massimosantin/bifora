@@ -1239,3 +1239,6 @@
 "quelle che ssh trova da sé" = "those ssh finds by itself";
 "quello del Mac o di ~/.ssh/config" = "the one of the Mac or of ~/.ssh/config";
 "utente@server:/cartella, sftp://utente@server:2222/cartella o un host di ~/.ssh/config" = "user@server:/folder, sftp://user@server:2222/folder or a host of ~/.ssh/config";
+"Comando sh nel contenitore" = "sh command in the container";
+"Comando sh sul server" = "sh command on the server";
+"Questo server offre solo SFTP: niente comandi" = "This server offers only SFTP: no commands";

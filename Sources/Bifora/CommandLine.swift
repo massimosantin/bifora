@@ -37,6 +37,18 @@ final class CommandLineView: NSView, NSTextFieldDelegate {
 
     var isEmpty: Bool { field.stringValue.isEmpty }
 
+    /// False where commands cannot run (a server that offers only SFTP):
+    /// the field is dimmed and says why.
+    private(set) var isAvailable = true
+
+    func setAvailable(_ available: Bool, placeholder: String) {
+        field.placeholderString = placeholder
+        guard available != isAvailable else { return }
+        isAvailable = available
+        field.isEnabled = available
+        if !available, isEditing { delegate?.commandLineWantsPanel(self) }
+    }
+
     /// True while the field has the keyboard focus.
     var isEditing: Bool { field.currentEditor() != nil }
 
@@ -121,6 +133,7 @@ final class CommandLineView: NSView, NSTextFieldDelegate {
 
     /// Inserts at the caret when the field is being edited, else at the end.
     func insert(_ string: String) {
+        guard isAvailable else { return }
         if let editor = field.currentEditor() as? NSTextView {
             editor.insertText(string, replacementRange: editor.selectedRange())
         } else {
@@ -266,6 +279,10 @@ final class ConsoleView: NSView, NSTextViewDelegate {
     }
 
     private(set) var isRunning = false
+    /// Whether the end of the output stays in sight. Only the user's own
+    /// scrolling changes it: a console that is hidden, small or being
+    /// resized says nothing about where the user wants to be.
+    private var followsEnd = true
 
     init() {
         scrollView = NSTextView.scrollableTextView()
@@ -284,6 +301,8 @@ final class ConsoleView: NSView, NSTextViewDelegate {
         textView.delegate = self
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.borderType = .noBorder
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(userScrolled(_:)), name: NSScrollView.didLiveScrollNotification, object: scrollView)
 
         title.translatesAutoresizingMaskIntoConstraints = false
         title.font = Self.boldFont
@@ -349,6 +368,30 @@ final class ConsoleView: NSView, NSTextViewDelegate {
         textView.backgroundColor = AppTheme.shared.color(.outputBackground)
     }
 
+    private var isAtEnd: Bool { textView.visibleRect.maxY >= textView.bounds.maxY - 24 }
+
+    /// Scrolling back to read stops following the output; scrolling to the
+    /// end follows it again.
+    @objc private func userScrolled(_ notification: Notification) {
+        followsEnd = isAtEnd
+    }
+
+    /// Shown, made taller or shorter: the end stays in sight if it was
+    /// followed.
+    override func layout() {
+        super.layout()
+        guard followsEnd else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.followsEnd else { return }
+            self.textView.scrollToEndOfDocument(nil)
+        }
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        needsLayout = true
+    }
+
     var isEmpty: Bool { (textView.textStorage?.length ?? 0) == 0 }
 
     /// The whole transcript, for copying or checking.
@@ -359,6 +402,8 @@ final class ConsoleView: NSView, NSTextViewDelegate {
     /// Starts the section of a new command.
     func begin(command: String, directory: String) {
         if !isEmpty, !textView.string.hasSuffix("\n") { write("\n", color: AppTheme.shared.color(.outputText)) }
+        // A new command is followed from its first line.
+        followsEnd = true
         write("\(directory) ❯ \(command)\n", color: AppTheme.shared.color(.outputCommand), font: Self.boldFont)
         title.stringValue = command
         title.toolTip = command
@@ -467,8 +512,6 @@ final class ConsoleView: NSView, NSTextViewDelegate {
 
     private func write(_ text: String, color: NSColor, font: NSFont = ConsoleView.font) {
         guard !text.isEmpty, let storage = textView.textStorage else { return }
-        // Follow the output only if the user has not scrolled back to read.
-        let follows = textView.visibleRect.maxY >= textView.bounds.maxY - 24
         storage.append(NSAttributedString(
             string: text, attributes: [.font: font, .foregroundColor: color]))
         if storage.length > Self.maximumLength {
@@ -479,7 +522,8 @@ final class ConsoleView: NSView, NSTextViewDelegate {
             let cut = lineEnd.location == NSNotFound ? excess : lineEnd.location + 1
             storage.deleteCharacters(in: NSRange(location: 0, length: cut))
         }
-        if follows { textView.scrollToEndOfDocument(nil) }
+        // Followed unless the user has scrolled back to read.
+        if followsEnd { textView.scrollToEndOfDocument(nil) }
     }
 
     @objc private func stopClicked(_ sender: Any?) { onStop?() }

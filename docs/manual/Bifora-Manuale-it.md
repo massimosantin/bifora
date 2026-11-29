@@ -790,9 +790,19 @@ I nomi con spazi o caratteri che la shell interpreterebbe vengono racchiusi tra 
 - Dentro un archivio, i comandi vengono eseguiti nella cartella che contiene l'archivio.
 - Si esegue un comando alla volta; **Ctrl+C** (Comandi → Interrompi comando) lo interrompe.
 
+### Su un server o in un contenitore
+
+Quando il pannello attivo è su un server SFTP o in un contenitore, la riga di comando lavora lì: il prompt mostra il server e la sua cartella, e il comando viene eseguito con `sh` in quella cartella, sul collegamento che il pannello ha già (per un contenitore, con `docker exec`). Output ed errori arrivano come sempre nel pannello dell'output, e un `cd` sposta il pannello sul server. Gli alias della tua shell di login non valgono, perché il comando lo esegue `sh`.
+
+**Maiusc+Invio** e **Apri il Terminale qui** aprono `ssh` nel terminale, già nella cartella del pannello, e lasciano lì la tua shell (`docker exec -it` con bash, o sh, per un contenitore).
+
+Un server che offre solo SFTP, senza shell, non accetta comandi: la riga di comando è disattivata e lo dice, e ciò che scrivi nel pannello non le arriva. Torna attiva appena il pannello attivo è altrove.
+
+Interrompi chiude il collegamento del comando; un programma sul server che non scrive nulla può continuare finché non termina.
+
 ### Il pannello dell'output
 
-Il pannello dell'output si apre quando un comando stampa qualcosa. Conserva l'output dei comandi precedenti, con il codice di uscita di ognuno e un pulsante per fermare quello in corso. Colori e sequenze di escape vengono tolti.
+Il pannello dell'output si apre quando un comando stampa qualcosa. Conserva l'output dei comandi precedenti, con il codice di uscita di ognuno e un pulsante per fermare quello in corso. Colori e sequenze di escape vengono tolti. Mostra le ultime righe man mano che arrivano, anche dopo che si apre o si ingrandisce; scorrere indietro per leggere lo ferma, e scorrere fino in fondo lo fa ripartire.
 
 ![Il pannello dell'output sotto i pannelli con il risultato di du -sh](images/it/command-output.png)
 
@@ -871,7 +881,7 @@ Copie e spostamenti vanno file per file: l'avanzamento nomina ogni file e, prima
 
 **F4** copia il file in una cartella temporanea e lo apre nel tuo editor. Ogni volta che lo salvi, circa un secondo dopo, il file torna sul server, e la riga di stato del pannello lo dice. Funziona finché Bifora è aperto, e sostituisce il file sul server senza controllare se qualcun altro lo ha cambiato nel frattempo.
 
-I comandi che hanno bisogno di file su questo Mac, come comprimere, i checksum, git o Cerca nel testo, sono disattivati mentre il pannello attivo è su un server.
+I comandi che hanno bisogno di file su questo Mac, come comprimere, i checksum, git o Cerca nel testo, sono disattivati mentre il pannello attivo è su un server. La riga di comando invece lavora sul server (sezione 9).
 
 ### Server senza SFTP
 
