@@ -109,7 +109,7 @@ Every command is in the menu bar with its shortcut:
 | Git | The repository of the active panel (section 8) |
 | Go | Places, history, Go to Folder, Go to File, SFTP servers, bookmarks |
 | Window | Minimize, Zoom, Operations in Progress, Bring All to Front |
-| Help | The manual (Cmd+?), Keyboard Shortcuts, What's New in This Version, Bifora on GitHub, Report a Problem |
+| Help | The manual (Cmd+?), Keyboard Shortcuts, What's New in This Version, Bifora on GitHub, Report a Problem, Acknowledgements (the licences of what Bifora uses) |
 
 **Help → Keyboard Shortcuts** lists every key of the menus, with the menu it is in, and those of the file list; type in its field to find a command or a key. **Help → Bifora Manual** opens this manual inside the app, in the language of the interface. The search field at the top of the Help menu, added by macOS, finds any menu item by name.
 

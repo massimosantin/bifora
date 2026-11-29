@@ -30,14 +30,17 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     /// is shown to be, when that is not where it is read from (a file in
     /// an archive is read from a copy).
     /// With `line`, the viewer opens on that line, selected.
-    static func show(_ url: URL, displayPath: String? = nil, line: Int? = nil) {
+    /// With `formatted`, it opens laid out (Markdown as it reads).
+    static func show(_ url: URL, displayPath: String? = nil, line: Int? = nil, formatted: Bool = false) {
         if let viewer = open.first(where: { $0.url == url }) {
             viewer.reload()
+            if formatted { viewer.setMode(.formatted) }
             viewer.window?.makeKeyAndOrderFront(nil)
             if let line { viewer.reveal(line: line) }
             return
         }
         let viewer = ViewerWindowController(url: url, displayPath: displayPath ?? url.path)
+        if formatted { viewer.setMode(.formatted) }
         open.append(viewer)
         viewer.showWindow(nil)
         viewer.window?.makeKeyAndOrderFront(nil)
@@ -395,6 +398,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
                 self.highlightGeneration += 1
                 self.shownLanguage = nil
                 self.ruler.showsNumbers = false
+                // Paragraphs to be read wrap, whatever Wrap says for text.
+                SourceStyle.setWraps(true, self.textView, in: self.textScroll)
                 self.textView.textStorage?.setAttributedString(MarkdownStyle.render(blocks, size: size))
                 self.textView.setSelectedRange(NSRange(location: 0, length: 0))
                 self.textView.scroll(.zero)
@@ -406,6 +411,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     }
 
     private func setText(_ text: String) {
+        if showsMarkdown { SourceStyle.setWraps(Preferences.shared.viewerWraps, textView, in: textScroll) }
         showsMarkdown = false
         let font = SourceStyle.font()
         textView.textStorage?.setAttributedString(NSAttributedString(string: text, attributes: SourceStyle.attributes(font: font)))

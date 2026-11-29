@@ -113,7 +113,7 @@ Ogni comando è nella barra dei menu con la sua scorciatoia:
 | Git | Il repository del pannello attivo (sezione 8) |
 | Vai | Luoghi, cronologia, Vai alla cartella, Vai al file, server SFTP, segnalibri |
 | Finestra | Contrai, Ridimensiona, Operazioni in corso, Porta tutto in primo piano |
-| Aiuto | Il manuale (Cmd+?), Scorciatoie da tastiera, Novità di questa versione, Bifora su GitHub, Segnala un problema |
+| Aiuto | Il manuale (Cmd+?), Scorciatoie da tastiera, Novità di questa versione, Bifora su GitHub, Segnala un problema, Riconoscimenti (le licenze di ciò che Bifora usa) |
 
 **Aiuto → Scorciatoie da tastiera** elenca tutti i tasti dei menu, con il menu in cui stanno, e quelli dell'elenco dei file; scrivi nel suo campo per trovare un comando o un tasto. **Aiuto → Manuale di Bifora** apre questo manuale dentro l'app, nella lingua dell'interfaccia. Il campo di ricerca in cima al menu Aiuto, aggiunto da macOS, trova qualsiasi voce dei menu per nome.
 

@@ -34,6 +34,8 @@ cp "$BIN" "$APP/Contents/MacOS/Bifora"
 # Sparkle, for the automatic updates, with its links kept.
 ditto "$SPARKLE" "$APP/Contents/Frameworks/Sparkle.framework"
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$APP/Contents/Resources/Sparkle-LICENSE.txt"
+# The notices of what Bifora uses, opened from Help → Acknowledgements.
+cp THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 # Translations: one .lproj folder per language.

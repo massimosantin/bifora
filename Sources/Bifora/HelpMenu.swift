@@ -28,6 +28,16 @@ extension AppDelegate {
                                                 : Self.repository.appendingPathComponent("releases/tag/v\(version)"))
     }
 
+    /// Help → Acknowledgements: the notices of what Bifora uses, laid out
+    /// in the viewer; on GitHub when the app has none.
+    @objc func showAcknowledgements(_ sender: Any?) {
+        guard let url = Bundle.main.url(forResource: "THIRD-PARTY-NOTICES", withExtension: "md") else {
+            NSWorkspace.shared.open(Self.repository.appendingPathComponent("blob/main/THIRD-PARTY-NOTICES.md"))
+            return
+        }
+        ViewerWindowController.show(url, formatted: true)
+    }
+
     @objc func showRepository(_ sender: Any?) {
         NSWorkspace.shared.open(Self.repository)
     }

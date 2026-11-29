@@ -282,6 +282,8 @@ enum MainMenu {
         menu.addItem(item(L("Novità di questa versione"), #selector(AppDelegate.showReleaseNotes(_:)), "", []))
         menu.addItem(item(L("Bifora su GitHub"), #selector(AppDelegate.showRepository(_:)), "", []))
         menu.addItem(item(L("Segnala un problema…"), #selector(AppDelegate.reportIssue(_:)), "", []))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Riconoscimenti"), #selector(AppDelegate.showAcknowledgements(_:)), "", []))
         NSApp.helpMenu = menu
         return menu
     }

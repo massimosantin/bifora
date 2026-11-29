@@ -532,8 +532,11 @@ use. The full terms are in the [license](LICENSE).
 ## License
 
 Released under the [MIT License](LICENSE). Updates use
-[Sparkle](https://sparkle-project.org), also under the MIT License; its
-notice is in the app as `Sparkle-LICENSE.txt`.
+[Sparkle](https://sparkle-project.org), under the MIT License with some
+parts under the BSD and zlib licences; the Solarized theme uses the colours
+of Ethan Schoonover's Solarized, under the MIT License. Their notices are
+in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), and in the app under
+Help → Acknowledgements.
 
 Norton Commander, Total Commander and the other products named above are
 trademarks of their respective owners. They are cited only to describe the
