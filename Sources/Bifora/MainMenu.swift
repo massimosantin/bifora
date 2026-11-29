@@ -21,6 +21,9 @@ enum MainMenu {
     private static func appMenu() -> NSMenu {
         let menu = NSMenu(title: "Bifora")
         menu.addItem(item(L("Informazioni su Bifora"), #selector(AppDelegate.showAbout(_:)), "", []))
+        let updates = item(L("Controlla aggiornamenti…"), #selector(Updates.checkForUpdates(_:)), "", [])
+        updates.target = Updates.shared
+        menu.addItem(updates)
         menu.addItem(.separator())
         menu.addItem(item(L("Impostazioni…"), #selector(AppDelegate.showSettings(_:)), ","))
         menu.addItem(.separator())

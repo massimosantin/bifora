@@ -649,6 +649,20 @@ Setup: Docker or Podman running; a throwaway container, for example `podman run 
 | DK-07 | Docker installed but not started. | The section says Docker does not answer, with the reason in the tip. | never |
 | DK-08 | An Alpine (BusyBox) container. | Listing, copies and dates as with Debian. | never |
 
+### 12l3. Automatic updates
+
+Setup: two copies of the app built with `Scripts/build-app.sh`, the second with a higher `CFBundleShortVersionString` and `CFBundleVersion`, zipped and signed with `sign_update`; an `appcast.xml` listing it, served over HTTP (Sparkle takes no `file://` address: `python3 -m http.server --bind 127.0.0.1` will do), and `SUFeedURL` of the first copy pointing at it. To leave the real key alone, a throwaway key can sign both: its public half in `SUPublicEDKey` of the copies, the private one given with `sign_update --ed-key-file`.
+
+| ID | Steps | Expected | Checked |
+|---|---|---|---|
+| U-01 | The Bifora menu of a copy built with the script; of a build run from the terminal. | Check for Updates… enabled; disabled where there is no Info.plist with the feed and the key. | scripted (enabled) |
+| U-02 | Automatic installs on; a check in the background (`updateInBackground:` in a scripted run, with `BIFORA_TEST_UPDATES=1`), then quit. | The update is found, downloaded and checked; on quitting it replaces the copy, which now has the new version. | scripted |
+| U-03 | The same with a wrong `sparkle:edSignature` in the list. | "The update is improperly signed…": nothing is installed. | scripted |
+| U-04 | Check for Updates… with the list having nothing newer. | "You're up to date". | never |
+| U-05 | Check for Updates… with a newer version, automatic installs off. | Sparkle's window shows the version and its notes (the GitHub release); Install Update installs and relaunches. | never |
+| U-06 | Settings → Updates. | The version, the two choices (the second only with the first), Check Now, the date of the last check. | scripted |
+| U-07 | `Scripts/release.sh` with the real key. | The zip and its item in `appcast.xml`, signed; the script refuses a build number already listed. | never |
+
 ### 12m. Secrets
 
 Setup: a repository with `.env`, a `config.swift` holding `AKIAIOSFODNN7EXAMPLE`, and a `main.swift`; hidden files shown.

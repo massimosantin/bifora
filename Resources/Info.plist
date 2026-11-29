@@ -29,6 +29,10 @@
     </array>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
+    <key>SUFeedURL</key>
+    <string>https://raw.githubusercontent.com/massimosantin/bifora/main/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>rYOAJFeiJzTRMRCFbRITSK4E4U4O1RfqAZ4X8mhzVBk=</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.utilities</string>
     <key>NSPrincipalClass</key>

@@ -45,6 +45,9 @@ final class SettingsWindowController: NSWindowController {
             SettingsSection(identifier: "developers", title: L("Per sviluppatori"), symbol: "chevron.left.forwardslash.chevron.right") {
                 DeveloperSettingsViewController()
             },
+            SettingsSection(identifier: "updates", title: L("Aggiornamenti"), symbol: "arrow.down.circle") {
+                UpdatesSettingsViewController()
+            },
         ].sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 

@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Updates.shared.start()
         NSApp.mainMenu = MainMenu.build()
         let controller = MainWindowController()
         mainWindowController = controller
@@ -357,6 +358,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 FileHandle.standardError.write(Data("attributes: \(AttributesSheetController.debugCurrent?.debugText ?? "(no sheet)")\n".utf8))
             } else if action == "attributesApply:" {
                 AttributesSheetController.debugCurrent?.debugApply()
+            } else if action == "updateInBackground:" {
+                // Looks for an update as the automatic check does.
+                FileHandle.standardError.write(Data("updater: \(Updates.shared.isAvailable ? "on" : "off")\n".utf8))
+                Updates.shared.updater?.checkForUpdatesInBackground()
             } else if action.hasPrefix("mergeChoose:") {
                 MergeWindowController.debugFrontmost?.debugChoose(Int(action.dropFirst(12)) ?? 0)
             } else if action == "mergeText:" {

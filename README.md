@@ -252,6 +252,10 @@ from, and the measure of the two lights.
   repository, and removes those no longer needed.
 - **Drag and drop** between the panels and with other apps.
 - **Customisable toolbar**, and a clickable row of function keys: a right click on one lists what it does with Shift, Option and Control, and while Shift or Option is held the buttons show and run those commands.
+- **Automatic updates.** Bifora → Check for Updates, and by itself now and
+  then once allowed: a new version is shown with its notes, downloaded,
+  checked against Bifora's signature and installed (with Sparkle). Settings
+  → Updates turns the automatic checks and installs on and off.
 - **English and Italian**, chosen in the settings independently of the formats
   of dates, numbers and file sizes.
 
@@ -274,6 +278,26 @@ configuration instead.
 
 Because the signature is ad hoc, macOS asks again for the permissions it had
 granted (Desktop, Documents, local network…) after every rebuild.
+
+### Releasing
+
+Installed copies look for new versions in [`appcast.xml`](appcast.xml), read
+from the `main` branch on GitHub. Each version there is signed with an EdDSA
+key whose private half is in the login Keychain of the author (made once
+with Sparkle's `generate_keys`; the public half is `SUPublicEDKey` in
+`Resources/Info.plist`). To release:
+
+1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in
+   `Resources/Info.plist` and commit.
+2. Run `Scripts/release.sh`: it builds the universal app, zips it as
+   `build/Bifora-<version>-macOS.zip`, signs the zip with
+   `sign_update` (macOS asks once to let it use the key in the Keychain) and
+   adds the version to `appcast.xml`.
+3. Create the GitHub release `v<version>` with that zip.
+4. Commit and push `appcast.xml`: from then on, installed copies see the update.
+
+Without the private key no update can be published: keep a copy of it
+(`generate_keys -x <file>` exports it) somewhere safe.
 
 ## Menus and help
 
@@ -390,7 +414,9 @@ Every command is also in the menu bar, with its shortcut.
 | `Sources/Bifora` | The AppKit application. |
 | `Tests/BiforaCoreTests` | Unit tests of the core module. |
 | `Resources` | `Info.plist`, the translations (`en.lproj`, `it.lproj`) and the icon: `AppIcon.svg` is the drawing, `AppIcon.icns` is built from it. |
-| `Scripts/build-app.sh` | Builds the app bundle. |
+| `Scripts/build-app.sh` | Builds the app bundle (`--universal` for Apple silicon and Intel). |
+| `Scripts/release.sh` | Builds, zips and signs a release and adds it to `appcast.xml`. |
+| `appcast.xml` | The versions installed copies can update to. |
 | `Scripts/make-icon.sh` | Rebuilds `AppIcon.icns` after a change to the drawing. |
 
 Interface texts are written in Italian in the code and looked up in
@@ -439,7 +465,9 @@ use. The full terms are in the [license](LICENSE).
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). Updates use
+[Sparkle](https://sparkle-project.org), also under the MIT License; its
+notice is in the app as `Sparkle-LICENSE.txt`.
 
 Norton Commander, Total Commander and the other products named above are
 trademarks of their respective owners. They are cited only to describe the

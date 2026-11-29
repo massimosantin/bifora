@@ -44,6 +44,7 @@
 "Agente:" = "Agent:";
 "Agenti:" = "Agents:";
 "Aggiorna" = "Refresh";
+"Aggiornamenti" = "Updates";
 "Aggiunge i file a .gitignore" = "Adds the files to .gitignore";
 "Aggiunge i file allo stage (⌃S)" = "Stages the files (⌃S)";
 "Aggiungerli a .gitignore non basta: git continua a seguirli finché non li togli dal repository con git rm --cached." = "Adding them to .gitignore is not enough: git goes on tracking them until you take them out of the repository with git rm --cached.";
@@ -117,6 +118,7 @@
 "Avvia ricerca" = "Start Search";
 "Avvia un contenitore, poi riprova." = "Start a container, then try again.";
 "Bifora fa da server MCP: un agente come Claude Code chiede quali file hai selezionato e in quali cartelle sei, e ti mostra una cartella, i file che ha cambiato, un file alla riga giusta o il confronto di due file. Non può modificare, spostare né cancellare file. L'agente avvia Bifora con --mcp; parla solo con questo utente del Mac." = "Bifora acts as an MCP server: an agent such as Claude Code asks which files you have selected and which folders you are in, and shows you a folder, the files it has changed, a file at the right line or the comparison of two files. It cannot change, move or delete files. The agent starts Bifora with --mcp; it talks only with this user of the Mac.";
+"Bifora legge l'elenco delle versioni dal suo repository su GitHub; ogni versione è firmata, e una che non porta la firma di Bifora non viene installata." = "Bifora reads the list of versions from its repository on GitHub; every version is signed, and one without Bifora's signature is not installed.";
 "Bifora non si è aperto in tempo." = "Bifora did not open in time.";
 "Bifora su GitHub" = "Bifora on GitHub";
 "Bifora usa il comando docker, o podman, installato da Docker Desktop, OrbStack, Rancher Desktop, Podman o Homebrew." = "Bifora uses the docker command, or podman, as installed by Docker Desktop, OrbStack, Rancher Desktop, Podman or Homebrew.";
@@ -263,6 +265,9 @@
 "Continua" = "Continue";
 "Continua comunque" = "Go On Anyway";
 "Contrai" = "Minimize";
+"Controlla aggiornamenti…" = "Check for Updates…";
+"Controlla automaticamente se c'è una nuova versione" = "Check automatically for a new version";
+"Controlla ora" = "Check Now";
 "Copia come contesto" = "Copy as Context";
 "Copia come contesto annullata." = "Copy as Context cancelled.";
 "Copia come contesto:" = "Copy as Context:";
@@ -605,6 +610,7 @@
 "Nessun comando: Aggiungi ne crea uno, anche da un esempio." = "No commands: Add makes one, also from an example.";
 "Nessun commit" = "No commits yet";
 "Nessun contenitore in esecuzione" = "No containers running";
+"Nessun controllo ancora." = "Not checked yet.";
 "Nessun editor scelto" = "No editor chosen";
 "Nessun file corrisponde." = "No file matches.";
 "Nessun file di progetto qui" = "No project files here";
@@ -715,6 +721,7 @@
 "Quali file confronto?" = "Which files should be compared?";
 "Qualsiasi data" = "Any date";
 "Qualsiasi dimensione" = "Any size";
+"Questa copia di Bifora non si aggiorna da sola: è stata compilata senza l'indirizzo dell'elenco delle versioni." = "This copy of Bifora does not update itself: it was built without the address of the list of versions.";
 "questo aiuto" = "this help";
 "Quota" = "Share";
 "Radice del disco" = "Disk Root";
@@ -783,6 +790,7 @@
 "Scambia i lati" = "Swap Sides";
 "Scambia pannelli" = "Swap Panels";
 "Scambia" = "Swap";
+"Scarica e installa da solo gli aggiornamenti" = "Download and install updates automatically";
 "Scarica le novità dai remote senza toccare i file" = "Downloads what is new on the remotes without touching the files";
 "Scarica le novità e aggiorna il branch" = "Downloads what is new and updates the branch";
 "Scegli" = "Choose";
@@ -900,6 +908,7 @@
 "Ultimi 30 giorni" = "Last 30 days";
 "Ultimi 7 giorni" = "Last 7 days";
 "Ultimo anno" = "Last year";
+"Ultimo controllo: %@" = "Last checked: %@";
 "Un altro file della cartella avrebbe lo stesso nome." = "Another file of the folder would get the same name.";
 "Un branch, un tag o un commit (per esempio main, v1.0, HEAD~3): i file della cartella sono confrontati con com'erano lì." = "A branch, a tag or a commit (for example main, v1.0, HEAD~3): the files of the folder are compared with how they were there.";
 "Un file non può chiamarsi così." = "A file cannot have this name.";
@@ -923,6 +932,7 @@
 "Valore:" = "Value:";
 "variabili d'ambiente" = "environment variables";
 "Verifica di %@" = "Verification of %@";
+"Versione:" = "Version:";
 "Viene creato un collegamento a questa copia di Bifora nella cartella scelta, che è nel tuo PATH." = "A link to this copy of Bifora is made in the folder chosen, which is in your PATH.";
 "Viene eliminato solo qui, non sui remote." = "It is deleted only here, not on the remotes.";
 "Vista" = "View";
