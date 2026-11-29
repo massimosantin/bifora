@@ -13,6 +13,16 @@ final class RemoteSessions {
 
     private var connections: [String: RemoteFileSystem] = [:]
 
+    private init() {
+        // A server kept with another key: its next connection uses it.
+        NotificationCenter.default.addObserver(forName: ServerStore.didChange, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                let shared = RemoteSessions.shared
+                shared.connections = shared.connections.filter { $0.value.server.isContainer }
+            }
+        }
+    }
+
     /// The connection to the server (or container) of `location`, made the
     /// first time.
     func connection(for location: RemoteLocation) -> RemoteFileSystem {
@@ -31,6 +41,8 @@ final class RemoteSessions {
             connection.extraOptions = options.split(separator: " ").map(String.init)
         }
         #endif
+        // The key of a server kept with one.
+        connection.extraOptions += ServerStore.shared.server(for: server)?.identityOptions ?? []
         connections[key] = connection
         return connection
     }
@@ -50,6 +62,14 @@ final class RemoteSessions {
         list.removeAll { $0 == server }
         list.insert(server, at: 0)
         UserDefaults.standard.set(Array(list.prefix(8)), forKey: Self.recentKey)
+    }
+
+    /// Takes a server off the list of those used lately.
+    func forget(_ location: RemoteLocation) {
+        let server = location.server.url.absoluteString
+        var list = UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? []
+        list.removeAll { $0 == server }
+        UserDefaults.standard.set(list, forKey: Self.recentKey)
     }
 
     /// The hosts named in `~/.ssh/config`, patterns aside.
@@ -236,6 +256,20 @@ enum Keychain {
         var result: AnyObject?
         guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
         return String(data: data, encoding: .utf8)
+    }
+
+    /// Whether a password is kept, without reading it (which could make
+    /// macOS ask for permission).
+    static func hasPassword(for server: RemoteLocation) -> Bool {
+        var query = query(for: server)
+        query[kSecReturnAttributes as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: AnyObject?
+        return SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess
+    }
+
+    static func delete(for server: RemoteLocation) {
+        SecItemDelete(query(for: server) as CFDictionary)
     }
 
     static func save(_ password: String, for server: RemoteLocation) {

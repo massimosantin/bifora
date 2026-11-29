@@ -582,6 +582,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ViewerWindowController.debugFrontmost?.debugSelectLine(Int(action.dropFirst(11)) ?? 1)
             } else if action == "viewerFind:" {
                 ViewerWindowController.debugFrontmost?.debugFind()
+            } else if action == "servers:" {
+                // Opens the Server window, as Ctrl+Cmd+K does.
+                ServersWindowController.shared.show { [weak self] location, other in
+                    guard let controller = self?.mainWindowController else { return }
+                    (other ? controller.other : controller.active).navigate(to: location.url)
+                }
+            } else if action == "serverRows:" {
+                FileHandle.standardError.write(Data("servers:\n\(ServersWindowController.shared.debugRows)\n".utf8))
+            } else if action.hasPrefix("serverSelect:") {
+                ServersWindowController.shared.debugSelect(String(action.dropFirst(13)))
+            } else if action.hasPrefix("serverType:") {
+                ServersWindowController.shared.debugType(String(action.dropFirst(11)))
+            } else if action.hasPrefix("serverPress:") {
+                // new, edit, duplicate, delete, connect, other, cancel
+                ServersWindowController.shared.debugPress(String(action.dropFirst(12)))
+            } else if action.hasPrefix("serverSet:") {
+                // serverSet:field=value in the editor of a server.
+                let pair = action.dropFirst(10).split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+                ServersWindowController.shared.debugEditor?.debugSet(pair[0], pair.count > 1 ? pair[1] : "")
+            } else if action == "serverSave:" {
+                let editor = ServersWindowController.shared.debugEditor
+                editor?.debugSave()
+                if let problem = editor?.debugProblem {
+                    FileHandle.standardError.write(Data("problema: \(problem)\n".utf8))
+                }
             } else if action == "footer:" {
                 // Prints the status line of the active panel and its tooltip.
                 FileHandle.standardError.write(Data("footer: \(mainWindowController?.debugFooter ?? "")\n".utf8))
@@ -807,6 +832,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 (ShortcutsWindowController.shared.window, "-shortcuts.png"),
                 (CleanupWindowController.debugFrontmost?.window, "-cleanup.png"),
                 (QuickOpenController.shared.window, "-quick.png"),
+                (ServersWindowController.shared.window, "-servers.png"),
+                (ServersWindowController.shared.editorWindow, "-server.png"),
             ] {
                 guard let window, window.isVisible, let frame = window.contentView?.superview,
                       let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { continue }

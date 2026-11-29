@@ -564,8 +564,17 @@ final class PaneController: NSViewController, PanelDelegate {
         add(L("Connetti al server…"), .connectToServer, icon: symbol("network"))
 
         menu.addItem(.sectionHeader(title: "SFTP"))
-        var servers = RemoteSessions.shared.recent
-        for host in RemoteSessions.configuredHosts where !servers.contains(where: { $0.host == host && $0.user == nil }) {
+        // The servers kept, by name (with their group), then the others.
+        let saved = ServerStore.shared.list
+        for (group, kept) in ServerLibrary.grouped(saved) {
+            for server in kept {
+                add(server.title, .sftp(server.location), icon: symbol("externaldrive.connected.to.line.below"),
+                    detail: group.isEmpty ? nil : group, toolTip: server.address + (server.notes.isEmpty ? "" : "\n" + server.notes))
+            }
+        }
+        var servers = RemoteSessions.shared.recent.filter { location in !saved.contains { $0.matches(location) } }
+        for host in RemoteSessions.configuredHosts where !servers.contains(where: { $0.host == host && $0.user == nil })
+            && !saved.contains(where: { $0.host == host && $0.user.isEmpty }) {
             servers.append(RemoteLocation(host: host))
         }
         for server in servers {

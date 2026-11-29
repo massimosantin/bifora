@@ -143,9 +143,11 @@ final class DockMenu: NSObject {
             items.append(.separator())
             for (title, url) in disks { items += folder(title, url) }
         }
-        let servers = RemoteSessions.shared.recent
-        if !servers.isEmpty {
+        let saved = ServerLibrary.grouped(ServerStore.shared.list).flatMap(\.servers)
+        let servers = RemoteSessions.shared.recent.filter { location in !saved.contains { $0.matches(location) } }
+        if !saved.isEmpty || !servers.isEmpty {
             items.append(.separator())
+            for server in saved { items += folder("SFTP: " + server.title, server.location.url) }
             for server in servers { items += folder("SFTP: " + server.title, server.url) }
         }
         let containers = DockerContainers.shared.list

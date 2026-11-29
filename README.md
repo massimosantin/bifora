@@ -93,7 +93,11 @@ from, and the measure of the two lights.
   the local network.
 - **SFTP panels.** A panel can show a folder of a server (Go → Connect to
   SFTP Server, Ctrl+Cmd+K, or the SFTP section of the locations dropdown,
-  with the hosts of `~/.ssh/config`). It uses the `ssh` of macOS, so keys,
+  with the hosts of `~/.ssh/config`). The SFTP Servers window keeps
+  servers under a name, in groups, each with its user, port, start folder,
+  its own SSH key if it needs one, notes, and its password in the Keychain
+  (shown and forgotten there); the servers used lately and the hosts of
+  `~/.ssh/config` are listed with them, and any of them can be saved. It uses the `ssh` of macOS, so keys,
   ssh-agent and `~/.ssh/config` work as in the terminal; a password or a
   passphrase is asked in Bifora's own dialog and can be kept in the
   Keychain. F5 and F6 copy and move both ways (and between two servers)

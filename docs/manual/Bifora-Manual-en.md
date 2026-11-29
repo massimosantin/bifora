@@ -147,7 +147,7 @@ A right click (or a long click) on Bifora's icon in the Dock opens a menu that w
 
 - **What Is Going On**: the copies and moves running in the background, with how far they have got (a choice shows the Operations in Progress panel), and the repository of the active panel: branch, changes, commits to push or pull (a choice opens the Status window). The section appears only when there is something to show.
 - **Open**: **New Bifora Window** starts another Bifora beside this one; **New Tab on the Left** or **on the Right** opens a tab on the folder that side shows; **Folder of the Front Finder Window** opens in a new tab what the Finder is showing (the Desktop when no Finder window is open). The first time, macOS asks whether Bifora may control the Finder; the answer can be changed in System Settings → Privacy & Security → Automation.
-- **Go To**: the last ten **Recent Folders**, the **Bookmarks**, and **Places** (the favourite folders, the disks, the SFTP servers used lately and the containers running), then **Go to Folder…**. A folder opens in the active panel; with **Option** held, in the other one.
+- **Go To**: the last ten **Recent Folders**, the **Bookmarks**, and **Places** (the favourite folders, the disks, the SFTP servers saved and used lately and the containers running), then **Go to Folder…**. A folder opens in the active panel; with **Option** held, in the other one.
 
 Folders dropped on the Dock icon open in new tabs.
 
@@ -831,14 +831,24 @@ A panel can show a folder of a server reached with SSH, or the files of a runnin
 
 ### Connecting
 
-Go → **Connect to SFTP Server…** (**Ctrl+Cmd+K**) asks for an address, in any of these forms:
+Go → **Connect to SFTP Server…** (**Ctrl+Cmd+K**) opens the **SFTP Servers** window. It lists the servers you saved, by group, then those used lately and the hosts of `~/.ssh/config`. Choose one and press **Connect** (or Return, or double-click it) to open it in the active panel, or **In the Other Panel**. To go somewhere not in the list, type its address in **Address**, in any of these forms:
 
 - `user@server`, which opens your home folder there;
 - `user@server:/var/www`, or `server:folder` for a folder under the home folder;
 - `sftp://user@server:2222/var/www`, with a port;
 - a host of `~/.ssh/config`, by its name.
 
-The Locations dropdown of each panel lists the hosts of `~/.ssh/config` and the servers used lately, under SFTP. A tab left on a server connects again at the next launch.
+**New…** saves a server under a name (what is typed in Address fills it in), and **Edit…** changes the one chosen; on a server used lately or a host of `~/.ssh/config` the button is **Save…** and keeps it. For each server:
+
+- **Name** and **Group**: the group (Work, Home, Clients…) gathers servers in the list; leave it empty for none;
+- **Server**, **User**, **Port** and **Start folder**: an empty user is the one of this Mac, or the one `~/.ssh/config` gives; an empty folder is the home folder;
+- **SSH key**: a private key for this server only (**Choose…** opens `~/.ssh`); empty, ssh uses the keys it finds by itself, `ssh-agent` and `~/.ssh/config`;
+- **Password**: says whether one is saved in the Keychain; **Forget** removes it, and a new one typed below is saved there;
+- **Notes**: anything worth remembering, shown in the list and as the tip in the menus.
+
+**Duplicate** copies a server, to make one like it; **Delete** removes a saved server (the server can still be reached by its address, and a password in the Keychain stays until Forget) or takes one off the servers used lately.
+
+The Locations dropdown of each panel lists, under SFTP, the saved servers by name, with their group, then those used lately and the hosts of `~/.ssh/config`; the Dock menu has them under Go To → Places. A tab left on a server connects again at the next launch.
 
 Bifora uses the `ssh` and `sftp` of macOS, so your keys, `ssh-agent` and `~/.ssh/config` work as in Terminal, and one connection is shared by everything done on the same server. The first time it meets a server, Bifora shows its key and asks whether to trust it. A passphrase or a password is asked in Bifora's own dialog; **Remember in the Keychain** keeps the password for the next time.
 

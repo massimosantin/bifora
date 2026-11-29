@@ -151,7 +151,7 @@ Un clic destro (o un clic lungo) sull'icona di Bifora nel Dock apre un menu che 
 
 - **Cosa succede**: le copie e gli spostamenti in corso in secondo piano, con il punto a cui sono arrivati (sceglierne uno mostra il pannello Operazioni in corso), e il repository del pannello attivo: branch, modifiche, commit da inviare o da ricevere (sceglierlo apre la finestra Stato). La sezione compare solo quando c'è qualcosa da mostrare.
 - **Apri**: **Nuova finestra di Bifora** avvia un altro Bifora accanto a questo; **Nuova scheda a sinistra** o **a destra** apre una scheda sulla cartella mostrata da quel lato; **Cartella del Finder in primo piano** apre in una nuova scheda ciò che il Finder sta mostrando (la Scrivania se non c'è nessuna finestra del Finder). La prima volta macOS chiede se Bifora può controllare il Finder; la risposta si cambia in Impostazioni di Sistema → Privacy e sicurezza → Automazione.
-- **Vai a**: le ultime dieci **Cartelle recenti**, i **Segnalibri** e le **Posizioni** (le cartelle preferite, i dischi, i server SFTP usati di recente e i contenitori in esecuzione), poi **Vai alla cartella…**. Una cartella si apre nel pannello attivo; tenendo premuto **Opzione**, nell'altro.
+- **Vai a**: le ultime dieci **Cartelle recenti**, i **Segnalibri** e le **Posizioni** (le cartelle preferite, i dischi, i server SFTP salvati e usati di recente e i contenitori in esecuzione), poi **Vai alla cartella…**. Una cartella si apre nel pannello attivo; tenendo premuto **Opzione**, nell'altro.
 
 Le cartelle trascinate sull'icona nel Dock si aprono in nuove schede.
 
@@ -835,14 +835,24 @@ Un pannello può mostrare una cartella di un server raggiunto con SSH, o i file 
 
 ### Collegarsi
 
-Vai → **Connetti a un server SFTP…** (**Ctrl+Cmd+K**) chiede un indirizzo, in una di queste forme:
+Vai → **Connetti a un server SFTP…** (**Ctrl+Cmd+K**) apre la finestra **Server SFTP**. Elenca i server che hai salvato, per gruppo, poi quelli usati di recente e gli host di `~/.ssh/config`. Scegline uno e premi **Connetti** (o Invio, o fai doppio clic) per aprirlo nel pannello attivo, oppure **Nell'altro pannello**. Per andare in un posto che non è nell'elenco, scrivi il suo indirizzo in **Indirizzo**, in una di queste forme:
 
 - `utente@server`, che apre la tua cartella Inizio sul server;
 - `utente@server:/var/www`, oppure `server:cartella` per una cartella sotto quella Inizio;
 - `sftp://utente@server:2222/var/www`, con una porta;
 - un host di `~/.ssh/config`, con il suo nome.
 
-Il menu dei luoghi di ogni pannello elenca, sotto SFTP, gli host di `~/.ssh/config` e i server usati di recente. Una scheda lasciata su un server si ricollega all'avvio successivo.
+**Nuovo…** salva un server con un nome (ciò che è scritto in Indirizzo lo precompila), e **Modifica…** cambia quello scelto; su un server usato di recente o un host di `~/.ssh/config` il pulsante è **Salva…** e lo conserva. Per ogni server:
+
+- **Nome** e **Gruppo**: il gruppo (Lavoro, Casa, Clienti…) raccoglie i server nell'elenco; lascialo vuoto per nessuno;
+- **Server**, **Utente**, **Porta** e **Cartella iniziale**: un utente vuoto è quello di questo Mac, o quello che dà `~/.ssh/config`; una cartella vuota è la cartella Inizio;
+- **Chiave SSH**: una chiave privata solo per questo server (**Scegli…** apre `~/.ssh`); vuota, ssh usa le chiavi che trova da sé, `ssh-agent` e `~/.ssh/config`;
+- **Password**: dice se ce n'è una salvata nel Portachiavi; **Dimentica** la toglie, e una nuova scritta sotto viene salvata lì;
+- **Note**: ciò che vale la pena ricordare, mostrato nell'elenco e come suggerimento nei menu.
+
+**Duplica** copia un server, per farne uno simile; **Elimina** toglie un server salvato (il server resta raggiungibile con il suo indirizzo, e una password nel Portachiavi resta finché non la dimentichi) o ne toglie uno da quelli usati di recente.
+
+Il menu dei luoghi di ogni pannello elenca, sotto SFTP, i server salvati per nome, con il loro gruppo, poi quelli usati di recente e gli host di `~/.ssh/config`; il menu del Dock li ha in Vai a → Posizioni. Una scheda lasciata su un server si ricollega all'avvio successivo.
 
 Bifora usa `ssh` e `sftp` di macOS, così le tue chiavi, `ssh-agent` e `~/.ssh/config` funzionano come nel Terminale, e un solo collegamento serve tutto ciò che si fa sullo stesso server. La prima volta che incontra un server, Bifora ne mostra la chiave e chiede se fidarsi. Una passphrase o una password si chiedono nella finestra di Bifora; **Ricorda nel Portachiavi** conserva la password per la volta successiva.
 

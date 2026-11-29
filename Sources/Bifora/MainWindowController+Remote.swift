@@ -33,16 +33,17 @@ extension MainWindowController {
     /// Go → Connect to SFTP Server (Ctrl+Cmd+K): a server and a folder,
     /// opened in the active panel.
     @objc func connectSFTP(_ sender: Any?) {
-        let last = RemoteSessions.shared.recent.first.map { $0.title + ":" + $0.path } ?? ""
-        guard let typed = Prompt.text(
-            title: L("Connetti a un server SFTP"),
-            message: L("Indirizzo, per esempio utente@server:/cartella o sftp://utente@server:2222/cartella. Valgono anche gli host di ~/.ssh/config."),
-            defaultValue: last, okTitle: L("Connetti")) else { return }
-        guard let location = RemoteLocation.parse(typed) else {
-            Prompt.inform(title: L("Indirizzo non valido"), message: L("Scrivi utente@server, utente@server:/cartella o sftp://utente@server/cartella."))
+        #if DEBUG
+        // The scripted checks of before: an address from BIFORA_ANSWERS.
+        if let typed = DebugScript.nextAnswer(defaultValue: ""), !typed.isEmpty {
+            if let location = RemoteLocation.parse(typed) { active.navigate(to: location.url) }
             return
         }
-        active.navigate(to: location.url)
+        #endif
+        ServersWindowController.shared.show { [weak self] location, other in
+            guard let self else { return }
+            (other ? self.other : self.active).navigate(to: location.url)
+        }
     }
 
     /// Go → Open a Docker Container: one of those running, and a folder
