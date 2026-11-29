@@ -72,7 +72,7 @@ Dall'alto in basso la finestra contiene:
 2. **Intestazione del pannello** (una per pannello) – il menu dei luoghi, la stella dei segnalibri, la fila delle schede con il pulsante **+** e il percorso della cartella mostrata. Dentro un repository git l'intestazione mostra anche il branch, con i commit da inviare e da ricevere.
 3. **Elenco dei file** – una riga per elemento, con le colonne Nome, Est., Dimensione e Modificato, più una colonna Git dentro un repository. La prima riga, `..`, porta alla cartella superiore.
 4. **Riga di stato** (una per pannello) – quanti file e cartelle contiene la cartella e la loro dimensione totale, oppure, se ci sono file selezionati, "Selezionati *n* di *m* — *dimensione* di *dimensione*". Mostra anche lo spazio libero sul volume.
-5. **Pannello dell'output** – compare quando un comando della riga di comando stampa qualcosa. Ctrl+O lo mostra o lo nasconde; Esc lo nasconde.
+5. **Terminale** – un vero terminale sotto i pannelli, dove gira la riga di comando (Ctrl+O lo mostra o lo nasconde); l'output dei comandi di progetto e personali ha un pannello a parte (Ctrl+Maiusc+O).
 6. **Riga di comando** – un prompt `zsh` nella cartella del pannello attivo (sezione 9).
 7. **Barra dei tasti funzione** – F2 Aggiorna, F3 Visualizza, F4 Modifica, F5 Copia, F6 Sposta, F7 Nuova cartella, F8 Elimina. Ognuno è anche un pulsante cliccabile. Il clic destro (o Ctrl+clic) su un pulsante elenca cosa fa il suo tasto da solo e insieme a Maiusc, Opzione e Ctrl, per esempio Rinomina (Maiusc+F6) e Ordina per dimensione (Ctrl+F6) su F6; scegli una voce per eseguirla. Mentre tieni premuto Maiusc o Opzione i pulsanti mostrano cosa fanno i tasti con quel modificatore (F6 Rinomina, F8 Elimina definitivamente…) e il clic esegue quello; i tasti che non fanno nulla appaiono attenuati.
 
@@ -764,11 +764,11 @@ Non serve fare clic sulla riga di comando. Con **Scrivi nella riga di comando da
 
 | Tasto | Nell'elenco dei file, con del testo nella riga |
 | --- | --- |
-| Invio | Esegue il comando in Bifora |
+| Invio | Esegue il comando nel terminale sotto i pannelli |
 | Maiusc+Invio | Esegue il comando nel terminale scelto nelle Impostazioni |
 | Backspace | Cancella l'ultimo carattere |
 | Freccia sinistra / destra | Entra nella riga per modificarla |
-| Esc | Svuota la riga; con la riga vuota, nasconde il pannello dell'output |
+| Esc | Svuota la riga; con la riga vuota, nasconde il terminale o l'output |
 
 **Cmd+L** porta il focus nella riga. Lì Freccia su e Freccia giù scorrono i comandi precedenti, e Tab, o Esc con la riga vuota, torna all'elenco dei file.
 
@@ -782,42 +782,49 @@ Non serve fare clic sulla riga di comando. Con **Scrivi nella riga di comando da
 
 I nomi con spazi o caratteri che la shell interpreterebbe vengono racchiusi tra apici singoli.
 
-### Come vengono eseguiti i comandi
+### Il terminale
 
-- zsh parte come shell di login interattiva, quindi `.zprofile` e `.zshrc` valgono: PATH, alias e funzioni funzionano come nel Terminale.
-- Pipe, caratteri jolly e variabili funzionano tutti. Dietro il comando non c'è un terminale: lo standard input è vuoto, e output ed errori arrivano insieme. Per i programmi interattivi come `vim`, `top` o `ssh` usa Maiusc+Invio.
-- Quando il comando termina, il pannello segue la shell nella cartella in cui è finita, quindi `cd`, `cd .. && make`, `pushd` o un salto di `zoxide` spostano il pannello.
-- Dentro un archivio, i comandi vengono eseguiti nella cartella che contiene l'archivio.
-- Si esegue un comando alla volta; **Ctrl+C** (Comandi → Interrompi comando) lo interrompe.
+La riga di comando scrive in un vero terminale sotto i pannelli: la tua `zsh`, avviata una volta e tenuta aperta, con i tuoi `.zprofile` e `.zshrc`, il tuo prompt, gli alias, la cronologia e i colori. Funzionano i programmi che occupano lo schermo o fanno domande: `vi`, `top`, `less`, `htop`, `git commit` che apre il tuo editor, `sudo` che chiede la password.
 
-### Su un server o in un contenitore
-
-Quando il pannello attivo è su un server SFTP o in un contenitore, la riga di comando lavora lì: il prompt mostra il server e la sua cartella, e il comando viene eseguito con `sh` in quella cartella, sul collegamento che il pannello ha già (per un contenitore, con `docker exec`). Output ed errori arrivano come sempre nel pannello dell'output, e un `cd` sposta il pannello sul server. Gli alias della tua shell di login non valgono, perché il comando lo esegue `sh`.
-
-**Maiusc+Invio** e **Apri il Terminale qui** aprono `ssh` nel terminale, già nella cartella del pannello, e lasciano lì la tua shell (`docker exec -it` con bash, o sh, per un contenitore).
-
-Un server che offre solo SFTP, senza shell, non accetta comandi: la riga di comando è disattivata e lo dice, e ciò che scrivi nel pannello non le arriva. Torna attiva appena il pannello attivo è altrove.
-
-Interrompi chiude il collegamento del comando; un programma sul server che non scrive nulla può continuare finché non termina.
-
-### Il pannello dell'output
-
-Il pannello dell'output si apre quando un comando stampa qualcosa. Conserva l'output dei comandi precedenti, con il codice di uscita di ognuno e un pulsante per fermare quello in corso. Colori e sequenze di escape vengono tolti. Mostra le ultime righe man mano che arrivano, anche dopo che si apre o si ingrandisce; scorrere indietro per leggere lo ferma, e scorrere fino in fondo lo fa ripartire.
-
-![Il pannello dell'output sotto i pannelli con il risultato di du -sh](images/it/command-output.png)
-
-*Il pannello dell'output dopo aver eseguito `du -sh *` dalla riga di comando.*
+- **Invio** sulla riga di comando scrive la riga nel terminale, che si apre sotto i pannelli. Un comando che finisce subito lascia la tastiera ai pannelli; uno ancora in corso dopo mezzo secondo (`vi`, `top`, una domanda) riceve la tastiera, e la restituisce ai pannelli quando finisce. I pannelli vengono riletti quando la shell torna al prompt.
+- Se nel terminale sta ancora girando un programma, Invio emette un suono, tiene la riga e dà la tastiera al terminale.
+- Pannello e shell si seguono: un `cd` nella shell (o `pushd`, un salto di `zoxide`) sposta il pannello attivo, e spostare il pannello porta la shell nella stessa cartella, purché la shell aspetti al prompt (Bifora scrive il `cd` per te, con uno spazio davanti, così resta fuori dalla cronologia dove zsh è impostata così).
+- Dentro un archivio la shell è nella cartella che contiene l'archivio.
+- Con la tastiera, il terminale riceve ogni tasto senza Cmd, anche quelli dei menu (tasti F, Ctrl+C, Esc, Tab); i tasti con Cmd vanno sempre ai menu.
+- La shell sa di girare in Bifora: `TERM_PROGRAM` vale `Bifora`. Bifora la avvia con `ZDOTDIR` su una sua cartella (in Application Support), i cui file leggono i tuoi da dove li tieni e aggiungono un solo hook che comunica la cartella a ogni prompt; avviata la shell, `ZDOTDIR` torna il tuo.
+- Se la shell termina (`exit`), la riga successiva ne apre una nuova.
 
 | Comando | Tasto |
 | --- | --- |
-| Mostra o nasconde l'output | Ctrl+O |
-| Nasconde l'output | Esc |
+| Mostra o nasconde il terminale, con la tastiera | Ctrl+O |
+| Torna ai pannelli, dal prompt | Ctrl+O |
+| Tastiera al terminale, o di nuovo ai pannelli, qualunque cosa giri | Ctrl+Cmd+O |
+| Terminale a tutta finestra (pannelli nascosti), e ritorno | Ctrl+Opzione+O |
+| Nasconde il terminale | Esc nell'elenco dei file, o il suo pulsante di chiusura |
+
+Il font è quello della riga di comando, e i colori quelli dell'output del tema (Impostazioni → Aspetto). Un prompt che usa i simboli di un Nerd Font ha bisogno di quel font, scelto lì.
+
+### Su un server o in un contenitore
+
+Quando il pannello attivo è su un server SFTP o in un contenitore, il terminale mostra invece una shell lì: `ssh` con un terminale sul collegamento che il pannello ha già, avviata nella cartella del pannello (per un contenitore, `docker exec -it`, con bash se c'è). Ogni posto tiene la sua shell finché gira, e il terminale mostra quella del pannello attivo. Bifora non può sapere quando una shell su un server aspetta al prompt, quindi una riga mandata lì dà subito la tastiera al terminale, e il pannello non segue un `cd` fatto lì.
+
+Un server che offre solo SFTP, senza shell, non accetta comandi: la riga di comando è disattivata e lo dice, e il terminale mostra la shell di questo Mac. Torna attiva appena il pannello attivo è altrove.
+
+### L'output dei comandi
+
+I comandi di progetto e i comandi personali girano ancora fuori dal terminale, con l'output in un pannello a parte che conserva l'output dei comandi precedenti, il codice di uscita di ognuno e un pulsante per fermare quello in corso; si apre da solo quando stampano qualcosa.
+
+| Comando | Tasto |
+| --- | --- |
+| Mostra o nasconde l'output | Ctrl+Maiusc+O |
 | Cancella output | Cmd+K |
+| Interrompe il comando | Ctrl+C |
 
 ### Finestre di terminale
 
 - **Maiusc+Invio** esegue la riga di comando in una nuova finestra di terminale, nella cartella del pannello attivo.
 - **Apri il Terminale qui** (**Opzione+Cmd+T**) apre un terminale in quella cartella.
+- Su un server o in un contenitore, entrambi aprono `ssh` (o `docker exec -it`) nella cartella del pannello.
 
 Entrambi usano il terminale scelto in Impostazioni → Terminale: Terminale, iTerm2, Ghostty, kitty, WezTerm o Alacritty se installati, oppure qualsiasi altra app scelta con **Altra applicazione…**. Un'app che Bifora non conosce riceve uno script da aprire, come quando lo si apre dal Finder. Se il terminale scelto viene disinstallato, si usa Terminale e le Impostazioni lo segnalano.
 
@@ -1199,7 +1206,10 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | Riga di comando | Inserisci nome / percorso completo del file | Ctrl+Invio / Ctrl+Maiusc+Invio |
 | Riga di comando | Inserisci cartella corrente | Ctrl+P |
 | Riga di comando | Interrompi il comando | Ctrl+C |
-| Riga di comando | Mostra o nasconde l'output | Ctrl+O |
+| Riga di comando | Mostra o nasconde il terminale | Ctrl+O |
+| Riga di comando | Terminale o pannelli | Ctrl+Cmd+O |
+| Riga di comando | Terminale a tutta finestra | Ctrl+Opzione+O |
+| Riga di comando | Mostra o nasconde l'output dei comandi | Ctrl+Maiusc+O |
 | Riga di comando | Cancella output | Cmd+K |
 | Riga di comando | Svuota la riga, poi nasconde l'output | Esc |
 | Riga di comando | Apri il Terminale qui | Opzione+Cmd+T |

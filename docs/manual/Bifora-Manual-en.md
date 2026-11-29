@@ -68,7 +68,7 @@ From top to bottom the window holds:
 2. **Panel header** (one per panel) – the Locations dropdown, the bookmark star, the tab strip with a **+** button, and the path of the folder shown. Inside a git repository the header also shows the branch with the commits to push and to pull.
 3. **File list** – one row per item, with the columns Name, Ext., Size and Date, plus a git status column inside a repository. The first row, `..`, goes to the enclosing folder.
 4. **Status line** (one per panel) – how many files and folders the folder holds and their total size, or, while files are marked, "*n* of *m* selected — *size* of *size*". It also shows the free space on the volume.
-5. **Output pane** – appears when a command from the command line prints something. Ctrl+O shows or hides it; Esc hides it.
+5. **Terminal** – a real terminal under the panels, where the command line runs (Ctrl+O shows or hides it); the output of project and own commands has a pane of its own (Ctrl+Shift+O).
 6. **Command line** – a `zsh` prompt in the folder of the active panel (section 9).
 7. **Function-key bar** – F2 Refresh, F3 View, F4 Edit, F5 Copy, F6 Move, F7 New Folder, F8 Delete. Each one is also a button you can click. A right click (or Control-click) on a button lists what its key does alone and with Shift, Option and Control, for example Rename (Shift+F6) and Sort by Size (Control+F6) on F6; choose an item to run it. While you hold Shift or Option the buttons show what the keys do with it (F6 Rename, F8 Delete Permanently…), and clicking runs that; keys that do nothing with it are dimmed.
 
@@ -760,11 +760,11 @@ You do not need to click the command line. With **Type into the Command Line fro
 
 | Key | In the file list, with text on the line |
 | --- | --- |
-| Return | Run the command in Bifora |
+| Return | Run the command in the terminal under the panels |
 | Shift+Return | Run the command in the terminal chosen in Settings |
 | Backspace | Delete the last character |
 | Left / Right | Move into the line to edit it |
-| Esc | Clear the line; on an empty line, hide the output pane |
+| Esc | Clear the line; on an empty line, hide the terminal or the output |
 
 **Cmd+L** puts the keyboard focus in the line. There, Up and Down walk through earlier commands, and Tab, or Esc on an empty line, goes back to the file list.
 
@@ -778,42 +778,49 @@ You do not need to click the command line. With **Type into the Command Line fro
 
 Names with spaces or characters the shell would interpret are wrapped in single quotes.
 
-### How commands run
+### The terminal
 
-- zsh starts as a login, interactive shell, so `.zprofile` and `.zshrc` apply: your PATH, aliases and functions work as in Terminal.
-- Pipes, globbing and variables all work. There is no terminal behind the command: standard input is empty, and output and errors arrive together. Use Shift+Return for interactive programs such as `vim`, `top` or `ssh`.
-- When the command ends, the panel follows the shell to the folder it ended in, so `cd`, `cd .. && make`, `pushd` or a `zoxide` jump move the panel.
-- Inside an archive, commands run in the folder that holds the archive.
-- One command runs at a time; **Ctrl+C** (Commands → Stop Command) interrupts it.
+The command line types into a real terminal under the panels: your `zsh`, started once and kept open, with your `.zprofile` and `.zshrc`, your prompt, aliases, history and colours. Programs that take the whole screen or ask questions work in it: `vi`, `top`, `less`, `htop`, `git commit` opening your editor, `sudo` asking for your password.
 
-### On a server or in a container
-
-When the active panel is on an SFTP server or in a container, the command line works there: the prompt shows the server and its folder, and the command runs with `sh` in that folder, over the connection the panel already has (for a container, with `docker exec`). Output and errors come to the output pane as usual, and a `cd` moves the panel on the server. Your login shell's aliases do not apply, since the command is run by `sh`.
-
-**Shift+Return** and **Open Terminal Here** open `ssh` in the terminal, already in the panel's folder, and leave your shell there (`docker exec -it` with bash, or sh, for a container).
-
-A server that offers only SFTP, with no shell, takes no commands: the command line is dimmed and says so, and what you type in the panel is not sent to it. It comes back as soon as the active panel is somewhere else.
-
-Stop closes the connection of the command; a program on the server that writes nothing may go on until it ends.
-
-### The output pane
-
-The output pane opens when a command prints something. It keeps the output of earlier commands, with the exit code of each and a button to stop the running one. Colours and escape sequences are stripped. It shows the last lines as they come, also after it opens or grows; scrolling back to read stops that, and scrolling to the end starts it again.
-
-![The output pane under the panels showing the result of du -sh](images/en/command-output.png)
-
-*The output pane after running `du -sh *` from the command line.*
+- **Return** on the command line types the line into the terminal, which opens under the panels. A command that ends at once leaves the keyboard in the panels; one still running after half a second (`vi`, `top`, a question) gets the keyboard, and gives it back to the panels when it ends. The panels are read again when the shell is back at its prompt.
+- If a program is still running in the terminal, Return beeps, keeps the line and gives the keyboard to the terminal.
+- The panel and the shell follow each other: a `cd` in the shell (or `pushd`, a `zoxide` jump) moves the active panel, and moving the panel takes the shell to the same folder, as long as the shell waits at its prompt (Bifora types the `cd` for you, with a space in front, so that it stays out of the history where zsh is told to).
+- Inside an archive the shell is in the folder that holds the archive.
+- With the keyboard, the terminal gets every key without Command, those of the menus too (F-keys, Ctrl+C, Esc, Tab); Command keys still go to the menus.
+- The shell knows it runs in Bifora: `TERM_PROGRAM` is `Bifora`. Bifora starts it with `ZDOTDIR` pointing to a folder of its own (in Application Support), whose files read yours from where you keep them and add one hook that reports the folder at each prompt; `ZDOTDIR` is yours again once the shell has started.
+- If the shell ends (`exit`), the next line opens a new one.
 
 | Command | Key |
 | --- | --- |
-| Show or hide the output | Ctrl+O |
-| Hide the output | Esc |
+| Show or hide the terminal, with the keyboard | Ctrl+O |
+| Back to the panels, from the prompt | Ctrl+O |
+| Keyboard to the terminal, or back to the panels, whatever runs | Ctrl+Cmd+O |
+| Terminal in the whole window (panels hidden), and back | Ctrl+Option+O |
+| Hide the terminal | Esc in the file list, or its close button |
+
+The font is the one of the command line, and the colours those of the output of the theme (Settings → Appearance). A prompt that uses the symbols of a Nerd Font needs that font chosen there.
+
+### On a server or in a container
+
+When the active panel is on an SFTP server or in a container, the terminal shows a shell there instead: `ssh` with a terminal over the connection the panel already has, started in the panel's folder (for a container, `docker exec -it`, with bash when there is one). Each place keeps its own shell while it runs, and the terminal shows the one of the active panel. Bifora cannot tell when a shell on a server waits at its prompt, so a line sent there gives the keyboard to the terminal at once, and the panel does not follow a `cd` made there.
+
+A server that offers only SFTP, with no shell, takes no commands: the command line is dimmed and says so, and the terminal shows the shell of this Mac. It comes back as soon as the active panel is somewhere else.
+
+### The output of commands
+
+The project commands and your own commands still run apart from the terminal, with their output in a pane of its own that keeps the output of earlier commands, the exit code of each and a button to stop the running one; it opens by itself when they print something.
+
+| Command | Key |
+| --- | --- |
+| Show or hide the output | Ctrl+Shift+O |
 | Clear Output | Cmd+K |
+| Stop the command | Ctrl+C |
 
 ### Terminal windows
 
 - **Shift+Return** runs the command line in a new terminal window, in the active panel's folder.
 - **Open Terminal Here** (**Option+Cmd+T**) opens a terminal in that folder.
+- On a server or in a container, both open `ssh` (or `docker exec -it`) in the panel's folder.
 
 Both use the terminal chosen in Settings → Terminal: Terminal, iTerm2, Ghostty, kitty, WezTerm or Alacritty when installed, or any other app picked with **Other Application…**. An app Bifora does not know is given a script to open, as when you open one from Finder. If the chosen terminal is uninstalled, Terminal is used and Settings says so.
 
@@ -1195,7 +1202,10 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Command line | Insert file name / full path | Ctrl+Return / Ctrl+Shift+Return |
 | Command line | Insert current folder | Ctrl+P |
 | Command line | Stop the command | Ctrl+C |
-| Command line | Show or hide the output | Ctrl+O |
+| Command line | Show or hide the terminal | Ctrl+O |
+| Command line | Terminal or panels | Ctrl+Cmd+O |
+| Command line | Terminal in the whole window | Ctrl+Option+O |
+| Command line | Show or hide the output of commands | Ctrl+Shift+O |
 | Command line | Clear Output | Cmd+K |
 | Command line | Clear the line, then hide the output | Esc |
 | Command line | Open Terminal Here | Option+Cmd+T |

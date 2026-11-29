@@ -55,16 +55,17 @@ from, and the measure of the two lights.
   trash (where there is no Trash, as on network shares, it asks before
   deleting for good); Insert and Space to mark files; `+`, `-`, `*` on the
   keypad to mark by pattern.
-- **Command line.** Commands run in a real `zsh` with your own configuration,
-  in the folder of the active panel. `cd` moves the panel; Ctrl+Return inserts
-  the file under the cursor; output appears in a pane inside the window.
-  Shift+Return runs the command in a terminal window instead: Terminal,
-  iTerm2, Ghostty, kitty, WezTerm, Alacritty or another one chosen in the
-  settings. On an SFTP server or in a container the command line works
-  there: commands run with `sh` in the panel's folder over the same
-  connection, `cd` moves the panel, and Shift+Return or Open Terminal Here
-  opens `ssh` (or `docker exec`) in the terminal, in that folder. On a
-  server that offers only SFTP it is dimmed until you are elsewhere.
+- **Command line and terminal.** The command line types into a real
+  terminal under the panels (Ctrl+O, or the whole window with
+  Ctrl+Option+O): your own `zsh`, kept open, where `vi`, `top`, `less` or
+  `sudo` work. A `cd` in the shell moves the panel, and moving the panel
+  takes the shell along; a program that keeps running gets the keyboard and
+  gives it back when it ends. Ctrl+Return inserts the file under the
+  cursor. On an SFTP server or in a container the terminal is a shell
+  there, `ssh` or `docker exec`, in the panel's folder; on a server that
+  offers only SFTP the command line is dimmed. Shift+Return runs the
+  command in a terminal window instead: Terminal, iTerm2, Ghostty, kitty,
+  WezTerm, Alacritty or another one chosen in the settings.
 - **Archives.** Zip, tar (with any compression), 7z and more open like
   folders. Pack with Option+F5, unpack with Option+F9. Zips protected by a
   password open too: Bifora asks for it once and remembers it until it
@@ -533,7 +534,9 @@ use. The full terms are in the [license](LICENSE).
 
 Released under the [MIT License](LICENSE). Updates use
 [Sparkle](https://sparkle-project.org), under the MIT License with some
-parts under the BSD and zlib licences; the Solarized theme uses the colours
+parts under the BSD and zlib licences; the terminal is
+[SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), under the MIT
+License; the Solarized theme uses the colours
 of Ethan Schoonover's Solarized, under the MIT License. Their notices are
 in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), and in the app under
 Help → Acknowledgements.

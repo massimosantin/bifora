@@ -33,12 +33,17 @@ public protocol RemoteFileSystem: AnyObject, Sendable {
     var note: String? { get }
     /// Whether the command line can run commands there: nil until known.
     var acceptsCommands: Bool? { get }
-    /// How a script is handed to `sh` there, once connected; nil when it
-    /// cannot be.
-    func scriptLaunch() -> RemoteLaunch?
-    /// The command, for zsh on this Mac, that opens a shell there in a
-    /// terminal, in `folder`, after running `command` if there is one.
-    func terminalCommand(folder: String, command: String) -> String
+    /// The program that opens a shell there with a terminal, in `folder`,
+    /// after running `command` if there is one.
+    func terminalLaunch(folder: String, command: String) -> RemoteLaunch
+}
+
+extension RemoteFileSystem {
+    /// The same, as a line for zsh on this Mac.
+    public func terminalCommand(folder: String, command: String) -> String {
+        let launch = terminalLaunch(folder: folder, command: command)
+        return ([launch.executable.path] + launch.arguments).map(ShellQuote.quote).joined(separator: " ")
+    }
 }
 
 extension RemoteFileSystem {
@@ -95,19 +100,13 @@ extension SFTPConnection: RemoteFileSystem {
         transport == .shell ? L("Senza SFTP, con la shell") : nil
     }
 
-    public func scriptLaunch() -> RemoteLaunch? {
-        guard acceptsCommands != false else { return nil }
-        return RemoteLaunch(executable: URL(fileURLWithPath: "/usr/bin/ssh"), arguments: shellArguments(ShellScript.command),
-                            environment: environment)
-    }
-
     /// ssh with a terminal, through the connection that is open (or a new
     /// one, which asks in the terminal what it needs).
-    public func terminalCommand(folder: String, command: String) -> String {
+    public func terminalLaunch(folder: String, command: String) -> RemoteLaunch {
         var remote = folder.isEmpty ? "" : "cd " + ShellScript.quote(folder) + " && "
         if !command.isEmpty { remote += command + "; " }
         remote += #"exec "$SHELL" -l"#
-        return (["/usr/bin/ssh", "-t"] + terminalOptions + ["--", server.destination, remote])
-            .map(ShellQuote.quote).joined(separator: " ")
+        return RemoteLaunch(executable: URL(fileURLWithPath: "/usr/bin/ssh"),
+                            arguments: ["-t"] + terminalOptions + ["--", server.destination, remote], environment: environment)
     }
 }

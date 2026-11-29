@@ -639,7 +639,6 @@
 "Mostra nel pannello" = "Show in Panel";
 "Mostra nel pannello a fianco" = "Show in the Other Panel";
 "Mostra o nasconde i file nascosti (⇧⌘.)" = "Shows or hides hidden files (⇧⌘.)";
-"Mostra o nasconde l'output dei comandi (⌃O)" = "Shows or hides the command output (⌃O)";
 "Mostra output dei comandi" = "Show Command Output";
 "Mostra tutte" = "Show All";
 "mostrati i primi %@" = "showing the first %@";
@@ -749,7 +748,6 @@
 "Ordina per dimensione" = "Sort by Size";
 "Ordina per estensione" = "Sort by Extension";
 "Ordina per nome" = "Sort by Name";
-"Output" = "Output";
 "output.txt" = "output.txt";
 "Pagina su e giù" = "Page up and down";
 "Pannelli" = "Panels";
@@ -1239,7 +1237,14 @@
 "quelle che ssh trova da sé" = "those ssh finds by itself";
 "quello del Mac o di ~/.ssh/config" = "the one of the Mac or of ~/.ssh/config";
 "utente@server:/cartella, sftp://utente@server:2222/cartella o un host di ~/.ssh/config" = "user@server:/folder, sftp://user@server:2222/folder or a host of ~/.ssh/config";
-"Comando sh nel contenitore" = "sh command in the container";
-"Comando sh sul server" = "sh command on the server";
 "Questo server offre solo SFTP: niente comandi" = "This server offers only SFTP: no commands";
 "Riconoscimenti" = "Acknowledgements";
+"Comando nel contenitore" = "Command in the container";
+"Comando sul server" = "Command on the server";
+"Mostra il terminale" = "Show Terminal";
+"Mostra o nasconde il terminale (⌃O)" = "Shows or hides the terminal (⌃O)";
+"Nasconde il terminale (⌃O)" = "Hides the terminal (⌃O)";
+"Nascondi il terminale" = "Hide the terminal";
+"Shell terminata: Invio nella riga di comando ne apre un'altra" = "Shell ended: Return in the command line opens another one";
+"Terminale a tutta finestra" = "Terminal in the Whole Window";
+"Terminale o pannelli" = "Terminal or Panels";

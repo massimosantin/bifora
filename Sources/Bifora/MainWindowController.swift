@@ -73,15 +73,31 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     private let commandLine = CommandLineView()
     private let console = ConsoleView()
+    private let terminalPane = TerminalPane()
+    /// The pane under the panels: the terminal, or the output of the
+    /// project and user commands.
+    private let bottomArea = NSView()
+    private enum BottomContent { case terminal, output }
+    private var bottomContent: BottomContent = .terminal
+    private var bottomBelowPanels: NSLayoutConstraint?
+    private var bottomFullWindow: [NSLayoutConstraint] = []
+    /// The panels hidden, the terminal over the whole window.
+    private(set) var terminalFullWindow = false
+    /// The folder last typed into the shell with a cd, until it reports it.
+    private var terminalFolderSent: String?
+    /// Follows a line sent to the terminal until the shell is back at its prompt.
+    private var terminalWatch: Timer?
     let functionKeyBar = FunctionKeyBar()
     private var consoleHidden: NSLayoutConstraint?
     private var consoleShown: NSLayoutConstraint?
-    private var runningCommand: ConsoleCommand?
+    private var runningCommand: ShellCommand?
     /// The command shown last in the output pane, for its Repeat.
     private var lastConsoleRun: (command: String, directory: URL)?
     #if DEBUG
     var debugConsoleMenu: String { console.debugMenu }
     var debugCommandLineMenu: String { commandLine.debugMenu }
+    var debugTerminalText: String { terminalPane.debugText }
+    var debugTerminalHasFocus: Bool { terminalPane.hasFocus }
     #endif
     /// The side covered by the quick view, if it is on.
     var quickViewPane: PaneController?
@@ -170,8 +186,22 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let bar = functionKeyBar
         bar.translatesAutoresizingMaskIntoConstraints = false
 
-        console.translatesAutoresizingMaskIntoConstraints = false
-        console.isHidden = true
+        bottomArea.translatesAutoresizingMaskIntoConstraints = false
+        bottomArea.isHidden = true
+        for view in [console, terminalPane] as [NSView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            bottomArea.addSubview(view)
+            NSLayoutConstraint.activate([
+                view.leadingAnchor.constraint(equalTo: bottomArea.leadingAnchor),
+                view.trailingAnchor.constraint(equalTo: bottomArea.trailingAnchor),
+                view.topAnchor.constraint(equalTo: bottomArea.topAnchor),
+                view.bottomAnchor.constraint(equalTo: bottomArea.bottomAnchor),
+            ])
+        }
+        terminalPane.isHidden = true
+        terminalPane.onClose = { [weak self] in self?.setTerminalVisible(false) }
+        terminalPane.onLeave = { [weak self] in self?.setTerminalVisible(false) }
+        terminalPane.onFolder = { [weak self] folder in self?.terminalChangedFolder(folder) }
         console.onStop = { [weak self] in self?.stopCommand(nil) }
         console.onClose = { [weak self] in self?.setConsoleVisible(false) }
         console.onRepeat = { [weak self] in
@@ -182,21 +212,26 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         commandLine.delegate = self
 
         content.addSubview(splitView)
-        content.addSubview(console)
+        content.addSubview(bottomArea)
         content.addSubview(commandLine)
         content.addSubview(bar)
-        let hidden = console.heightAnchor.constraint(equalToConstant: 0)
+        let hidden = bottomArea.heightAnchor.constraint(equalToConstant: 0)
         consoleHidden = hidden
-        consoleShown = console.heightAnchor.constraint(equalTo: content.heightAnchor, multiplier: 0.36)
+        consoleShown = bottomArea.heightAnchor.constraint(equalTo: content.heightAnchor, multiplier: 0.36)
+        let below = bottomArea.topAnchor.constraint(equalTo: splitView.bottomAnchor)
+        bottomBelowPanels = below
+        let collapsed = splitView.heightAnchor.constraint(equalToConstant: 0)
+        collapsed.priority = .defaultLow
+        bottomFullWindow = [bottomArea.topAnchor.constraint(equalTo: content.topAnchor), collapsed]
         NSLayoutConstraint.activate([
             splitView.topAnchor.constraint(equalTo: content.topAnchor),
             splitView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             splitView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            console.topAnchor.constraint(equalTo: splitView.bottomAnchor),
-            console.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            console.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            below,
+            bottomArea.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            bottomArea.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             hidden,
-            commandLine.topAnchor.constraint(equalTo: console.bottomAnchor),
+            commandLine.topAnchor.constraint(equalTo: bottomArea.bottomAnchor),
             commandLine.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             commandLine.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             bar.topAnchor.constraint(equalTo: commandLine.bottomAnchor),
@@ -227,6 +262,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     func windowWillClose(_ notification: Notification) {
         saveState()
+        terminalPane.terminateAll()
     }
 
     // MARK: - PaneDelegate
@@ -313,6 +349,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let path = (active.currentURL.path as NSString).abbreviatingWithTildeInPath
         window?.title = "Bifora — \(path)"
         updateCommandLine()
+        terminalFollowsActivePanel()
     }
 
     /// Where the command line runs: this Mac, or the server or container
@@ -326,7 +363,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         commandLine.directory = Self.describe(remote)
         let accepts = RemoteSessions.shared.connection(for: remote).acceptsCommands != false
         commandLine.setAvailable(accepts, placeholder: !accepts ? L("Questo server offre solo SFTP: niente comandi")
-                                 : remote.isContainer ? L("Comando sh nel contenitore") : L("Comando sh sul server"))
+                                 : remote.isContainer ? L("Comando nel contenitore") : L("Comando sul server"))
     }
 
     /// A folder of a server as the command line and the output show it.
@@ -400,7 +437,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(sortBySize(_:)): check(active.sortOrder.key == .size)
         case #selector(toggleTypeToCommandLine(_:)): check(typeToCommandLine)
         case #selector(toggleQuickView(_:)): check(quickViewPane != nil)
-        case #selector(toggleConsole(_:)): check(!console.isHidden)
+        case #selector(toggleConsole(_:)): check(bottomVisible && bottomContent == .output)
+        case #selector(toggleTerminal(_:)): check(bottomVisible && bottomContent == .terminal)
+        case #selector(toggleTerminalFullWindow(_:)): check(terminalFullWindow)
         case #selector(toggleRecentMark(_:)):
             // The item says from when changes are highlighted, once a moment is marked.
             let mark = Preferences.shared.highlightsRecentChanges ? Preferences.shared.recentChangesMark : nil
@@ -698,8 +737,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case Key.escape where modifiers.isEmpty:
             if !commandLine.isEmpty {
                 commandLine.clear()
-            } else if !console.isHidden {
-                setConsoleVisible(false)
+            } else if bottomVisible {
+                hideBottom()
             } else {
                 return false
             }
@@ -797,8 +836,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         runningCommand?.terminate()
     }
 
+    /// Commands → Show Command Output (Ctrl+Shift+O): what the project
+    /// and user commands printed.
     @objc func toggleConsole(_ sender: Any?) {
-        setConsoleVisible(console.isHidden)
+        if bottomVisible && bottomContent == .output { hideBottom() } else { showBottom(.output) }
     }
 
     @objc func clearConsole(_ sender: Any?) {
@@ -812,10 +853,196 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     private func setConsoleVisible(_ visible: Bool) {
-        guard console.isHidden == visible else { return }
-        console.isHidden = !visible
-        consoleHidden?.isActive = !visible
-        consoleShown?.isActive = visible
+        if visible { showBottom(.output) } else if bottomContent == .output { hideBottom() }
+    }
+
+    private var bottomVisible: Bool { !bottomArea.isHidden }
+
+    /// The pane under the panels, with the terminal or the output.
+    private func showBottom(_ content: BottomContent) {
+        bottomContent = content
+        console.isHidden = content != .output
+        terminalPane.isHidden = content != .terminal
+        guard bottomArea.isHidden else { return }
+        bottomArea.isHidden = false
+        consoleHidden?.isActive = false
+        if !terminalFullWindow { consoleShown?.isActive = true }
+    }
+
+    private func hideBottom() {
+        if terminalFullWindow { setTerminalFullWindow(false) }
+        if terminalPane.hasFocus { active.focus() }
+        bottomArea.isHidden = true
+        consoleShown?.isActive = false
+        consoleHidden?.isActive = true
+    }
+
+    // MARK: - Terminal
+
+    /// Where the shell of the active panel runs: on its server or in its
+    /// container when that takes commands, else on this Mac.
+    private func terminalPlace(for panel: PanelViewController)
+        -> (target: TerminalSession.Target, folder: String, connection: RemoteFileSystem?) {
+        if let remote = panel.remote {
+            let connection = RemoteSessions.shared.connection(for: remote)
+            if connection.acceptsCommands != false { return (.remote(remote.server), remote.path, connection) }
+        }
+        return (.local, panel.workingDirectory.path, nil)
+    }
+
+    /// The terminal of the active panel, shown (and started if needed).
+    @discardableResult
+    private func showTerminal() -> TerminalSession? {
+        let place = terminalPlace(for: active)
+        do {
+            let session = try terminalPane.show(place.target, folder: place.folder, connection: place.connection)
+            showBottom(.terminal)
+            return session
+        } catch {
+            Prompt.error(error)
+            return nil
+        }
+    }
+
+    private func setTerminalVisible(_ visible: Bool) {
+        if visible {
+            if showTerminal() != nil { syncTerminalFolder() }
+        } else if bottomContent == .terminal {
+            hideBottom()
+        }
+    }
+
+    /// Commands → Show Terminal (Ctrl+O): the shell under the panels, with
+    /// the keyboard; again (or Ctrl+O at its prompt), back to the panels.
+    @objc func toggleTerminal(_ sender: Any?) {
+        if bottomVisible && bottomContent == .terminal {
+            setTerminalVisible(false)
+        } else {
+            setTerminalVisible(true)
+            terminalPane.focus()
+        }
+    }
+
+    /// Commands → Terminal or Panels (Ctrl+Cmd+O): the keyboard to the
+    /// terminal, or back to the panels; it works whatever runs there.
+    @objc func switchTerminalFocus(_ sender: Any?) {
+        if terminalPane.hasFocus {
+            active.focus()
+        } else {
+            setTerminalVisible(true)
+            terminalPane.focus()
+        }
+    }
+
+    /// Commands → Terminal in the Whole Window (Ctrl+Option+O).
+    @objc func toggleTerminalFullWindow(_ sender: Any?) {
+        setTerminalFullWindow(!terminalFullWindow)
+    }
+
+    private func setTerminalFullWindow(_ full: Bool) {
+        guard full != terminalFullWindow else { return }
+        if full {
+            guard showTerminal() != nil else { return }
+            terminalFullWindow = true
+            consoleShown?.isActive = false
+            bottomBelowPanels?.isActive = false
+            NSLayoutConstraint.activate(bottomFullWindow)
+            splitView.isHidden = true
+            terminalPane.focus()
+        } else {
+            terminalFullWindow = false
+            NSLayoutConstraint.deactivate(bottomFullWindow)
+            bottomBelowPanels?.isActive = true
+            splitView.isHidden = false
+            if bottomVisible { consoleShown?.isActive = true }
+            active.focus()
+        }
+    }
+
+    /// A line of the command line, typed into the shell of the active
+    /// panel. False when a program is running there: the line stays.
+    private func sendToTerminal(_ command: String) -> Bool {
+        let place = terminalPlace(for: active)
+        let wasRunning = terminalPane.isRunning(place.target)
+        guard let session = showTerminal() else { return false }
+        if wasRunning, session.target == .local {
+            guard session.isIdle else {
+                NSSound.beep()
+                terminalPane.focus()
+                return false
+            }
+            syncTerminalFolder()
+        }
+        session.send(command + "\r")
+        watchTerminal(session)
+        return true
+    }
+
+    /// After a line is sent: a program still running after half a second
+    /// gets the keyboard (vi, top, a question); when the shell is back at
+    /// its prompt the panels are read again, and get the keyboard back if
+    /// the program had it. A shell on a server cannot be followed: it gets
+    /// the keyboard at once.
+    private func watchTerminal(_ session: TerminalSession) {
+        terminalWatch?.invalidate()
+        guard session.target == .local else {
+            terminalPane.focus()
+            return
+        }
+        var ticks = 0
+        var tookKeyboard = false
+        terminalWatch = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] timer in
+            MainActor.assumeIsolated {
+                guard let self, session.isRunning else {
+                    timer.invalidate()
+                    return
+                }
+                ticks += 1
+                guard ticks >= 2 else { return }
+                if session.isIdle {
+                    timer.invalidate()
+                    self.terminalWatch = nil
+                    self.leftPane.refreshAll()
+                    self.rightPane.refreshAll()
+                    if tookKeyboard, self.terminalPane.hasFocus { self.active.focus() }
+                } else if !tookKeyboard {
+                    tookKeyboard = true
+                    if !self.terminalPane.hasFocus { self.terminalPane.focus() }
+                }
+            }
+        }
+    }
+
+    /// The panel moved: the shell follows it, if it waits at its prompt.
+    private func syncTerminalFolder() {
+        guard bottomVisible, bottomContent == .terminal, let session = terminalPane.current,
+              session.target == .local, session.isRunning, active.remote == nil, session.isIdle else { return }
+        let folder = active.workingDirectory.resolvingSymlinksInPath().path
+        guard let shellFolder = session.folder,
+              URL(fileURLWithPath: shellFolder).resolvingSymlinksInPath().path != folder,
+              terminalFolderSent != folder else { return }
+        terminalFolderSent = folder
+        session.send(TerminalShell.changeDirectory(to: folder))
+    }
+
+    /// The shell went somewhere else: the active panel follows it.
+    private func terminalChangedFolder(_ folder: String) {
+        terminalFolderSent = nil
+        guard active.remote == nil else { return }
+        let target = URL(fileURLWithPath: folder, isDirectory: true)
+        guard target.resolvingSymlinksInPath().path != active.workingDirectory.resolvingSymlinksInPath().path else { return }
+        active.navigate(to: target, presentErrors: false)
+    }
+
+    /// The terminal shows the shell of the active panel, when it is open.
+    private func terminalFollowsActivePanel() {
+        guard bottomVisible, bottomContent == .terminal else { return }
+        let place = terminalPlace(for: active)
+        if terminalPane.current?.target != place.target {
+            _ = try? terminalPane.show(place.target, folder: place.folder, connection: place.connection)
+        } else {
+            syncTerminalFolder()
+        }
     }
 
     /// Hands the command line to zsh, in the directory of the active panel.
@@ -825,36 +1052,22 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let command = commandLine.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !command.isEmpty, commandLine.isAvailable else { return }
         let panel = active
-        // On a server or in a container the command runs there.
-        if let remote = panel.remote {
-            if inTerminal {
+        // Shift+Return: a window of the terminal application, on the
+        // server (ssh) or in the container when the panel is there.
+        if inTerminal {
+            if let remote = panel.remote {
                 let connection = RemoteSessions.shared.connection(for: remote)
                 guard openInTerminal(connection.terminalCommand(folder: remote.path, command: command),
                                      directory: FileManager.default.homeDirectoryForCurrentUser) else { return }
-                remember(command)
-                return
-            }
-            guard runningCommand == nil else {
-                NSSound.beep()
-                return
+            } else {
+                // Inside an archive there is no directory to run in: its folder is used.
+                guard openInTerminal(command, directory: panel.workingDirectory) else { return }
             }
             remember(command)
-            runInConsole(command, directory: remote.url, panel: panel)
             return
         }
-        // Inside an archive there is no directory to run in: its folder is used.
-        let directory = panel.workingDirectory
-        if inTerminal {
-            guard openInTerminal(command, directory: directory) else { return }
-            remember(command)
-            return
-        }
-        guard runningCommand == nil else {
-            NSSound.beep()
-            return
-        }
+        guard sendToTerminal(command) else { return }
         remember(command)
-        runInConsole(command, directory: directory, panel: panel)
     }
 
     /// Runs a line in zsh in `directory`, the output in the console; when it
@@ -865,10 +1078,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         lastConsoleRun = (command, directory)
-        if let location = RemoteLocation(url: directory) {
-            runRemotely(command, in: location, panel: panel)
-            return
-        }
         let shell = ShellCommand(command, directory: directory)
         shell.onOutput = { [weak self] text in
             // Synchronous on purpose: a command that floods the output is
@@ -900,37 +1109,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
-    /// A line run with sh in a folder of a server or container, through
-    /// the connection of the panel.
-    private func runRemotely(_ command: String, in location: RemoteLocation, panel: PanelViewController) {
-        let connection = RemoteSessions.shared.connection(for: location)
-        let remote = RemoteCommand(command: command, folder: location.path) {
-            try RemoteSessions.connect(connection)
-            guard let launch = connection.scriptLaunch() else {
-                throw SFTPError.failed(L("Questo server offre solo SFTP: niente comandi"))
-            }
-            return launch
-        }
-        remote.onOutput = { [weak self] text in
-            DispatchQueue.main.sync {
-                guard let self else { return }
-                self.console.append(TerminalText.plain(text))
-                self.setConsoleVisible(true)
-            }
-        }
-        remote.onExit = { [weak self] result in
-            DispatchQueue.main.async {
-                self?.commandFinished(remote, result: result, panel: panel, startedIn: location.url)
-            }
-        }
-        console.begin(command: command, directory: Self.describe(location))
-        runningCommand = remote
-        remote.start()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-            if self?.runningCommand === remote { self?.setConsoleVisible(true) }
-        }
-    }
-
     private func remember(_ command: String) {
         addToHistory(command)
         commandLine.clear()
@@ -943,24 +1121,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     private func commandFinished(
-        _ shell: ConsoleCommand, result: ShellCommand.Result, panel: PanelViewController, startedIn directory: URL
+        _ shell: ShellCommand, result: ShellCommand.Result, panel: PanelViewController, startedIn directory: URL
     ) {
         if runningCommand === shell { runningCommand = nil }
         console.finish(exitCode: result.exitCode, interrupted: result.wasTerminated)
         if result.exitCode != 0 { setConsoleVisible(true) }
-        if let location = RemoteLocation(url: directory) {
-            // Both panels read again first: on a server that is a new
-            // listing, which would cancel the move below.
-            leftPane.refreshAll()
-            rightPane.refreshAll()
-            // A cd on the server moves the panel there, if it is still on it.
-            if let final = result.directory?.path, final != location.path, panel.remote?.server == location.server {
-                var target = location
-                target.path = final
-                panel.navigate(to: target.url, presentErrors: false)
-            }
-            return
-        } else if let final = result.directory, final.standardizedFileURL.path != directory.path {
+        if let final = result.directory, final.standardizedFileURL.path != directory.path {
             panel.navigate(to: final, presentErrors: false)
         }
         leftPane.refreshAll()

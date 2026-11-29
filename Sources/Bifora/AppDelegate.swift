@@ -607,6 +607,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let problem = editor?.debugProblem {
                     FileHandle.standardError.write(Data("problema: \(problem)\n".utf8))
                 }
+            } else if action == "terminalText:" {
+                // What the terminal shows, and who has the keyboard.
+                let controller = mainWindowController
+                FileHandle.standardError.write(Data((
+                    "terminale (focus: \(controller?.debugTerminalHasFocus == true ? "terminale" : "pannelli")):\n"
+                    + (controller?.debugTerminalText ?? "") + "\n").utf8))
             } else if action == "footer:" {
                 // Prints the status line of the active panel and its tooltip.
                 FileHandle.standardError.write(Data("footer: \(mainWindowController?.debugFooter ?? "")\n".utf8))
@@ -870,6 +876,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Plain characters are not offered to the menu bar: it would match
         // them against the Globe shortcuts macOS adds to the Edit menu
         // (Dictation, Emoji), which real typing never triggers.
+        // The terminal, when it has the focus, as the event monitor does.
+        if BiforaTerminalView.take(event, in: window) { return }
         let printable = characters.unicodeScalars.allSatisfy {
             $0.value >= 0x20 && $0.value != 0x7F && !(0xF700...0xF8FF).contains($0.value)
         }
