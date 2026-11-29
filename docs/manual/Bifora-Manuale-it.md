@@ -1,12 +1,12 @@
 # Bifora – Manuale d'uso
 
-*Ultimo aggiornamento: 28 novembre 2026*
+*Ultimo aggiornamento: 29 novembre 2026*
 
 ## 1. Introduzione
 
 Bifora è un file manager "ortodosso" per macOS: due pannelli affiancati, una riga di comando sotto di essi e ogni operazione a portata di tastiera. Per tasti e comportamento segue soprattutto Total Commander, adattato alle convenzioni del Mac, e prende spunto anche da Norton Commander, Midnight Commander e FAR Manager.
 
-È un'app nativa scritta in Swift con AppKit, senza dipendenze di terze parti. L'interfaccia è disponibile in italiano e in inglese.
+È un'app nativa scritta in Swift con AppKit; l'unica parte di terzi è Sparkle, che la tiene aggiornata. L'interfaccia è disponibile in italiano e in inglese.
 
 ### Che cosa fa
 
@@ -15,13 +15,14 @@ Bifora è un file manager "ortodosso" per macOS: due pannelli affiancati, una ri
 - Archivi (zip, tar, 7z e altri) che si aprono come cartelle, con compressione ed estrazione.
 - Ricerca dei file per nome, contenuto, dimensione e data.
 - Una riga di comando che usa il tuo `zsh` e un terminale a un tasto di distanza.
-- Git integrato: stato di ogni file, stage, differenze, commit, cronologia, branch, stash, remote e worktree.
-- Cartelle di un server via SFTP, in un pannello come tutte le altre.
+- Git integrato: stato di ogni file, stage, differenze, commit, cronologia, branch, stash, remote e worktree, il confronto con qualsiasi branch o commit, e i conflitti di merge risolti uno alla volta.
+- Cartelle di un server via SFTP, e i file dei contenitori Docker e Podman, in un pannello come tutte le altre.
 - Strumenti per sviluppatori: un visualizzatore con i colori della sintassi, il confronto dei file, il tuo editor su F4, la ricerca nel testo dei file, Vai al file, la rinomina multipla e i checksum.
 - Aiuti per lavorare con gli agenti AI: file copiati come contesto per un modello linguistico, un agente avviato nella cartella, Bifora come server MCP e un avviso prima che i segreti escano dal Mac.
 - I comandi del progetto presi da `package.json`, dai Makefile e da altri file di progetto, e comandi personali.
 - Un comando `bifora`, per aprire in un pannello una cartella del terminale.
 - Che cosa occupa spazio sul disco, e la pulizia delle cartelle di build.
+- Aggiornamenti che si installano da soli, firmati da Bifora.
 
 ### Requisiti
 
@@ -41,6 +42,12 @@ Scripts/build-app.sh --run
 Il comando compila la configurazione release in `build/Bifora.app` con una firma ad hoc e la apre. `Scripts/build-app.sh debug` compila invece la configurazione di debug. Per tenerla, copia `Bifora.app` nella cartella Applicazioni.
 
 Poiché la firma è ad hoc, dopo ogni ricompilazione macOS chiede di nuovo i permessi già concessi (Scrivania, Documenti, rete locale). Concedili: senza, i pannelli non possono elencare quelle cartelle.
+
+### Tenere Bifora aggiornato
+
+**Bifora → Controlla aggiornamenti…** cerca una nuova versione. Al secondo avvio Bifora chiede se da allora cercarle da solo; Impostazioni → Aggiornamenti cambia quella risposta, e può fargli scaricare e installare gli aggiornamenti senza chiedere. Una nuova versione viene mostrata con le sue note; il pulsante di installazione la scarica, controlla che porti la firma di Bifora e riavvia Bifora sulla nuova versione. Una versione senza quella firma non viene mai installata.
+
+Una copia compilata da te dai sorgenti si aggiorna allo stesso modo; una build avviata dal terminale (`swift run`) no.
 
 ### Dove Bifora conserva il suo stato
 
@@ -158,6 +165,10 @@ Sposta il cursore con le frecce e premi Invio per aprire ciò che c'è sotto; Ba
 
 Ogni scheda ricorda le cartelle visitate. **Opzione+Freccia sinistra** torna indietro e **Opzione+Freccia destra** va avanti, come in un browser.
 
+### Cartelle recenti (Opzione+Freccia giù)
+
+Vai → **Cartelle recenti…** (**Opzione+Freccia giù**, e anche un sottomenu del menu col tasto destro sul percorso sopra un pannello) elenca le ultime 40 cartelle visitate in qualsiasi pannello e scheda, la più recente per prima, server e contenitori compresi. Scegline una per andarci nel pannello attivo; tenendo premuto **Opzione**, ogni voce la apre nell'altro pannello. **Svuota l'elenco**, in fondo, lo cancella.
+
 ### Luoghi standard
 
 | Luogo | Tasto |
@@ -207,6 +218,10 @@ Fai clic sull'intestazione di una colonna per ordinare in base a essa; un altro 
 | Dimensione | Ctrl+F6 |
 
 Le cartelle restano sopra i file e la riga `..` resta la prima. **Maiusc+Cmd+.** mostra o nasconde i file nascosti. **F2** o **Cmd+R** rilegge entrambi i pannelli; Bifora si aggiorna comunque da solo quando i file cambiano.
+
+### Filtro rapido (Opzione+Cmd+F)
+
+Vista → **Filtro rapido** apre un campo sopra l'elenco: ciò che scrivi lascia solo i nomi che lo contengono, senza badare a maiuscole e accenti; con `*`, `?` o `;` è un modello, come in Seleziona gruppo (`*.swift;*.ts`). La riga di stato dice quante righe sono nascoste. Le selezioni restano anche sulle righe nascoste, e i comandi agiscono su ciò che vedi. **Esc** nel campo, o di nuovo Opzione+Cmd+F, lo chiude e mostra tutto; anche andare in un'altra cartella lo chiude.
 
 ### Dimensione delle cartelle
 
@@ -334,6 +349,16 @@ Il menu **Segnaposto** li inserisce. Più sotto, **Cerca** e **Sostituisci con**
 *Rinomina multipla: sei foto rinominate con la maschera `Venice-[C]` e un contatore a tre cifre.*
 
 L'elenco mostra ogni nome vecchio e nuovo mentre scrivi. I nomi che si scontrerebbero, o che un file non può avere, sono in rosso con il motivo, e **Rinomina** resta disattivato finché ce ne sono. I nomi scambiati tra file funzionano. Dopo la rinomina, **Annulla la rinomina** rimette i nomi vecchi finché il foglio è aperto.
+
+### Date, permessi ed etichette (Cmd+I)
+
+Strumenti → **Modifica attributi…** (**Cmd+I**, anche nel menu col tasto destro di un file) cambia, per il file sotto il cursore o per quelli selezionati:
+
+- le **date di modifica e di creazione**, ognuna con la sua casella, e **Adesso** per il momento presente;
+- i **permessi**, come una griglia di lettura, scrittura ed esecuzione per proprietario, gruppo e altri, con accanto il valore ottale; una casella che è diversa tra i file mostra un trattino e resta com'è finché non la tocchi;
+- le **etichette del Finder**: sono mostrate quelle comuni a tutti, e puoi aggiungerne e toglierne.
+
+Se fra i file ci sono cartelle, **Anche il contenuto delle cartelle** cambia anche ciò che contengono. Viene scritto solo ciò che hai toccato; il resto rimane com'era su ogni file.
 
 ### Checksum, collegamenti e bit di esecuzione
 
@@ -503,6 +528,10 @@ I testi fino a 16 MB sono letti per intero; quelli più grandi, come i log lungh
 
 **Colori**, **Numeri di riga** e **A capo** sono interruttori in alto nella finestra; i loro valori iniziali sono in Impostazioni → Per sviluppatori → Visualizzatore.
 
+### Anteprima accanto all'elenco (Ctrl+Q)
+
+Vista → **Anteprima nell'altro pannello** (**Ctrl+Q**) trasforma l'altro pannello in un'anteprima del file sotto il cursore, che segue il cursore mentre ti sposti: testo e codice sorgente con colori e numeri di riga (fino a 1 MB), tutto il resto (immagini, PDF, documenti, audio e video, cartelle) con Quick Look. Sotto, l'altro pannello conserva la sua cartella: di nuovo Ctrl+Q, o Tab per andarci, lo fa riapparire.
+
 ### Confrontare i file (Maiusc+F3)
 
 File → **Confronta file** (**Maiusc+F3**) mostra due file affiancati: i due selezionati, oppure il file sotto il cursore e quello con lo stesso nome (o sotto il cursore) nell'altro pannello.
@@ -542,6 +571,9 @@ La finestra Cerca file cerca per impostazione predefinita nella cartella del pan
 | File nascosti | Include file e cartelle nascosti |
 | Dentro i pacchetti | Cerca anche dentro le app e gli altri pacchetti |
 | Distingui maiuscole e minuscole | Rende la ricerca del testo contenuto sensibile alle maiuscole |
+| Con | La ricerca di Bifora nella cartella, Spotlight nella cartella, o Spotlight in tutto il Mac |
+
+**Spotlight** risponde subito dall'indice che macOS tiene, per i nomi e per il testo dentro i documenti, ma trova solo ciò che ha indicizzato: non le cartelle nascoste, non la maggior parte delle cartelle di build, non i dischi esterni esclusi da Spotlight. Strumenti → **Cerca con Spotlight…** (**Opzione+Maiusc+Cmd+F**) apre la finestra già impostata su tutto il Mac.
 
 Fai clic su **Avvia ricerca**. L'elenco mostra nome, cartella, dimensione e data di ogni file man mano che viene trovato. **Esc** ferma una ricerca in corso, e chiude la finestra quando non ce n'è nessuna. Una ricerca si ferma dopo 20.000 risultati; se compare quel messaggio, restringila.
 
@@ -642,6 +674,25 @@ La finestra del commit indica il branch, conta i file in stage e quelli con modi
 - **Invio** su un commit apre i suoi file com'erano allora, come una cartella. **F5** copia fuori una vecchia versione; **Opzione+F3** mostra che cosa ha cambiato quel commit.
 
 I vecchi commit vengono conservati come archivi in cache, quindi una scheda lasciata dentro un commit si riapre all'avvio successivo. La cache si svuota dopo una settimana di inutilizzo.
+
+### Confrontare con un branch, un tag o un commit
+
+Git → **Confronta con un branch o un commit…** chiede un nome (`main`, `v1.0`, `HEAD~3`, l'hash di un commit; viene proposto l'ultimo usato) e trasforma il pannello attivo nell'elenco dei file della sua cartella che ne differiscono: cambiati, nuovi (compresi quelli non tracciati) e rimossi, con i conteggi nella riga di stato. L'altro pannello apre la stessa cartella com'era lì, così **F3** e **Confronta cartelle** funzionano fra i due. **Maiusc+F3** su un file lo confronta con la sua versione di allora; **F5** dall'altro pannello ricopia una versione vecchia.
+
+### Risolvere i conflitti di merge
+
+Dopo un merge, un pull o uno stash che si ferma per un conflitto, i file coinvolti sono segnati nella colonna Git. Git → **Risolvi conflitto…** (anche nel sottomenu Git del menu col tasto destro) apre uno di questi file in una finestra sua:
+
+- un conflitto alla volta, **la nostra** versione (il branch in uso) a sinistra e **la loro** a destra, ognuna col nome che le dà git; **Cmd+Freccia su** e **Cmd+Freccia giù** passano da un conflitto all'altro;
+- **Usa la nostra**, **Usa la loro**, **Entrambe, prima la nostra** ed **Entrambe, prima la loro** (da **Cmd+1** a **Cmd+4**) decidono quello mostrato e passano al successivo ancora aperto;
+- sotto, il file che ne risulta, col conflitto mostrato evidenziato e in vista;
+- **Salva e segna risolto** (**Cmd+S**), attivo quando tutti i conflitti sono decisi, scrive il file e lo aggiunge allo stage, che è il modo in cui git sa che è risolto; **Apri nell'editor** serve invece per finire a mano.
+
+![La finestra Risolvi conflitto: la nostra versione e la loro affiancate, le quattro scelte, e il file che ne risulta col secondo conflitto evidenziato](images/it/merge-conflict.png)
+
+*Risolvi conflitto: il primo conflitto preso da "rounding", il secondo ancora da decidere.*
+
+Poi fai il commit come sempre per completare il merge.
 
 ### Fetch, pull e push
 
@@ -754,9 +805,9 @@ I percorsi partono dalla cartella del terminale; valgono anche gli indirizzi `sf
 
 Anche le cartelle trascinate sull'icona di Bifora nel Dock, o passate a `open -a Bifora`, si aprono in nuove schede del pannello attivo.
 
-## 10. Server SFTP
+## 10. Server SFTP e contenitori
 
-Un pannello può mostrare una cartella di un server raggiunto con SSH, e la maggior parte dei comandi funziona lì come su questo Mac.
+Un pannello può mostrare una cartella di un server raggiunto con SSH, o i file di un contenitore in esecuzione, e la maggior parte dei comandi funziona lì come su questo Mac.
 
 ### Collegarsi
 
@@ -787,6 +838,12 @@ Copie e spostamenti vanno file per file: l'avanzamento nomina ogni file e, prima
 **F4** copia il file in una cartella temporanea e lo apre nel tuo editor. Ogni volta che lo salvi, circa un secondo dopo, il file torna sul server, e la riga di stato del pannello lo dice. Funziona finché Bifora è aperto, e sostituisce il file sul server senza controllare se qualcun altro lo ha cambiato nel frattempo.
 
 I comandi che hanno bisogno di file su questo Mac, come comprimere, i checksum, git o Cerca nel testo, sono disattivati mentre il pannello attivo è su un server.
+
+### Contenitori Docker e Podman
+
+Vai → **Apri un contenitore Docker…** elenca i contenitori in esecuzione e chiede una cartella (vuota: la cartella di lavoro del contenitore); anche la sezione **Contenitori** del menu dei luoghi li elenca, con la loro immagine. Il pannello mostra allora `docker://contenitore/cartella` e funziona come su un server SFTP: stessi tasti, copie e spostamenti file per file nei due sensi con le stesse domande, F4 con ogni salvataggio rimandato nel contenitore, F8 dopo una domanda (un contenitore non ha il Cestino).
+
+Bifora usa il comando `docker` (di Docker Desktop, OrbStack, Rancher Desktop o Homebrew) o, se manca, `podman`. Dentro il contenitore esegue `ls`, `mkdir`, `mv` e `rm`: le immagini prive di qualsiasi strumento di shell non si possono sfogliare. Un contenitore fermo non viene avviato: Bifora dice che non è in esecuzione.
 
 ## 11. Spazio su disco
 
@@ -978,6 +1035,10 @@ Tieni il puntatore su un'opzione per saperne di più.
 
 L'elenco delle cartelle nei segnalibri, con le colonne Nome e Percorso. **Aggiungi…** sceglie una cartella; **Rimuovi**, **Sposta su** e **Sposta giù** modificano l'elenco. Lo stesso elenco si apre dalla stella di ogni pannello (Ctrl+D), e Cmd+D aggiunge la cartella del pannello attivo.
 
+### Aggiornamenti
+
+**Aggiornamenti** mostra la versione di Bifora e se cerca da solo le nuove versioni, e in tal caso se le scarica e installa senza chiedere. **Controlla ora** cerca subito; sotto c'è la data dell'ultimo controllo.
+
 ### Terminale
 
 **Terminale** sceglie l'app usata da Maiusc+Invio nella riga di comando e da Apri il Terminale qui (Opzione+Cmd+T). Elenca i terminali conosciuti che sono installati, più **Altra applicazione…** per qualsiasi altra app (sezione 9).
@@ -1006,6 +1067,8 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | Pannelli | Mostra file nascosti | Maiusc+Cmd+. |
 | Pannelli | Ordina per nome / estensione / data / dimensione | Ctrl+F3 / F4 / F5 / F6 |
 | Pannelli | Calcola le dimensioni delle cartelle | Opzione+Cmd+Invio |
+| Pannelli | Filtro rapido | Opzione+Cmd+F |
+| Pannelli | Anteprima nell'altro pannello | Ctrl+Q |
 | Cursore | Prima / ultima riga | Inizio / Fine |
 | Cursore | Pagina su / giù | Pag↑ / Pag↓ |
 | Apertura | Apri l'elemento | Invio |
@@ -1021,6 +1084,7 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | Vai | Radice del disco | Cmd+/ |
 | Vai | Vai alla cartella… | Maiusc+Cmd+G |
 | Vai | Vai al file… | Cmd+P |
+| Vai | Cartelle recenti… | Opzione+Freccia giù |
 | Vai | Connetti a un server SFTP… | Ctrl+Cmd+K |
 | Vai | Luoghi del pannello sinistro / destro | Opzione+F1 / Opzione+F2 |
 | Vai | Segnalibri | Ctrl+D |
@@ -1056,12 +1120,14 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | File | Rinomina multipla… | Ctrl+M |
 | File | Crea collegamento simbolico… | Ctrl+Maiusc+F5 |
 | File | Mostra nel Finder | Maiusc+Cmd+R |
+| File | Modifica attributi… | Cmd+I |
 | Archivi | Comprimi | Opzione+F5 |
 | Archivi | Estrai | Opzione+F9 |
 | Operazioni | Esegui in secondo piano (in una finestra) | Opzione+Invio |
 | Operazioni | Operazioni in corso | Opzione+Cmd+O |
 | Ricerca | Cerca file | Cmd+F, Opzione+F7 |
 | Ricerca | Cerca nel testo… | Maiusc+Cmd+F |
+| Ricerca | Cerca con Spotlight | Opzione+Maiusc+Cmd+F |
 | Comandi | Sincronizza cartelle… | Opzione+Cmd+S |
 | Comandi | Avvia l'agente qui | Ctrl+Cmd+A |
 | Comandi | Ripeti l'ultimo comando del progetto | Ctrl+Cmd+R |
@@ -1081,6 +1147,9 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | Git | Mostra differenze | Opzione+F3 |
 | Git | Mostra file modificati | Ctrl+G |
 | Git | Mostra cronologia | Ctrl+L |
+| Risolvi conflitto | Conflitto precedente / successivo | Cmd+Freccia su / Cmd+Freccia giù |
+| Risolvi conflitto | La nostra / la loro / entrambe, prima la nostra / entrambe, prima la loro | Cmd+1 / 2 / 3 / 4 |
+| Risolvi conflitto | Salva e segna risolto | Cmd+S |
 | Visualizzatore | Testo / Esadecimale / Formattato | Cmd+1 / Cmd+2 / Cmd+3 |
 | Visualizzatore | Cerca, successivo, precedente | Cmd+F, Cmd+G, Maiusc+Cmd+G |
 | Visualizzatore | Vai a una riga | Cmd+L |

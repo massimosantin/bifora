@@ -156,7 +156,7 @@ final class MergeWindowController: NSWindowController, NSWindowDelegate {
         for view in [top, sides, choicesRow, resultScroll, bottom] {
             view.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -28).isActive = true
         }
-        sides.heightAnchor.constraint(equalTo: resultScroll.heightAnchor, multiplier: 1.2).isActive = true
+        sides.heightAnchor.constraint(equalTo: resultScroll.heightAnchor, multiplier: 0.7).isActive = true
         let root = NSView()
         root.addSubview(stack)
         NSLayoutConstraint.activate([

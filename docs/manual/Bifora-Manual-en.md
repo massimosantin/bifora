@@ -1,12 +1,12 @@
 # Bifora User Manual
 
-*Last updated: 28 November 2026*
+*Last updated: 29 November 2026*
 
 ## 1. Introduction
 
 Bifora is an orthodox file manager for macOS: two file panels side by side, a command line under them, and every operation within reach of the keyboard. It follows Total Commander most closely for keys and behaviour, adapted to Mac conventions, and also borrows from Norton Commander, Midnight Commander and FAR Manager.
 
-It is a native app written in Swift with AppKit, with no third-party dependencies. The interface is available in English and Italian.
+It is a native app written in Swift with AppKit; its only third-party part is Sparkle, which keeps it up to date. The interface is available in English and Italian.
 
 ### What it does
 
@@ -15,13 +15,14 @@ It is a native app written in Swift with AppKit, with no third-party dependencie
 - Archives (zip, tar, 7z and more) that open like folders, plus packing and unpacking.
 - File search by name, content, size and date.
 - A command line running your own `zsh`, and a terminal one key away.
-- Git built in: status per file, staging, diffs, commits, history, branches, stash, remotes and worktrees.
-- Folders of servers over SFTP, in a panel like any other.
+- Git built in: status per file, staging, diffs, commits, history, branches, stash, remotes and worktrees, comparison with any branch or commit, and merge conflicts resolved one at a time.
+- Folders of servers over SFTP, and the files of Docker and Podman containers, in a panel like any other.
 - Tools for developers: a viewer with syntax colours, file comparison, your editor on F4, search in files, Go to File, multi-rename and checksums.
 - Help for working with AI agents: files copied as context for a language model, an agent launched in the folder, Bifora as an MCP server, and a warning before secrets leave the Mac.
 - Project commands from `package.json`, Makefiles and other project files, and commands of your own.
 - A `bifora` command, to open a folder of the terminal in a panel.
 - What takes disk space, and a cleanup of build folders.
+- Updates that install themselves, signed by Bifora.
 
 ### Requirements
 
@@ -41,6 +42,12 @@ Scripts/build-app.sh --run
 This builds the release configuration into `build/Bifora.app` with an ad hoc signature and opens it. `Scripts/build-app.sh debug` builds the debug configuration instead. Copy `Bifora.app` to `/Applications` to keep it.
 
 Because the signature is ad hoc, macOS asks again for the permissions it granted (Desktop, Documents, local network) after every rebuild. Grant them: without them the panels cannot list those folders.
+
+### Keeping Bifora up to date
+
+**Bifora → Check for Updates…** looks for a new version. At the second launch Bifora asks whether to look by itself from then on; Settings → Updates changes that answer, and can let it download and install updates without asking. A new version is shown with its notes; **Install Update** downloads it, checks that it carries Bifora's signature, and relaunches Bifora on it. A version without that signature is never installed.
+
+A copy you build yourself from source updates in the same way; a build run from the terminal (`swift run`) does not.
 
 ### Where Bifora keeps its state
 
@@ -154,6 +161,10 @@ Move the cursor with the arrow keys and press Return to open what is under it; B
 
 Each tab remembers the folders it visited. **Option+Left** goes back and **Option+Right** goes forward, like a web browser.
 
+### Recent folders (Option+Down)
+
+Go → **Recent Folders…** (**Option+Down**, also a submenu of the right-click menu on the path above a panel) lists the last 40 folders visited in any panel and tab, the latest first; servers and containers included. Pick one to go there in the active panel; with **Option** held, each item opens in the other panel. **Clear the List** at the bottom empties it.
+
 ### Standard places
 
 | Place | Key |
@@ -202,7 +213,11 @@ Click a column header to sort by it; click again to reverse. From the keyboard:
 | Date | Ctrl+F5 |
 | Size | Ctrl+F6 |
 
-Folders stay above files and the `..` row stays first. **Shift+Cmd+.** shows or hides hidden files. **F2** or **Cmd+R** reads both panels again; Bifora also refreshes by itself when files change.
+Folders stay above files and the `..` row stays first. **Shift+Cmd+.** shows or hides hidden files.
+
+### Quick filter (Option+Cmd+F)
+
+View → **Quick Filter** opens a field above the list: what you type keeps only the names that contain it, whatever the capitals and accents; with `*`, `?` or `;` it is a pattern, as in Select Group (`*.swift;*.ts`). The status line says how many rows are hidden. Marks stay on hidden rows too, and commands act on what you see. **Esc** in the field, or Option+Cmd+F again, closes it and shows everything; going to another folder closes it too. **F2** or **Cmd+R** reads both panels again; Bifora also refreshes by itself when files change.
 
 ### Folder sizes
 
@@ -330,6 +345,16 @@ The **Placeholders** menu inserts them. Below, **Find** and **Replace with** cha
 *Multi-Rename: six photos renamed with the mask `Venice-[C]` and a counter of three digits.*
 
 The list shows every old and new name as you type. Names that would clash, or that a file cannot have, are shown in red with the reason, and **Rename** stays dimmed until there are none. Names swapped between files are handled. After renaming, **Undo Renaming** puts the old names back while the sheet is open.
+
+### Dates, permissions and tags (Cmd+I)
+
+Tools → **Change Attributes…** (**Cmd+I**, also in the right-click menu of a file) changes, for the file under the cursor or the marked ones:
+
+- the **modification and creation dates**, each with its checkbox, and **Now** to set the present moment;
+- the **permissions**, as a grid of read, write and execute for owner, group and others, with the octal value beside it; a box that differs between the files shows a dash and is left alone unless you click it;
+- the **Finder tags**: those shared by all are shown, and you can add and remove names.
+
+With folders among the targets, **What the folders hold too** changes what they hold as well. Only what you touched is written; the rest stays as it was on each file.
 
 ### Checksums, links and the executable bit
 
@@ -499,6 +524,10 @@ Texts up to 16 MB are read whole; larger ones, such as long logs, open at once a
 
 **Colours**, **Line numbers** and **Wrap** are switches at the top of the window; their defaults are in Settings → For Developers → Viewer.
 
+### Quick view beside the list (Ctrl+Q)
+
+View → **Quick View in the Other Panel** (**Ctrl+Q**) turns the other panel into a preview of the file under the cursor, which follows the cursor as you move: text and source code with colours and line numbers (up to 1 MB), anything else (pictures, PDFs, documents, media, folders) through Quick Look. The other panel keeps its folder underneath: Ctrl+Q again, or Tab to it, brings it back.
+
 ### Comparing files (Shift+F3)
 
 File → **Compare Files** (**Shift+F3**) shows two files side by side: the two marked ones, or the file under the cursor and the file with the same name (or under the cursor) in the other panel.
@@ -538,6 +567,9 @@ The Find Files window searches the active panel's folder by default. It is not m
 | Hidden files | Include hidden files and folders |
 | Inside packages | Look inside apps and other packages |
 | Match case | Make the containing-text search case-sensitive |
+| With | Bifora's own search in the folder, Spotlight in the folder, or Spotlight on the whole Mac |
+
+**Spotlight** answers at once from the index macOS keeps, for names and for the text inside documents, but finds only what it has indexed: not hidden folders, not most build folders, not external disks left out of Spotlight. Tools → **Find with Spotlight** (**Option+Shift+Cmd+F**) opens the window set for the whole Mac.
 
 Click **Start Search** to run it. The list shows each file's name, folder, size and date as they are found. **Esc** stops a running search, and closes the window when none runs. A search stops after 20,000 results; narrow it if you see that message.
 
@@ -638,6 +670,25 @@ The Commit dialog names the branch, counts the staged files and those with unsta
 - **Return** on a commit opens its files as they were, like a folder. **F5** copies an old version back out; **Option+F3** shows what that commit changed.
 
 Old commits are kept as cached archives, so a tab left inside a commit reopens at the next launch. The cache is cleared after a week of disuse.
+
+### Comparing with a branch, tag or commit
+
+Git → **Compare with Branch or Commit…** asks for a name (`main`, `v1.0`, `HEAD~3`, a commit hash; the last one used is proposed) and turns the active panel into the list of the files of its folder that differ from it: changed, new (untracked ones included) and removed, with the counts in the status line. The other panel opens the same folder as it was there, so that **F3** and **Compare Folders** work across. **Shift+F3** on a file compares it with its version there; **F5** from the other panel copies an old version back.
+
+### Resolving merge conflicts
+
+After a merge, pull or stash that stops in conflict, the files concerned are marked in the Git column. Git → **Resolve Conflict…** (also in the Git submenu of the right-click menu) opens such a file in a window of its own:
+
+- one conflict at a time, **ours** (the branch checked out) on the left and **theirs** on the right, each named as git names it; **Cmd+Up** and **Cmd+Down** move between conflicts;
+- **Use Ours**, **Use Theirs**, **Both, Ours First** and **Both, Theirs First** (**Cmd+1** to **Cmd+4**) decide the one shown and move to the next still open;
+- below, the resulting file as it stands, with the conflict shown marked and in view;
+- **Save and Mark Resolved** (**Cmd+S**), enabled once every conflict is decided, writes the file and stages it, which is how git learns that it is resolved; **Open in Editor** is there to finish by hand instead.
+
+![The Resolve Conflict window: ours and theirs side by side, the four choices, and the resulting file with the second conflict highlighted](images/en/merge-conflict.png)
+
+*Resolve Conflict: the first conflict taken from "rounding", the second still to decide.*
+
+Then commit as usual to complete the merge.
 
 ### Fetch, pull and push
 
@@ -750,9 +801,9 @@ Paths are taken from the folder of the terminal; `sftp://` addresses work too. T
 
 Folders dropped on the icon of Bifora in the Dock, or given to `open -a Bifora`, open in new tabs of the active panel too.
 
-## 10. SFTP servers
+## 10. SFTP servers and containers
 
-A panel can show a folder of a server reached with SSH, and most commands work there as on this Mac.
+A panel can show a folder of a server reached with SSH, or the files of a running container, and most commands work there as on this Mac.
 
 ### Connecting
 
@@ -783,6 +834,12 @@ Copies and moves go file by file: the progress names each file, and before anyth
 **F4** copies the file to a temporary folder and opens it in your editor. Each time you save it, about a second later, the file goes back to the server, and the status line of the panel says so. This works while Bifora is open, and replaces the file on the server without checking whether someone else changed it meanwhile.
 
 Commands that need files on this Mac, such as packing, checksums, git or Search in Files, are dimmed while the active panel is on a server.
+
+### Docker and Podman containers
+
+Go → **Open Docker Container…** lists the containers running and asks for a folder (empty: the working folder of the container); the **Containers** section of the Locations dropdown lists them too, with their image. The panel then shows `docker://container/folder`, and works as on an SFTP server: the same keys, copies and moves file by file in both directions with the same questions, F4 with each save sent back into the container, F8 after a question (a container has no Trash).
+
+Bifora uses the `docker` command (from Docker Desktop, OrbStack, Rancher Desktop or Homebrew) or, when there is none, `podman`. Inside the container it runs `ls`, `mkdir`, `mv` and `rm`: images that have no shell tools at all cannot be browsed. A stopped container is not started: Bifora says it is not running.
 
 ## 11. Disk space
 
@@ -974,6 +1031,10 @@ How dates, numbers and file sizes are written, independently of the interface la
 
 **Language** chooses English, Italian, or the system language (English when the system uses neither). The new language is used from the next launch; **Restart Now** relaunches Bifora straight away.
 
+### Updates
+
+**Updates** shows the version of Bifora and whether it looks for new versions by itself, and if so whether it downloads and installs them without asking. **Check Now** looks at once; the date of the last check is under it.
+
 ### Terminal
 
 **Terminal** chooses the app used by Shift+Return on the command line and by Open Terminal Here (Option+Cmd+T). It lists the known terminals that are installed, plus **Other Application…** for any other app (section 9).
@@ -1002,6 +1063,8 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Panels | Show hidden files | Shift+Cmd+. |
 | Panels | Sort by name / extension / date / size | Ctrl+F3 / F4 / F5 / F6 |
 | Panels | Calculate Folder Sizes | Option+Cmd+Return |
+| Panels | Quick Filter | Option+Cmd+F |
+| Panels | Quick View in the other panel | Ctrl+Q |
 | Cursor | First / last row | Home / End |
 | Cursor | Page up / down | Page Up / Page Down |
 | Open | Open the item | Return |
@@ -1017,6 +1080,7 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Go | Disk root | Cmd+/ |
 | Go | Go to Folder… | Shift+Cmd+G |
 | Go | Go to File… | Cmd+P |
+| Go | Recent Folders… | Option+Down |
 | Go | Connect to SFTP Server… | Ctrl+Cmd+K |
 | Go | Locations of the left / right panel | Option+F1 / Option+F2 |
 | Go | Bookmarks | Ctrl+D |
@@ -1052,12 +1116,14 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Files | Multi-Rename… | Ctrl+M |
 | Files | Make Symbolic Link… | Ctrl+Shift+F5 |
 | Files | Show in Finder | Shift+Cmd+R |
+| Files | Change Attributes… | Cmd+I |
 | Archives | Pack | Option+F5 |
 | Archives | Unpack | Option+F9 |
 | Operations | Run in the background (in a dialog) | Option+Return |
 | Operations | Operations in Progress | Option+Cmd+O |
 | Search | Find Files | Cmd+F, Option+F7 |
 | Search | Search in Files… | Shift+Cmd+F |
+| Search | Find with Spotlight | Option+Shift+Cmd+F |
 | Commands | Synchronize Folders… | Option+Cmd+S |
 | Commands | Launch Agent Here | Ctrl+Cmd+A |
 | Commands | Repeat Last Project Command | Ctrl+Cmd+R |
@@ -1077,6 +1143,9 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Git | Show Diff | Option+F3 |
 | Git | Show Changed Files | Ctrl+G |
 | Git | Show History | Ctrl+L |
+| Resolve Conflict | Previous / next conflict | Cmd+Up / Cmd+Down |
+| Resolve Conflict | Ours / theirs / both, ours first / both, theirs first | Cmd+1 / 2 / 3 / 4 |
+| Resolve Conflict | Save and Mark Resolved | Cmd+S |
 | Viewer | Text / Hex / Formatted | Cmd+1 / Cmd+2 / Cmd+3 |
 | Viewer | Find, next, previous | Cmd+F, Cmd+G, Shift+Cmd+G |
 | Viewer | Go to a line | Cmd+L |
