@@ -5,6 +5,13 @@ import BiforaCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mainWindowController: MainWindowController?
 
+    /// The window of Bifora, for the menu of the Dock.
+    var mainWindow: MainWindowController? { mainWindowController }
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        DockMenu.shared.build()
+    }
+
     // Created by main.swift, outside any actor.
     nonisolated override init() {
         super.init()
@@ -361,6 +368,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action.hasPrefix("tabDrop:") {
                 let fields = action.dropFirst(8).split(separator: ":").map(String.init)
                 FileHandle.standardError.write(Data("\(mainWindowController?.debugDropTab(fields) ?? "")\n".utf8))
+            } else if action == "dockMenu:" {
+                // Prints the menu of the Dock icon, submenus indented.
+                func lines(_ menu: NSMenu, _ indent: String) -> [String] {
+                    menu.items.flatMap { item -> [String] in
+                        if item.isSeparatorItem { return [indent + "---"] }
+                        if item.isAlternate { return [] }
+                        let mark = item.isSectionHeader ? "[" + item.title + "]" : (item.isEnabled ? "" : "(off) ") + item.title
+                        return [indent + mark] + (item.submenu.map { lines($0, indent + "    ") } ?? [])
+                    }
+                }
+                let menu = applicationDockMenu(NSApp) ?? NSMenu()
+                FileHandle.standardError.write(Data("dockMenu:\n\(lines(menu, "  ").joined(separator: "\n"))\n".utf8))
+            } else if action.hasPrefix("dockChoose:") {
+                // dockChoose:Places>Downloads chooses that item of the Dock
+                // menu (with ">" into submenus; a trailing "+option" for
+                // the alternate).
+                var path = String(action.dropFirst(11))
+                let alternate = path.hasSuffix("+option")
+                if alternate { path = String(path.dropLast(7)) }
+                var menu: NSMenu? = applicationDockMenu(NSApp)
+                var chosen: NSMenuItem?
+                for (index, title) in path.split(separator: ">").map(String.init).enumerated() {
+                    let found = menu?.items.firstIndex { $0.title == title && !$0.isAlternate }
+                    guard let found, let item = menu?.items[found] else { chosen = nil; break }
+                    chosen = item
+                    if alternate, index == path.split(separator: ">").count - 1,
+                       let next = menu?.items.dropFirst(found + 1).first, next.isAlternate { chosen = next }
+                    menu = item.submenu
+                }
+                if let chosen, let action = chosen.action {
+                    NSApp.sendAction(action, to: chosen.target, from: chosen)
+                } else {
+                    FileHandle.standardError.write(Data("Voce del Dock assente: \(path)\n".utf8))
+                }
             } else if action == "updateInBackground:" {
                 // Looks for an update as the automatic check does.
                 FileHandle.standardError.write(Data("updater: \(Updates.shared.isAvailable ? "on" : "off")\n".utf8))

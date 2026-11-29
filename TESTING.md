@@ -258,6 +258,10 @@ Expected: every test passes. They cover the core module (no user interface):
 | N-11 | Create a file in the shown folder from the Terminal. | The list updates by itself within a second. | never |
 | N-12 | Delete the shown folder from the Terminal. | The panel falls back to the nearest existing ancestor. | scripted |
 | N-13 | Press Return on `link-to-report`. | Opens the target of the link. | never |
+| N-14 | The Dock icon's menu, the active panel in a repository with changes. | What Is Going On shows the branch and the number of changes (and the operations in the background, if any); Open, then Go To with Recent Folders, Bookmarks and Places (favourites, disks, SFTP servers, containers) and Go to Folder…. | scripted |
+| N-15 | From the Dock menu: New Tab on the Right; a place; a place with Option; a recent folder. | A tab on the right on its folder, made active; the place in the active panel; with Option in the other one. | scripted |
+| N-16 | Folder of the Front Finder Window, with a Finder window open, with none, and with the permission refused. | The folder (or the Desktop) in a new tab; refused, a message points to Privacy & Security → Automation. | never |
+| N-17 | New Bifora Window. | Another Bifora opens beside this one. | never |
 
 ### 3. Marking files
 

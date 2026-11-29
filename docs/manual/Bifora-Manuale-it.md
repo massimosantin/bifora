@@ -144,6 +144,16 @@ Nel visualizzatore e in Confronta file il tasto destro sposta prima il cursore d
 
 Trascina i file da un pannello all'altro, oppure tra Bifora e il Finder o altre app.
 
+### L'icona nel Dock
+
+Un clic destro (o un clic lungo) sull'icona di Bifora nel Dock apre un menu che funziona anche quando Bifora è dietro altre finestre; ogni scelta lo porta in primo piano.
+
+- **Cosa succede**: le copie e gli spostamenti in corso in secondo piano, con il punto a cui sono arrivati (sceglierne uno mostra il pannello Operazioni in corso), e il repository del pannello attivo: branch, modifiche, commit da inviare o da ricevere (sceglierlo apre la finestra Stato). La sezione compare solo quando c'è qualcosa da mostrare.
+- **Apri**: **Nuova finestra di Bifora** avvia un altro Bifora accanto a questo; **Nuova scheda a sinistra** o **a destra** apre una scheda sulla cartella mostrata da quel lato; **Cartella del Finder in primo piano** apre in una nuova scheda ciò che il Finder sta mostrando (la Scrivania se non c'è nessuna finestra del Finder). La prima volta macOS chiede se Bifora può controllare il Finder; la risposta si cambia in Impostazioni di Sistema → Privacy e sicurezza → Automazione.
+- **Vai a**: le ultime dieci **Cartelle recenti**, i **Segnalibri** e le **Posizioni** (le cartelle preferite, i dischi, i server SFTP usati di recente e i contenitori in esecuzione), poi **Vai alla cartella…**. Una cartella si apre nel pannello attivo; tenendo premuto **Opzione**, nell'altro.
+
+Le cartelle trascinate sull'icona nel Dock si aprono in nuove schede.
+
 ## 3. Navigazione
 
 Sposta il cursore con le frecce e premi Invio per aprire ciò che c'è sotto; Backspace torna su. Tutto quello che segue funziona anche dal menu **Vai**.

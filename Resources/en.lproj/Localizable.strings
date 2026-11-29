@@ -20,6 +20,7 @@
 "%@ — risultati della ricerca" = "%@ — search results";
 "%d elementi" = "%d items";
 "%d file, %d cartelle — %@" = "%d files, %d folders — %@";
+"%d modifiche" = "%d changes";
 "%d trovati — %@" = "%d found — %@";
 "%d trovati" = "%d found";
 "%d trovati, ricerca interrotta" = "%d found, search stopped";
@@ -27,6 +28,7 @@
 "--compare vuole due file" = "--compare needs two files";
 "--view vuole un file" = "--view needs a file";
 "1 byte" = "1 byte";
+"1 modifica" = "1 change";
 "[C] il contatore" = "[C] the counter";
 "[E] l'estensione" = "[E] the extension";
 "[h].[m].[s] l'ora di modifica" = "[h].[m].[s] the time modified";
@@ -119,6 +121,7 @@
 "Avvia un contenitore, poi riprova." = "Start a container, then try again.";
 "Bifora fa da server MCP: un agente come Claude Code chiede quali file hai selezionato e in quali cartelle sei, e ti mostra una cartella, i file che ha cambiato, un file alla riga giusta o il confronto di due file. Non può modificare, spostare né cancellare file. L'agente avvia Bifora con --mcp; parla solo con questo utente del Mac." = "Bifora acts as an MCP server: an agent such as Claude Code asks which files you have selected and which folders you are in, and shows you a folder, the files it has changed, a file at the right line or the comparison of two files. It cannot change, move or delete files. The agent starts Bifora with --mcp; it talks only with this user of the Mac.";
 "Bifora legge l'elenco delle versioni dal suo repository su GitHub; ogni versione è firmata, e una che non porta la firma di Bifora non viene installata." = "Bifora reads the list of versions from its repository on GitHub; every version is signed, and one without Bifora's signature is not installed.";
+"Bifora non ha il permesso di chiedere al Finder la sua cartella: concedilo in Impostazioni di Sistema → Privacy e sicurezza → Automazione." = "Bifora is not allowed to ask the Finder for its folder: allow it in System Settings → Privacy & Security → Automation.";
 "Bifora non si è aperto in tempo." = "Bifora did not open in time.";
 "Bifora su GitHub" = "Bifora on GitHub";
 "Bifora usa il comando docker, o podman, installato da Docker Desktop, OrbStack, Rancher Desktop, Podman o Homebrew." = "Bifora uses the docker command, or podman, as installed by Docker Desktop, OrbStack, Rancher Desktop, Podman or Homebrew.";
@@ -143,6 +146,7 @@
 "Cambia pannello" = "Switch Panel";
 "Cancella output" = "Clear Output";
 "Cartella (vuoto: quella di lavoro)" = "Folder (empty: the working one)";
+"Cartella del Finder in primo piano" = "Folder of the Front Finder Window";
 "Cartella del worktree, che non deve esistere:" = "Folder of the worktree, which must not exist:";
 "Cartella Inizio (⇧⌘H)" = "Home folder (⇧⌘H)";
 "Cartella non tracciata: %@" = "Untracked folder: %@";
@@ -297,6 +301,7 @@
 "Corrispondono: %@; diversi: %@; assenti o illeggibili: %@" = "Matching: %@; different: %@; missing or unreadable: %@";
 "Cosa occupa spazio in %@" = "What Takes Space in %@";
 "Cosa occupa spazio…" = "What Takes Space…";
+"Cosa succede" = "What Is Going On";
 "Cosa è cambiato" = "What Changed";
 "Crea collegamento simbolico" = "Make Symbolic Link";
 "Crea collegamento simbolico…" = "Make Symbolic Link…";
@@ -519,6 +524,7 @@
 "La cartella del pannello" = "The folder of the panel";
 "La cartella viene eliminata; il branch e i suoi commit restano nel repository." = "The folder is deleted; the branch and its commits stay in the repository.";
 "La cartella «%@» non esiste." = "The folder “%@” does not exist.";
+"La finestra in primo piano del Finder non mostra una cartella." = "The Finder window in front does not show a folder.";
 "La loro (%@)" = "Theirs (%@)";
 "La nostra (%@)" = "Ours (%@)";
 "La nuova lingua viene usata dal prossimo avvio di Bifora." = "The new language is used the next time Bifora starts.";
@@ -619,11 +625,14 @@
 "Nessun segnalibro" = "No bookmarks";
 "Nessun segno di conflitto in «%@»" = "No conflict markers in “%@”";
 "Nessun server trovato" = "No servers found";
+"Nessuna" = "None";
+"Nessuna cartella dal Finder" = "No folder from the Finder";
 "Nessuna cartella del PATH in cui scrivere" = "No folder of the PATH can be written to";
 "Nessuna cartella di build." = "No build folders.";
 "Nessuna cartella recente" = "No recent folders";
 "Nessuna destinazione specificata." = "No destination given.";
 "Nessuna differenza dall'ultimo commit." = "No changes since the last commit.";
+"nessuna modifica" = "no changes";
 "Nessuna modifica: la cartella di lavoro è pulita." = "No changes: the working tree is clean.";
 "Nessuna operazione in corso" = "No operations in progress";
 "Niente da mettere al posto di {%@}" = "Nothing to put in place of {%@}";
@@ -655,7 +664,10 @@
 "Numero della riga, da 1 a %@:" = "Line number, from 1 to %@:";
 "Nuova cartella" = "New Folder";
 "Nuova cartella…" = "New Folder…";
+"Nuova finestra di Bifora" = "New Bifora Window";
 "Nuova scheda (⌘T)" = "New tab (⌘T)";
+"Nuova scheda a destra" = "New Tab on the Right";
+"Nuova scheda a sinistra" = "New Tab on the Left";
 "Nuova scheda sulla stessa cartella (⌘T)" = "New tab on the same folder (⌘T)";
 "Nuova scheda" = "New Tab";
 "Nuovo branch" = "New Branch";
@@ -707,6 +719,7 @@
 "Porta il pannello attivo sull'elemento scelto" = "Takes the active panel to the chosen item";
 "Porta il pannello attivo sulla cartella scelta" = "Takes the active panel to the chosen folder";
 "Porta tutto in primo piano" = "Bring All to Front";
+"Posizioni" = "Places";
 "Preferiti" = "Favourites";
 "Preparazione del contesto…" = "Preparing the context…";
 "Prima di %@, controlla che possano davvero uscire da qui." = "Before %@, check that they can really leave this Mac.";

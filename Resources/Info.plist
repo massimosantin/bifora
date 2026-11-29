@@ -51,6 +51,8 @@
     <string>Bifora mostra e gestisce i file dei volumi di rete.</string>
     <key>NSFileProviderDomainUsageDescription</key>
     <string>Bifora mostra e gestisce i file dei tuoi servizi cloud.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Bifora chiede al Finder quale cartella mostra, per aprirla in un pannello.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Bifora cerca i server di file presenti sulla rete locale.</string>
     <key>NSBonjourServices</key>

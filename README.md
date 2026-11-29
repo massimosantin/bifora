@@ -252,6 +252,11 @@ from, and the measure of the two lights.
   and opens each in a tab; it makes a new one for a branch, beside the
   repository, and removes those no longer needed.
 - **Drag and drop** between the panels and with other apps.
+- **The Dock icon's menu**: the operations running in the background and
+  the state of the repository shown; a new Bifora window, a new tab on
+  either side, the folder of the Finder window in front; recent folders,
+  bookmarks, favourite places, disks, servers and containers, and Go to
+  Folder. Folders open in the active panel, with Option in the other one.
 - **Customisable toolbar**, and a clickable row of function keys: a right click on one lists what it does with Shift, Option and Control, and while Shift or Option is held the buttons show and run those commands.
 - **Automatic updates.** Bifora → Check for Updates, and by itself now and
   then once allowed: a new version is shown with its notes, downloaded,

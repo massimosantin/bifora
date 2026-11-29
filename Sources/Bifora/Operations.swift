@@ -279,6 +279,9 @@ final class OperationsPanel: NSWindowController {
 
     var isEmpty: Bool { rows.isEmpty }
 
+    /// The operations running in the background, in the order they went there.
+    var operations: [OperationProgress] { rows.map(\.progress) }
+
     /// Lists an operation that now runs in the background.
     func add(_ progress: OperationProgress) {
         guard !rows.contains(where: { $0.progress === progress }) else { return }

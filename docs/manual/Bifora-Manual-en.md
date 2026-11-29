@@ -140,6 +140,16 @@ In the viewer and in Compare Files the right click first moves the cursor where 
 
 Drag files from one panel to the other, or between Bifora and Finder or other apps.
 
+### The Dock icon
+
+A right click (or a long click) on Bifora's icon in the Dock opens a menu that works even while Bifora is behind other windows; every choice brings it forward.
+
+- **What Is Going On**: the copies and moves running in the background, with how far they have got (a choice shows the Operations in Progress panel), and the repository of the active panel: branch, changes, commits to push or pull (a choice opens the Status window). The section appears only when there is something to show.
+- **Open**: **New Bifora Window** starts another Bifora beside this one; **New Tab on the Left** or **on the Right** opens a tab on the folder that side shows; **Folder of the Front Finder Window** opens in a new tab what the Finder is showing (the Desktop when no Finder window is open). The first time, macOS asks whether Bifora may control the Finder; the answer can be changed in System Settings → Privacy & Security → Automation.
+- **Go To**: the last ten **Recent Folders**, the **Bookmarks**, and **Places** (the favourite folders, the disks, the SFTP servers used lately and the containers running), then **Go to Folder…**. A folder opens in the active panel; with **Option** held, in the other one.
+
+Folders dropped on the Dock icon open in new tabs.
+
 ## 3. Navigating
 
 Move the cursor with the arrow keys and press Return to open what is under it; Backspace goes back up. Everything below also works from the **Go** menu.

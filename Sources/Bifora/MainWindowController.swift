@@ -241,6 +241,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         reloadPreview()
     }
 
+    /// A new tab on one side, on the folder that side shows, made active.
+    func newTab(on side: PanelSide) {
+        let pane = side == .left ? leftPane : rightPane
+        pane.newTab(at: pane.current.remote?.url ?? pane.current.currentURL)
+        activate(pane)
+    }
+
     func paneDidBecomeActive(_ pane: PaneController) {
         activate(pane)
     }
