@@ -362,7 +362,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
              #selector(multiRename(_:)), #selector(showChecksums(_:)), #selector(makeSymbolicLink(_:)),
              #selector(toggleExecutable(_:)),
              #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)), #selector(newFile(_:)), #selector(changeAttributes(_:)),
-             #selector(packFiles(_:)), #selector(paste(_:)):
+             #selector(packFiles(_:)), #selector(packFilesWithPassword(_:)), #selector(paste(_:)):
             return active.archive == nil && !active.isShowingHistory
                 && (action != #selector(paste(_:)) || !active.isShowingResults)
         default: return true
@@ -1179,7 +1179,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         try? FileManager.default.createDirectory(at: copy.root, withIntermediateDirectories: true)
-        run(ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root), title: L("Estrazione in corso"), marks: nil) { error, _ in
+        runExtraction(of: location.archive, title: L("Estrazione in corso"), marks: nil, make: {
+            ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root, passphrase: $0)
+        }, discard: {
+            try? FileManager.default.removeItem(at: copy.url)
+        }) { error, _ in
             if let error {
                 if error as? ArchiveError != .cancelled { Prompt.error(error) }
             } else {
@@ -1318,13 +1322,32 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let copy = cachedCopy(of: item, in: location)
         if FileManager.default.fileExists(atPath: copy.url.path) { return copy.url }
         guard previewExtractions.insert(copy.url.path).inserted else { return nil }
-        let job = ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root)
+        let archive = location.archive
+        let known = ArchivePasswords.shared[archive]
+        let job = ArchiveJob.extract(archive, paths: [copy.member], to: copy.root, passphrase: known)
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             try? FileManager.default.createDirectory(at: copy.root, withIntermediateDirectories: true)
-            try? job.run()
+            var protected = false
+            do { try job.run() } catch {
+                try? FileManager.default.removeItem(at: copy.url)
+                protected = error as? ArchiveError == .needsPassphrase
+            }
             DispatchQueue.main.async {
-                self?.previewExtractions.remove(copy.url.path)
-                self?.reloadPreview()
+                guard let self else { return }
+                self.previewExtractions.remove(copy.url.path)
+                // A protected archive: its password is asked once; when it
+                // is refused, the preview stays empty until asked again.
+                if protected, !ArchivePasswords.shared.declined(archive) {
+                    if let typed = Prompt.password(
+                        title: L("Archivio protetto"),
+                        message: known == nil ? L("«%@» è protetto da una password. Scrivila per estrarre i file.", archive.lastPathComponent)
+                            : L("La password di «%@» non è quella giusta. Riprova.", archive.lastPathComponent)) {
+                        ArchivePasswords.shared[archive] = typed
+                    } else {
+                        ArchivePasswords.shared.decline(archive)
+                    }
+                }
+                self.reloadPreview()
             }
         }
         return nil
@@ -1564,6 +1587,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// Alt+F5: packs the targeted files into a new archive, proposed in the
     /// other panel. The extension typed chooses the format.
     @objc func packFiles(_ sender: Any?) {
+        pack(withPassword: false)
+    }
+
+    /// File → Archive → Pack with Password: a zip whose files are encrypted
+    /// with AES-256.
+    @objc func packFilesWithPassword(_ sender: Any?) {
+        pack(withPassword: true)
+    }
+
+    private func pack(withPassword: Bool) {
         let panel = active
         let sources = panel.targets()
         guard !sources.isEmpty else {
@@ -1578,8 +1611,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let folderName = panel.currentURL.path == "/" ? L("Archivio") : panel.currentURL.lastPathComponent
         let defaultName = (sources.count == 1 ? sources[0].deletingPathExtension().lastPathComponent : folderName) + ".zip"
         guard let (answer, background) = Prompt.textOrBackground(
-            title: L("Comprimi"),
-            message: L("Comprimi %@ nell'archivio (.zip, .tar.gz, .7z…):", describe(sources)),
+            title: withPassword ? L("Comprimi con password") : L("Comprimi"),
+            message: withPassword ? L("Comprimi %@ in un archivio .zip protetto da password:", describe(sources))
+                : L("Comprimi %@ nell'archivio (.zip, .tar.gz, .7z…):", describe(sources)),
             defaultValue: defaultDestination + defaultName, okTitle: L("Comprimi")) else { return }
         let typed = answer.trimmingCharacters(in: .whitespaces)
         guard !typed.isEmpty else { return }
@@ -1596,6 +1630,17 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         do {
             guard Archive.canCreate(named: target.lastPathComponent) else {
                 throw ArchiveError.unsupportedFormat(target.lastPathComponent)
+            }
+            var passphrase: String?
+            if withPassword {
+                guard Archive.canEncrypt(named: target.lastPathComponent) else {
+                    throw ArchiveError.cannotEncrypt(target.lastPathComponent)
+                }
+                guard let typed = Prompt.password(
+                    title: L("Password dell'archivio"),
+                    message: L("I file di «%@» sono cifrati con AES-256: senza questa password non si possono aprire, e Bifora non la conserva.", target.lastPathComponent),
+                    confirming: true) else { return }
+                passphrase = typed
             }
             try checkWritable([target])
             if FileManager.default.fileExists(atPath: target.path) {
@@ -1617,7 +1662,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                 let path = source.standardizedFileURL.path
                 return path.hasPrefix(base) ? String(path.dropFirst(base.count)) : source.lastPathComponent
             }
-            let job = ArchiveJob.create(partial, from: panel.currentURL, names: names)
+            let job = try ArchiveJob.create(partial, from: panel.currentURL, names: names, passphrase: passphrase)
             run(job, title: L("Compressione in corso"), destination: target, background: background, marks: panel) { [weak self] error, _ in
                 guard let self else { return }
                 do {
@@ -1727,8 +1772,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             ?? fm.temporaryDirectory.appendingPathComponent("Bifora-\(UUID().uuidString)")
         try? fm.createDirectory(at: staging, withIntermediateDirectories: true)
 
-        let job = ArchiveJob.extract(archive, paths: members?.map(\.member), to: staging)
-        run(job, title: L("Estrazione in corso"), destination: directory, background: background, marks: marks) { [weak self] error, inBackground in
+        runExtraction(of: archive, title: L("Estrazione in corso"), destination: directory, background: background, marks: marks, make: {
+            ArchiveJob.extract(archive, paths: members?.map(\.member), to: staging, passphrase: $0)
+        }, discard: {
+            // The staging directory is ours alone: emptied whole.
+            try? fm.removeItem(at: staging)
+            try? fm.createDirectory(at: staging, withIntermediateDirectories: true)
+        }) { [weak self] error, inBackground in
             guard let self else { return }
             if let error {
                 try? fm.removeItem(at: staging)
@@ -1791,7 +1841,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         try? FileManager.default.createDirectory(at: copy.root, withIntermediateDirectories: true)
-        run(ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root), title: L("Estrazione in corso"), marks: nil) { error, _ in
+        runExtraction(of: location.archive, title: L("Estrazione in corso"), marks: nil, make: {
+            ArchiveJob.extract(location.archive, paths: [copy.member], to: copy.root, passphrase: $0)
+        }, discard: {
+            try? FileManager.default.removeItem(at: copy.url)
+        }) { error, _ in
             if let error {
                 if error as? ArchiveError != .cancelled { Prompt.error(error) }
             } else {
@@ -1933,6 +1987,33 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                 self.leftPane.refreshAll()
                 self.rightPane.refreshAll()
             }
+        }
+    }
+
+    /// Runs an extraction; when the archive is protected and its password is
+    /// not known (or not right), asks for it and tries again. The password
+    /// is remembered for that archive until Bifora quits.
+    /// `discard` takes away what tar left: with a wrong password it still
+    /// writes every file, full of zeros.
+    private func runExtraction(
+        of archive: URL, title: String, destination: URL? = nil, background: Bool = false, marks: PanelViewController?,
+        make: @escaping (String?) -> ArchiveJob, discard: @escaping () -> Void,
+        completion: @escaping (Error?, _ inBackground: Bool) -> Void
+    ) {
+        let known = ArchivePasswords.shared[archive]
+        run(make(known), title: title, destination: destination, background: background, marks: marks) { [weak self] error, inBackground in
+            if error != nil { discard() }
+            guard let self, error as? ArchiveError == .needsPassphrase else { return completion(error, inBackground) }
+            let name = archive.lastPathComponent
+            guard let typed = Prompt.password(
+                title: L("Archivio protetto"),
+                message: known == nil ? L("«%@» è protetto da una password. Scrivila per estrarre i file.", name)
+                    : L("La password di «%@» non è quella giusta. Riprova.", name)) else {
+                return completion(ArchiveError.cancelled, inBackground)
+            }
+            ArchivePasswords.shared[archive] = typed
+            self.runExtraction(of: archive, title: title, destination: destination, background: inBackground,
+                               marks: marks, make: make, discard: discard, completion: completion)
         }
     }
 

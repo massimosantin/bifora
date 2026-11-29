@@ -103,7 +103,7 @@ import Testing
         try makeTree(box)
         let archive = box.url(name)
         var added: [String] = []
-        let create = ArchiveJob.create(
+        let create = try ArchiveJob.create(
             archive, from: box.url("src"), names: ["però [1]*.txt", "Cartella uno", "-trattino.txt", ".DS_Store"])
         create.onItem = { added.append($0) }
         try create.run()
@@ -185,5 +185,42 @@ import Testing
         cancelled.cancel()
         #expect(throws: ArchiveError.cancelled) { try cancelled.run() }
         #expect(!box.exists("out/one.txt"))
+    }
+
+    @Test func protectsZipsWithAPassword() throws {
+        let box = try Sandbox()
+        try box.file("src/secret.txt", "the key is 42")
+        try box.file("src/d/inner.txt", "inner")
+        #expect(Archive.canEncrypt(named: "a.ZIP") && !Archive.canEncrypt(named: "a.7z") && !Archive.canEncrypt(named: ".zip"))
+        #expect(throws: ArchiveError.cannotEncrypt("a.7z")) {
+            try ArchiveJob.create(box.url("a.7z"), from: box.url("src"), names: ["secret.txt"], passphrase: "x")
+        }
+
+        let archive = box.url("locked.zip")
+        try ArchiveJob.create(archive, from: box.url("src"), names: ["secret.txt", "d"], passphrase: "sesamo").run()
+        // The names can be read without the password, not the contents.
+        #expect(try Archive.list(archive).entries.map(\.path).sorted() == ["d", "d/inner.txt", "secret.txt"])
+        let data = try Data(contentsOf: archive)
+        #expect(data.range(of: Data("the key is 42".utf8)) == nil)
+
+        try box.dir("none")
+        #expect(throws: ArchiveError.needsPassphrase) { try ArchiveJob.extract(archive, paths: nil, to: box.url("none")).run() }
+        try box.dir("wrong")
+        #expect(throws: ArchiveError.needsPassphrase) {
+            try ArchiveJob.extract(archive, paths: ["secret.txt"], to: box.url("wrong"), passphrase: "nope").run()
+        }
+        try box.dir("right")
+        try ArchiveJob.extract(archive, paths: nil, to: box.url("right"), passphrase: "sesamo").run()
+        #expect(try String(contentsOf: box.url("right/secret.txt"), encoding: .utf8) == "the key is 42")
+        #expect(box.exists("right/d/inner.txt"))
+
+        // A plain archive does not mind a password.
+        let plain = box.url("plain.zip")
+        try ArchiveJob.create(plain, from: box.url("src"), names: ["secret.txt"]).run()
+        try box.dir("plain")
+        try ArchiveJob.extract(plain, paths: nil, to: box.url("plain"), passphrase: "anything").run()
+        #expect(box.exists("plain/secret.txt"))
+        #expect(Archive.complainsOfPassphrase("a.txt: Incorrect passphrase: Unknown error: -1"))
+        #expect(!Archive.complainsOfPassphrase("Can't create 'x'"))
     }
 }

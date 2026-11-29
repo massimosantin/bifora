@@ -506,6 +506,14 @@ Archives are read-only. Rename, delete, new folder and copying into an archive a
 
 If the archive exists, Bifora asks before replacing it. The archive is written under a temporary name and put in place only when complete, so a cancelled or failed pack leaves nothing half-written. Paths inside the archive are relative to the folder shown.
 
+### Archives protected by a password
+
+A zip protected by a password opens like any other: its names can be read without the password. The first time a file has to come out (F5, Option+F9, Return, F3), Bifora asks for the password in a field that hides it; a wrong one is asked again. The password is remembered for that archive until Bifora quits, and written nowhere. When the password is not given, nothing is extracted and nothing half-made is left behind.
+
+File → Archive → **Pack with Password…** (also in the right-click menu) packs as Pack does, into a `.zip` whose files are encrypted with AES-256: the password is typed twice. Without it the files cannot be opened, and Bifora does not keep it. The names of the files stay readable, as in every zip. AES-256 zips open in Bifora, in 7-Zip, Keka and The Unarchiver; Finder's own Archive Utility does not open them.
+
+Only zips can be protected: the 7z, rar and other formats that are encrypted cannot be opened or made by the system's archive tool that Bifora uses.
+
 ## 7. Viewing, editing and searching
 
 F3 shows the file under the cursor, Shift+F3 compares two files, F4 opens it in your editor, and three searches find files by name, lines by their text, and any file of a project by a few letters.

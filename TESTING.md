@@ -199,7 +199,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Transfer plan | Destination typed as folder, new name or relative path; refusing a copy onto itself or into itself, also through a symbolic link. |
 | File operations | Copy, move, rename (also case-only), merge of folders, conflicts (skip, overwrite, all, cancel), errors, trash, permanent delete, cancellation, tree size. A tree of hundreds of files in nested folders with an empty folder, a hidden file and a link, with progress that never goes back and ends at 100%; named pipes made anew; a move done file by file (as across volumes) keeping the dates of the folders. An item that cannot go to the Trash: the question (skip, delete, delete all, cancel) and nothing deleted without one. |
 | Shell | Quoting of names, plain text from terminal output, running a command, exit codes, `cd` tracking, syntax errors, empty standard input, large and non-ASCII output, stopping a command, background jobs, command history, the script for "run in Terminal" and how each known terminal is started on it. |
-| Archives | Recognising archives, parsing listings, missing folders, create/list/extract for zip, tar, tar.gz and 7z with awkward names, path inside an archive, cache refresh, failures and cancellation. |
+| Archives | Recognising archives, parsing listings, missing folders, create/list/extract for zip, tar, tar.gz and 7z with awkward names, path inside an archive, cache refresh, failures and cancellation; a zip encrypted with AES-256 by Bifora, its names listed without the password and its contents not stored in clear, extraction refused without the password and with a wrong one, done with the right one, a plain zip not minding a password, encryption refused for a 7z. |
 | Places | Names of cloud folders, finding them, which drive a folder is in, network server addresses, typed server addresses. |
 | Localisation and formats | Language choice, every text has an English translation with the same arguments, date styles, thousands separators, sizes abbreviated and in bytes. |
 | Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
@@ -392,8 +392,12 @@ Unless stated, the destination is the folder of the other panel.
 | A-09 | Press Return on an archive that is inside an archive. | It is entered in turn. | scripted |
 | A-10 | Ctrl+Page Down on a `.docx` or `.epub`. | It is entered as an archive. On an ordinary file, a beep. | never |
 | A-11 | Open a damaged or fake `.zip`. | A message says it cannot be read; the panel stays put. | auto |
-| A-12 | Open an archive with thousands of entries, and a password-protected one. | The first lists (after a pause on first open); the second lists but fails to extract with a message. | never |
+| A-12 | Open an archive with thousands of entries, and a protected 7z. | The first lists (after a pause on first open); the 7z cannot be read, and a message says so. | never |
 | A-13 | Quit with a tab inside an archive; relaunch. | The tab reopens inside the archive. | scripted |
+| A-14 | A zip protected by a password (`zip -P` or AES): Option+F9 with a wrong password, then the right one. | The names are listed without a password; the password is asked, asked again when wrong, and the files come out whole; tar never waits for a password. | scripted |
+| A-15 | The same, cancelling the password. | Nothing is extracted and no file full of zeros is left. | scripted |
+| A-16 | Inside the protected zip: F5 of a file, then F3 in Bifora's viewer, then Quick Look on another. | The password is asked once and remembered for the archive; the viewer and Quick Look show the real text. | scripted (F5, viewer) |
+| A-17 | File → Archive → Pack with Password…, the password typed twice (once differently). | Asked again when the two differ; a .zip that tar opens only with that password; a name other than .zip is refused. | scripted (zip made and checked) |
 
 ### 10b. Operations in the background
 
@@ -1013,6 +1017,10 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 These are choices or gaps, not failures.
 
 - Archives are read-only; changing one means unpacking and packing again.
+- The password of a protected zip is given to the system's `tar` on its
+  command line: while it runs, another user of the same Mac could read it
+  with `ps`. Only zips can be protected; encrypted 7z and rar archives
+  cannot be read.
 - Copies do not check the free space first: a destination that fills up
   gives an error for each file that no longer fits. Sockets and devices are
   not copied (an error each); hard links are copied as separate files.

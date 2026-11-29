@@ -510,6 +510,14 @@ Gli archivi sono di sola lettura. Rinomina, elimina, nuova cartella e copia dent
 
 Se l'archivio esiste già, Bifora chiede prima di sostituirlo. L'archivio viene scritto con un nome temporaneo e messo al suo posto solo quando è completo, quindi una compressione annullata o fallita non lascia file a metà. I percorsi dentro l'archivio sono relativi alla cartella mostrata.
 
+### Archivi protetti da password
+
+Uno zip protetto da password si apre come gli altri: i nomi si leggono anche senza password. La prima volta che un file deve uscire (F5, Opzione+F9, Invio, F3), Bifora chiede la password in un campo che la nasconde; se è sbagliata la richiede. La password resta ricordata per quell'archivio finché Bifora è aperto, e non viene scritta da nessuna parte. Se la password non viene data, non si estrae nulla e non restano file a metà.
+
+File → Archivio → **Comprimi con password…** (anche nel menu col tasto destro) comprime come Comprimi, in un `.zip` i cui file sono cifrati con AES-256: la password si scrive due volte. Senza di essa i file non si possono aprire, e Bifora non la conserva. I nomi dei file restano leggibili, come in ogni zip. Gli zip AES-256 si aprono con Bifora, 7-Zip, Keka e The Unarchiver; Utility Archivio del Finder non li apre.
+
+Si possono proteggere solo gli zip: i 7z, rar e gli altri formati cifrati non si possono aprire né creare con lo strumento di sistema che Bifora usa.
+
 ## 7. Visualizzazione, modifica e ricerca
 
 F3 mostra il file sotto il cursore, Maiusc+F3 confronta due file, F4 lo apre nel tuo editor, e tre ricerche trovano i file per nome, le righe per il loro testo e qualsiasi file di un progetto da poche lettere.

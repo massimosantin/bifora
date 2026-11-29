@@ -65,6 +65,7 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.addItem(submenu(L("Archivio"), [
             item(L("Comprimi…"), #selector(MainWindowController.packFiles(_:)), fkey(5), [.option]),
+            item(L("Comprimi con password…"), #selector(MainWindowController.packFilesWithPassword(_:)), "", []),
             item(L("Estrai…"), #selector(MainWindowController.unpackFiles(_:)), fkey(9), [.option]),
         ]))
         menu.addItem(submenu(L("Copia negli appunti"), [

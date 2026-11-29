@@ -32,6 +32,10 @@ public enum ArchiveError: LocalizedError, Equatable {
     case cancelled
     case readOnly
     case unsupportedFormat(String)
+    /// The archive is protected and the password given, if any, is not its.
+    case needsPassphrase
+    /// Only zip archives can be protected with a password.
+    case cannotEncrypt(String)
 
     public var errorDescription: String? {
         switch self {
@@ -47,6 +51,10 @@ public enum ArchiveError: LocalizedError, Equatable {
             return L("Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo.")
         case .unsupportedFormat(let name):
             return L("«%@»: formato non supportato. Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z.", name)
+        case .needsPassphrase:
+            return L("L'archivio è protetto da password.")
+        case .cannotEncrypt(let name):
+            return L("«%@»: solo gli archivi .zip si possono proteggere con una password.", name)
         }
     }
 }
@@ -116,6 +124,25 @@ public enum Archive {
     public static func canCreate(named name: String) -> Bool {
         let lower = name.lowercased()
         return writableSuffixes.contains { lower.hasSuffix($0) && lower.count > $0.count }
+    }
+
+    /// Whether an archive of this name can be protected with a password:
+    /// zip only (tar would write a 7z without encryption and say nothing).
+    public static func canEncrypt(named name: String) -> Bool {
+        let lower = name.lowercased()
+        return lower.hasSuffix(".zip") && lower.count > 4
+    }
+
+    /// What tar is given when no password is known: never the password of
+    /// an archive, so that a protected one fails at once instead of tar
+    /// asking for one on a terminal there is not.
+    static let noPassphrase = "\u{1}bifora-no-passphrase\u{1}"
+
+    /// Whether what tar wrote says the password is missing or wrong.
+    static func complainsOfPassphrase(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        return lower.contains("incorrect passphrase") || lower.contains("passphrase required")
+            || lower.contains("enter passphrase") || lower.contains("decryption is unsupported")
     }
 
     /// The name without the archive extension: `a.tar.gz` → `a`.
@@ -328,8 +355,10 @@ public final class ArchiveJob: @unchecked Sendable {
 
     /// Extracts the given members (directories with everything below them),
     /// or the whole archive when `paths` is nil, keeping their paths.
-    public static func extract(_ archive: URL, paths: [String]?, to directory: URL) -> ArchiveJob {
-        var arguments = ["-x", "-v", "-f", archive.path, "-C", directory.path]
+    /// A protected zip needs `passphrase`; without it, or with a wrong
+    /// one, the job fails with `ArchiveError.needsPassphrase`.
+    public static func extract(_ archive: URL, paths: [String]?, to directory: URL, passphrase: String? = nil) -> ArchiveJob {
+        var arguments = ["-x", "-v", "--passphrase", passphrase ?? Archive.noPassphrase, "-f", archive.path, "-C", directory.path]
         if let paths {
             arguments.append("--")
             arguments += paths.map(pattern(for:))
@@ -339,14 +368,24 @@ public final class ArchiveJob: @unchecked Sendable {
 
     /// Creates `archive` with the items `names` of the directory `base`.
     /// The format follows the extension (see `Archive.canCreate`).
-    public static func create(_ archive: URL, from base: URL, names: [String]) -> ArchiveJob {
+    /// With `passphrase` (a zip only, see `Archive.canEncrypt`) the files
+    /// are encrypted with AES-256.
+    public static func create(_ archive: URL, from base: URL, names: [String], passphrase: String? = nil) throws -> ArchiveJob {
         // A leading "-" would read as an option and "@" as "include this
         // archive": "./" makes them plain names.
         let members = names.map { $0.hasPrefix("-") || $0.hasPrefix("@") ? "./" + $0 : $0 }
+        var encryption: [String] = []
+        if let passphrase {
+            // The name of the archive being written may be a temporary one:
+            // the format is what counts.
+            guard Archive.canEncrypt(named: archive.lastPathComponent) else {
+                throw ArchiveError.cannotEncrypt(archive.lastPathComponent)
+            }
+            encryption = ["--options", "zip:encryption=aes256", "--passphrase", passphrase]
+        }
         return ArchiveJob(arguments: [
             "-c", "-a", "-v", "-f", archive.path, "--no-mac-metadata", "--exclude", ".DS_Store",
-            "-C", base.path, "--",
-        ] + members)
+        ] + encryption + ["-C", base.path, "--"] + members)
     }
 
     /// tar takes member names as glob patterns: the special characters of a
@@ -388,19 +427,30 @@ public final class ArchiveJob: @unchecked Sendable {
             while let newline = pending.firstIndex(of: 0x0A) {
                 let line = String(decoding: pending[pending.startIndex..<newline], as: UTF8.self)
                 pending = Data(pending[pending.index(after: newline)...])
-                if line.hasPrefix("x ") || line.hasPrefix("a ") {
+                if Archive.complainsOfPassphrase(line) {
+                    // "x name: Incorrect passphrase", on the line of the member.
+                    complaints.append(line)
+                } else if line.hasPrefix("x ") || line.hasPrefix("a ") {
                     onItem?(String(line.dropFirst(2)))
                 } else if !line.isEmpty {
                     complaints.append(line)
                 }
+            }
+            // tar asking for a password has no one to answer: stopped at once.
+            if String(decoding: pending.prefix(200), as: UTF8.self).lowercased().contains("enter passphrase") {
+                complaints.append("Enter passphrase")
+                process.terminate()
+                break
             }
         }
         process.waitUntilExit()
         lock.withLock { self.process = nil }
 
         if lock.withLock({ cancelled }) { throw ArchiveError.cancelled }
+        let told = complaints.joined(separator: "\n")
+        if Archive.complainsOfPassphrase(told) { throw ArchiveError.needsPassphrase }
         guard process.terminationStatus == 0 else {
-            throw ArchiveError.failed(Archive.firstMessage(in: complaints.joined(separator: "\n")))
+            throw ArchiveError.failed(Archive.firstMessage(in: told))
         }
     }
 

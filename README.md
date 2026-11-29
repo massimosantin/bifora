@@ -52,7 +52,10 @@ from, and the measure of the two lights.
   iTerm2, Ghostty, kitty, WezTerm, Alacritty or another one chosen in the
   settings.
 - **Archives.** Zip, tar (with any compression), 7z and more open like
-  folders. Pack with Option+F5, unpack with Option+F9.
+  folders. Pack with Option+F5, unpack with Option+F9. Zips protected by a
+  password open too: Bifora asks for it once and remembers it until it
+  quits; File → Archive → Pack with Password makes a zip encrypted with
+  AES-256.
 - **Operations in the background.** Copy, move, pack and unpack can start in
   the background (the "In Background" button, or Option+Return, in their
   prompt), and an operation already running can be sent there from its

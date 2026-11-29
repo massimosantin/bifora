@@ -7,7 +7,7 @@ import BiforaCore
 extension MainWindowController {
     /// Commands that need files on this Mac in the active panel.
     static let localOnly: Set<Selector> = [
-        #selector(packFiles(_:)), #selector(unpackFiles(_:)), #selector(copyAsContext(_:)),
+        #selector(packFiles(_:)), #selector(packFilesWithPassword(_:)), #selector(unpackFiles(_:)), #selector(copyAsContext(_:)),
         #selector(showChecksums(_:)), #selector(multiRename(_:)), #selector(compareFiles(_:)),
         #selector(makeSymbolicLink(_:)), #selector(toggleExecutable(_:)), #selector(revealInFinder(_:)),
         #selector(showPackageContents(_:)), #selector(openFolderInEditor(_:)), #selector(openTerminalHere(_:)),
@@ -490,4 +490,27 @@ extension MainWindowController {
             panel.refresh()
         }
     }
+}
+
+/// The passwords of protected archives typed while Bifora runs, by path;
+/// never written anywhere.
+@MainActor
+final class ArchivePasswords {
+    static let shared = ArchivePasswords()
+    private var byPath: [String: String] = [:]
+
+    /// Archives whose password was not given when the preview asked.
+    private var declinedPaths: Set<String> = []
+
+    subscript(archive: URL) -> String? {
+        get { byPath[archive.standardizedFileURL.path] }
+        set {
+            byPath[archive.standardizedFileURL.path] = newValue
+            declinedPaths.remove(archive.standardizedFileURL.path)
+        }
+    }
+
+    func declined(_ archive: URL) -> Bool { declinedPaths.contains(archive.standardizedFileURL.path) }
+
+    func decline(_ archive: URL) { declinedPaths.insert(archive.standardizedFileURL.path) }
 }

@@ -90,6 +90,35 @@ enum Prompt {
         }
     }
 
+    /// A password, in a field that hides it; `confirming` asks for it twice,
+    /// for a new one. Nil when cancelled or left empty.
+    static func password(title: String, message: String, confirming: Bool = false) -> String? {
+        #if DEBUG
+        if let scripted = DebugScript.nextAnswer(defaultValue: "") { return scripted == "@cancel" || scripted.isEmpty ? nil : scripted }
+        #endif
+        var note = message
+        while true {
+            let alert = NSAlert()
+            alert.messageText = title
+            alert.informativeText = note
+            alert.addButton(withTitle: L("OK"))
+            alert.addButton(withTitle: L("Annulla")).keyEquivalent = "\u{1b}"
+            let first = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
+            first.placeholderString = L("Password")
+            let second = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
+            second.placeholderString = L("Ripeti la password")
+            let stack = NSStackView(views: confirming ? [first, second] : [first])
+            stack.orientation = .vertical
+            stack.spacing = 8
+            stack.frame = NSRect(x: 0, y: 0, width: 300, height: confirming ? 56 : 24)
+            alert.accessoryView = stack
+            alert.window.initialFirstResponder = first
+            guard alert.runModal() == .alertFirstButtonReturn, !first.stringValue.isEmpty else { return nil }
+            if !confirming || first.stringValue == second.stringValue { return first.stringValue }
+            note = L("Le due password non sono uguali: scrivila di nuovo.")
+        }
+    }
+
     /// `scriptable` lets the scripted checks answer it ("yes" confirms):
     /// never for the questions about deleting files.
     static func confirm(

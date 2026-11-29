@@ -116,6 +116,7 @@
 "Apri un contenitore…" = "Open a Container…";
 "Archivio" = "Archive";
 "archivio di password" = "password database";
+"Archivio protetto" = "Protected Archive";
 "Archivio tar.gz" = "tar.gz Archive";
 "Aspetto" = "Appearance";
 "Aspetto:" = "Appearance:";
@@ -247,8 +248,11 @@
 "Composizione" = "Edit";
 "Compressione in corso" = "Packing";
 "Comprime i file in un archivio (⌥F5)" = "Packs the files into an archive (⌥F5)";
+"Comprimi %@ in un archivio .zip protetto da password:" = "Pack %@ into a .zip archive protected by a password:";
 "Comprimi %@ nell'archivio (.zip, .tar.gz, .7z…):" = "Pack %@ into the archive (.zip, .tar.gz, .7z…):";
 "Comprimi" = "Pack";
+"Comprimi con password" = "Pack with Password";
+"Comprimi con password…" = "Pack with Password…";
 "Comprimi…" = "Pack…";
 "con file tenuti da git, lasciate stare: %@" = "with files kept by git, left alone: %@";
 "Con il comando, bifora -l apre la cartella del terminale in una nuova scheda a sinistra." = "With the command, bifora -l opens the folder of the terminal in a new tab on the left.";
@@ -471,6 +475,7 @@
 "I %d commit più recenti" = "The %d most recent commits";
 "I file come .env, le chiavi private, i certificati e le credenziali hanno il nome in viola. Prima di copiarli come contesto, mandarli su un server SFTP, metterli in un archivio o aggiungerli allo stage di git, Bifora chiede conferma; nei file piccoli riconosce anche chiavi e token di AWS, GitHub, OpenAI, Anthropic, Slack, Google e Stripe." = "Files such as .env, private keys, certificates and credentials have their name in purple. Before copying them as context, sending them to an SFTP server, putting them in an archive or staging them in git, Bifora asks first; in small files it also recognises keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google and Stripe.";
 "I file del contenitore si sfogliano, si copiano e si modificano come quelli di un server SFTP." = "The files of the container are browsed, copied and edited like those of an SFTP server.";
+"I file di «%@» sono cifrati con AES-256: senza questa password non si possono aprire, e Bifora non la conserva." = "The files of “%@” are encrypted with AES-256: without this password they cannot be opened, and Bifora does not keep it.";
 "I file il cui nome corrisponde a un modello (come *.zip;*.7z) sono scritti nel suo colore; vale la prima regola che corrisponde." = "Files whose name matches a pattern (such as *.zip;*.7z) are written in its colour; the first rule that matches wins.";
 "I file restano come sono: viene aggiunta la cartella nascosta .git e, se manca, un file .gitignore che lascia fuori i .DS_Store del Finder." = "The files stay as they are: the hidden .git folder is added and, if there is none, a .gitignore file that leaves out the Finder's .DS_Store files.";
 "I file sono diversi dal byte %@ (0x%@)." = "The files differ from byte %@ (0x%@).";
@@ -554,6 +559,7 @@
 "Invia i commit del branch al remote" = "Sends the commits of the branch to the remote";
 "JSON e property list impaginati (⌘3)" = "JSON and property lists laid out (⌘3)";
 "L'anteprima mostra i file di questo Mac: apri il file con F3." = "The quick view shows files of this Mac: open this one with F3.";
+"L'archivio è protetto da password." = "The archive is protected by a password.";
 "L'operazione continua nel pannello delle operazioni e la finestra torna libera" = "The operation goes on in the operations panel and the window is free again";
 "L'operazione non può essere annullata." = "This cannot be undone.";
 "L'operazione sull'archivio non è riuscita." = "The archive operation failed.";
@@ -564,11 +570,13 @@
 "La loro (%@)" = "Theirs (%@)";
 "La nostra (%@)" = "Ours (%@)";
 "La nuova lingua viene usata dal prossimo avvio di Bifora." = "The new language is used the next time Bifora starts.";
+"La password di «%@» non è quella giusta. Riprova." = "That is not the password of “%@”. Try again.";
 "La radice del repository" = "The top of the repository";
 "la versione" = "the version";
 "Lasciali fuori" = "Leave Them Out";
 "Le cartelle di ~/Library/Developer/Xcode/DerivedData, una per progetto" = "The folders of ~/Library/Developer/Xcode/DerivedData, one per project";
 "Le date dei file sono diverse: spunta per dare a tutti questa." = "The files have different dates: tick to give all of them this one.";
+"Le due password non sono uguali: scrivila di nuovo." = "The two passwords differ: type it again.";
 "Le modifiche messe da parte vanno perse." = "The stashed changes are lost.";
 "Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build." = "Files changed in the period, and folders that contain some, get a yellow background; the status line says how many. With View → Highlight Changes from Now only the changes made from that moment count: handy before letting an agent work or starting a build.";
 "Le righe dei pannelli crescono e calano con il loro font. Nel visualizzatore la dimensione si cambia anche con ⌘+ e ⌘−." = "The rows of the panels grow and shrink with their font. In the viewer the size is also changed with ⌘+ and ⌘−.";
@@ -732,6 +740,7 @@
 "Ogni file è confrontato con il checksum della lista." = "Each file is compared with its checksum in the list.";
 "Ogni salvataggio di questi %d file torna sul server" = "Each save of these %d files goes back to the server";
 "Ogni salvataggio di «%@» torna sul server" = "Each save of “%@” goes back to the server";
+"OK" = "OK";
 "oltre il limite di %@" = "past the limit of %@";
 "Operazione annullata." = "Operation cancelled.";
 "Operazione non riuscita" = "The operation failed";
@@ -754,6 +763,8 @@
 "Parte" = "Part";
 "Parte da:" = "Starts in:";
 "passo" = "step";
+"Password" = "Password";
+"Password dell'archivio" = "Password of the Archive";
 "Password per %@" = "Password for %@";
 "Per data" = "By date";
 "Per dimensione" = "By size";
@@ -842,6 +853,7 @@
 "Rinomina…" = "Rename…";
 "Ripeti il comando" = "Repeat the Command";
 "Ripeti l'ultimo comando del progetto" = "Repeat Last Project Command";
+"Ripeti la password" = "Repeat the password";
 "Ripeti «%@»" = "Repeat “%@”";
 "Riprendi" = "Pop";
 "Riprendi le ultime messe da parte" = "Pop the Latest Stash";
@@ -1056,9 +1068,11 @@
 "«%@» potrebbe contenere segreti" = "“%@” may hold secrets";
 "«%@» salvato su %@" = "“%@” saved to %@";
 "«%@» è nuovo" = "“%@” is new";
+"«%@» è protetto da una password. Scrivila per estrarre i file." = "“%@” is protected by a password. Type it to extract the files.";
 "«%@» è un file speciale (socket o dispositivo) e non può essere copiato." = "“%@” is a special file (a socket or a device) and cannot be copied.";
 "«%@»: formato non supportato. Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z." = "“%@”: unsupported format. Use .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz or .7z.";
 "«%@»: origine e destinazione coincidono." = "“%@”: source and destination are the same.";
+"«%@»: solo gli archivi .zip si possono proteggere con una password." = "“%@”: only .zip archives can be protected by a password.";
 "… e altri %d" = "… and %d more";
 "… il resto è stato tagliato: usa git diff dalla riga di comando." = "… the rest was cut: use git diff from the command line.";
 "Aggiunto" = "Added";

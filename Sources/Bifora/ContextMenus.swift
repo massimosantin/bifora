@@ -70,6 +70,7 @@ extension PanelViewController {
             nil,
             isArchive ? M.item(L("Estrai…"), #selector(MainWindowController.unpackFiles(_:))) : nil,
             M.item(L("Comprimi…"), #selector(MainWindowController.packFiles(_:))),
+            M.item(L("Comprimi con password…"), #selector(MainWindowController.packFilesWithPassword(_:))),
             nil,
         ]
         if gitLocation != nil, archive == nil, remote == nil {
