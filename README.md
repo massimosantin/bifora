@@ -58,7 +58,8 @@ from, and the measure of the two lights.
 - **Command line and terminal.** The command line types into a real
   terminal under the panels (Ctrl+O, or the whole window with
   Ctrl+Option+O): your own `zsh`, kept open, where `vi`, `top`, `less` or
-  `sudo` work. A `cd` in the shell moves the panel, and moving the panel
+  `sudo` work. A shell can be detached into a window of its own, with
+  another one starting under the panels. A `cd` in the shell moves the panel, and moving the panel
   takes the shell along; a program that keeps running gets the keyboard and
   gives it back when it ends. Ctrl+Return inserts the file under the
   cursor. On an SFTP server or in a container the terminal is a shell

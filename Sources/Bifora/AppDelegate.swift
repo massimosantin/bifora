@@ -607,6 +607,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let problem = editor?.debugProblem {
                     FileHandle.standardError.write(Data("problema: \(problem)\n".utf8))
                 }
+            } else if action == "terminalWindows:" {
+                FileHandle.standardError.write(Data("finestra del terminale: \(TerminalWindowController.debugFrontmost?.debugTitle ?? "nessuna")\n".utf8))
             } else if action == "terminalText:" {
                 // What the terminal shows, and who has the keyboard.
                 let controller = mainWindowController
@@ -839,6 +841,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 (CleanupWindowController.debugFrontmost?.window, "-cleanup.png"),
                 (QuickOpenController.shared.window, "-quick.png"),
                 (ServersWindowController.shared.window, "-servers.png"),
+                (TerminalWindowController.debugFrontmost?.window, "-terminal.png"),
                 (ServersWindowController.shared.editorWindow, "-server.png"),
             ] {
                 guard let window, window.isVisible, let frame = window.contentView?.superview,

@@ -200,6 +200,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
         terminalPane.isHidden = true
         terminalPane.onClose = { [weak self] in self?.setTerminalVisible(false) }
+        terminalPane.onZoom = { [weak self] in self?.toggleTerminalFullWindow(nil) }
+        terminalPane.onDetach = { [weak self] in self?.detachTerminal(nil) }
         terminalPane.onLeave = { [weak self] in self?.setTerminalVisible(false) }
         terminalPane.onFolder = { [weak self] folder in self?.terminalChangedFolder(folder) }
         console.onStop = { [weak self] in self?.stopCommand(nil) }
@@ -934,9 +936,22 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
-    /// Commands → Terminal in the Whole Window (Ctrl+Option+O).
+    /// Commands → Terminal in the Whole Window (Ctrl+Option+O), also the
+    /// zoom button of the terminal.
     @objc func toggleTerminalFullWindow(_ sender: Any?) {
         setTerminalFullWindow(!terminalFullWindow)
+    }
+
+    /// Commands → Detach Terminal: the shell shown goes on in a window of
+    /// its own, and another one starts under the panels.
+    @objc func detachTerminal(_ sender: Any?) {
+        if !(bottomVisible && bottomContent == .terminal) { setTerminalVisible(true) }
+        let size = terminalPane.current?.view.frame.size ?? NSSize(width: 800, height: 400)
+        guard let session = terminalPane.detach() else { return }
+        terminalWatch?.invalidate()
+        terminalWatch = nil
+        TerminalWindowController.show(session, size: size)
+        showTerminal()
     }
 
     private func setTerminalFullWindow(_ full: Bool) {
@@ -948,12 +963,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             bottomBelowPanels?.isActive = false
             NSLayoutConstraint.activate(bottomFullWindow)
             splitView.isHidden = true
+            terminalPane.setZoomed(true)
             terminalPane.focus()
         } else {
             terminalFullWindow = false
             NSLayoutConstraint.deactivate(bottomFullWindow)
             bottomBelowPanels?.isActive = true
             splitView.isHidden = false
+            terminalPane.setZoomed(false)
             if bottomVisible { consoleShown?.isActive = true }
             active.focus()
         }
@@ -973,9 +990,30 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             }
             syncTerminalFolder()
         }
+        if !wasRunning, session.target == .local {
+            // A shell just started reads the line once it is at its
+            // prompt: typed earlier, the terminal would show it twice.
+            whenIdle(session, within: 5) { [weak self] in
+                session.send(command + "\r")
+                self?.watchTerminal(session)
+            }
+            return true
+        }
         session.send(command + "\r")
         watchTerminal(session)
         return true
+    }
+
+    /// Runs `then` once the shell waits at its prompt, or after `seconds`.
+    private func whenIdle(_ session: TerminalSession, within seconds: TimeInterval, then: @escaping () -> Void) {
+        let deadline = Date().addingTimeInterval(seconds)
+        Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { timer in
+            MainActor.assumeIsolated {
+                guard session.isIdle || Date() > deadline || !session.isRunning else { return }
+                timer.invalidate()
+                if session.isRunning { then() }
+            }
+        }
     }
 
     /// After a line is sent: a program still running after half a second

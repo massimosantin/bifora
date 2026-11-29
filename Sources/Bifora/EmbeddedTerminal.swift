@@ -23,8 +23,8 @@ final class BiforaTerminalView: LocalProcessTerminalView {
         guard !event.modifierFlags.contains(.command),
               let terminal = window?.firstResponder as? BiforaTerminalView else { return false }
         let flags = event.modifierFlags.intersection([.control, .option, .shift])
-        if flags == .control, event.charactersIgnoringModifiers?.lowercased() == "o", terminal.isIdle() {
-            terminal.onLeave?()
+        if flags == .control, event.charactersIgnoringModifiers?.lowercased() == "o", terminal.isIdle(), let leave = terminal.onLeave {
+            leave()
             return true
         }
         terminal.keyDown(with: event)
@@ -151,6 +151,10 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
 @MainActor
 final class TerminalPane: NSView {
     var onClose: (() -> Void)?
+    /// The zoom button: the whole window, or back.
+    var onZoom: (() -> Void)?
+    /// The button that moves the shell to a window of its own.
+    var onDetach: (() -> Void)?
     /// Ctrl+O at an idle prompt.
     var onLeave: (() -> Void)?
     /// A `cd` in the shell of this Mac.
@@ -158,6 +162,8 @@ final class TerminalPane: NSView {
 
     private let title = NSTextField(labelWithString: "")
     private let closeButton = NSButton()
+    private let zoomButton = NSButton()
+    private let detachButton = NSButton()
     private let holder = NSView()
     private var sessions: [TerminalSession.Target: TerminalSession] = [:]
     private(set) var current: TerminalSession?
@@ -176,18 +182,38 @@ final class TerminalPane: NSView {
         closeButton.target = self
         closeButton.action = #selector(closeClicked(_:))
         closeButton.toolTip = L("Nasconde il terminale (⌃O)")
+        for (button, symbol, tip, action) in [
+            (zoomButton, "arrow.up.left.and.arrow.down.right", L("Terminale a tutta finestra, e ritorno (⌃⌥O)"), #selector(zoomClicked(_:))),
+            (detachButton, "arrow.up.right.square", L("Sposta questa shell in una finestra sua; qui ne parte un'altra"), #selector(detachClicked(_:))),
+        ] {
+            button.translatesAutoresizingMaskIntoConstraints = false
+            button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: tip)
+            button.isBordered = false
+            button.refusesFirstResponder = true
+            button.target = self
+            button.action = action
+            button.toolTip = tip
+        }
         holder.translatesAutoresizingMaskIntoConstraints = false
         let separator = NSBox()
         separator.boxType = .separator
         separator.translatesAutoresizingMaskIntoConstraints = false
-        for view in [separator, title, closeButton, holder] { addSubview(view) }
+        for view in [separator, title, detachButton, zoomButton, closeButton, holder] { addSubview(view) }
         NSLayoutConstraint.activate([
             separator.topAnchor.constraint(equalTo: topAnchor),
             separator.leadingAnchor.constraint(equalTo: leadingAnchor),
             separator.trailingAnchor.constraint(equalTo: trailingAnchor),
             title.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
             title.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
-            title.trailingAnchor.constraint(lessThanOrEqualTo: closeButton.leadingAnchor, constant: -8),
+            title.trailingAnchor.constraint(lessThanOrEqualTo: detachButton.leadingAnchor, constant: -8),
+            detachButton.trailingAnchor.constraint(equalTo: zoomButton.leadingAnchor, constant: -10),
+            detachButton.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
+            detachButton.widthAnchor.constraint(equalToConstant: 14),
+            detachButton.heightAnchor.constraint(equalToConstant: 14),
+            zoomButton.trailingAnchor.constraint(equalTo: closeButton.leadingAnchor, constant: -10),
+            zoomButton.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
+            zoomButton.widthAnchor.constraint(equalToConstant: 14),
+            zoomButton.heightAnchor.constraint(equalToConstant: 14),
             closeButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
             closeButton.topAnchor.constraint(equalTo: separator.bottomAnchor, constant: 3),
             closeButton.widthAnchor.constraint(equalToConstant: 14),
@@ -208,6 +234,28 @@ final class TerminalPane: NSView {
     }
 
     @objc private func closeClicked(_ sender: Any?) { onClose?() }
+    @objc private func zoomClicked(_ sender: Any?) { onZoom?() }
+    @objc private func detachClicked(_ sender: Any?) { onDetach?() }
+
+    /// The zoom button as the window is: arrows out, or in.
+    func setZoomed(_ zoomed: Bool) {
+        let symbol = zoomed ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right"
+        zoomButton.image = NSImage(systemSymbolName: symbol, accessibilityDescription: zoomButton.toolTip)
+    }
+
+    /// Takes the shell shown out of the pane, for a window of its own; the
+    /// pane starts another one when next shown.
+    func detach() -> TerminalSession? {
+        guard let session = current, session.isRunning else { return nil }
+        session.view.removeFromSuperview()
+        current = nil
+        if sessions[session.target] === session { sessions[session.target] = nil }
+        session.view.onLeave = nil
+        session.onFolder = nil
+        session.onEnd = nil
+        updateTitle()
+        return session
+    }
 
     /// The session of `target`, shown, started in `folder` if it is not
     /// running.
@@ -302,4 +350,70 @@ final class TerminalPane: NSView {
             .joined(separator: "\n").trimmingCharacters(in: .newlines)
     }
     #endif
+}
+
+/// A shell detached from the pane under the panels: it goes on in a
+/// window of its own, no longer tied to a panel, until it ends or the
+/// window is closed.
+@MainActor
+final class TerminalWindowController: NSWindowController, NSWindowDelegate {
+    private static var open: [TerminalWindowController] = []
+    private let session: TerminalSession
+
+    static func show(_ session: TerminalSession, size: NSSize) {
+        let controller = TerminalWindowController(session: session, size: size)
+        open.append(controller)
+        controller.showWindow(nil)
+        controller.window?.makeKeyAndOrderFront(nil)
+        controller.window?.makeFirstResponder(session.view)
+    }
+
+    #if DEBUG
+    static var debugFrontmost: TerminalWindowController? { open.last }
+    var debugTitle: String { window?.title ?? "" }
+    #endif
+
+    private init(session: TerminalSession, size: NSSize) {
+        self.session = session
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: NSSize(width: max(size.width, 640), height: max(size.height, 360))),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.minSize = NSSize(width: 320, height: 160)
+        super.init(window: window)
+        window.delegate = self
+        let root = NSView()
+        session.view.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(session.view)
+        NSLayoutConstraint.activate([
+            session.view.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 4),
+            session.view.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            session.view.topAnchor.constraint(equalTo: root.topAnchor, constant: 2),
+            session.view.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+        ])
+        window.contentView = root
+        window.cascadeTopLeft(from: NSApp.mainWindow?.frame.origin.applying(.init(translationX: 30, y: -30)) ?? .zero)
+        if NSApp.mainWindow == nil { window.center() }
+        session.onFolder = { [weak self] _, _ in self?.updateTitle() }
+        session.onEnd = { [weak self] _ in self?.close() }
+        updateTitle()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    private func updateTitle() {
+        switch session.target {
+        case .local:
+            window?.title = "zsh — " + ((session.folder.map { ($0 as NSString).abbreviatingWithTildeInPath }) ?? "")
+        case .remote(let location):
+            window?.title = (location.isContainer ? "docker exec " : "ssh ") + (location.isContainer ? location.host : location.title)
+        }
+    }
+
+    /// Closing the window ends its shell.
+    func windowWillClose(_ notification: Notification) {
+        session.onEnd = nil
+        session.terminate()
+        Self.open.removeAll { $0 === self }
+    }
 }

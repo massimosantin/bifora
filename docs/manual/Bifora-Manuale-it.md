@@ -799,8 +799,11 @@ La riga di comando scrive in un vero terminale sotto i pannelli: la tua `zsh`, a
 | Mostra o nasconde il terminale, con la tastiera | Ctrl+O |
 | Torna ai pannelli, dal prompt | Ctrl+O |
 | Tastiera al terminale, o di nuovo ai pannelli, qualunque cosa giri | Ctrl+Cmd+O |
-| Terminale a tutta finestra (pannelli nascosti), e ritorno | Ctrl+Opzione+O |
+| Terminale a tutta finestra (pannelli nascosti), e ritorno | Ctrl+Opzione+O, o il pulsante di zoom della sua barra |
+| Stacca il terminale in una finestra | Ctrl+Opzione+Cmd+O, o il pulsante con la freccia della sua barra |
 | Nasconde il terminale | Esc nell'elenco dei file, o il suo pulsante di chiusura |
+
+**Stacca** sposta la shell mostrata, con ciò che vi gira, in una finestra sua, e ne avvia un'altra sotto i pannelli. La shell staccata non segue più i pannelli (la sua finestra ha per titolo la sua cartella); continua finché non termina, e chiudere la sua finestra la termina. Se ne possono staccare più d'una.
 
 Il font è quello della riga di comando, e i colori quelli dell'output del tema (Impostazioni → Aspetto). Un prompt che usa i simboli di un Nerd Font ha bisogno di quel font, scelto lì.
 

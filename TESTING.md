@@ -640,6 +640,8 @@ Left panel on `docs` of this repository.
 | T-04 | Ctrl+O; Ctrl+O at the prompt; Ctrl+Cmd+O while `top` runs; Ctrl+Option+O. | The terminal shows with the keyboard, then hides; Ctrl+Cmd+O moves the keyboard to the panels and back while top runs; Ctrl+Option+O hides the panels and shows the terminal in the whole window, and back. | scripted (whole window) |
 | T-05 | In the terminal: F5, Ctrl+C on `sleep 10`, Esc in vi, Option+5 and Option+8 on an Italian keyboard. | Each goes to the program, not to the menus; Option makes [ and ] (not Meta). | never |
 | T-06 | `exit` in the terminal, then a new line. | "Shell ended" is written; the next line opens a new shell. | never |
+| T-08 | `echo first` from the command line, then the arrow button of the terminal's bar (or Ctrl+Option+Cmd+O); close the new window. | A window "zsh — <folder>" holds the first shell with its output; under the panels a new shell starts; closing the window ends its shell. | scripted (detach) |
+| T-09 | The zoom button of the terminal's bar, twice. | The terminal fills the window and the button shows arrows pointing in; then the panels come back. | scripted |
 | T-07 | A project command (Ctrl+Cmd+R) and Ctrl+Shift+O. | Its output opens in the output pane, not in the terminal, with its exit code; Ctrl+Shift+O hides and shows it. | never |
 
 ### 12l. SFTP panels

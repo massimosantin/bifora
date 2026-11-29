@@ -1248,3 +1248,6 @@
 "Shell terminata: Invio nella riga di comando ne apre un'altra" = "Shell ended: Return in the command line opens another one";
 "Terminale a tutta finestra" = "Terminal in the Whole Window";
 "Terminale o pannelli" = "Terminal or Panels";
+"Terminale a tutta finestra, e ritorno (⌃⌥O)" = "Terminal in the whole window, and back (⌃⌥O)";
+"Sposta questa shell in una finestra sua; qui ne parte un'altra" = "Moves this shell to a window of its own; another one starts here";
+"Stacca il terminale in una finestra" = "Detach Terminal into a Window";

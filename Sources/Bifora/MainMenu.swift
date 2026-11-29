@@ -175,6 +175,7 @@ enum MainMenu {
         menu.addItem(item(L("Mostra il terminale"), #selector(MainWindowController.toggleTerminal(_:)), "o", [.control]))
         menu.addItem(item(L("Terminale o pannelli"), #selector(MainWindowController.switchTerminalFocus(_:)), "o", [.control, .command]))
         menu.addItem(item(L("Terminale a tutta finestra"), #selector(MainWindowController.toggleTerminalFullWindow(_:)), "o", [.control, .option]))
+        menu.addItem(item(L("Stacca il terminale in una finestra"), #selector(MainWindowController.detachTerminal(_:)), "o", [.control, .option, .command]))
         menu.addItem(item(L("Mostra output dei comandi"), #selector(MainWindowController.toggleConsole(_:)), "o", [.control, .shift]))
         menu.addItem(item(L("Cancella output"), #selector(MainWindowController.clearConsole(_:)), "k"))
         menu.addItem(.separator())

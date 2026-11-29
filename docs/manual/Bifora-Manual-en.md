@@ -795,8 +795,11 @@ The command line types into a real terminal under the panels: your `zsh`, starte
 | Show or hide the terminal, with the keyboard | Ctrl+O |
 | Back to the panels, from the prompt | Ctrl+O |
 | Keyboard to the terminal, or back to the panels, whatever runs | Ctrl+Cmd+O |
-| Terminal in the whole window (panels hidden), and back | Ctrl+Option+O |
+| Terminal in the whole window (panels hidden), and back | Ctrl+Option+O, or the zoom button of its bar |
+| Detach Terminal into a Window | Ctrl+Option+Cmd+O, or the arrow button of its bar |
 | Hide the terminal | Esc in the file list, or its close button |
+
+**Detach** moves the shell shown, with what runs in it, to a window of its own, and starts another one under the panels. The detached shell no longer follows the panels (its window is titled with its folder); it goes on until it ends, and closing its window ends it. Several can be detached.
 
 The font is the one of the command line, and the colours those of the output of the theme (Settings → Appearance). A prompt that uses the symbols of a Nerd Font needs that font chosen there.
 
