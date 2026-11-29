@@ -267,6 +267,30 @@ from, and the measure of the two lights.
   build the package; the build script switches to Xcode by itself when it
   finds it in `/Applications`.
 
+## Installing
+
+1. Download `Bifora-<version>-macOS.zip` from the
+   [latest release](https://github.com/massimosantin/bifora/releases/latest).
+   It runs on Apple silicon and Intel.
+2. Unzip it and move `Bifora.app` to Applications.
+3. The first launch is blocked: the app has an ad hoc signature, not a
+   Developer ID one, and is not notarized by Apple. Either open it once, then
+   go to System Settings → Privacy & Security and choose **Open Anyway**; or
+   remove the quarantine flag in Terminal:
+
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Bifora.app
+   ```
+
+4. At the first launch macOS asks for access to Desktop, Documents, Downloads
+   and the local network: allow it, or the panels cannot list those folders.
+5. For the `bifora` command in the terminal, choose Settings → Terminal →
+   Install the bifora Command….
+
+From then on Bifora updates itself: at the second launch it asks whether to
+check for new versions automatically, and Bifora → Check for Updates… looks
+at any time.
+
 ## Building and running
 
 ```bash
