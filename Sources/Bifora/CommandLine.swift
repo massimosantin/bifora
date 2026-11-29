@@ -42,18 +42,15 @@ final class CommandLineView: NSView, NSTextFieldDelegate {
 
     init() {
         super.init(frame: .zero)
-        let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        wantsLayer = true
 
         prompt.translatesAutoresizingMaskIntoConstraints = false
-        prompt.font = font
-        prompt.textColor = .secondaryLabelColor
         prompt.lineBreakMode = .byTruncatingHead
         prompt.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         prompt.setContentHuggingPriority(.defaultHigh, for: .horizontal)
 
         field.translatesAutoresizingMaskIntoConstraints = false
         field.extraItems = { [weak self] in self?.menuItems() ?? [] }
-        field.font = font
         field.delegate = self
         field.usesSingleLineMode = true
         field.cell?.isScrollable = true
@@ -75,6 +72,35 @@ final class CommandLineView: NSView, NSTextFieldDelegate {
             field.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             field.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
         ])
+        applyTheme()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(themeChanged(_:)), name: AppTheme.didChange, object: nil)
+    }
+
+    @objc private func themeChanged(_ notification: Notification) { applyTheme() }
+
+    /// The font and the colours of the theme; with no colours of its own,
+    /// the field looks as macOS draws it.
+    private func applyTheme() {
+        let theme = AppTheme.shared
+        let font = theme.consoleFont()
+        prompt.font = font
+        field.font = font
+        prompt.textColor = theme.color(.dimmed)
+        field.textColor = theme.color(.commandText)
+        let own = theme.current.color(.commandBackground) != nil
+        field.drawsBackground = own
+        field.backgroundColor = own ? theme.color(.commandBackground) : .textBackgroundColor
+        needsDisplay = true
+    }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        var color = NSColor.clear.cgColor
+        let background = AppTheme.shared.color(.commandBackground)
+        effectiveAppearance.performAsCurrentDrawingAppearance { color = background.cgColor }
+        layer?.backgroundColor = color
     }
 
     @available(*, unavailable)
@@ -227,8 +253,17 @@ final class ConsoleView: NSView, NSTextViewDelegate {
     private let scrollView: NSScrollView
 
     private static let maximumLength = 400_000
-    private static let font = NSFont.monospacedSystemFont(ofSize: 11.5, weight: .regular)
-    private static let boldFont = NSFont.monospacedSystemFont(ofSize: 11.5, weight: .semibold)
+    private static var font: NSFont {
+        let theme = AppTheme.shared
+        return AppTheme.font(family: theme.consoleFontFamily, size: theme.consoleFontSize - 0.5)
+            ?? .monospacedSystemFont(ofSize: theme.consoleFontSize - 0.5, weight: .regular)
+    }
+
+    private static var boldFont: NSFont {
+        let theme = AppTheme.shared
+        return AppTheme.font(family: theme.consoleFontFamily, size: theme.consoleFontSize - 0.5, weight: .semibold)
+            ?? .monospacedSystemFont(ofSize: theme.consoleFontSize - 0.5, weight: .semibold)
+    }
 
     private(set) var isRunning = false
 
@@ -241,7 +276,10 @@ final class ConsoleView: NSView, NSTextViewDelegate {
         textView.isSelectable = true
         textView.isRichText = false
         textView.font = Self.font
+        textView.backgroundColor = AppTheme.shared.color(.outputBackground)
         textView.textContainerInset = NSSize(width: 4, height: 4)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(themeChanged(_:)), name: AppTheme.didChange, object: nil)
         textView.usesFindBar = true
         textView.delegate = self
         scrollView.translatesAutoresizingMaskIntoConstraints = false
@@ -307,6 +345,10 @@ final class ConsoleView: NSView, NSTextViewDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    @objc private func themeChanged(_ notification: Notification) {
+        textView.backgroundColor = AppTheme.shared.color(.outputBackground)
+    }
+
     var isEmpty: Bool { (textView.textStorage?.length ?? 0) == 0 }
 
     /// The whole transcript, for copying or checking.
@@ -316,8 +358,8 @@ final class ConsoleView: NSView, NSTextViewDelegate {
 
     /// Starts the section of a new command.
     func begin(command: String, directory: String) {
-        if !isEmpty, !textView.string.hasSuffix("\n") { write("\n", color: .labelColor) }
-        write("\(directory) ❯ \(command)\n", color: .controlAccentColor, font: Self.boldFont)
+        if !isEmpty, !textView.string.hasSuffix("\n") { write("\n", color: AppTheme.shared.color(.outputText)) }
+        write("\(directory) ❯ \(command)\n", color: AppTheme.shared.color(.outputCommand), font: Self.boldFont)
         title.stringValue = command
         title.toolTip = command
         status.stringValue = L("in esecuzione…")
@@ -327,7 +369,7 @@ final class ConsoleView: NSView, NSTextViewDelegate {
     }
 
     func append(_ text: String) {
-        write(text, color: .labelColor)
+        write(text, color: AppTheme.shared.color(.outputText))
     }
 
     /// Closes the section of the running command with its outcome.
@@ -352,8 +394,8 @@ final class ConsoleView: NSView, NSTextViewDelegate {
     }
 
     private func setOutcome(_ text: String, failed: Bool) {
-        if !isEmpty, !textView.string.hasSuffix("\n") { write("\n", color: .labelColor) }
-        write("[\(text)]\n", color: .secondaryLabelColor)
+        if !isEmpty, !textView.string.hasSuffix("\n") { write("\n", color: AppTheme.shared.color(.outputText)) }
+        write("[\(text)]\n", color: AppTheme.shared.color(.dimmed))
         status.stringValue = text
         status.textColor = failed ? .systemRed : .secondaryLabelColor
     }

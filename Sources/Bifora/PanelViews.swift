@@ -98,14 +98,17 @@ final class CursorRowView: NSTableRowView {
 
     override func drawSelection(in dirtyRect: NSRect) {
         let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 1.5, dy: 0.5), xRadius: 3, yRadius: 3)
+        let theme = AppTheme.shared
         if isEmphasized {
-            NSColor.controlAccentColor.withAlphaComponent(0.28).setFill()
+            let fill = theme.color(.cursor)
+            fill.setFill()
             path.fill()
-            NSColor.controlAccentColor.setStroke()
+            // The border: the same colour, whole.
+            (fill.usingColorSpace(.sRGB)?.withAlphaComponent(1) ?? NSColor.controlAccentColor).setStroke()
             path.lineWidth = 1
             path.stroke()
         } else {
-            NSColor.secondaryLabelColor.withAlphaComponent(0.14).setFill()
+            theme.color(.cursorInactive).setFill()
             path.fill()
         }
     }
@@ -192,13 +195,16 @@ final class PathHeaderView: NSView {
     }
 
     var isActive = false {
-        didSet {
-            let color: NSColor = isActive ? .alternateSelectedControlTextColor : .secondaryLabelColor
-            label.textColor = color
-            gitLabel.textColor = color
-            gitIcon.contentTintColor = color
-            needsDisplay = true
-        }
+        didSet { refreshColors() }
+    }
+
+    /// The colours of the theme, for an active or inactive panel.
+    func refreshColors() {
+        let color = AppTheme.shared.color(isActive ? .headerText : .dimmed)
+        label.textColor = color
+        gitLabel.textColor = color
+        gitIcon.contentTintColor = color
+        needsDisplay = true
     }
 
     init() {
@@ -245,8 +251,10 @@ final class PathHeaderView: NSView {
     override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
-        let color: NSColor = isActive ? .controlAccentColor : .unemphasizedSelectedContentBackgroundColor
-        layer?.backgroundColor = color.cgColor
+        let color = AppTheme.shared.color(isActive ? .headerActive : .headerInactive)
+        var cgColor = NSColor.clear.cgColor
+        effectiveAppearance.performAsCurrentDrawingAppearance { cgColor = color.cgColor }
+        layer?.backgroundColor = cgColor
     }
 
     // The label must not swallow the click.

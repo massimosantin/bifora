@@ -390,7 +390,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         guard let storage = textView.textStorage else { return }
         guard Preferences.shared.viewerColours, let language = shownLanguage,
               storage.length <= Self.colourLimit else {
-            storage.addAttribute(.foregroundColor, value: NSColor.textColor, range: NSRange(location: 0, length: storage.length))
+            storage.addAttribute(.foregroundColor, value: AppTheme.shared.color(.viewerText), range: NSRange(location: 0, length: storage.length))
             return
         }
         let text = storage.string

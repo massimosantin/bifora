@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Updates.shared.start()
+        AppTheme.shared.applyMode()
         NSApp.mainMenu = MainMenu.build()
         let controller = MainWindowController()
         mainWindowController = controller
@@ -368,6 +369,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action.hasPrefix("tabDrop:") {
                 let fields = action.dropFirst(8).split(separator: ":").map(String.init)
                 FileHandle.standardError.write(Data("\(mainWindowController?.debugDropTab(fields) ?? "")\n".utf8))
+            } else if action.hasPrefix("appearancePage:") {
+                // appearancePage:text, :duplicate, :color=text=#112233, :rule
+                let page = SettingsWindowController.shared.debugAppearance
+                let command = String(action.dropFirst(15))
+                if command == "duplicate" { page?.debugDuplicate() }
+                if command == "rule" { page?.debugAddRule() }
+                if command.hasPrefix("color=") { page?.debugSetColor(String(command.dropFirst(6))) }
+                FileHandle.standardError.write(Data("appearance: \(page?.debugText ?? "(not loaded)")\n".utf8))
+            } else if action.hasPrefix("theme:") {
+                // theme:classic, mode:dark, font:panel=Menlo:13 (or console, viewer; no family for the system's).
+                AppTheme.shared.select(String(action.dropFirst(6)))
+            } else if action.hasPrefix("mode:") {
+                AppTheme.shared.mode = AppTheme.Mode(rawValue: String(action.dropFirst(5))) ?? .system
+            } else if action.hasPrefix("font:") {
+                let parts = action.dropFirst(5).split(separator: "=", maxSplits: 1).map(String.init)
+                let spec = (parts.count > 1 ? parts[1] : "").split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+                let family = spec.first.flatMap { $0.isEmpty ? nil : $0 }
+                let size = spec.count > 1 ? Double(spec[1]).map { CGFloat($0) } : nil
+                let theme = AppTheme.shared
+                switch parts.first {
+                case "panel":
+                    theme.panelFontFamily = family
+                    if let size { theme.panelFontSize = size }
+                case "console":
+                    theme.consoleFontFamily = family
+                    if let size { theme.consoleFontSize = size }
+                default:
+                    theme.viewerFontFamily = family
+                }
             } else if action == "dockMenu:" {
                 // Prints the menu of the Dock icon, submenus indented.
                 func lines(_ menu: NSMenu, _ indent: String) -> [String] {

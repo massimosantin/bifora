@@ -17,6 +17,7 @@ It is a native app written in Swift with AppKit; its only third-party part is Sp
 - A command line running your own `zsh`, and a terminal one key away.
 - Git built in: status per file, staging, diffs, commits, history, branches, stash, remotes and worktrees, comparison with any branch or commit, and merge conflicts resolved one at a time.
 - Folders of servers over SFTP, and the files of Docker and Podman containers, in a panel like any other.
+- Themes of colours, ready-made or your own, light and dark, and the fonts of your choice.
 - Tools for developers: a viewer with syntax colours, file comparison, your editor on F4, search in files, Go to File, multi-rename and checksums.
 - Help for working with AI agents: files copied as context for a language model, an agent launched in the folder, Bifora as an MCP server, and a warning before secrets leave the Mac.
 - Project commands from `package.json`, Makefiles and other project files, and commands of your own.
@@ -999,7 +1000,20 @@ A command runs:
 
 ## 14. Settings
 
-Open Settings with **Cmd+,** (Bifora → Settings…). It has eight sections, listed alphabetically in the interface language. Changes apply at once, except the language.
+Open Settings with **Cmd+,** (Bifora → Settings…). It has ten sections, listed alphabetically in the interface language. Changes apply at once, except the language.
+
+### Appearance
+
+**Appearance** chooses how Bifora looks:
+
+- **Appearance**: As the System, Light or Dark, for Bifora alone.
+- **Theme**: the colours of the panels (background, names, folders, hidden and ignored files, selected files, secrets, broken links, the cursor in the active and in the inactive panel, files changed lately), of the bar above each panel, of the Git letters, of the command line and its output, and of the viewer and its code. Four come ready: **System** (the colours of macOS, as before themes), **Classic Blue** (blue background and cyan names, as on the commanders of DOS), **Solarized** and **High Contrast**, each with a light and a dark version. Ready-made themes cannot be changed: **Duplicate** makes a copy of the one shown that you can rename, change and delete. **Export…** writes a theme to a JSON file and **Import…** reads one, to share themes between Macs and people.
+- **Preview**: a small panel drawn with the theme and the fonts chosen, updated as you change them.
+- **Colours**: in a theme of yours, each colour has a well for light and one for dark; ↺ goes back to the colour macOS uses there.
+- **By kind of file**: names that match a rule (patterns as in Select Group, such as `*.zip;*.7z`) are written in its colour, the first rule that matches winning; selected, hidden and secret files keep their own colours. **Add Rule** adds one; − removes it.
+- **Panels**, **Command line** and **Viewer**: the font family (the system's, or any installed; fixed-width families only for the command line and the viewer) and the size; the rows of the panels grow and shrink with their font. The size of the viewer's text stays in For Developers → Viewer.
+
+Everything applies at once. Windows already open with text in them, such as the viewer, take the new theme the next time they open.
 
 ### Bookmarks
 

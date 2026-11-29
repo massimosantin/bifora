@@ -264,6 +264,12 @@ from, and the measure of the two lights.
   then once allowed: a new version is shown with its notes, downloaded,
   checked against Bifora's signature and installed (with Sparkle). Settings
   → Updates turns the automatic checks and installs on and off.
+- **Themes and fonts.** Settings → Appearance chooses light, dark or as
+  the system, a theme of colours (System, Classic Blue, Solarized, High
+  Contrast, or your own: duplicate one and change any colour, light and
+  dark, with a live preview; themes are exported and imported as JSON),
+  colours for names by kind (`*.zip;*.7z`…), and the fonts of the panels,
+  of the command line and of the viewer.
 - **English and Italian**, chosen in the settings independently of the formats
   of dates, numbers and file sizes.
 

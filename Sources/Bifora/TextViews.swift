@@ -6,7 +6,7 @@ import BiforaCore
 @MainActor
 enum SourceStyle {
     static func font() -> NSFont {
-        .monospacedSystemFont(ofSize: Preferences.shared.viewerFontSize, weight: .regular)
+        AppTheme.shared.viewerFont(size: Preferences.shared.viewerFontSize)
     }
 
     /// Text in `font`, with tab stops every four characters.
@@ -15,29 +15,18 @@ enum SourceStyle {
         let space = (" " as NSString).size(withAttributes: [.font: font]).width
         paragraph.tabStops = []
         paragraph.defaultTabInterval = space * 4
-        return [.font: font, .foregroundColor: NSColor.textColor, .paragraphStyle: paragraph]
+        return [.font: font, .foregroundColor: AppTheme.shared.color(.viewerText), .paragraphStyle: paragraph]
     }
 
     static func color(_ kind: SyntaxKind) -> NSColor {
-        switch kind {
-        case .comment: return .systemGreen
-        case .string: return .systemRed
-        case .number: return .systemBlue
-        case .keyword: return .systemPink
-        case .preprocessor: return .systemOrange
-        case .tag: return .systemBlue
-        case .attribute: return .systemTeal
-        case .heading: return .systemPurple
-        case .added: return .systemGreen
-        case .removed: return .systemRed
-        }
+        AppTheme.shared.color(ThemeRole(kind))
     }
 
     /// Colours the text with `tokens`, after taking away earlier colours.
     static func apply(_ tokens: [SyntaxToken], to storage: NSTextStorage) {
         let whole = NSRange(location: 0, length: storage.length)
         storage.beginEditing()
-        storage.addAttribute(.foregroundColor, value: NSColor.textColor, range: whole)
+        storage.addAttribute(.foregroundColor, value: AppTheme.shared.color(.viewerText), range: whole)
         for token in tokens where NSMaxRange(token.range) <= storage.length {
             storage.addAttribute(.foregroundColor, value: color(token.kind), range: token.range)
         }
@@ -64,7 +53,7 @@ enum SourceStyle {
         textView.isIncrementalSearchingEnabled = true
         textView.isAutomaticLinkDetectionEnabled = false
         textView.textContainerInset = NSSize(width: 4, height: 6)
-        textView.backgroundColor = .textBackgroundColor
+        textView.backgroundColor = AppTheme.shared.color(.viewerBackground)
         textView.layoutManager?.allowsNonContiguousLayout = true
         textView.minSize = .zero
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)

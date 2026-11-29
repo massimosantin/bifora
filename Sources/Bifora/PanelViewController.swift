@@ -145,7 +145,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         table.dataSource = self
         table.delegate = self
         table.style = .fullWidth
-        table.rowHeight = 20
+        table.rowHeight = AppTheme.shared.rowHeight
+        table.backgroundColor = AppTheme.shared.color(.panelBackground)
         table.intercellSpacing = NSSize(width: 8, height: 0)
         table.allowsMultipleSelection = false
         table.allowsEmptySelection = false
@@ -243,6 +244,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         }
         NotificationCenter.default.addObserver(
             self, selector: #selector(gitPreferenceChanged(_:)), name: Preferences.gitDidChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(themeChanged(_:)), name: AppTheme.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(columnsChanged(_:)), name: Preferences.columnsDidChange, object: nil)
         NotificationCenter.default.addObserver(
@@ -1484,7 +1487,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
         let view = CursorRowView()
-        view.tint = items.indices.contains(row) && isRecent(items[row]) ? Self.recentTint : nil
+        view.tint = items.indices.contains(row) && isRecent(items[row]) ? AppTheme.shared.color(.recent) : nil
         return view
     }
 
@@ -1507,7 +1510,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             // A commit: its short name and subject, and its date.
             cell.imageView?.image = Self.commitIcon
             cell.imageView?.alphaValue = 1
-            cell.textField?.textColor = .labelColor
+            cell.textField?.font = AppTheme.shared.panelFont()
+            cell.textField?.textColor = AppTheme.shared.color(.text)
             // The start of a subject says more than its end.
             cell.textField?.lineBreakMode = .byTruncatingTail
             switch key {
@@ -1528,19 +1532,26 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         }
         let text = self.text(of: key, for: item)
         cell.textField?.stringValue = text
+        let theme = AppTheme.shared
+        cell.textField?.font = key == .permissions ? theme.panelFixedFont()
+            : key.isRightAligned ? theme.panelDigitsFont() : theme.panelFont()
         let broken = key == .linkTarget && item.details?.linkIsBroken == true
         if marked.contains(item.name) {
-            cell.textField?.textColor = .systemRed
+            cell.textField?.textColor = theme.color(.marked)
         } else if broken {
-            cell.textField?.textColor = .systemOrange
+            cell.textField?.textColor = theme.color(.brokenLink)
+        } else if dimmed {
+            cell.textField?.textColor = theme.color(.dimmed)
+        } else if item.isDirectory {
+            cell.textField?.textColor = theme.color(.folder)
         } else {
-            cell.textField?.textColor = dimmed ? .secondaryLabelColor : .labelColor
+            cell.textField?.textColor = theme.fileColor(forName: item.name, isDirectory: false) ?? theme.color(.text)
         }
         if key == .name, isRecent(item) { cell.toolTip = recentDescription(of: item) }
         // A file that probably holds secrets: in purple, the tooltip says why.
         if key == .name, !item.isParentEntry, !item.isDirectory, Preferences.shared.protectsSecrets,
            !marked.contains(item.name), let kind = Secrets.kind(ofName: (item.name as NSString).lastPathComponent) {
-            cell.textField?.textColor = .systemPurple
+            cell.textField?.textColor = AppTheme.shared.color(.secret)
             cell.toolTip = L("Probabilmente contiene segreti: %@", kind)
         }
         // Long values are cut: the tooltip has them whole.
@@ -1646,7 +1657,6 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     // MARK: - Recent changes
 
-    private static let recentTint = NSColor.systemYellow.withAlphaComponent(0.24)
     /// Folders with something changed inside lately, by path.
     private var recentFolders = Set<String>()
     private var recentScan: StopFlag?
@@ -1672,6 +1682,16 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             return L("Modificato %@", formatter.localizedString(for: modified, relativeTo: Date()))
         }
         return L("Contiene file modificati da poco")
+    }
+
+    /// Another theme, light or dark, or another font: the rows are drawn again.
+    @objc private func themeChanged(_ notification: Notification) {
+        table.rowHeight = AppTheme.shared.rowHeight
+        table.backgroundColor = AppTheme.shared.color(.panelBackground)
+        header.refreshColors()
+        let row = table.selectedRow
+        table.reloadData()
+        if row >= 0, row < items.count { table.selectRowIndexes([row], byExtendingSelection: false) }
     }
 
     @objc private func recentPreferenceChanged(_ notification: Notification) {
@@ -1704,7 +1724,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     private func updateRecentRows() {
         table.enumerateAvailableRowViews { view, row in
             guard let view = view as? CursorRowView, items.indices.contains(row) else { return }
-            view.tint = isRecent(items[row]) ? Self.recentTint : nil
+            view.tint = isRecent(items[row]) ? AppTheme.shared.color(.recent) : nil
         }
         updateFooter()
     }

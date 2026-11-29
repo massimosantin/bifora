@@ -160,9 +160,9 @@ final class FileEventStream {
 /// How the git state is written in the panels.
 @MainActor
 enum GitText {
-    private static let stagedColor = NSColor.systemGreen
-    private static let unstagedColor = NSColor.systemOrange
-    private static let conflictColor = NSColor.systemRed
+    private static var stagedColor: NSColor { AppTheme.shared.color(.gitStaged) }
+    private static var unstagedColor: NSColor { AppTheme.shared.color(.gitUnstaged) }
+    private static var conflictColor: NSColor { AppTheme.shared.color(.gitConflict) }
 
     /// The mark in the Git column: the letters of `git status`, green for
     /// what is staged and orange for what is not; a dot for a folder with

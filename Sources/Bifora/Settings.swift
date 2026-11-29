@@ -48,6 +48,9 @@ final class SettingsWindowController: NSWindowController {
             SettingsSection(identifier: "updates", title: L("Aggiornamenti"), symbol: "arrow.down.circle") {
                 UpdatesSettingsViewController()
             },
+            SettingsSection(identifier: "appearance", title: L("Aspetto"), symbol: "paintpalette") {
+                AppearanceSettingsViewController()
+            },
         ].sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
@@ -97,6 +100,12 @@ final class SettingsWindowController: NSWindowController {
     }
 
     /// Shows the columns of one side.
+    #if DEBUG
+    var debugAppearance: AppearanceSettingsViewController? {
+        tabs.tabViewItems.first { $0.identifier as? String == "appearance" }?.viewController as? AppearanceSettingsViewController
+    }
+    #endif
+
     func showColumns(of side: PanelSide) {
         show()
         select("columns")

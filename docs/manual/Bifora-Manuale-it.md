@@ -17,6 +17,7 @@ Bifora è un file manager "ortodosso" per macOS: due pannelli affiancati, una ri
 - Una riga di comando che usa il tuo `zsh` e un terminale a un tasto di distanza.
 - Git integrato: stato di ogni file, stage, differenze, commit, cronologia, branch, stash, remote e worktree, il confronto con qualsiasi branch o commit, e i conflitti di merge risolti uno alla volta.
 - Cartelle di un server via SFTP, e i file dei contenitori Docker e Podman, in un pannello come tutte le altre.
+- Temi di colori, già pronti o tuoi, chiari e scuri, e i font che preferisci.
 - Strumenti per sviluppatori: un visualizzatore con i colori della sintassi, il confronto dei file, il tuo editor su F4, la ricerca nel testo dei file, Vai al file, la rinomina multipla e i checksum.
 - Aiuti per lavorare con gli agenti AI: file copiati come contesto per un modello linguistico, un agente avviato nella cartella, Bifora come server MCP e un avviso prima che i segreti escano dal Mac.
 - I comandi del progetto presi da `package.json`, dai Makefile e da altri file di progetto, e comandi personali.
@@ -1003,7 +1004,20 @@ Un comando si esegue:
 
 ## 14. Impostazioni
 
-Apri le Impostazioni con **Cmd+,** (Bifora → Impostazioni…). Hanno otto sezioni, in ordine alfabetico nella lingua dell'interfaccia. Le modifiche valgono subito, tranne la lingua.
+Apri le Impostazioni con **Cmd+,** (Bifora → Impostazioni…). Hanno dieci sezioni, in ordine alfabetico nella lingua dell'interfaccia. Le modifiche valgono subito, tranne la lingua.
+
+### Aspetto
+
+**Aspetto** sceglie come appare Bifora:
+
+- **Aspetto**: Come il sistema, Chiaro o Scuro, solo per Bifora.
+- **Tema**: i colori dei pannelli (sfondo, nomi, cartelle, file nascosti e ignorati, file selezionati, segreti, link interrotti, il cursore nel pannello attivo e in quello inattivo, i file modificati da poco), della barra sopra ogni pannello, delle lettere di Git, della riga di comando e del suo output, e del visualizzatore e del suo codice. Quattro sono già pronti: **Sistema** (i colori di macOS, come prima dei temi), **Classico blu** (sfondo blu e nomi azzurri, come nei commander del DOS), **Solarized** e **Alto contrasto**, ognuno in versione chiara e scura. I temi già pronti non si cambiano: **Duplica** fa una copia di quello mostrato, che puoi rinominare, cambiare ed eliminare. **Esporta…** scrive un tema in un file JSON e **Importa…** ne legge uno, per passare i temi fra Mac e persone.
+- **Anteprima**: un piccolo pannello disegnato con il tema e i font scelti, che si aggiorna mentre li cambi.
+- **Colori**: in un tema tuo, ogni colore ha un riquadro per il chiaro e uno per lo scuro; ↺ torna al colore che lì usa macOS.
+- **Per tipo di file**: i nomi che corrispondono a una regola (modelli come in Seleziona gruppo, per esempio `*.zip;*.7z`) sono scritti nel suo colore, e vince la prima regola che corrisponde; i file selezionati, nascosti e segreti tengono i loro colori. **Aggiungi regola** ne aggiunge una; − la toglie.
+- **Pannelli**, **Riga di comando** e **Visualizzatore**: la famiglia del font (quella di sistema, o una qualsiasi installata; solo a larghezza fissa per la riga di comando e il visualizzatore) e la dimensione; le righe dei pannelli crescono e calano con il loro font. La dimensione del testo del visualizzatore resta in Per sviluppatori → Visualizzatore.
+
+Tutto vale subito. Le finestre già aperte con del testo, come il visualizzatore, prendono il nuovo tema la prossima volta che si aprono.
 
 ### Colonne
 
