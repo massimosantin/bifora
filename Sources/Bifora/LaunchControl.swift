@@ -88,6 +88,17 @@ enum LaunchCommandLine {
         return executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     }
 
+    /// The language of the app, with the translations of its bundle: run
+    /// through a link, `Bundle.main` is the folder of the link, where there
+    /// are neither the translations nor the preferences of Bifora.
+    static func applyLanguage() {
+        let bundle = Bundle(url: bundleURL) ?? .main
+        let identifier = bundle.bundleIdentifier ?? "it.santin.Bifora"
+        let defaults = Bundle.main.bundleIdentifier == identifier ? UserDefaults.standard : UserDefaults(suiteName: identifier)
+        let preference = defaults?.string(forKey: Preferences.Key.language)
+        Localization.use(Localization.resolve(preference: preference, preferredLanguages: Locale.preferredLanguages), in: bundle)
+    }
+
     private static func write(_ text: String, error: Bool = false) {
         (error ? FileHandle.standardError : FileHandle.standardOutput).write(Data((text + "\n").utf8))
     }

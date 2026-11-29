@@ -11,7 +11,7 @@ if CommandLine.arguments.dropFirst().first == "--mcp" {
 // Started as the `bifora` command: the request goes to the Bifora in
 // front (or a new one), and this program ends at once.
 if LaunchArguments.isCommandLine(CommandLine.arguments) {
-    Preferences.applyLanguageAtLaunch()
+    LaunchCommandLine.applyLanguage()
     exit(LaunchCommandLine.run())
 }
 

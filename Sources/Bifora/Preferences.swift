@@ -29,7 +29,7 @@ final class Preferences {
     /// Posted when what counts as a recent change, or whether it shows, changes.
     static let recentChangesDidChange = Notification.Name("Bifora.RecentChangesDidChange")
 
-    private enum Key {
+    enum Key {
         static let language = "language"
         static let dateStyle = "dateStyle"
         static let customDatePattern = "customDatePattern"
