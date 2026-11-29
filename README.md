@@ -108,8 +108,10 @@ from, and the measure of the two lights.
   Spotlight answers at once but knows only what it has indexed.
 - **Change attributes.** Tools → Change Attributes (Cmd+I) sets the date
   modified and the date created, the permission bits (owner, group, others,
-  with the octal value) and the Finder tags of the marked files, folders
-  and what they hold too if asked. What the files share fills the form, a
+  with the octal value), the owner and the group, and the Finder tags of the
+  marked files, folders and what they hold too if asked. Giving files to
+  another user, or to a group you are not in, asks for an administrator's
+  password in the dialog of macOS. What the files share fills the form, a
   box half ticked where they differ, and only what you change is applied.
 - **Quick view.** View → Quick View in the Other Panel (Ctrl+Q) turns the
   other panel into a preview of the file under the cursor, following it as

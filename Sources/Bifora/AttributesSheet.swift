@@ -1,8 +1,9 @@
 import AppKit
 import BiforaCore
 
-/// Tools → Change Attributes (Cmd+I): the dates, the permission bits and
-/// the Finder tags of the marked files, or of the one under the cursor.
+/// Tools → Change Attributes (Cmd+I): the dates, the permission bits, the
+/// owner, the group and the Finder tags of the marked files, or of the one
+/// under the cursor.
 /// What the files share fills the form; only what is changed is applied.
 @MainActor
 final class AttributesSheetController: NSWindowController, NSTokenFieldDelegate {
@@ -32,6 +33,8 @@ final class AttributesSheetController: NSWindowController, NSTokenFieldDelegate 
     /// The nine permission boxes, by bit.
     private var bitBoxes: [Int: NSButton] = [:]
     private let octalLabel = NSTextField(labelWithString: "")
+    private let ownerPopup = NSPopUpButton()
+    private let groupPopup = NSPopUpButton()
     private let tagsField = NSTokenField()
     private let someTagsLabel = NSTextField(labelWithString: "")
     private let recursiveBox = NSButton(checkboxWithTitle: L("Anche il contenuto delle cartelle"), target: nil, action: nil)
@@ -99,6 +102,11 @@ final class AttributesSheetController: NSWindowController, NSTokenFieldDelegate 
         octalLabel.textColor = .secondaryLabelColor
         updateOctal()
 
+        fill(ownerPopup, Account.users(keeping: Set([shared.owner, getuid()].compactMap { $0 })), current: shared.owner)
+        fill(groupPopup, Account.groups(keeping: Set([shared.group].compactMap { $0 })), current: shared.group)
+        ownerPopup.toolTip = L("Dare i file a un altro utente richiede la password di un amministratore.")
+        groupPopup.toolTip = L("Senza password si possono dare solo ai gruppi di cui fai parte.")
+
         tagsField.objectValue = shared.commonTags
         tagsField.delegate = self
         tagsField.placeholderString = L("Etichette del Finder")
@@ -110,7 +118,7 @@ final class AttributesSheetController: NSWindowController, NSTokenFieldDelegate 
 
         let hasFolders = urls.contains { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }
         recursiveBox.isHidden = !hasFolders
-        recursiveBox.toolTip = L("Date, permessi ed etichette vanno anche a tutto ciò che le cartelle contengono.")
+        recursiveBox.toolTip = L("Date, permessi, proprietario, gruppo ed etichette vanno anche a tutto ciò che le cartelle contengono.")
         statusLabel.textColor = .systemRed
         statusLabel.isHidden = true
 
@@ -126,6 +134,8 @@ final class AttributesSheetController: NSWindowController, NSTokenFieldDelegate 
             [createdBox, NSStackView(views: [createdPicker, now])],
             [NSTextField(labelWithString: L("Permessi:")), grid],
             [NSGridCell.emptyContentView, octalLabel],
+            [NSTextField(labelWithString: L("Proprietario:")), ownerPopup],
+            [NSTextField(labelWithString: L("Gruppo:")), groupPopup],
             [NSTextField(labelWithString: L("Etichette:")), tagsField],
             [NSGridCell.emptyContentView, someTagsLabel],
         ])
@@ -142,6 +152,29 @@ final class AttributesSheetController: NSWindowController, NSTokenFieldDelegate 
         statusLabel.preferredMaxLayoutWidth = 460
         window.contentView = stack
         window.setContentSize(stack.fittingSize)
+    }
+
+    /// The users or the groups, the files' one chosen; when the files
+    /// differ, a first item that leaves each as it is.
+    private func fill(_ popup: NSPopUpButton, _ accounts: [Account], current: UInt32?) {
+        popup.removeAllItems()
+        if current == nil {
+            popup.addItem(withTitle: L("Diversi: restano come sono"))
+            popup.lastItem?.tag = -1
+            popup.menu?.addItem(.separator())
+        }
+        for account in accounts {
+            let full = account.fullName.trimmingCharacters(in: .whitespaces)
+            popup.addItem(withTitle: account.name + (full.isEmpty || full == account.name ? "" : " (\(full))"))
+            popup.lastItem?.tag = Int(account.id)
+        }
+        popup.selectItem(withTag: current.map(Int.init) ?? -1)
+    }
+
+    /// The id chosen in a popup, when it differs from what the files share.
+    private func chosen(_ popup: NSPopUpButton, shared: UInt32?) -> UInt32? {
+        guard let tag = popup.selectedItem?.tag, tag >= 0, UInt32(tag) != shared else { return nil }
+        return UInt32(tag)
     }
 
     @objc private func dateBoxChanged(_ sender: NSButton) {
@@ -195,6 +228,8 @@ final class AttributesSheetController: NSWindowController, NSTokenFieldDelegate 
         let tags = (tagsField.objectValue as? [String] ?? []).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         change.addTags = tags.filter { !shared.commonTags.contains($0) }
         change.removeTags = shared.commonTags.filter { !tags.contains($0) }
+        change.owner = chosen(ownerPopup, shared: shared.owner)
+        change.group = chosen(groupPopup, shared: shared.group)
         change.recursive = !recursiveBox.isHidden && recursiveBox.state == .on
         return change
     }
@@ -204,14 +239,48 @@ final class AttributesSheetController: NSWindowController, NSTokenFieldDelegate 
         guard !change.isEmpty else { return close() }
         do {
             try FileAttributes.apply(change, to: urls)
+        } catch where change.changesOwnership && FileAttributes.needsAdministrator(error) {
+            // The rest as the user; the owner and the group as an
+            // administrator, after macOS asks for the password.
+            do {
+                try FileAttributes.apply(change.withoutOwnership, to: urls)
+                try Self.chownAsAdministrator(change, urls: urls)
+            } catch {
+                return fail(error)
+            }
         } catch {
-            statusLabel.stringValue = error.localizedDescription
-            statusLabel.isHidden = false
-            done()
-            return
+            return fail(error)
         }
         done()
         close()
+    }
+
+    private func fail(_ error: Error) {
+        statusLabel.stringValue = error.localizedDescription
+        statusLabel.isHidden = false
+        done()
+    }
+
+    private struct NotChanged: LocalizedError {
+        let errorDescription: String?
+    }
+
+    /// `chown` run by macOS as an administrator: macOS asks for the
+    /// password in its own dialog; Bifora never sees it.
+    private static func chownAsAdministrator(_ change: AttributeChange, urls: [URL]) throws {
+        guard let arguments = FileAttributes.chownArguments(change, urls: urls) else { return }
+        let command = (["/usr/sbin/chown"] + arguments).map(ShellQuote.quote).joined(separator: " ")
+        let prompt = L("Bifora deve cambiare proprietario o gruppo di %@.", urls.count == 1 ? "«\(urls[0].lastPathComponent)»" : L("%d elementi", urls.count))
+        func literal(_ text: String) -> String {
+            "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+        }
+        let source = "do shell script \(literal(command)) with prompt \(literal(prompt)) with administrator privileges"
+        var error: NSDictionary?
+        _ = NSAppleScript(source: source)?.executeAndReturnError(&error)
+        guard let error else { return }
+        let cancelled = (error[NSAppleScript.errorNumber] as? Int) == -128
+        let reason = cancelled ? L("annullato") : (error[NSAppleScript.errorMessage] as? String ?? "")
+        throw NotChanged(errorDescription: L("Proprietario e gruppo non cambiati: %@", reason))
     }
 
     @objc private func cancel(_ sender: Any?) { close() }
@@ -247,6 +316,10 @@ final class AttributesSheetController: NSWindowController, NSTokenFieldDelegate 
                 tagsField.objectValue = (parts.count > 1 ? parts[1] : "").split(separator: ";").map(String.init)
             case "recursive":
                 recursiveBox.state = .on
+            case "owner":
+                ownerPopup.selectItem(withTag: Int(parts.count > 1 ? parts[1] : "") ?? -1)
+            case "group":
+                groupPopup.selectItem(withTag: Int(parts.count > 1 ? parts[1] : "") ?? -1)
             default:
                 break
             }
@@ -259,7 +332,9 @@ final class AttributesSheetController: NSWindowController, NSTokenFieldDelegate 
     var debugText: String {
         let c = change()
         return "octal \(octalLabel.stringValue); set \(String(c.setBits, radix: 8)) clear \(String(c.clearBits, radix: 8)); "
-            + "tags +\(c.addTags) -\(c.removeTags); modified \(c.modified.map { "\($0)" } ?? "-"); recursive \(c.recursive)"
+            + "tags +\(c.addTags) -\(c.removeTags); modified \(c.modified.map { "\($0)" } ?? "-"); recursive \(c.recursive); "
+            + "owner \(ownerPopup.titleOfSelectedItem ?? "-") → \(c.owner.map(String.init) ?? "same"); "
+            + "group \(groupPopup.titleOfSelectedItem ?? "-") → \(c.group.map(String.init) ?? "same")"
     }
     #endif
 }

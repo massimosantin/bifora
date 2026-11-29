@@ -760,6 +760,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 (ChecksumWindowController.debugFrontmost?.window, "-checksum.png"),
                 (DiskUsageWindowController.debugFrontmost?.window, "-space.png"),
                 (MergeWindowController.debugFrontmost?.window, "-merge.png"),
+                (AttributesSheetController.debugCurrent?.window, "-attributes.png"),
                 (ShortcutsWindowController.shared.window, "-shortcuts.png"),
                 (CleanupWindowController.debugFrontmost?.window, "-cleanup.png"),
                 (QuickOpenController.shared.window, "-quick.png"),

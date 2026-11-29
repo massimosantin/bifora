@@ -358,13 +358,16 @@ The **Placeholders** menu inserts them. Below, **Find** and **Replace with** cha
 
 The list shows every old and new name as you type. Names that would clash, or that a file cannot have, are shown in red with the reason, and **Rename** stays dimmed until there are none. Names swapped between files are handled. After renaming, **Undo Renaming** puts the old names back while the sheet is open.
 
-### Dates, permissions and tags (Cmd+I)
+### Dates, permissions, owner and tags (Cmd+I)
 
 Tools → **Change Attributes…** (**Cmd+I**, also in the right-click menu of a file) changes, for the file under the cursor or the marked ones:
 
 - the **modification and creation dates**, each with its checkbox, and **Now** to set the present moment;
 - the **permissions**, as a grid of read, write and execute for owner, group and others, with the octal value beside it; a box that differs between the files shows a dash and is left alone unless you click it;
+- the **owner** and the **group**, chosen from the users of this Mac (and root) and its groups; when the files differ, **Different: each stays as it is** leaves them alone;
 - the **Finder tags**: those shared by all are shown, and you can add and remove names.
+
+You can give your files to any group you belong to. Giving them to another user, or to a group you are not in, needs an administrator: Bifora changes the rest, then macOS asks for an administrator's password in its own dialog (Bifora never sees it) and changes the owner and the group; if you cancel, they stay as they were and the sheet says so.
 
 With folders among the targets, **What the folders hold too** changes what they hold as well. Only what you touched is written; the rest stays as it was on each file.
 

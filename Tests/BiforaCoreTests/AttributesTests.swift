@@ -40,4 +40,35 @@ import Testing
         #expect(try FileAttributes.apply(AttributeChange(clearBits: 0o004, recursive: true), to: [folder]) == 2)
         #expect(FileAttributes.shared([inner]).bits[0o004] == false)
     }
+
+    @Test func changesTheOwnerAndTheGroup() throws {
+        #expect(!AttributeChange(group: 20).isEmpty && AttributeChange(owner: 501, group: 20).withoutOwnership.isEmpty)
+        let a = URL(fileURLWithPath: "/tmp/a b"), b = URL(fileURLWithPath: "/tmp/-c")
+        #expect(FileAttributes.chownArguments(AttributeChange(owner: 0, group: 80), urls: [a, b]) == ["-h", "0:80", "--", "/tmp/a b", "/tmp/-c"])
+        #expect(FileAttributes.chownArguments(AttributeChange(group: 20, recursive: true), urls: [a]) == ["-R", "-P", ":20", "--", "/tmp/a b"])
+        #expect(FileAttributes.chownArguments(AttributeChange(owner: 501), urls: [a]) == ["-h", "501", "--", "/tmp/a b"])
+        #expect(FileAttributes.chownArguments(AttributeChange(setBits: 0o100), urls: [a]) == nil)
+
+        let box = try Sandbox()
+        let file = try box.file("mine.txt")
+        let shared = FileAttributes.shared([file])
+        #expect(shared.owner == getuid())
+        // Another group of mine: allowed without an administrator.
+        var list = [gid_t](repeating: 0, count: 64)
+        let count = Int(getgroups(Int32(list.count), &list))
+        if let other = list.prefix(count).first(where: { $0 != shared.group }) {
+            try FileAttributes.apply(AttributeChange(group: other), to: [file])
+            #expect(FileAttributes.shared([file]).group == other)
+        }
+        // To root: only an administrator may.
+        if getuid() != 0 {
+            #expect(throws: (any Error).self) { try FileAttributes.apply(AttributeChange(owner: 0), to: [file]) }
+            do { try FileAttributes.apply(AttributeChange(owner: 0), to: [file]) } catch {
+                #expect(FileAttributes.needsAdministrator(error))
+            }
+        }
+        #expect(Account.users().contains { $0.id == getuid() } && Account.users().contains { $0.id == 0 })
+        #expect(Account.groups().contains { $0.name == "staff" } && !Account.groups().contains { $0.name.hasPrefix("_") })
+        #expect(Account.userName(0) == "root" && Account.groupName(20) == "staff")
+    }
 }

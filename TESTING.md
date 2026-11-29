@@ -213,7 +213,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Docker | `docker://` addresses read and written, told apart from a server of the same name; listings of GNU and BusyBox `ls` with links (their target left out), devices, spaces, dates of this year and older; a whole tree from `ls -R` with odd names (`:` inside and at the end); running containers from `ps`, one name of several; the time zone of this Mac for a container without zone files; `docker` found before `podman` in the PATH and where the apps put it, a link left by an app removed not taken. |
 | Git compare | A branch, tag or commit found by name, a wrong one refused; the files changed, removed and added since it, untracked ones included, under a folder or in all the repository; a file as it was there, or none when it was not. |
 | Spotlight | The query of the form: a name anywhere or as a pattern, several names, the text inside (with or without case), size and dates; nothing to find refused; in a folder or on the whole Mac; hidden paths and subfolders filtered as the form says. |
-| Attributes | Bits set and cleared, the others kept; tags added and removed in their order; what files share (dates, each bit, the tags of all and of some); dates, bits and tags written, into folders only when asked, inside first. |
+| Attributes | Bits set and cleared, the others kept; tags added and removed in their order; what files share (dates, each bit, owner, group, the tags of all and of some); dates, bits and tags written, into folders only when asked, inside first; a file given to another group of one's own; giving it to root refused as needing an administrator; the arguments of `chown` (owner, group or both, into folders without following links, paths after `--`); the users of the Mac with root and its groups, without the accounts of services. |
 | Recent folders | The latest first, each once, up to the limit; paths made standard; servers by their address and back to a URL; the list cleared. |
 | Quick filter | A text found anywhere in the name, whatever the capitals and accents; `*`, `?` and `;` as patterns; an empty filter keeps everything. |
 | Command line | The program told apart from the app (the `bifora` name, options short and long, a path, but not the `-Key value` pairs of AppKit and Xcode, nor `--mcp` and `--from-cli`); sides, paths relative to the folder of the terminal, `~`, `sftp://`, `--left=`, `--`, `-s`, `--view file:line`, `--compare`, help, version, wrong options and missing values; the request kept as JSON. The link: the folders of the PATH chosen in order, the link found, made, replaced, and a real file under its name left alone. |
@@ -823,6 +823,9 @@ Setup: `notes.txt` with mode 644 and `app.ts` with 600.
 | A-03 | Modified ticked, a date; Now. | The date is written; Now ticks both dates at the present moment. | scripted (date) |
 | A-04 | A folder, What the folders hold too. | The change reaches every item inside. | never |
 | A-05 | A file of another user. | The error is shown in the sheet, which stays open. | never |
+| A-06 | Two files in different groups; Cmd+I. | Owner shows the user; Group shows "Different: each stays as it is". | scripted |
+| A-07 | Group: a group of your own (`everyone`); Apply. | Both files change group, no password asked. | scripted |
+| A-08 | Owner: root, or a group you are not in; Apply; then cancel the password. | macOS asks for an administrator's password; with it, the owner changes; cancelled, the sheet says "Owner and group not changed: cancelled" and the rest is applied. | never |
 
 ### 12y. Spotlight
 

@@ -362,13 +362,16 @@ Il menu **Segnaposto** li inserisce. Più sotto, **Cerca** e **Sostituisci con**
 
 L'elenco mostra ogni nome vecchio e nuovo mentre scrivi. I nomi che si scontrerebbero, o che un file non può avere, sono in rosso con il motivo, e **Rinomina** resta disattivato finché ce ne sono. I nomi scambiati tra file funzionano. Dopo la rinomina, **Annulla la rinomina** rimette i nomi vecchi finché il foglio è aperto.
 
-### Date, permessi ed etichette (Cmd+I)
+### Date, permessi, proprietario ed etichette (Cmd+I)
 
 Strumenti → **Modifica attributi…** (**Cmd+I**, anche nel menu col tasto destro di un file) cambia, per il file sotto il cursore o per quelli selezionati:
 
 - le **date di modifica e di creazione**, ognuna con la sua casella, e **Adesso** per il momento presente;
 - i **permessi**, come una griglia di lettura, scrittura ed esecuzione per proprietario, gruppo e altri, con accanto il valore ottale; una casella che è diversa tra i file mostra un trattino e resta com'è finché non la tocchi;
+- il **proprietario** e il **gruppo**, scelti fra gli utenti di questo Mac (e root) e i suoi gruppi; quando i file sono diversi, **Diversi: restano come sono** li lascia com'erano;
 - le **etichette del Finder**: sono mostrate quelle comuni a tutti, e puoi aggiungerne e toglierne.
+
+Puoi dare i tuoi file a qualsiasi gruppo di cui fai parte. Darli a un altro utente, o a un gruppo di cui non fai parte, richiede un amministratore: Bifora cambia il resto, poi macOS chiede la password di un amministratore nella sua finestra (Bifora non la vede) e cambia proprietario e gruppo; se annulli, restano com'erano e la finestra lo dice.
 
 Se fra i file ci sono cartelle, **Anche il contenuto delle cartelle** cambia anche ciò che contengono. Viene scritto solo ciò che hai toccato; il resto rimane com'era su ogni file.
 
