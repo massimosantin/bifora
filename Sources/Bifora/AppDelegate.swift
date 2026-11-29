@@ -370,10 +370,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let fields = action.dropFirst(8).split(separator: ":").map(String.init)
                 FileHandle.standardError.write(Data("\(mainWindowController?.debugDropTab(fields) ?? "")\n".utf8))
             } else if action.hasPrefix("appearancePage:") {
-                // appearancePage:text, :duplicate, :color=text=#112233, :rule
+                // appearancePage:text, :duplicate, :color=text=#112233, :rule, :show=2
                 let page = SettingsWindowController.shared.debugAppearance
                 let command = String(action.dropFirst(15))
                 if command == "duplicate" { page?.debugDuplicate() }
+                if command.hasPrefix("show="), let index = Int(command.dropFirst(5)) { page?.show(page: index) }
                 if command == "rule" { page?.debugAddRule() }
                 if command.hasPrefix("color=") { page?.debugSetColor(String(command.dropFirst(6))) }
                 FileHandle.standardError.write(Data("appearance: \(page?.debugText ?? "(not loaded)")\n".utf8))

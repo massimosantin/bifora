@@ -221,10 +221,10 @@
 "Codifica dei caratteri" = "Text encoding";
 "Collegamento a %@, da creare in:" = "Link to %@, to be made at:";
 "Colori" = "Colours";
-"Colori dei nomi:" = "Name colours:";
+"Colori dei nomi" = "Name Colours";
 "Colori del codice" = "Code Colours";
-"Colori del tema:" = "Theme colours:";
 "Colori della sintassi" = "Syntax colours";
+"Colori:" = "Colours:";
 "Comandi" = "Commands";
 "Comandi del progetto" = "Project Commands";
 "Comandi nell'output" = "Commands in the output";
@@ -456,6 +456,7 @@
 "Finder" = "Finder";
 "Fine" = "Done";
 "Finestra" = "Window";
+"Font" = "Fonts";
 "Font di sistema" = "System Font";
 "Font di sistema a larghezza fissa" = "System Fixed-Width Font";
 "Formati" = "Formats";
@@ -570,6 +571,7 @@
 "Le date dei file sono diverse: spunta per dare a tutti questa." = "The files have different dates: tick to give all of them this one.";
 "Le modifiche messe da parte vanno perse." = "The stashed changes are lost.";
 "Le righe dei file modificati nel periodo, e delle cartelle che ne contengono, hanno lo sfondo giallo; la riga di stato dice quanti sono. Con Vista → Evidenzia le modifiche da adesso contano solo quelle fatte da quel momento: comodo prima di lasciar lavorare un agente o di avviare una build." = "Files changed in the period, and folders that contain some, get a yellow background; the status line says how many. With View → Highlight Changes from Now only the changes made from that moment count: handy before letting an agent work or starting a build.";
+"Le righe dei pannelli crescono e calano con il loro font. Nel visualizzatore la dimensione si cambia anche con ⌘+ e ⌘−." = "The rows of the panels grow and shrink with their font. In the viewer the size is also changed with ⌘+ and ⌘−.";
 "Legge di nuovo i due file (⌘R)" = "Reads both files again (⌘R)";
 "Lettere:" = "Letters:";
 "Lettura" = "Read";
@@ -790,6 +792,7 @@
 "questo aiuto" = "this help";
 "Quota" = "Share";
 "Radice del disco" = "Disk Root";
+"Regole:" = "Rules:";
 "Reinstalla il comando bifora…" = "Reinstall the bifora Command…";
 "Remote" = "Remotes";
 "Rendi eseguibile ed esegui" = "Make Executable and Run";
@@ -960,7 +963,10 @@
 "Tag e chiavi" = "Tags and keys";
 "Taglia" = "Cut";
 "Tasti" = "Keys";
+"Tema" = "Theme";
 "Tema importato" = "Imported Theme";
+"Tema «%@», già pronto: cambiando un colore o una regola, Bifora ne fa una copia tua e la usa." = "Theme “%@”, ready-made: changing a colour or a rule makes a copy of your own and uses it.";
+"Tema «%@», tuo: i cambiamenti restano qui." = "Theme “%@”, your own: changes stay in it.";
 "Tema:" = "Theme:";
 "Terminale" = "Terminal";
 "Terminale:" = "Terminal:";
@@ -1002,8 +1008,6 @@
 "Un file non può chiamarsi così." = "A file cannot have this name.";
 "Un file si apre nella sua cartella, con il cursore sopra; valgono anche gli indirizzi sftp:// e docker://." = "A file opens in its folder, with the cursor on it; sftp:// and docker:// addresses work too.";
 "Un tema di Bifora, esportato in un file JSON." = "A Bifora theme, exported to a JSON file.";
-"Un tema già pronto: cambiando un colore o una regola, Bifora ne fa una copia tua e la usa." = "A ready-made theme: changing a colour or a rule makes a copy of your own and uses it.";
-"Un tema tuo: i cambiamenti restano qui." = "A theme of your own: changes stay in it.";
 "Usa la loro" = "Use Theirs";
 "Usa la nostra" = "Use Ours";
 "Uscendo vengono interrotte; quello che hanno già fatto resta." = "Quitting stops them; what they have already done stays.";

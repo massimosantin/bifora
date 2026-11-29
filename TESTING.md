@@ -667,6 +667,7 @@ Setup: a folder with `notes.txt` changed in a repository, `photos.zip`, `build.s
 | TH-03 | Solarized and High Contrast, with Appearance Light, then Dark. | Each in its light and its dark version. | never |
 | TH-04 | Duplicate; change a colour; ↺; Add Rule `*.md`; Rename…; Delete…. | A copy, "(copy)" in its name, selected; the colour changes the panels and the preview at once; ↺ goes back to macOS's; `.md` names take the rule's colour; the name changes; after the question the System theme is back. | scripted (duplicate, colour, rule) |
 | TH-07 | On a ready-made theme (Classic Blue): Add Rule, or change a colour. | "Classic Blue (custom)" is made and put in use, with the change; the ready-made theme stays as it was; the new rule's colour reads well on the blue background. | scripted |
+| TH-09 | Settings → Appearance: Theme, Colours, Name Colours, Fonts. | Four pages, each with its preview, none taller than about 600 points; the page chosen last comes back. | scripted |
 | TH-08 | The sizes next to Panels, Command line and Viewer. | Each changes its text at once; the viewer's size is the one Cmd+= and Cmd+− change in the viewer. | never |
 | TH-05 | Export…, then Import… of that file and of a file that is not a theme. | The JSON file; the theme comes back with a free name; the other file is refused. | never |
 | TH-06 | Panels: another family and 16 pt; Command line: Menlo 14; Viewer: another fixed-width family. | The rows grow with the font; the command line and the output use Menlo; a viewer opened after uses the family. | never |

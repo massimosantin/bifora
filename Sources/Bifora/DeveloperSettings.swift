@@ -1,22 +1,30 @@
 import AppKit
 import BiforaCore
 
-/// What is there for whoever writes software, in three pages chosen at
-/// the top: the viewer, the editor and the agent, the files. Each feature
-/// that changes how Bifora behaves is turned on here.
-final class DeveloperSettingsViewController: NSViewController {
-    private static let pageKey = "developerSettingsPage"
-    private let pages: [SettingsSectionViewController] = [
-        DeveloperViewerSettings(), DeveloperToolsSettings(), DeveloperFilesSettings(),
-    ]
+/// A section of the settings in pages chosen at the top; the page shown
+/// last comes back, and the window takes the height of each.
+class PagedSettingsViewController: NSViewController {
+    let pages: [(title: String, controller: SettingsSectionViewController)]
+    private let key: String
     private let selector = NSSegmentedControl()
     private let holder = NSView()
     private var shown: SettingsSectionViewController?
 
+    init(key: String, pages: [(String, SettingsSectionViewController)]) {
+        self.key = key
+        self.pages = pages.map { (title: $0.0, controller: $0.1) }
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    var selectedPage: Int { selector.selectedSegment }
+
     override func loadView() {
         selector.segmentCount = pages.count
-        for (index, title) in [L("Visualizzatore"), L("Editor e agente"), L("File")].enumerated() {
-            selector.setLabel(title, forSegment: index)
+        for (index, page) in pages.enumerated() {
+            selector.setLabel(page.title, forSegment: index)
         }
         selector.trackingMode = .selectOne
         selector.segmentStyle = .automatic
@@ -36,8 +44,8 @@ final class DeveloperSettingsViewController: NSViewController {
             holder.bottomAnchor.constraint(equalTo: root.bottomAnchor),
         ])
         view = root
-        pages.forEach(addChild)
-        show(page: min(max(0, UserDefaults.standard.integer(forKey: Self.pageKey)), pages.count - 1))
+        pages.forEach { addChild($0.controller) }
+        show(page: min(max(0, UserDefaults.standard.integer(forKey: key)), pages.count - 1))
     }
 
     @objc private func pageChosen(_ sender: Any?) {
@@ -48,9 +56,9 @@ final class DeveloperSettingsViewController: NSViewController {
     func show(page index: Int) {
         guard pages.indices.contains(index) else { return }
         selector.selectedSegment = index
-        UserDefaults.standard.set(index, forKey: Self.pageKey)
+        UserDefaults.standard.set(index, forKey: key)
         shown?.view.removeFromSuperview()
-        let page = pages[index]
+        let page = pages[index].controller
         let content = page.view
         content.translatesAutoresizingMaskIntoConstraints = false
         holder.addSubview(content)
@@ -63,6 +71,22 @@ final class DeveloperSettingsViewController: NSViewController {
         let size = page.preferredContentSize
         preferredContentSize = NSSize(width: size.width, height: size.height + 18 + selector.intrinsicContentSize.height + 4)
     }
+}
+
+/// What is there for whoever writes software, in three pages chosen at
+/// the top: the viewer, the editor and the agent, the files. Each feature
+/// that changes how Bifora behaves is turned on here.
+final class DeveloperSettingsViewController: PagedSettingsViewController {
+    init() {
+        super.init(key: "developerSettingsPage", pages: [
+            (L("Visualizzatore"), DeveloperViewerSettings()),
+            (L("Editor e agente"), DeveloperToolsSettings()),
+            (L("File"), DeveloperFilesSettings()),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 }
 
 // MARK: - Viewer

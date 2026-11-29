@@ -56,116 +56,94 @@ extension ThemeRole.Group {
     }
 }
 
-/// Settings → Appearance: light or dark, the theme and its colours, the
-/// colours of names by kind, the fonts.
-final class AppearanceSettingsViewController: SettingsSectionViewController {
-    private let modePopup = NSPopUpButton()
-    private let themePopup = NSPopUpButton()
-    private let duplicateButton = NSButton()
-    private let renameButton = NSButton()
-    private let deleteButton = NSButton()
-    private let importButton = NSButton()
-    private let exportButton = NSButton()
-    private let preview = ThemePreviewView()
-    private let editNote = NSTextField(wrappingLabelWithString: "")
-    private let colorsStack = NSStackView()
-    private let rulesStack = NSStackView()
-    private let addRuleButton = NSButton()
-    private let panelFontPopup = NSPopUpButton()
-    private let panelSizePopup = NSPopUpButton()
-    private let consoleFontPopup = NSPopUpButton()
-    private let consoleSizePopup = NSPopUpButton()
-    private let viewerFontPopup = NSPopUpButton()
-    private let viewerSizePopup = NSPopUpButton()
-    private var editing: Theme { AppTheme.shared.current }
+/// Settings → Appearance, in four pages chosen at the top: the theme,
+/// its colours, the colours of names by kind, the fonts.
+final class AppearanceSettingsViewController: PagedSettingsViewController {
+    init() {
+        super.init(key: "appearanceSettingsPage", pages: [
+            (L("Tema"), AppearanceThemePage()),
+            (L("Colori"), AppearanceColorsPage()),
+            (L("Colori dei nomi"), AppearanceNamesPage()),
+            (L("Font"), AppearanceFontsPage()),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    #if DEBUG
+    private func page<T>(_ type: T.Type) -> T? { pages.lazy.compactMap { $0.controller as? T }.first }
+
+    var debugText: String {
+        let theme = AppTheme.shared.current
+        return "theme \(theme.name) (\(theme.isBuiltIn ? "built-in" : "own")); mode \(AppTheme.shared.mode.rawValue); "
+            + "rules \(theme.files.map(\.patterns)); panel font \(AppTheme.shared.panelFontFamily ?? "system") \(Int(AppTheme.shared.panelFontSize)) pt; "
+            + "page \(selectedPage); height \(Int(preferredContentSize.height))"
+    }
+
+    func debugDuplicate() { page(AppearanceThemePage.self)?.debugDuplicate() }
+    func debugSetColor(_ spec: String) { page(AppearanceColorsPage.self)?.debugSetColor(spec) }
+    func debugAddRule() { page(AppearanceNamesPage.self)?.debugAddRule() }
+    #endif
+}
+
+/// What the pages of Appearance share: the theme a change goes to, the
+/// wells, the lists and the preview.
+class AppearancePage: SettingsSectionViewController {
+    let preview = ThemePreviewView()
+    /// Which theme the page shows, and what changing it does.
+    let themeNote = NSTextField(wrappingLabelWithString: "")
+    /// The theme the lists were built for.
+    private var builtFor: String?
+
+    var editing: Theme { AppTheme.shared.current }
 
     /// The theme a change goes to: the one in use, or, when it is a
     /// ready-made one, a copy of it made now and put in use.
-    private func editable() -> Theme {
+    func editable() -> Theme {
         let theme = editing
         guard theme.isBuiltIn else { return theme }
         let copy = AppTheme.shared.duplicate(theme, name: L("%@ (personalizzato)", theme.name))
         AppTheme.shared.select(copy.id)
-        refreshThemeControls()
+        builtFor = copy.id
         return copy
     }
 
-    override func loadView() {
-        for mode in AppTheme.Mode.allCases {
-            modePopup.addItem(withTitle: [.system: L("Come il sistema"), .light: L("Chiaro"), .dark: L("Scuro")][mode] ?? "")
-            modePopup.lastItem?.representedObject = mode.rawValue
-        }
-        modePopup.target = self
-        modePopup.action = #selector(modeChosen(_:))
-        themePopup.target = self
-        themePopup.action = #selector(themeChosen(_:))
-
-        for (button, title, action) in [
-            (duplicateButton, L("Duplica"), #selector(duplicateTheme(_:))),
-            (renameButton, L("Rinomina…"), #selector(renameTheme(_:))),
-            (deleteButton, L("Elimina…"), #selector(deleteTheme(_:))),
-            (importButton, L("Importa…"), #selector(importTheme(_:))),
-            (exportButton, L("Esporta…"), #selector(exportTheme(_:))),
-            (addRuleButton, L("Aggiungi regola"), #selector(addRule(_:))),
-        ] {
-            button.title = title
-            button.bezelStyle = .rounded
-            button.controlSize = .small
-            button.target = self
-            button.action = action
-        }
-        let themeButtons = NSStackView(views: [duplicateButton, renameButton, deleteButton, importButton, exportButton])
-        themeButtons.spacing = 6
-
+    func makePreview(height: CGFloat) -> ThemePreviewView {
         preview.translatesAutoresizingMaskIntoConstraints = false
         preview.widthAnchor.constraint(equalToConstant: 420).isActive = true
-        preview.heightAnchor.constraint(equalToConstant: 190).isActive = true
+        preview.heightAnchor.constraint(equalToConstant: height).isActive = true
+        return preview
+    }
 
-        editNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        editNote.textColor = .secondaryLabelColor
-        editNote.preferredMaxLayoutWidth = 420
-
-        colorsStack.orientation = .vertical
-        colorsStack.alignment = .leading
-        colorsStack.spacing = 4
-        rulesStack.orientation = .vertical
-        rulesStack.alignment = .leading
-        rulesStack.spacing = 4
-
-        for popup in [panelFontPopup, panelSizePopup, consoleFontPopup, consoleSizePopup, viewerFontPopup, viewerSizePopup] {
-            popup.target = self
-            popup.action = #selector(fontChosen(_:))
-        }
-        fillFonts(panelFontPopup, AppTheme.families, system: L("Font di sistema"))
-        fillFonts(consoleFontPopup, AppTheme.fixedWidthFamilies, system: L("Font di sistema a larghezza fissa"))
-        fillFonts(viewerFontPopup, AppTheme.fixedWidthFamilies, system: L("Font di sistema a larghezza fissa"))
-        for (popup, sizes) in [(panelSizePopup, AppTheme.fontSizes), (consoleSizePopup, AppTheme.fontSizes),
-                               (viewerSizePopup, Preferences.viewerFontSizes)] {
-            for size in Int(sizes.lowerBound)...Int(sizes.upperBound) {
-                popup.addItem(withTitle: "\(size) pt")
-                popup.lastItem?.tag = size
-            }
-        }
-
-        addRow(L("Aspetto:"), modePopup)
-        addRow(L("Tema:"), themePopup)
-        addRow(nil, themeButtons)
-        addRow(nil, editNote)
-        addRow(L("Anteprima:"), preview)
-        addRow(L("Colori del tema:"), explained(L("Il colore di ogni parte di Bifora, per l'aspetto chiaro e per quello scuro. ↺ torna al colore di macOS."),
-                                              columns(L("Parte"), width: 220), scrolling(colorsStack, height: 210)))
-        addRow(L("Colori dei nomi:"), explained(L("I file il cui nome corrisponde a un modello (come *.zip;*.7z) sono scritti nel suo colore; vale la prima regola che corrisponde."),
-                                              columns(L("Modelli"), width: 236), scrolling(rulesStack, height: 110), addRuleButton))
-        addRow(L("Pannelli:"), NSStackView(views: [panelFontPopup, panelSizePopup]))
-        addRow(L("Riga di comando:"), NSStackView(views: [consoleFontPopup, consoleSizePopup]))
-        addRow(L("Visualizzatore:"), NSStackView(views: [viewerFontPopup, viewerSizePopup]))
-        finishLayout(width: 620)
-        reload()
+    func listen() {
+        themeNote.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        themeNote.textColor = .secondaryLabelColor
+        themeNote.preferredMaxLayoutWidth = 420
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged(_:)), name: AppTheme.didChange, object: nil)
+        builtFor = editing.id
+        refresh(rebuild: true)
+    }
+
+    @objc private func themeChanged(_ notification: Notification) {
+        // Lists are made again only for another theme: a well being used
+        // must stay where it is.
+        let other = builtFor != editing.id
+        builtFor = editing.id
+        refresh(rebuild: other)
+    }
+
+    /// Fills the page; `rebuild` when the theme is another one.
+    func refresh(rebuild: Bool) {
+        let theme = editing
+        themeNote.stringValue = theme.isBuiltIn
+            ? L("Tema «%@», già pronto: cambiando un colore o una regola, Bifora ne fa una copia tua e la usa.", theme.name)
+            : L("Tema «%@», tuo: i cambiamenti restano qui.", theme.name)
+        preview.needsDisplay = true
     }
 
     /// A list with what it is for above it.
-    private func explained(_ text: String, _ views: NSView...) -> NSStackView {
+    func explained(_ text: String, _ views: NSView...) -> NSStackView {
         let stack = NSStackView(views: [note(text)] + views)
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -175,7 +153,7 @@ final class AppearanceSettingsViewController: SettingsSectionViewController {
     }
 
     /// The heads of a list: what each row is, then the two wells.
-    private func columns(_ first: String, width: CGFloat) -> NSStackView {
+    func columns(_ first: String, width: CGFloat) -> NSStackView {
         func head(_ text: String, _ width: CGFloat) -> NSTextField {
             let label = NSTextField(labelWithString: text)
             label.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
@@ -189,7 +167,10 @@ final class AppearanceSettingsViewController: SettingsSectionViewController {
         return row
     }
 
-    private func scrolling(_ stack: NSStackView, height: CGFloat) -> NSScrollView {
+    func scrolling(_ stack: NSStackView, height: CGFloat) -> NSScrollView {
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 4
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
         scroll.borderType = .bezelBorder
@@ -212,39 +193,82 @@ final class AppearanceSettingsViewController: SettingsSectionViewController {
         return scroll
     }
 
-    private func fillFonts(_ popup: NSPopUpButton, _ families: [String], system: String) {
-        popup.addItem(withTitle: system)
-        popup.menu?.addItem(.separator())
-        for family in families {
-            popup.addItem(withTitle: family)
-            popup.lastItem?.representedObject = family
+    /// The colour a well shows: the theme's, or what macOS uses there.
+    static func shown(_ role: ThemeRole, _ hex: String?, dark: Bool) -> NSColor {
+        if let hex, let color = AppTheme.color(hex) { return color }
+        var resolved = AppTheme.fallback(role)
+        NSAppearance(named: dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
+            resolved = AppTheme.fallback(role).usingColorSpace(.sRGB) ?? resolved
         }
+        return resolved
     }
 
-    @objc private func themeChanged(_ notification: Notification) {
-        preview.needsDisplay = true
+    func well(_ color: NSColor, action: Selector, tag: Int) -> NSColorWell {
+        let well = NSColorWell(style: .minimal)
+        well.color = color
+        well.supportsAlpha = true
+        well.target = self
+        well.action = action
+        well.tag = tag
+        well.widthAnchor.constraint(equalToConstant: 38).isActive = true
+        well.heightAnchor.constraint(equalToConstant: 20).isActive = true
+        return well
     }
 
-    // MARK: - Filling
+    func hex(of well: NSColorWell) -> String? {
+        guard let color = well.color.usingColorSpace(.sRGB) else { return nil }
+        return ThemeColor.hex(red: color.redComponent, green: color.greenComponent, blue: color.blueComponent, alpha: color.alphaComponent)
+    }
+}
 
-    private func reload() {
+// MARK: - Theme
+
+/// Light or dark, the theme in use and what can be done with themes.
+final class AppearanceThemePage: AppearancePage {
+    private let modePopup = NSPopUpButton()
+    private let themePopup = NSPopUpButton()
+    private let duplicateButton = NSButton()
+    private let renameButton = NSButton()
+    private let deleteButton = NSButton()
+    private let importButton = NSButton()
+    private let exportButton = NSButton()
+
+    override func loadView() {
+        for mode in AppTheme.Mode.allCases {
+            modePopup.addItem(withTitle: [.system: L("Come il sistema"), .light: L("Chiaro"), .dark: L("Scuro")][mode] ?? "")
+        }
+        modePopup.target = self
+        modePopup.action = #selector(modeChosen(_:))
+        themePopup.target = self
+        themePopup.action = #selector(themeChosen(_:))
+        for (button, title, action) in [
+            (duplicateButton, L("Duplica"), #selector(duplicateTheme(_:))),
+            (renameButton, L("Rinomina…"), #selector(renameTheme(_:))),
+            (deleteButton, L("Elimina…"), #selector(deleteTheme(_:))),
+            (importButton, L("Importa…"), #selector(importTheme(_:))),
+            (exportButton, L("Esporta…"), #selector(exportTheme(_:))),
+        ] {
+            button.title = title
+            button.bezelStyle = .rounded
+            button.controlSize = .small
+            button.target = self
+            button.action = action
+        }
+        let buttons = NSStackView(views: [duplicateButton, renameButton, deleteButton, importButton, exportButton])
+        buttons.spacing = 6
+        addRow(L("Aspetto:"), modePopup)
+        addRow(L("Tema:"), themePopup)
+        addRow(nil, buttons)
+        addRow(nil, themeNote)
+        addRow(L("Anteprima:"), makePreview(height: 190))
+        finishLayout(width: 620)
+        listen()
+    }
+
+    override func refresh(rebuild: Bool) {
+        super.refresh(rebuild: rebuild)
         let theme = AppTheme.shared
         modePopup.selectItem(at: AppTheme.Mode.allCases.firstIndex(of: theme.mode) ?? 0)
-        refreshThemeControls()
-        select(panelFontPopup, theme.panelFontFamily)
-        select(consoleFontPopup, theme.consoleFontFamily)
-        select(viewerFontPopup, theme.viewerFontFamily)
-        panelSizePopup.selectItem(withTag: Int(theme.panelFontSize))
-        consoleSizePopup.selectItem(withTag: Int(theme.consoleFontSize))
-        viewerSizePopup.selectItem(withTag: Int(Preferences.shared.viewerFontSize))
-        rebuildColors()
-        rebuildRules()
-        preview.needsDisplay = true
-    }
-
-    /// The list of themes and what can be done with the one in use.
-    private func refreshThemeControls() {
-        let theme = AppTheme.shared
         themePopup.removeAllItems()
         for (index, item) in theme.allThemes.enumerated() {
             if index == Theme.builtIn.count { themePopup.menu?.addItem(.separator()) }
@@ -254,43 +278,94 @@ final class AppearanceSettingsViewController: SettingsSectionViewController {
         if let item = themePopup.itemArray.first(where: { $0.representedObject as? String == theme.current.id }) {
             themePopup.select(item)
         }
-        let own = !theme.current.isBuiltIn
-        renameButton.isEnabled = own
-        deleteButton.isEnabled = own
-        editNote.stringValue = own
-            ? L("Un tema tuo: i cambiamenti restano qui.")
-            : L("Un tema già pronto: cambiando un colore o una regola, Bifora ne fa una copia tua e la usa.")
+        renameButton.isEnabled = !theme.current.isBuiltIn
+        deleteButton.isEnabled = !theme.current.isBuiltIn
     }
 
-    private func select(_ popup: NSPopUpButton, _ family: String?) {
-        if let family, let item = popup.itemArray.first(where: { $0.representedObject as? String == family }) {
-            popup.select(item)
-        } else {
-            popup.selectItem(at: 0)
+    @objc private func modeChosen(_ sender: NSPopUpButton) {
+        AppTheme.shared.mode = AppTheme.Mode.allCases[max(0, sender.indexOfSelectedItem)]
+    }
+
+    @objc private func themeChosen(_ sender: NSPopUpButton) {
+        guard let id = sender.selectedItem?.representedObject as? String else { return }
+        AppTheme.shared.select(id)
+    }
+
+    @objc private func duplicateTheme(_ sender: Any?) {
+        let copy = AppTheme.shared.duplicate(editing)
+        AppTheme.shared.select(copy.id)
+    }
+
+    @objc private func renameTheme(_ sender: Any?) {
+        var theme = editing
+        guard !theme.isBuiltIn,
+              let name = Prompt.text(title: L("Rinomina il tema"), message: L("Nuovo nome:"), defaultValue: theme.name, okTitle: L("Rinomina"))?
+                .trimmingCharacters(in: .whitespaces), !name.isEmpty else { return }
+        theme.name = ThemeLibrary.uniqueName(name, among: AppTheme.shared.allThemes.filter { $0.id != theme.id })
+        AppTheme.shared.save(theme)
+    }
+
+    @objc private func deleteTheme(_ sender: Any?) {
+        let theme = editing
+        guard !theme.isBuiltIn,
+              Prompt.confirm(title: L("Eliminare il tema «%@»?", theme.name), message: L("Bifora torna al tema Sistema."),
+                             okTitle: L("Elimina"), destructive: true, scriptable: true) else { return }
+        AppTheme.shared.delete(theme.id)
+    }
+
+    @objc private func importTheme(_ sender: Any?) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.message = L("Un tema di Bifora, esportato in un file JSON.")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let data = try? Data(contentsOf: url),
+              var theme = ThemeLibrary.importTheme(data, newID: UUID().uuidString) else {
+            Prompt.inform(title: L("Non è un tema"), message: L("«%@» non contiene un tema di Bifora.", url.lastPathComponent))
+            return
+        }
+        theme.name = ThemeLibrary.uniqueName(theme.name, among: AppTheme.shared.allThemes)
+        AppTheme.shared.save(theme)
+        AppTheme.shared.select(theme.id)
+    }
+
+    @objc private func exportTheme(_ sender: Any?) {
+        let theme = editing
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = theme.name + ".json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        do {
+            try encoder.encode(theme).write(to: url, options: .atomic)
+        } catch {
+            Prompt.error(error)
         }
     }
 
-    /// The colour a well shows: the theme's, or what macOS uses there.
-    private static func shown(_ role: ThemeRole, _ hex: String?, dark: Bool) -> NSColor {
-        if let hex, let color = AppTheme.color(hex) { return color }
-        var resolved = AppTheme.fallback(role)
-        NSAppearance(named: dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
-            resolved = AppTheme.fallback(role).usingColorSpace(.sRGB) ?? resolved
-        }
-        return resolved
+    #if DEBUG
+    func debugDuplicate() { duplicateTheme(nil) }
+    #endif
+}
+
+// MARK: - Colours
+
+/// The colour of each part of Bifora, light and dark.
+final class AppearanceColorsPage: AppearancePage {
+    private let colorsStack = NSStackView()
+
+    override func loadView() {
+        addRow(nil, themeNote)
+        addRow(L("Anteprima:"), makePreview(height: 150))
+        addRow(L("Colori:"), explained(L("Il colore di ogni parte di Bifora, per l'aspetto chiaro e per quello scuro. ↺ torna al colore di macOS."),
+                                       columns(L("Parte"), width: 220), scrolling(colorsStack, height: 260)))
+        finishLayout(width: 620)
+        listen()
     }
 
-    private func well(_ color: NSColor, enabled: Bool, action: Selector, tag: Int) -> NSColorWell {
-        let well = NSColorWell(style: .minimal)
-        well.color = color
-        well.isEnabled = enabled
-        well.supportsAlpha = true
-        well.target = self
-        well.action = action
-        well.tag = tag
-        well.widthAnchor.constraint(equalToConstant: 38).isActive = true
-        well.heightAnchor.constraint(equalToConstant: 20).isActive = true
-        return well
+    override func refresh(rebuild: Bool) {
+        super.refresh(rebuild: rebuild)
+        if rebuild { rebuildColors() }
     }
 
     private func rebuildColors() {
@@ -304,8 +379,8 @@ final class AppearanceSettingsViewController: SettingsSectionViewController {
                 let label = NSTextField(labelWithString: role.title)
                 label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
                 label.widthAnchor.constraint(equalToConstant: 220).isActive = true
-                let light = well(Self.shown(role, value?.light, dark: false), enabled: true, action: #selector(colorEdited(_:)), tag: index * 2)
-                let dark = well(Self.shown(role, value?.dark, dark: true), enabled: true, action: #selector(colorEdited(_:)), tag: index * 2 + 1)
+                let light = well(Self.shown(role, value?.light, dark: false), action: #selector(colorEdited(_:)), tag: index * 2)
+                let dark = well(Self.shown(role, value?.dark, dark: true), action: #selector(colorEdited(_:)), tag: index * 2 + 1)
                 let reset = NSButton(title: "↺", target: self, action: #selector(colorReset(_:)))
                 reset.bezelStyle = .inline
                 reset.tag = index
@@ -316,6 +391,63 @@ final class AppearanceSettingsViewController: SettingsSectionViewController {
                 colorsStack.addArrangedSubview(row)
             }
         }
+    }
+
+    @objc private func colorEdited(_ sender: NSColorWell) {
+        var theme = editable()
+        let role = ThemeRole.allCases[sender.tag / 2]
+        var color = theme.color(role) ?? ThemeColor(light: nil, dark: nil)
+        if sender.tag % 2 == 0 { color.light = hex(of: sender) } else { color.dark = hex(of: sender) }
+        theme.setColor(color, for: role)
+        AppTheme.shared.save(theme)
+    }
+
+    @objc private func colorReset(_ sender: NSButton) {
+        var theme = editable()
+        theme.setColor(nil, for: ThemeRole.allCases[sender.tag])
+        AppTheme.shared.save(theme)
+        rebuildColors()
+    }
+
+    #if DEBUG
+    /// Sets a colour as a well would: `text=#112233` (light), `text.dark=#445566`.
+    func debugSetColor(_ spec: String) {
+        let parts = spec.split(separator: "=").map(String.init)
+        guard parts.count == 2 else { return }
+        let key = parts[0].split(separator: ".").map(String.init)
+        guard let role = ThemeRole(rawValue: key[0]), let index = ThemeRole.allCases.firstIndex(of: role) else { return }
+        let well = NSColorWell()
+        well.color = AppTheme.color(parts[1]) ?? .black
+        well.tag = index * 2 + (key.count > 1 && key[1] == "dark" ? 1 : 0)
+        colorEdited(well)
+    }
+    #endif
+}
+
+// MARK: - Name colours
+
+/// Rules that give names a colour by their patterns.
+final class AppearanceNamesPage: AppearancePage {
+    private let rulesStack = NSStackView()
+    private let addRuleButton = NSButton()
+
+    override func loadView() {
+        addRuleButton.title = L("Aggiungi regola")
+        addRuleButton.bezelStyle = .rounded
+        addRuleButton.controlSize = .small
+        addRuleButton.target = self
+        addRuleButton.action = #selector(addRule(_:))
+        addRow(nil, themeNote)
+        addRow(L("Anteprima:"), makePreview(height: 150))
+        addRow(L("Regole:"), explained(L("I file il cui nome corrisponde a un modello (come *.zip;*.7z) sono scritti nel suo colore; vale la prima regola che corrisponde."),
+                                       columns(L("Modelli"), width: 236), scrolling(rulesStack, height: 180), addRuleButton))
+        finishLayout(width: 620)
+        listen()
+    }
+
+    override func refresh(rebuild: Bool) {
+        super.refresh(rebuild: rebuild)
+        if rebuild { rebuildRules() }
     }
 
     private func rebuildRules() {
@@ -335,8 +467,8 @@ final class AppearanceSettingsViewController: SettingsSectionViewController {
             field.action = #selector(patternsEdited(_:))
             field.widthAnchor.constraint(equalToConstant: 236).isActive = true
             field.toolTip = rule.patterns
-            let light = well(Self.shown(.text, rule.color.light, dark: false), enabled: true, action: #selector(ruleColorEdited(_:)), tag: index * 2)
-            let dark = well(Self.shown(.text, rule.color.dark, dark: true), enabled: true, action: #selector(ruleColorEdited(_:)), tag: index * 2 + 1)
+            let light = well(Self.shown(.text, rule.color.light, dark: false), action: #selector(ruleColorEdited(_:)), tag: index * 2)
+            let dark = well(Self.shown(.text, rule.color.dark, dark: true), action: #selector(ruleColorEdited(_:)), tag: index * 2 + 1)
             let remove = NSButton(title: "−", target: self, action: #selector(removeRule(_:)))
             remove.bezelStyle = .inline
             remove.tag = index
@@ -345,121 +477,6 @@ final class AppearanceSettingsViewController: SettingsSectionViewController {
             row.spacing = 8
             rulesStack.addArrangedSubview(row)
         }
-    }
-
-    // MARK: - Choosing
-
-    @objc private func modeChosen(_ sender: NSPopUpButton) {
-        AppTheme.shared.mode = AppTheme.Mode.allCases[max(0, sender.indexOfSelectedItem)]
-        preview.needsDisplay = true
-    }
-
-    @objc private func themeChosen(_ sender: NSPopUpButton) {
-        guard let id = sender.selectedItem?.representedObject as? String else { return }
-        AppTheme.shared.select(id)
-        reload()
-    }
-
-    @objc private func fontChosen(_ sender: NSPopUpButton) {
-        let theme = AppTheme.shared
-        switch sender {
-        case panelFontPopup: theme.panelFontFamily = sender.selectedItem?.representedObject as? String
-        case consoleFontPopup: theme.consoleFontFamily = sender.selectedItem?.representedObject as? String
-        case viewerFontPopup: theme.viewerFontFamily = sender.selectedItem?.representedObject as? String
-        case panelSizePopup: theme.panelFontSize = CGFloat(sender.selectedTag())
-        case viewerSizePopup: Preferences.shared.viewerFontSize = CGFloat(sender.selectedTag())
-        case consoleSizePopup: theme.consoleFontSize = CGFloat(sender.selectedTag())
-        default: break
-        }
-        preview.needsDisplay = true
-    }
-
-    // MARK: - Themes
-
-    @objc private func duplicateTheme(_ sender: Any?) {
-        let copy = AppTheme.shared.duplicate(editing)
-        AppTheme.shared.select(copy.id)
-        reload()
-    }
-
-    @objc private func renameTheme(_ sender: Any?) {
-        var theme = editing
-        guard !theme.isBuiltIn,
-              let name = Prompt.text(title: L("Rinomina il tema"), message: L("Nuovo nome:"), defaultValue: theme.name, okTitle: L("Rinomina"))?
-                .trimmingCharacters(in: .whitespaces), !name.isEmpty else { return }
-        theme.name = ThemeLibrary.uniqueName(name, among: AppTheme.shared.allThemes.filter { $0.id != theme.id })
-        AppTheme.shared.save(theme)
-        reload()
-    }
-
-    @objc private func deleteTheme(_ sender: Any?) {
-        let theme = editing
-        guard !theme.isBuiltIn,
-              Prompt.confirm(title: L("Eliminare il tema «%@»?", theme.name), message: L("Bifora torna al tema Sistema."),
-                             okTitle: L("Elimina"), destructive: true, scriptable: true) else { return }
-        AppTheme.shared.delete(theme.id)
-        reload()
-    }
-
-    @objc private func importTheme(_ sender: Any?) {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.json]
-        panel.message = L("Un tema di Bifora, esportato in un file JSON.")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        guard let data = try? Data(contentsOf: url),
-              var theme = ThemeLibrary.importTheme(data, newID: UUID().uuidString) else {
-            Prompt.inform(title: L("Non è un tema"), message: L("«%@» non contiene un tema di Bifora.", url.lastPathComponent))
-            return
-        }
-        theme.name = ThemeLibrary.uniqueName(theme.name, among: AppTheme.shared.allThemes)
-        AppTheme.shared.save(theme)
-        AppTheme.shared.select(theme.id)
-        reload()
-    }
-
-    @objc private func exportTheme(_ sender: Any?) {
-        let theme = editing
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = theme.name + ".json"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        do {
-            try encoder.encode(theme).write(to: url, options: .atomic)
-        } catch {
-            Prompt.error(error)
-        }
-    }
-
-    // MARK: - Colours
-
-    private func hex(of well: NSColorWell) -> String? {
-        guard let color = well.color.usingColorSpace(.sRGB) else { return nil }
-        return ThemeColor.hex(red: color.redComponent, green: color.greenComponent, blue: color.blueComponent, alpha: color.alphaComponent)
-    }
-
-    @objc private func colorEdited(_ sender: NSColorWell) {
-        var theme = editable()
-        let role = ThemeRole.allCases[sender.tag / 2]
-        var color = theme.color(role) ?? ThemeColor(light: nil, dark: nil)
-        if sender.tag % 2 == 0 { color.light = hex(of: sender) } else { color.dark = hex(of: sender) }
-        theme.setColor(color, for: role)
-        AppTheme.shared.save(theme)
-    }
-
-    @objc private func colorReset(_ sender: NSButton) {
-        var theme = editable()
-        theme.setColor(nil, for: ThemeRole.allCases[sender.tag])
-        AppTheme.shared.save(theme)
-        rebuildColors()
-    }
-
-    @objc private func addRule(_ sender: Any?) {
-        var theme = editable()
-        theme.files.append(FileColorRule(patterns: "*.md", color: Self.newRuleColor(on: theme)))
-        AppTheme.shared.save(theme)
-        rebuildRules()
     }
 
     /// A colour that reads well on the background of the theme: blue on a
@@ -471,6 +488,13 @@ final class AppearanceSettingsViewController: SettingsSectionViewController {
         }
         let background = theme.color(.panelBackground)
         return ThemeColor(light: pick(background?.light, dark: false), dark: pick(background?.dark, dark: true))
+    }
+
+    @objc private func addRule(_ sender: Any?) {
+        var theme = editable()
+        theme.files.append(FileColorRule(patterns: "*.md", color: Self.newRuleColor(on: theme)))
+        AppTheme.shared.save(theme)
+        rebuildRules()
     }
 
     @objc private func removeRule(_ sender: NSButton) {
@@ -504,29 +528,86 @@ final class AppearanceSettingsViewController: SettingsSectionViewController {
     }
 
     #if DEBUG
-    var debugText: String {
-        let theme = editing
-        return "theme \(theme.name) (\(theme.isBuiltIn ? "built-in" : "own")); mode \(AppTheme.shared.mode.rawValue); "
-            + "rules \(theme.files.map(\.patterns)); panel font \(panelFontPopup.titleOfSelectedItem ?? "-") \(panelSizePopup.titleOfSelectedItem ?? "-")"
-    }
-
-    func debugDuplicate() { duplicateTheme(nil) }
-
-    /// Sets a colour of the theme as a well would: `text=#112233` (light),
-    /// `text.dark=#445566`.
-    func debugSetColor(_ spec: String) {
-        let parts = spec.split(separator: "=").map(String.init)
-        guard parts.count == 2 else { return }
-        let key = parts[0].split(separator: ".").map(String.init)
-        guard let role = ThemeRole(rawValue: key[0]), let index = ThemeRole.allCases.firstIndex(of: role) else { return }
-        let well = NSColorWell()
-        well.color = AppTheme.color(parts[1]) ?? .black
-        well.tag = index * 2 + (key.count > 1 && key[1] == "dark" ? 1 : 0)
-        colorEdited(well)
-    }
-
     func debugAddRule() { addRule(nil) }
     #endif
+}
+
+// MARK: - Fonts
+
+/// The fonts of the panels, of the command line and of the viewer.
+final class AppearanceFontsPage: AppearancePage {
+    private let panelFontPopup = NSPopUpButton()
+    private let panelSizePopup = NSPopUpButton()
+    private let consoleFontPopup = NSPopUpButton()
+    private let consoleSizePopup = NSPopUpButton()
+    private let viewerFontPopup = NSPopUpButton()
+    private let viewerSizePopup = NSPopUpButton()
+
+    override func loadView() {
+        for popup in [panelFontPopup, panelSizePopup, consoleFontPopup, consoleSizePopup, viewerFontPopup, viewerSizePopup] {
+            popup.target = self
+            popup.action = #selector(fontChosen(_:))
+        }
+        fill(panelFontPopup, AppTheme.families, system: L("Font di sistema"))
+        fill(consoleFontPopup, AppTheme.fixedWidthFamilies, system: L("Font di sistema a larghezza fissa"))
+        fill(viewerFontPopup, AppTheme.fixedWidthFamilies, system: L("Font di sistema a larghezza fissa"))
+        for (popup, sizes) in [(panelSizePopup, AppTheme.fontSizes), (consoleSizePopup, AppTheme.fontSizes),
+                               (viewerSizePopup, Preferences.viewerFontSizes)] {
+            for size in Int(sizes.lowerBound)...Int(sizes.upperBound) {
+                popup.addItem(withTitle: "\(size) pt")
+                popup.lastItem?.tag = size
+            }
+        }
+        addRow(L("Pannelli:"), NSStackView(views: [panelFontPopup, panelSizePopup]))
+        addRow(L("Riga di comando:"), NSStackView(views: [consoleFontPopup, consoleSizePopup]))
+        addRow(L("Visualizzatore:"), NSStackView(views: [viewerFontPopup, viewerSizePopup]))
+        addRow(nil, note(L("Le righe dei pannelli crescono e calano con il loro font. Nel visualizzatore la dimensione si cambia anche con ⌘+ e ⌘−.")))
+        addRow(L("Anteprima:"), makePreview(height: 190))
+        finishLayout(width: 620)
+        listen()
+    }
+
+    private func fill(_ popup: NSPopUpButton, _ families: [String], system: String) {
+        popup.addItem(withTitle: system)
+        popup.menu?.addItem(.separator())
+        for family in families {
+            popup.addItem(withTitle: family)
+            popup.lastItem?.representedObject = family
+        }
+    }
+
+    private func select(_ popup: NSPopUpButton, _ family: String?) {
+        if let family, let item = popup.itemArray.first(where: { $0.representedObject as? String == family }) {
+            popup.select(item)
+        } else {
+            popup.selectItem(at: 0)
+        }
+    }
+
+    override func refresh(rebuild: Bool) {
+        super.refresh(rebuild: rebuild)
+        let theme = AppTheme.shared
+        select(panelFontPopup, theme.panelFontFamily)
+        select(consoleFontPopup, theme.consoleFontFamily)
+        select(viewerFontPopup, theme.viewerFontFamily)
+        panelSizePopup.selectItem(withTag: Int(theme.panelFontSize))
+        consoleSizePopup.selectItem(withTag: Int(theme.consoleFontSize))
+        viewerSizePopup.selectItem(withTag: Int(Preferences.shared.viewerFontSize))
+    }
+
+    @objc private func fontChosen(_ sender: NSPopUpButton) {
+        let theme = AppTheme.shared
+        switch sender {
+        case panelFontPopup: theme.panelFontFamily = sender.selectedItem?.representedObject as? String
+        case consoleFontPopup: theme.consoleFontFamily = sender.selectedItem?.representedObject as? String
+        case viewerFontPopup: theme.viewerFontFamily = sender.selectedItem?.representedObject as? String
+        case panelSizePopup: theme.panelFontSize = CGFloat(sender.selectedTag())
+        case consoleSizePopup: theme.consoleFontSize = CGFloat(sender.selectedTag())
+        case viewerSizePopup: Preferences.shared.viewerFontSize = CGFloat(sender.selectedTag())
+        default: break
+        }
+        preview.needsDisplay = true
+    }
 }
 
 private extension Array {
