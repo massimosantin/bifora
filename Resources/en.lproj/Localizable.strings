@@ -1196,3 +1196,9 @@
 "↩ vai  ·  ⌘↩ editor  ·  ⌥↩ visualizzatore" = "↩ go  ·  ⌘↩ editor  ·  ⌥↩ viewer";
 "⌃⌘A lo avvia nel terminale scelto nella sezione Terminale." = "⌃⌘A launches it in the terminal chosen in the Terminal section.";
 "⌥⇧⌘C: i file segnati con il loro percorso, per una chat con un modello linguistico." = "⌥⇧⌘C: the marked files with their paths, for a chat with a language model.";
+"Il server non offre SFTP." = "The server does not offer SFTP.";
+"Senza SFTP, con la shell" = "No SFTP, through the shell";
+"Impossibile scrivere «%@»." = "Cannot write “%@”.";
+"«%@» ha un a capo nel nome: senza SFTP non si può copiare." = "“%@” has a line break in its name: without SFTP it cannot be copied.";
+"Impossibile leggere «%@»." = "Cannot read “%@”.";
+"«%@» non c'è più." = "“%@” is no longer there.";

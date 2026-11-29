@@ -222,8 +222,12 @@ public enum SFTPError: Error, Equatable, LocalizedError {
 /// Talks to one server with the `ssh` and `sftp` of macOS. A master
 /// connection is opened once (asking for a password through `SSH_ASKPASS`
 /// when the server wants one) and every command after it goes through it,
-/// fast and without asking again.
+/// fast and without asking again. A server that offers no SFTP, only a
+/// shell, is worked with through the commands of its shell instead.
 public final class SFTPConnection: @unchecked Sendable {
+    /// How the files are reached once connected.
+    public enum Transport: Sendable { case sftp, shell }
+
     public let server: RemoteLocation
     /// More options for ssh and sftp (the tests give their own key).
     public var extraOptions: [String] = []
@@ -232,12 +236,19 @@ public final class SFTPConnection: @unchecked Sendable {
     /// Seconds a command may run.
     public var timeout: TimeInterval = 600
 
-    private let lock = NSLock()
+    let lock = NSLock()
     private var running: Process?
     private var cancelled = false
+    private var knownTransport: Transport?
 
     public init(server: RemoteLocation) {
         self.server = server.server
+    }
+
+    /// SFTP or the shell; nil until the server has been asked.
+    public internal(set) var transport: Transport? {
+        get { lock.withLock { knownTransport } }
+        set { lock.withLock { knownTransport = newValue } }
     }
 
     /// Where the sockets of the master connections are: short, as a socket
@@ -268,6 +279,12 @@ public final class SFTPConnection: @unchecked Sendable {
         ["-b", "-", "-o", "ControlMaster=no"] + controlOptions + extraOptions + portOption.sftp + ["--", server.destination]
     }
 
+    /// The arguments of an ssh that runs `command` on the server through
+    /// the master connection.
+    func shellArguments(_ command: String) -> [String] {
+        ["-o", "ControlMaster=no", "-T"] + controlOptions + extraOptions + portOption.ssh + ["--", server.destination, command]
+    }
+
     /// Whether a master connection to the server is open.
     public func isConnected() -> Bool {
         let result = try? run("/usr/bin/ssh", ["-O", "check"] + controlOptions + extraOptions + portOption.ssh
@@ -278,9 +295,22 @@ public final class SFTPConnection: @unchecked Sendable {
     /// Opens the master connection, unless it is open already. The
     /// password, if the server wants one, is asked through `environment`.
     public func connect() throws {
-        guard !isConnected() else { return }
-        let result = try run("/usr/bin/ssh", masterArguments(), timeout: 120)
-        guard result.status == 0 else { throw SFTPError.failed(Self.reason(result.errors)) }
+        if !isConnected() {
+            let result = try run("/usr/bin/ssh", masterArguments(), timeout: 120)
+            guard result.status == 0 else { throw SFTPError.failed(Self.reason(result.errors)) }
+        }
+        if transport == nil { transport = try probeTransport() }
+    }
+
+    /// SFTP when the server has it, else its shell when that answers.
+    /// Through the master connection a refused SFTP only closes, with no
+    /// reason given: the shell is then asked to tell itself.
+    private func probeTransport() throws -> Transport {
+        let result = try run("/usr/bin/sftp", sftpArguments(), input: Data("pwd\n".utf8), timeout: 60)
+        if result.status == 0 { return .sftp }
+        let shell = try run("/usr/bin/ssh", shellArguments(ShellScript.probeCommand), timeout: 60)
+        if shell.status == 0, shell.output.contains(ShellScript.probeAnswer) { return .shell }
+        throw SFTPError.failed(Self.reason(result.errors))
     }
 
     /// Closes the master connection.
@@ -294,6 +324,7 @@ public final class SFTPConnection: @unchecked Sendable {
     @discardableResult
     public func run(_ commands: [String]) throws -> String {
         try connect()
+        if transport == .shell { throw SFTPError.failed(L("Il server non offre SFTP.")) }
         let input = Data((commands.joined(separator: "\n") + "\n").utf8)
         let result = try run("/usr/bin/sftp", sftpArguments(), input: input, timeout: timeout)
         guard result.status == 0 else { throw SFTPError.failed(Self.reason(result.errors)) }
@@ -304,6 +335,7 @@ public final class SFTPConnection: @unchecked Sendable {
     /// each one as sftp starts it: what a progress bar needs.
     public func run(_ commands: [String], onCommand: @escaping (Int) -> Void) throws {
         try connect()
+        if transport == .shell { throw SFTPError.failed(L("Il server non offre SFTP.")) }
         let input = Data((commands.joined(separator: "\n") + "\n").utf8)
         var index = -1
         let result = try run("/usr/bin/sftp", sftpArguments(), input: input, timeout: timeout) { line in
@@ -315,12 +347,20 @@ public final class SFTPConnection: @unchecked Sendable {
     }
 
     public func list(_ path: String) throws -> [RemoteEntry] {
-        SFTPListing.parse(try run([SFTPCommand.list(path)]))
+        if try usesShell() { return try shellList(path) }
+        return SFTPListing.parse(try run([SFTPCommand.list(path)]))
     }
 
     /// The home folder of the user on the server.
     public func home() throws -> String {
-        SFTPListing.workingDirectory(try run(["pwd"])) ?? "/"
+        if try usesShell() { return try shellHome() }
+        return SFTPListing.workingDirectory(try run(["pwd"])) ?? "/"
+    }
+
+    /// Connected, and through the shell.
+    func usesShell() throws -> Bool {
+        try connect()
+        return transport == .shell
     }
 
     /// Stops the command running.
@@ -344,8 +384,13 @@ public final class SFTPConnection: @unchecked Sendable {
         let errors: String
     }
 
-    private func run(
-        _ tool: String, _ arguments: [String], input: Data? = nil, timeout: TimeInterval, onLine: ((String) -> Void)? = nil
+    /// Runs `tool`. What it is given comes from `input`, or is written by
+    /// `feed` (on a thread of its own, which closes the handle after);
+    /// what it writes goes to `onLine` a line at a time, to `onData` as it
+    /// comes (and is not kept), or into the result.
+    func run(
+        _ tool: String, _ arguments: [String], input: Data? = nil, feed writer: ((FileHandle) -> Void)? = nil,
+        timeout: TimeInterval, onLine: ((String) -> Void)? = nil, onData: ((Data) -> Void)? = nil
     ) throws -> Result {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: tool)
@@ -355,7 +400,7 @@ public final class SFTPConnection: @unchecked Sendable {
         environment["LC_ALL"] = "C"
         for (key, value) in self.environment { environment[key] = value }
         process.environment = environment
-        let feed = input.map { _ in Pipe() }
+        let feed = input != nil || writer != nil ? Pipe() : nil
         process.standardInput = feed ?? FileHandle.nullDevice
         // ssh -f leaves a child in the background that keeps whatever it was
         // given open: its messages go to a file, read once it has returned.
@@ -377,9 +422,10 @@ public final class SFTPConnection: @unchecked Sendable {
             try process.run()
             running = process
         }
-        if let feed, let input {
+        if let feed {
             DispatchQueue.global(qos: .userInitiated).async {
-                try? feed.fileHandleForWriting.write(contentsOf: input)
+                if let input { try? feed.fileHandleForWriting.write(contentsOf: input) }
+                writer?(feed.fileHandleForWriting)
                 try? feed.fileHandleForWriting.close()
             }
         }
@@ -400,7 +446,13 @@ public final class SFTPConnection: @unchecked Sendable {
                 errorData = errors.fileHandleForReading.readDataToEndOfFile()
                 reader.leave()
             }
-            if let onLine {
+            if let onData {
+                while true {
+                    let chunk = output.fileHandleForReading.availableData
+                    if chunk.isEmpty { break }
+                    onData(chunk)
+                }
+            } else if let onLine {
                 // Line by line as sftp writes them: each command it starts
                 // is echoed first.
                 var pending = Data()
@@ -431,6 +483,7 @@ public final class SFTPConnection: @unchecked Sendable {
 extension SFTPConnection {
     /// Deletes files, and folders with everything inside them.
     public func remove(_ items: [(path: String, isDirectory: Bool)], onItem: (String) -> Void = { _ in }) throws {
+        if try usesShell() { return try shellRemove(items, onItem: onItem) }
         var commands: [String] = []
         func collect(_ path: String, isDirectory: Bool) throws {
             if isDirectory {
@@ -452,6 +505,7 @@ extension SFTPConnection {
     /// Copies files and folders of the server into a local folder, each
     /// under its own name; folders with everything inside them.
     public func download(_ paths: [String], to directory: URL, onItem: (String) -> Void = { _ in }) throws {
+        if try usesShell() { return try shellDownload(paths, to: directory, onItem: onItem) }
         for path in paths {
             let name = (path as NSString).lastPathComponent
             onItem(name)
@@ -461,6 +515,13 @@ extension SFTPConnection {
 
     /// Copies local files and folders into a folder of the server.
     public func upload(_ urls: [URL], to directory: String, onItem: (String) -> Void = { _ in }) throws {
+        if try usesShell() {
+            for url in urls {
+                onItem(url.lastPathComponent)
+                try perform(SFTPTransfer.uploadSteps([url], into: directory)) { _, _ in }
+            }
+            return
+        }
         for url in urls {
             onItem(url.lastPathComponent)
             let target = directory.hasSuffix("/") ? directory + url.lastPathComponent : directory + "/" + url.lastPathComponent
@@ -494,6 +555,7 @@ extension SFTPConnection {
     /// of sftp lists every folder of a level. Folders that cannot be read
     /// are left out.
     public func tree(_ root: String) throws -> [RemoteTreeEntry] {
+        if try usesShell() { return try shellTree(root) }
         var entries: [RemoteTreeEntry] = []
         var level = [(path: root, relative: "")]
         while !level.isEmpty {
@@ -699,6 +761,7 @@ extension SFTPConnection {
     /// Runs the steps that copy (folders on this Mac are made first),
     /// telling which one has started and how far the bytes have got.
     public func perform(_ steps: [TransferStep], onProgress: @escaping (TransferStep, Double) -> Void) throws {
+        if try usesShell() { return try shellPerform(steps, onProgress: onProgress) }
         for step in steps where step.kind == .makeLocalFolder {
             try FileManager.default.createDirectory(atPath: step.target, withIntermediateDirectories: true)
         }

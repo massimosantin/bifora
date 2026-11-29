@@ -101,7 +101,10 @@ from, and the measure of the two lights.
   already is asked about before anything is copied (overwrite, skip, or the
   same for all). F4 opens a file of the server in your editor and sends
   each save back to the server. F3 views, Return opens, F7 makes a folder,
-  Shift+F6 renames, F8 deletes.
+  Shift+F6 renames, F8 deletes. A server that offers `ssh` but no SFTP
+  (a router, a NAS, a device with Dropbear or BusyBox) is worked with
+  through its shell instead — `ls`, `cat`, `mkdir`, `mv`, `rm` over the
+  same connection — with nothing to install and the same keys.
 - **Docker containers.** A panel can show the files of a running container
   of Docker or Podman, `docker://container/folder` (Go → Open Docker
   Container, or the Containers section of the locations dropdown, which

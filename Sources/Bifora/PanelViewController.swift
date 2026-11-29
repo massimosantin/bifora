@@ -1825,6 +1825,10 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         if let free = values?.volumeAvailableCapacityForImportantUsage {
             text += "  ·  " + L("%@ liberi", Format.roundedBytes(free))
         }
+        // A server with no SFTP, worked with through its shell.
+        if let remote, let note = RemoteSessions.shared.connection(for: remote).note {
+            text += "  ·  " + note
+        }
         if !quickFilter.isEmpty {
             let hidden = allItems.filter { !$0.isParentEntry }.count - entries.count
             text = L("Filtro «%@»: %d nascosti", quickFilter, hidden) + "  ·  " + text

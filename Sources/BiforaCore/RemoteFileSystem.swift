@@ -28,9 +28,14 @@ public protocol RemoteFileSystem: AnyObject, Sendable {
     func cancel()
     /// A new connection like this one, for a job of its own.
     func sibling() -> RemoteFileSystem
+    /// What the panel should say about how the files are reached, if
+    /// anything.
+    var note: String? { get }
 }
 
 extension RemoteFileSystem {
+    public var note: String? { nil }
+
     /// What is in `folder` under each of `names`, and under those that are
     /// folders all they hold, by path: the places a copy into `folder` may
     /// find taken.
@@ -50,15 +55,21 @@ extension RemoteFileSystem {
 
 extension SFTPConnection: RemoteFileSystem {
     public func removeSources(of steps: [TransferStep]) throws {
+        if try usesShell() { return try shellRemoveSources(of: steps) }
         let commands = SFTPTransfer.removalCommands(for: steps)
         if !commands.isEmpty { try run(commands) }
     }
 
     public func makeDirectory(_ path: String) throws {
+        if try usesShell() {
+            try shell(ShellScript.makeDirectory(path))
+            return
+        }
         try run([SFTPCommand.makeDirectory(path)])
     }
 
     public func rename(_ moves: [(from: String, to: String)]) throws {
+        if try usesShell() { return try shellRename(moves) }
         if !moves.isEmpty { try run(moves.map { SFTPCommand.rename($0.from, $0.to) }) }
     }
 
@@ -66,6 +77,12 @@ extension SFTPConnection: RemoteFileSystem {
         let connection = SFTPConnection(server: server)
         connection.extraOptions = extraOptions
         connection.environment = environment
+        connection.transport = transport
         return connection
+    }
+
+    /// Said in the panel when the server has no SFTP.
+    public var note: String? {
+        transport == .shell ? L("Senza SFTP, con la shell") : nil
     }
 }

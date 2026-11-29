@@ -859,6 +859,12 @@ Copies and moves go file by file: the progress names each file, and before anyth
 
 Commands that need files on this Mac, such as packing, checksums, git or Search in Files, are dimmed while the active panel is on a server.
 
+### Servers with no SFTP
+
+Some servers let you in with `ssh` but offer no SFTP: routers, NAS boxes and small devices with Dropbear or BusyBox, or servers where it has been turned off. Bifora notices it on connecting and works on them through their shell instead, with the same address, the same keys and nothing to install. The status line of the panel then says **No SFTP, through the shell**.
+
+Everything above works the same way: the panel is listed with `ls`, files travel through `cat` over the ssh connection, with their permissions and date, and new folders, renames and deletions use `mkdir`, `mv` and `rm`. The server needs a POSIX `sh` (whatever the login shell of the user is) and those commands, which even BusyBox has. Dates are exact to the minute for recent files and to the day for older ones, as `ls` writes them, and a name with a line break in it cannot be copied.
+
 ### Docker and Podman containers
 
 Go → **Open Docker Container…** lists the containers running and asks for a folder (empty: the working folder of the container); the **Containers** section of the Locations dropdown lists them too, with their image. The panel then shows `docker://container/folder`, and works as on an SFTP server: the same keys, copies and moves file by file in both directions with the same questions, F4 with each save sent back into the container, F8 after a question (a container has no Trash).

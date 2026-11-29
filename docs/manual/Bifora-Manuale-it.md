@@ -863,6 +863,12 @@ Copie e spostamenti vanno file per file: l'avanzamento nomina ogni file e, prima
 
 I comandi che hanno bisogno di file su questo Mac, come comprimere, i checksum, git o Cerca nel testo, sono disattivati mentre il pannello attivo è su un server.
 
+### Server senza SFTP
+
+Alcuni server lasciano entrare con `ssh` ma non offrono SFTP: router, NAS e piccoli dispositivi con Dropbear o BusyBox, o server dove è stato disattivato. Bifora se ne accorge collegandosi e ci lavora invece attraverso la loro shell, con lo stesso indirizzo, le stesse chiavi e niente da installare. La riga di stato del pannello dice allora **Senza SFTP, con la shell**.
+
+Tutto ciò che è descritto sopra funziona allo stesso modo: il pannello si elenca con `ls`, i file viaggiano con `cat` sul collegamento ssh, con i loro permessi e la loro data, e nuove cartelle, rinomine ed eliminazioni usano `mkdir`, `mv` e `rm`. Il server ha bisogno di una `sh` POSIX (qualunque sia la shell di login dell'utente) e di quei comandi, che ha anche BusyBox. Le date sono esatte al minuto per i file recenti e al giorno per quelli più vecchi, come le scrive `ls`, e un nome con un a capo non si può copiare.
+
 ### Contenitori Docker e Podman
 
 Vai → **Apri un contenitore Docker…** elenca i contenitori in esecuzione e chiede una cartella (vuota: la cartella di lavoro del contenitore); anche la sezione **Contenitori** del menu dei luoghi li elenca, con la loro immagine. Il pannello mostra allora `docker://contenitore/cartella` e funziona come su un server SFTP: stessi tasti, copie e spostamenti file per file nei due sensi con le stesse domande, F4 con ogni salvataggio rimandato nel contenitore, F8 dopo una domanda (un contenitore non ha il Cestino).

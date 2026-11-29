@@ -71,7 +71,8 @@ final class TestServer {
     let user = NSUserName()
     private let pidFile: URL
 
-    init?() throws {
+    /// `sftp` false: a server that offers only its shell.
+    init?(sftp: Bool = true) throws {
         box = try Sandbox()
         let root = box.root
         func run(_ tool: String, _ arguments: [String]) -> Int32 {
@@ -102,7 +103,7 @@ final class TestServer {
         KbdInteractiveAuthentication no
         UsePAM no
         StrictModes no
-        Subsystem sftp internal-sftp
+        \(sftp ? "Subsystem sftp internal-sftp" : "")
 
         """
         try config.write(to: root.appendingPathComponent("sshd_config"), atomically: true, encoding: .utf8)
