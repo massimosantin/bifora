@@ -48,7 +48,7 @@ public enum ArchiveError: LocalizedError, Equatable {
         case .cancelled:
             return L("Operazione annullata.")
         case .readOnly:
-            return L("Questo archivio si può solo leggere. Bifora cambia il contenuto degli archivi .zip, .tar, .tar.gz, .tar.bz2, .tar.xz e .7z, ma non rinomina né crea cartelle al loro interno, e non cambia un archivio contenuto in un altro. Per farlo estrailo, modificalo e comprimilo di nuovo.")
+            return L("Questo archivio si può solo leggere. Bifora cambia il contenuto degli archivi .zip, .tar, .tar.gz, .tar.bz2, .tar.xz e .7z, ma non rinomina né crea cartelle al loro interno, e non cambia un archivio contenuto in un altro o preso da un server. Per farlo estrailo, modificalo e comprimilo di nuovo.")
         case .unsupportedFormat(let name):
             return L("«%@»: formato non supportato. Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z.", name)
         case .needsPassphrase:

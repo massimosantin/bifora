@@ -104,6 +104,10 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     private var historyHead: String?
     /// The commit opened from a history, to go back to it with "..".
     private var openedCommit: (archive: URL, request: GitHistoryRequest, row: String)?
+    /// Set while the panel shows the copy of an archive taken from a
+    /// server: ".." at its top goes back to the server's folder, and the
+    /// copy is removed as soon as the panel is out of it.
+    private var openedArchiveCopy: (copy: URL, origin: URL, name: String)?
     private static let gitColumn = NSUserInterfaceItemIdentifier("git")
     private var backStack: [URL] = []
     private var forwardStack: [URL] = []
@@ -485,9 +489,10 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         trackGit(readAgain: false)
         table.reloadData()
         restoreCursor(name: name, fallbackRow: 0)
-        header.path = (target.path as NSString).abbreviatingWithTildeInPath
+        header.path = shownPath(of: target)
         updateFooter()
         watcher = DirectoryWatcher(url: target) { [weak self] in self?.refresh() }
+        forgetArchiveCopyIfLeft()
         delegate?.panelDidNavigate(self)
         delegate?.panelCursorDidChange(self)
         return true
@@ -993,11 +998,57 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         restoreCursor(name: cursorName, fallbackRow: sameFolder ? row : 0)
         header.path = location.url.absoluteString.removingPercentEncoding ?? location.url.absoluteString
         updateFooter()
+        forgetArchiveCopyIfLeft()
         delegate?.panelDidNavigate(self)
         delegate?.panelCursorDidChange(self)
     }
 
+    /// Enters `copy`, an archive taken from the server folder `origin`
+    /// where it is called `name`.
+    func enterArchiveCopy(_ copy: URL, from origin: URL, name: String) {
+        openedArchiveCopy = (copy.standardizedFileURL, origin, name)
+        if !navigate(to: copy) {
+            openedArchiveCopy = nil
+            try? FileManager.default.removeItem(at: copy.deletingLastPathComponent())
+        }
+    }
+
+    /// The path in the header: inside the copy of a server's archive, the
+    /// address of the archive on the server rather than the copy's.
+    private func shownPath(of target: URL) -> String {
+        if let opened = openedArchiveCopy {
+            let copy = opened.copy.path
+            if target.path == copy || target.path.hasPrefix(copy + "/") {
+                let server = opened.origin.appendingPathComponent(opened.name).absoluteString
+                return (server.removingPercentEncoding ?? server) + String(target.path.dropFirst(copy.count))
+            }
+        }
+        return (target.path as NSString).abbreviatingWithTildeInPath
+    }
+
+    /// Removes the copy of a server's archive once the panel is out of it,
+    /// with the places in the history that lead into it.
+    private func forgetArchiveCopyIfLeft() {
+        guard let opened = openedArchiveCopy, archive?.archive.path != opened.copy.path else { return }
+        openedArchiveCopy = nil
+        // The copy is alone in a folder of its own.
+        try? FileManager.default.removeItem(at: opened.copy.deletingLastPathComponent())
+        let inside = opened.copy.path
+        func leadsInside(_ url: URL) -> Bool {
+            let path = url.standardizedFileURL.path
+            return url.isFileURL && (path == inside || path.hasPrefix(inside + "/"))
+        }
+        backStack.removeAll(where: leadsInside)
+        forwardStack.removeAll(where: leadsInside)
+    }
+
     func goParent() {
+        if let opened = openedArchiveCopy, let archive, archive.innerPath.isEmpty,
+           archive.archive.path == opened.copy.path {
+            // Out of the copy, back to the server's folder it came from.
+            navigate(to: opened.origin, cursorOn: opened.name)
+            return
+        }
         if let opened = openedCommit, let archive, archive.innerPath.isEmpty,
            archive.archive.path == opened.archive.path {
             // Out of a commit, back to the history it was opened from.
@@ -1045,6 +1096,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         } else if remote != nil {
             if item.isDirectory {
                 navigate(to: item.url)
+            } else if Archive.isArchiveName(item.name) {
+                send(#selector(MainWindowController.enterRemoteArchive(_:)))
             } else if item.isSymlink, let location = RemoteLocation(url: item.url) {
                 // A link may lead to a folder: tried as one, else opened.
                 navigateRemote(location, presentErrors: false) { [weak self] in

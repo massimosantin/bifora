@@ -66,8 +66,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private var operations: [OperationProgress] = []
     /// Waits for the last operation to end, when quitting.
     private var whenOperationsEnd: (() -> Void)?
-    /// Files taken out of archives to be opened or previewed; removed at quit.
-    private let archiveCache = FileManager.default.temporaryDirectory
+    /// Files taken out of archives to be opened or previewed, and archives
+    /// copied from a server to be entered; removed at quit.
+    let archiveCache = FileManager.default.temporaryDirectory
         .appendingPathComponent("Bifora-archivi-\(ProcessInfo.processInfo.processIdentifier)")
     private var previewExtractions = Set<String>()
 
@@ -2388,6 +2389,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     func debugGit() -> String { active.debugGit() }
     func debugRows() -> String { active.debugRows() }
     var debugFooter: String { active.debugFooter }
+    func debugEnterArchiveCopy(_ copy: URL, from origin: URL, name: String) {
+        active.enterArchiveCopy(copy, from: origin, name: name)
+    }
     func debugSetCursor(onRowNamed name: String) -> Bool {
         guard let row = active.items.firstIndex(where: { $0.name == name || $0.name.hasPrefix(name + " ") }) else { return false }
         active.setCursor(row)

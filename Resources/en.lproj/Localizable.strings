@@ -800,7 +800,7 @@
 "Quelli nuovi prendono il posto di quelli nell'archivio." = "The new ones take the place of those in the archive.";
 "Questa copia di Bifora non si aggiorna da sola: è stata compilata senza l'indirizzo dell'elenco delle versioni." = "This copy of Bifora does not update itself: it was built without the address of the list of versions.";
 "questo aiuto" = "this help";
-"Questo archivio si può solo leggere. Bifora cambia il contenuto degli archivi .zip, .tar, .tar.gz, .tar.bz2, .tar.xz e .7z, ma non rinomina né crea cartelle al loro interno, e non cambia un archivio contenuto in un altro. Per farlo estrailo, modificalo e comprimilo di nuovo." = "This archive can only be read. Bifora changes what .zip, .tar, .tar.gz, .tar.bz2, .tar.xz and .7z archives hold, but does not rename or create folders inside them, and does not change an archive found in another one. To do that, unpack it, edit it and pack it again.";
+"Questo archivio si può solo leggere. Bifora cambia il contenuto degli archivi .zip, .tar, .tar.gz, .tar.bz2, .tar.xz e .7z, ma non rinomina né crea cartelle al loro interno, e non cambia un archivio contenuto in un altro o preso da un server. Per farlo estrailo, modificalo e comprimilo di nuovo." = "This archive can only be read. Bifora changes what .zip, .tar, .tar.gz, .tar.bz2, .tar.xz and .7z archives hold, but does not rename or create folders inside them, and does not change an archive found in another one or taken from a server. To do that, unpack it, edit it and pack it again.";
 "Quota" = "Share";
 "Radice del disco" = "Disk Root";
 "Regole:" = "Rules:";

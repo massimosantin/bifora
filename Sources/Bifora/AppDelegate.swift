@@ -177,6 +177,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// of the active panel and `gitStatus=off` turns it off as the settings
     /// do, `rows:` prints header, rows and status line of the active panel
     /// and `cursor:name` puts its cursor on a row,
+    /// `archiveCopy:/copy.zip|origin|name` enters a copy of an archive as
+    /// one taken from a server is entered,
     /// `menu:Git` prints the items of a menu and which are available,
     /// `mark:a.txt|src` marks those rows, `gitDiffText:` prints what the
     /// differences window shows (the window is also saved as `…-diff.png`),
@@ -488,6 +490,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let name = String(action.dropFirst(7))
                 if mainWindowController?.debugSetCursor(onRowNamed: name) != true {
                     FileHandle.standardError.write(Data("Riga assente: \(name)\n".utf8))
+                }
+            } else if action.hasPrefix("archiveCopy:") {
+                // archiveCopy:/copy.zip|origin|name enters a copy of an
+                // archive as one taken from a server is entered.
+                let fields = action.dropFirst(12).components(separatedBy: "|")
+                if fields.count == 3, let origin = URL(string: fields[1]) {
+                    mainWindowController?.debugEnterArchiveCopy(URL(fileURLWithPath: fields[0]), from: origin, name: fields[2])
                 }
             } else if action == "rows:" {
                 // Prints header, rows and status line of the active panel.

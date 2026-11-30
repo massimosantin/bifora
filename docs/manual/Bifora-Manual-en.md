@@ -910,6 +910,7 @@ Bifora uses the `ssh` and `sftp` of macOS, so your keys, `ssh-agent` and `~/.ssh
 | Key | On a server |
 | --- | --- |
 | F3, Return | Copy the file to this Mac and show it in the viewer, or open it in its application |
+| Return on an archive | Copy the archive to this Mac and enter it like a folder; `..` at its top goes back to the server's folder, and the copy is deleted. The copy can only be read: extracting works, changing it does not, since that would not change the archive on the server |
 | F4 | Edit it: see below |
 | F5 / F6 | Copy / move between the server and this Mac, or between two servers |
 | Shift+F6 | Rename |

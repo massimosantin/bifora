@@ -394,6 +394,7 @@ Unless stated, the destination is the folder of the other panel.
 | A-07 | With `box.zip` open in the other panel, F5 a folder and a file; F5 the file again. | They are added to the archive; the second time Bifora asks before replacing it, and the file is there once. | scripted |
 | A-08 | Inside the archive, F8 on a file; F6 on another. | The first is deleted after a confirmation that says it is for good; the second lands in the other panel and is gone from the archive. | scripted |
 | A-09 | F5 into a `.rar` open in the other panel; F8 inside it. | Both are refused with "This archive can only be read…". | never |
+| A-10 | On an SFTP server, Return on a `.zip`; enter a folder of it; `..` twice. | The header shows the archive's address on the server; the last `..` lands in the server's folder with the cursor on the archive, and the copy on this Mac is gone. | scripted (copy only) |
 | A-06 | Option+F5 onto an archive that already exists. | Asks before replacing it. | never |
 | A-07 | Inside an archive try F6, Shift+F6, F7, F8, F4, Cmd+V. | All refused or dimmed: archives are read-only. | scripted |
 | A-08 | Press Return on a file inside an archive; F3 on it. | A temporary copy opens in its app; Quick Look shows it. | never |

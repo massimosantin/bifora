@@ -364,11 +364,12 @@ extension MainWindowController {
             .appendingPathComponent(String(location.path.drop { $0 == "/" }))
     }
 
-    /// Copies the file under the cursor to this Mac, then hands it on.
-    private func fetchRemoteFile(_ then: @escaping (FileItem, URL) -> Void) {
+    /// Copies the file under the cursor to this Mac (to `place` if given,
+    /// else to the cache of the server's files), then hands it on.
+    private func fetchRemoteFile(to place: ((FileItem) -> URL?)? = nil, _ then: @escaping (FileItem, URL) -> Void) {
         let panel = active
         guard let location = panel.remote, let item = panel.cursorItem, !item.isParentEntry, !item.isDirectory,
-              let local = cacheURL(for: item) else {
+              let local = place.map({ $0(item) }) ?? cacheURL(for: item) else {
             NSSound.beep()
             return
         }
@@ -387,6 +388,24 @@ extension MainWindowController {
     /// Return on a file of a server: a copy is opened as a document.
     @objc func openRemoteFile(_ sender: Any?) {
         fetchRemoteFile { _, local in NSWorkspace.shared.open(local) }
+    }
+
+    /// Return on an archive of a server: a copy is taken to this Mac and
+    /// entered. ".." at its top goes back to the server's folder, and the
+    /// copy is removed once the panel leaves it (see `enterArchiveCopy`).
+    /// The copy can only be read: changing it would not change the server.
+    @objc func enterRemoteArchive(_ sender: Any?) {
+        let panel = active
+        let origin = panel.currentURL
+        let place = { [archiveCache] (item: FileItem) -> URL? in
+            RemoteLocation(url: item.url).map {
+                archiveCache.appendingPathComponent("server-\(UUID().uuidString.prefix(8))", isDirectory: true)
+                    .appendingPathComponent($0.name)
+            }
+        }
+        fetchRemoteFile(to: place) { item, local in
+            panel.enterArchiveCopy(local, from: origin, name: item.name)
+        }
     }
 
     /// F3 on a server: Bifora's viewer for text, the application of the

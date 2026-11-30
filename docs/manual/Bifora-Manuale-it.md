@@ -914,6 +914,7 @@ Bifora usa `ssh` e `sftp` di macOS, così le tue chiavi, `ssh-agent` e `~/.ssh/c
 | Tasto | Su un server |
 | --- | --- |
 | F3, Invio | Copia il file su questo Mac e lo mostra nel visualizzatore, o lo apre nella sua applicazione |
+| Invio su un archivio | Copia l'archivio su questo Mac e ci entra come in una cartella; `..` al suo livello più alto torna alla cartella del server, e la copia viene cancellata. La copia si può solo leggere: estrarre sì, cambiarla no, perché non cambierebbe l'archivio sul server |
 | F4 | Lo modifica: vedi sotto |
 | F5 / F6 | Copia / sposta tra il server e questo Mac, o tra due server |
 | Maiusc+F6 | Rinomina |

@@ -4,6 +4,13 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## Unreleased
+
+- Fixed: an archive entered from an SFTP server or a container left you,
+  at `..`, in a temporary folder of this Mac. Return on an archive there
+  now enters a copy of it, `..` goes back to the server's folder and the
+  copy is deleted; the header shows the archive's address on the server.
+
 ## 0.6.8 — 2026-11-30
 
 - **Change what an archive holds**: F5 or F6 into a zip, tar or 7z open in
