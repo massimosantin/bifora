@@ -1009,10 +1009,19 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// where it is called `name`.
     func enterArchiveCopy(_ copy: URL, from origin: URL, name: String) {
         openedArchiveCopy = (copy.standardizedFileURL, origin, name)
-        if !navigate(to: copy) {
+        // A name that is not one of an archive was only tried as one.
+        let known = Archive.isArchiveName(name)
+        if !navigate(to: copy, presentErrors: known) {
             openedArchiveCopy = nil
             try? FileManager.default.removeItem(at: copy.deletingLastPathComponent())
+            if !known { Self.sayNotAnArchive(name) }
         }
+    }
+
+    /// Open as Archive on a file that is not one Bifora can read.
+    static func sayNotAnArchive(_ name: String) {
+        Prompt.inform(title: L("«%@» non si apre come archivio", name),
+                      message: L("Non è in un formato che Bifora sa leggere: zip (anche jar, apk, docx, epub…), tar con qualsiasi compressione, 7z, rar, cpio, iso e gli altri del tar di macOS."))
     }
 
     /// The path in the header: inside the copy of a server's archive, the
@@ -1098,7 +1107,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         } else if remote != nil {
             if item.isDirectory {
                 navigate(to: item.url)
-            } else if Archive.isArchiveName(item.name) {
+            } else if Archive.isArchiveName(item.name) || enterPackages {
+                // Any file, with Shift+Cmd+Down: tried as an archive.
                 send(#selector(MainWindowController.enterRemoteArchive(_:)))
             } else if item.isSymlink, let location = RemoteLocation(url: item.url) {
                 // A link may lead to a folder: tried as one, else opened.
@@ -1115,7 +1125,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         } else if Archive.isArchiveName(item.name) {
             navigate(to: item.url)
         } else if enterPackages {
-            if !navigate(to: item.url, presentErrors: false) { NSSound.beep() }
+            if !navigate(to: item.url, presentErrors: false) { Self.sayNotAnArchive(item.name) }
         } else {
             NSWorkspace.shared.open(item.url)
         }

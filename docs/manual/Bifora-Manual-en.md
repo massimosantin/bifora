@@ -167,7 +167,7 @@ Move the cursor with the arrow keys and press Return to open what is under it; B
 
 - **Return** (or a double-click) on a folder enters it. On a file it opens it in its default app.
 - On an archive (zip, tar, 7z…) Return opens it like a folder (section 6).
-- On an app or another package, Return launches it. **Shift+Cmd+Down** or **Ctrl+Page Down** enters the package instead (File → Show Package Contents).
+- On an app or another package, Return launches it. **Shift+Cmd+Down** or **Ctrl+Page Down** enters the package instead (File → Show Package Contents); on a file, the same keys open it as an archive (section 6).
 - **Backspace**, **Cmd+Up**, **Ctrl+Page Up** or Return on the `..` row goes to the enclosing folder, with the cursor on the folder you came from.
 
 ### History
@@ -481,6 +481,7 @@ Archives open like folders: press Return on one to walk around inside it. Bifora
 ### Browsing an archive
 
 - **Return** on an archive enters it; `..` at its top level goes back to the folder that holds it.
+- **Open as Archive** (**Shift+Cmd+Down**, or **Ctrl+Page Down** as in Total Commander) enters any file as an archive, whatever its name: a `.pak`, `.apk`, `.docx` or `.epub` that is a zip, say. File → Open as Archive shows this name when the cursor is on a file. If the file is not an archive Bifora can read, a message says so and the panel stays where it was. It works on servers and in containers too, through a copy.
 - **F3** previews a file inside the archive from a copy taken out on the side.
 - **Return** on a file inside an archive extracts it to a temporary place and opens it.
 - An archive is read once and remembered until the file changes, so moving between its folders is fast.
@@ -1198,7 +1199,7 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Cursor | First / last row | Home / End |
 | Cursor | Page up / down | Page Up / Page Down |
 | Open | Open the item | Return |
-| Open | Enter an app or package | Shift+Cmd+Down, Ctrl+Page Down |
+| Open | Enter an app or package; open a file as an archive | Shift+Cmd+Down, Ctrl+Page Down |
 | Open | Enclosing folder | Backspace, Cmd+Up, Ctrl+Page Up |
 | Go | Back / forward | Option+Left / Option+Right |
 | Go | Home | Shift+Cmd+H |

@@ -401,7 +401,7 @@ Unless stated, the destination is the folder of the other panel.
 | A-07 | Inside an archive try F6, Shift+F6, F7, F8, F4, Cmd+V. | All refused or dimmed: archives are read-only. | scripted |
 | A-08 | Press Return on a file inside an archive; F3 on it. | A temporary copy opens in its app; Quick Look shows it. | never |
 | A-09 | Press Return on an archive that is inside an archive. | It is entered in turn. | scripted |
-| A-10 | Ctrl+Page Down on a `.docx` or `.epub`. | It is entered as an archive. On an ordinary file, a beep. | never |
+| A-10 | File menu with the cursor on `game.pak` (a zip renamed); Shift+Cmd+Down on it; then on `notes.dat` (plain text); on a folder; Ctrl+Page Down on a `.docx`. | The item reads Open as Archive on a file and Show Package Contents on the folder; `game.pak` and the `.docx` are entered as archives; on `notes.dat` a message says it is not in a format Bifora can read, and the panel stays. | scripted (all but the .docx) |
 | A-11 | Open a damaged or fake `.zip`. | A message says it cannot be read; the panel stays put. | auto |
 | A-12 | Open an archive with thousands of entries, and a protected 7z. | The first lists (after a pause on first open); the 7z cannot be read, and a message says so. | never |
 | A-13 | Quit with a tab inside an archive; relaunch. | The tab reopens inside the archive. | scripted |

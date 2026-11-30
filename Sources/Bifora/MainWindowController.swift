@@ -478,6 +478,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             } ?? L("Evidenzia le modifiche da adesso")
         default: break
         }
+        // On a file the command opens it as an archive; on a package it
+        // shows what it holds.
+        if menuItem.action == #selector(showPackageContents(_:)) {
+            menuItem.title = active.cursorItem.map { $0.isDirectory || $0.isParentEntry } ?? true
+                ? L("Mostra contenuto pacchetto") : L("Apri come archivio")
+        }
         // What is turned off in Settings → Containers is not in the menus.
         if menuItem.action == #selector(openContainer(_:)) { menuItem.isHidden = !Preferences.shared.showsDocker }
         if menuItem.action == #selector(openPod(_:)) { menuItem.isHidden = !Preferences.shared.showsKubernetes }

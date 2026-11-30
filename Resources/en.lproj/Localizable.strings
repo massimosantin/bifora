@@ -1329,3 +1329,6 @@
 "Nel contesto %@ non ci sono pod." = "There are no pods in the context %@.";
 "Nessun pod" = "No pods";
 " (log precedente)" = " (previous log)";
+"Apri come archivio" = "Open as Archive";
+"«%@» non si apre come archivio" = "“%@” does not open as an archive";
+"Non è in un formato che Bifora sa leggere: zip (anche jar, apk, docx, epub…), tar con qualsiasi compressione, 7z, rar, cpio, iso e gli altri del tar di macOS." = "It is not in a format Bifora can read: zip (jar, apk, docx, epub… too), tar with any compression, 7z, rar, cpio, iso and the others of macOS's tar.";

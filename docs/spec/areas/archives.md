@@ -38,9 +38,15 @@ container is reached as in [remote.md](remote.md).
   `.tar.xz`, `.txz` and `.7z`.
 - **ARC-02** Archives must be read and written with what macOS provides,
   with nothing else to install.
-- **ARC-03** Ctrl+Page Down must try any file as an archive, so that
-  formats that are archives under another name (`.docx`, `.epub`) can be
-  entered; a file that is not one gives a beep and the panel stays.
+- **ARC-03** Open as Archive (Shift+Cmd+Down, or Ctrl+Page Down as in
+  Total Commander) must try any file as an archive, whatever its name, so
+  that archives under another name (`.pak`, `.docx`, `.epub`, `.apk`…) can
+  be entered; on a server, container or pod too, through a copy (REM-20).
+  The menu item must read Open as Archive with the cursor on a file, and
+  Show Package Contents on a package or folder. A file that is not an
+  archive must leave the panel where it was, with a message saying it is
+  not in a format Bifora can read. An archive opened this way is changed
+  only if its name is one Bifora can write (ARC-01).
 
 ### Browsing an archive
 

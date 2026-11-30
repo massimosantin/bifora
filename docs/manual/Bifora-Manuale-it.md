@@ -171,7 +171,7 @@ Sposta il cursore con le frecce e premi Invio per aprire ciò che c'è sotto; Ba
 
 - **Invio** (o doppio clic) su una cartella vi entra. Su un file lo apre con la sua app predefinita.
 - Su un archivio (zip, tar, 7z…) Invio lo apre come una cartella (sezione 6).
-- Su un'app o un altro pacchetto, Invio la avvia. **Maiusc+Cmd+Freccia giù** o **Ctrl+Pag↓** entra invece nel pacchetto (File → Mostra contenuto pacchetto).
+- Su un'app o un altro pacchetto, Invio la avvia. **Maiusc+Cmd+Freccia giù** o **Ctrl+Pag↓** entra invece nel pacchetto (File → Mostra contenuto pacchetto); su un file, gli stessi tasti lo aprono come archivio (sezione 6).
 - **Backspace**, **Cmd+Freccia su**, **Ctrl+Pag↑** o Invio sulla riga `..` portano alla cartella superiore, con il cursore sulla cartella da cui si proveniva.
 
 ### Cronologia
@@ -485,6 +485,7 @@ Gli archivi si aprono come cartelle: premi Invio su uno di essi per girarci dent
 ### Navigare in un archivio
 
 - **Invio** su un archivio vi entra; `..` al suo livello più alto torna alla cartella che lo contiene.
+- **Apri come archivio** (**Maiusc+Cmd+Freccia giù**, o **Ctrl+Pag↓** come in Total Commander) entra in qualsiasi file come in un archivio, qualunque sia il suo nome: per esempio un `.pak`, `.apk`, `.docx` o `.epub` che è uno zip. File → Apri come archivio mostra questo nome quando il cursore è su un file. Se il file non è un archivio che Bifora sa leggere, un messaggio lo dice e il pannello resta dov'era. Funziona anche sui server e nei contenitori, attraverso una copia.
 - **F3** mostra l'anteprima di un file dell'archivio, da una copia estratta a parte.
 - **Invio** su un file dentro un archivio lo estrae in una posizione temporanea e lo apre.
 - Un archivio viene letto una volta e ricordato finché il file non cambia, quindi spostarsi tra le sue cartelle è rapido.
@@ -1202,7 +1203,7 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | Cursore | Prima / ultima riga | Inizio / Fine |
 | Cursore | Pagina su / giù | Pag↑ / Pag↓ |
 | Apertura | Apri l'elemento | Invio |
-| Apertura | Entra in un'app o un pacchetto | Maiusc+Cmd+Freccia giù, Ctrl+Pag↓ |
+| Apertura | Entra in un'app o un pacchetto; apre un file come archivio | Maiusc+Cmd+Freccia giù, Ctrl+Pag↓ |
 | Apertura | Cartella superiore | Backspace, Cmd+Freccia su, Ctrl+Pag↑ |
 | Vai | Indietro / Avanti | Opzione+Freccia sinistra / Opzione+Freccia destra |
 | Vai | Inizio | Maiusc+Cmd+H |
