@@ -4,7 +4,7 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
-## Unreleased
+## 0.6.9 — 2026-11-30
 
 - Fixed: an archive entered from an SFTP server or a container left you,
   at `..`, in a temporary folder of this Mac. Return on an archive there
