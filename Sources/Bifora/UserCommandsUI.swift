@@ -72,6 +72,12 @@ final class UserCommandsMenu: NSObject {
 /// Background commands still running, kept alive until they end.
 @MainActor private var backgroundCommands: [ShellCommand] = []
 
+/// Ends the background commands still running: Bifora is quitting.
+@MainActor func stopBackgroundUserCommands() {
+    backgroundCommands.forEach { $0.hangUp() }
+    backgroundCommands.removeAll()
+}
+
 extension MainWindowController {
     /// What the placeholders stand for, from the panels as they are.
     func userCommandContext() -> UserCommandContext {

@@ -155,6 +155,27 @@ private func runShell(
         #expect(seconds < 5)
     }
 
+    /// What Bifora does when it quits: the command ends at once, even one
+    /// that ignores Ctrl+C, with what it started.
+    @Test func hangUpEndsTheCommandAtOnce() throws {
+        let box = try Sandbox()
+        let shell = ShellCommand("trap '' INT; print start; sleep 30 & sleep 30", directory: box.root, loadsUserConfiguration: false)
+        let done = DispatchSemaphore(value: 0)
+        final class Box: @unchecked Sendable { var result: ShellCommand.Result? }
+        let box2 = Box()
+        shell.onExit = {
+            box2.result = $0
+            done.signal()
+        }
+        let started = Date()
+        try shell.start()
+        Thread.sleep(forTimeInterval: 0.5)
+        shell.hangUp()
+        #expect(done.wait(timeout: .now() + 5) == .success)
+        #expect(box2.result?.wasTerminated == true)
+        #expect(Date().timeIntervalSince(started) < 3)
+    }
+
     @Test func doesNotWaitForBackgroundJobs() throws {
         let box = try Sandbox()
         let (output, result, seconds) = try runShell("sleep 6 & print started", in: box.root)

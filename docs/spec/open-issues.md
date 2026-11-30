@@ -7,17 +7,6 @@ is the one that is wrong (section 1).
 
 ## 1. The code breaks a principle or a requirement
 
-- **Staging from the Git Status window skips the secrets question.** Stage
-  in its right-click menu stages at once, without naming files that may hold
-  secrets (constitution, principle 11; AGT-11, GIT-32). Stage and Stage All
-  of the Git menu do ask.
-- **Run and Run in Terminal are not dimmed on a server that offers only
-  SFTP.** The validation of the menus has two cases for them and the second,
-  which would dim them, is never reached (TRM-08). Nothing runs
-  there anyway.
-- **Your own commands run In Background may outlive Bifora.** Quitting
-  stops the command of the output pane, not those (constitution, principle
-  6). Not confirmed by running it.
 - **Classic Blue has the same colours in light and dark**, while the manual,
   the README and CHANGELOG 0.6.0 say each ready-made theme has both. High
   Contrast has no rules for the colours of names. Either the themes or the

@@ -285,6 +285,12 @@ final class GitStatusWindowController: NSWindowController, NSTableViewDataSource
 
     @objc private func stageSelected(_ sender: Any?) {
         guard let root, !chosenPaths.isEmpty else { return NSSound.beep() }
+        // As Stage in the Git menu: files that may hold secrets are named first.
+        if Preferences.shared.protectsSecrets,
+           SecretsWarning.ask(SecretsWarning.find(chosenPaths.map { root.appendingPathComponent($0) }),
+                              before: L("aggiungerli allo stage di git"), offersExclude: false) == .cancel {
+            return
+        }
         do {
             try Git.stage(chosenPaths, in: root)
             monitor?.refresh()

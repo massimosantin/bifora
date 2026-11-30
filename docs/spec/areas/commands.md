@@ -134,7 +134,8 @@ run. Both use the output pane and the external terminal of
   running…", then "“<name>” done", and both panels are read again. If it
   fails, the status line says "“<name>” failed (code N)" and a message shows
   the same with the command line and the end of its output. Several may run
-  at once.
+  at once. Those still running when Bifora quits must end with it, with what
+  they started (constitution, principle 6).
 - **CMD-35** My Commands must be dimmed while the active panel is on a
   remote location.
 

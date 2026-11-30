@@ -218,6 +218,13 @@ public final class ShellCommand: @unchecked Sendable {
         queue.asyncAfter(deadline: .now() + 3) { self.signalGroup(SIGKILL) }
     }
 
+    /// Ends the command and everything it started at once, as closing a
+    /// terminal does: for when Bifora quits and there is no time to insist.
+    public func hangUp() {
+        signalGroup(SIGHUP, markTerminated: true)
+        signalGroup(SIGTERM)
+    }
+
     private func signalGroup(_ signal: Int32, markTerminated: Bool = false) {
         lock.withLock {
             guard livePID > 0 else { return }

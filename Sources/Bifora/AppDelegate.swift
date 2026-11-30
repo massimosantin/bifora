@@ -119,6 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // A command still running would otherwise outlive the app.
         mainWindowController?.stopCommand(nil)
         KubePortForwards.shared.stopAll()
+        stopBackgroundUserCommands()
         KubeLogs.stopAll()
         MCPService.shared.stop()
         LaunchControl.shared.stop()
