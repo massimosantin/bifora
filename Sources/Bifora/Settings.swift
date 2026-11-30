@@ -21,6 +21,9 @@ final class SettingsWindowController: NSWindowController {
     /// language of the interface.
     static var sections: [SettingsSection] {
         [
+            SettingsSection(identifier: "containers", title: L("Contenitori"), symbol: "shippingbox") {
+                ContainersSettingsViewController()
+            },
             SettingsSection(identifier: "columns", title: L("Colonne"), symbol: "tablecells") {
                 ColumnsSettingsViewController()
             },

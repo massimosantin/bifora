@@ -127,6 +127,15 @@ from, and the measure of the two lights.
   with each save sent back, F7, Shift+F6, F8. Bifora uses the `docker`
   command (Docker Desktop, OrbStack, Rancher Desktop, Homebrew) or else
   `podman`; the container needs `ls`, `mkdir`, `mv` and `rm`.
+- **Kubernetes pods** (Settings → Containers, off unless turned on). The
+  files of a container of a running pod open in a panel, `k8s://context/
+  namespace/pod/container`, from the Kubernetes section of the locations
+  dropdown or Go → Open a Kubernetes Pod: copies both ways with `cat`
+  through `kubectl exec` (no `tar` needed), F3, F4, F7, Shift+F6, F8, and
+  the terminal under the panels as `kubectl exec -it` in the container.
+  It uses your `kubectl` and `~/.kube/config`. On a context named as
+  production (`*prod*` unless changed) the panel's bar is red and every
+  write asks first.
 - **Quick filter.** View → Quick Filter (Option+Cmd+F) opens a field above
   the list: what you type keeps only the names that contain it (or match
   it, with `*` and `?`), and the status line says how many are hidden.

@@ -939,6 +939,19 @@ Vai → **Apri un contenitore Docker…** elenca i contenitori in esecuzione e c
 
 Bifora usa il comando `docker` (di Docker Desktop, OrbStack, Rancher Desktop o Homebrew) o, se manca, `podman`. Dentro il contenitore esegue `ls`, `mkdir`, `mv` e `rm`: le immagini prive di qualsiasi strumento di shell non si possono sfogliare. Un contenitore fermo non viene avviato: Bifora dice che non è in esecuzione.
 
+Si vedono quando **Contenitori Docker e Podman** è attivo in Impostazioni → **Contenitori**, come lo è finché non lo si spegne.
+
+### Pod di Kubernetes
+
+Con **Pod di Kubernetes** attivo in Impostazioni → **Contenitori** (è spento finché non lo si accende), i file di un contenitore di un pod in esecuzione si aprono in un pannello come quelli di un server:
+
+- La sezione **Kubernetes** del menu dei luoghi, intitolata con il contesto attuale di kubectl, elenca i pod in esecuzione di tutti i namespace, `namespace/pod`, con una voce per ogni contenitore di un pod che ne ha più d'uno. Vai → **Apri un pod Kubernetes…** chiede un contesto (uno qualsiasi di `~/.kube/config`), un pod in esecuzione, un contenitore e, se vuoi, una cartella.
+- Il pannello mostra `k8s://contesto/namespace/pod/contenitore:cartella`, partendo dalla cartella di lavoro del contenitore. I tasti, le copie e gli spostamenti nei due sensi, F3, F4 con ogni salvataggio rimandato, F7, Maiusc+F6 e F8 funzionano come su un server o un contenitore Docker. I file viaggiano con `cat` attraverso `kubectl exec`, con la loro data e i loro permessi, quindi al contenitore non serve `tar`; servono `sh`, `ls`, `cat`, `mkdir`, `mv` e `rm`, e le immagini senza strumenti di shell (distroless) non si possono sfogliare.
+- Il terminale sotto i pannelli, la riga di comando e Apri il Terminale qui eseguono `kubectl exec -it` nel contenitore, nella cartella del pannello, con bash se c'è.
+- Bifora usa il `kubectl` di questo Mac, trovato nel PATH della tua shell di login o dove lo mettono Homebrew, Docker Desktop, Rancher Desktop e OrbStack, e il tuo `~/.kube/config` (o `KUBECONFIG`), quindi contesti, credenziali e plugin di EKS, GKE e AKS funzionano come nel Terminale.
+
+**Contesti di produzione.** In Impostazioni → Contenitori, **Contesti di produzione** elenca nomi di contesti con `*` e `?`, separati da punto e virgola (`*prod*` finché non lo cambi). Su un pod di uno di questi la barra del pannello è rossa, e ogni scrittura chiede conferma nominando il contesto: copiare o spostare nel pod, spostare fuori da esso, Nuova cartella, Rinomina, Elimina, e F4 prima che il file si apra nell'editor.
+
 ## 11. Spazio su disco
 
 Tre comandi mostrano dove va lo spazio e restituiscono quello che gli strumenti di build sanno rifare.

@@ -46,6 +46,26 @@ extension MainWindowController {
         }
     }
 
+    /// Go → Open a Kubernetes Pod: a context, a pod, a container and a
+    /// folder, in a sheet; the answer of a scripted check is an address.
+    @objc func openPod(_ sender: Any?) {
+        #if DEBUG
+        if let typed = DebugScript.nextAnswer(defaultValue: ""), !typed.isEmpty {
+            if let url = URL(string: typed), let location = RemoteLocation(url: url) { active.navigate(to: location.url) }
+            return
+        }
+        #endif
+        guard let window else { return }
+        let panel = active
+        let cluster = KubernetesCluster.shared
+        let present = { [weak self] in
+            let chooser = PodChooser { location in panel.navigate(to: location.url) }
+            self?.podChooser = chooser
+            chooser.begin(on: window)
+        }
+        if cluster.hasRead { present() } else { cluster.refresh(then: present) }
+    }
+
     /// Go → Open a Docker Container: one of those running, and a folder
     /// in it (its working folder when none is given).
     @objc func openContainer(_ sender: Any?) {
@@ -270,6 +290,10 @@ extension MainWindowController {
         guard Prompt.confirm(
             title: move ? L("Spostare %@?", describeItems(items)) : L("Copiare %@?", describeItems(items)),
             message: L("In %@.", destination), okTitle: move ? L("Sposta") : L("Copia"), scriptable: true) else { return }
+        // Into a pod of production, or out of one with a move.
+        guard ProductionGuard.confirm(move ? L("spostare %@", describeItems(items)) : L("copiare %@", describeItems(items)),
+                                      in: target.remote) else { return }
+        if move, !ProductionGuard.confirm(L("togliere %@ da lì", describeItems(items)), in: source.remote) { return }
 
         let from = source.remote, to = target.remote
         let fromShared = from.map(sharedConnection), toShared = to.map(sharedConnection)
@@ -430,6 +454,8 @@ extension MainWindowController {
             NSSound.beep()
             return
         }
+        // Each save goes back there: asked once, before editing.
+        guard ProductionGuard.confirm(L("modificare %@, e rimandarlo a ogni salvataggio", describeItems(items)), in: location) else { return }
         let shared = sharedConnection(location)
         let files = items.compactMap { item in
             RemoteLocation(url: item.url).map { (location: $0, local: RemoteEdits.cacheURL(for: $0)) }
@@ -464,7 +490,7 @@ extension MainWindowController {
     }
 
     func remoteNewFolder() {
-        guard let location = active.remote,
+        guard let location = active.remote, ProductionGuard.confirm(L("creare una cartella"), in: location),
               let name = Prompt.text(title: L("Nuova cartella"), message: L("Nome della cartella:"),
                                      defaultValue: L("Nuova cartella"), okTitle: L("Crea"))?
                 .trimmingCharacters(in: .whitespaces), !name.isEmpty, !name.contains("/") else { return }
@@ -480,6 +506,7 @@ extension MainWindowController {
     func remoteRename() {
         let panel = active
         guard let location = panel.remote, let item = panel.cursorItem, !item.isParentEntry,
+              ProductionGuard.confirm(L("rinominare «%@»", item.name), in: location),
               let name = Prompt.text(title: L("Rinomina"), message: L("Nuovo nome:"), defaultValue: item.name,
                                      okTitle: L("Rinomina"), selectBaseName: true)?
                 .trimmingCharacters(in: .whitespaces), !name.isEmpty, !name.contains("/"), name != item.name else { return }
@@ -499,6 +526,7 @@ extension MainWindowController {
             NSSound.beep()
             return
         }
+        guard ProductionGuard.confirm(L("eliminare %@", describeItems(items)), in: location) else { return }
         guard Prompt.confirm(
             title: location.isContainer ? L("Eliminare definitivamente %@ dal contenitore?", describeItems(items))
                 : L("Eliminare definitivamente %@ dal server?", describeItems(items)),

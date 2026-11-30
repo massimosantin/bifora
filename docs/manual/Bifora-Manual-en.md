@@ -935,6 +935,19 @@ Go → **Open Docker Container…** lists the containers running and asks for a 
 
 Bifora uses the `docker` command (from Docker Desktop, OrbStack, Rancher Desktop or Homebrew) or, when there is none, `podman`. Inside the container it runs `ls`, `mkdir`, `mv` and `rm`: images that have no shell tools at all cannot be browsed. A stopped container is not started: Bifora says it is not running.
 
+They are shown when **Docker and Podman containers** is on in Settings → **Containers**, as it is unless turned off.
+
+### Kubernetes pods
+
+With **Kubernetes pods** on in Settings → **Containers** (it is off unless turned on), the files of a container of a running pod open in a panel like those of a server:
+
+- The **Kubernetes** section of the Locations dropdown, headed by the current context of kubectl, lists the running pods of every namespace, `namespace/pod`, one item for each container of a pod with more than one. Go → **Open a Kubernetes Pod…** asks for a context (any of `~/.kube/config`), a running pod, a container and, if you like, a folder.
+- The panel shows `k8s://context/namespace/pod/container:folder`, starting in the working folder of the container. The keys, copies and moves both ways, F3, F4 with each save sent back, F7, Shift+F6 and F8 work as on a server or a Docker container. Files travel with `cat` through `kubectl exec`, with their date and permissions, so the container needs no `tar`; it needs `sh`, `ls`, `cat`, `mkdir`, `mv` and `rm`, and images with no shell tools (distroless) cannot be browsed.
+- The terminal under the panels, the command line and Open Terminal Here run `kubectl exec -it` in the container, in the panel's folder, with bash when there is one.
+- Bifora uses the `kubectl` of this Mac, found in the PATH of your login shell or where Homebrew, Docker Desktop, Rancher Desktop and OrbStack put it, and your `~/.kube/config` (or `KUBECONFIG`), so contexts, credentials and the plugins of EKS, GKE and AKS work as in Terminal.
+
+**Production contexts.** In Settings → Containers, **Production contexts** lists names of contexts with `*` and `?`, separated by semicolons (`*prod*` unless changed). On a pod of one of them the bar of the panel is red, and every write asks first, naming the context: copying or moving into the pod, moving out of it, New Folder, Rename, Delete, and F4 before the file opens in the editor.
+
 ## 11. Disk space
 
 Three commands show where the space goes and give back what build tools can make again.

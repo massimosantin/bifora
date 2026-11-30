@@ -198,6 +198,11 @@ final class PathHeaderView: NSView {
         didSet { refreshColors() }
     }
 
+    /// A pod of a production context: the header is red.
+    var isProduction = false {
+        didSet { if isProduction != oldValue { needsDisplay = true } }
+    }
+
     /// The colours of the theme, for an active or inactive panel.
     func refreshColors() {
         let color = AppTheme.shared.color(isActive ? .headerText : .dimmed)
@@ -251,7 +256,8 @@ final class PathHeaderView: NSView {
     override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
-        let color = AppTheme.shared.color(isActive ? .headerActive : .headerInactive)
+        let color = isProduction ? NSColor.systemRed.withAlphaComponent(isActive ? 1 : 0.55)
+            : AppTheme.shared.color(isActive ? .headerActive : .headerInactive)
         var cgColor = NSColor.clear.cgColor
         effectiveAppearance.performAsCurrentDrawingAppearance { cgColor = color.cgColor }
         layer?.backgroundColor = cgColor

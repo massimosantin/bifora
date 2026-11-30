@@ -193,6 +193,10 @@ final class PaneController: NSViewController, PanelDelegate {
             self, selector: #selector(volumesChanged(_:)),
             name: DockerContainers.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(
+            self, selector: #selector(volumesChanged(_:)), name: KubernetesCluster.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(volumesChanged(_:)), name: Preferences.containersDidChange, object: nil)
+        NotificationCenter.default.addObserver(
             self, selector: #selector(updateBookmarksButton), name: BookmarkStore.didChangeNotification, object: nil)
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(
@@ -456,6 +460,9 @@ final class PaneController: NSViewController, PanelDelegate {
         /// A running container of Docker or Podman.
         case container(RemoteLocation)
         case connectContainer
+        /// A container of a running pod of Kubernetes.
+        case pod(RemoteLocation)
+        case connectPod
     }
 
     private final class LocationBox: NSObject {
@@ -471,6 +478,7 @@ final class PaneController: NSViewController, PanelDelegate {
         // The search for servers starts the first time the list is opened.
         NetworkBrowser.shared.start()
         DockerContainers.shared.refresh()
+        KubernetesCluster.shared.refresh()
         rebuildVolumes()
     }
 
@@ -603,6 +611,32 @@ final class PaneController: NSViewController, PanelDelegate {
             add(L("Apri un contenitore…"), .connectContainer, icon: symbol("shippingbox.circle"))
         }
 
+        // The pods of the current context, when turned on in Settings.
+        let cluster = KubernetesCluster.shared
+        if cluster.isEnabled {
+            if !cluster.hasRead { cluster.refresh() }
+            menu.addItem(.sectionHeader(title: "Kubernetes" + (cluster.currentContext.map { " — " + $0 } ?? "")))
+            let running = cluster.pods.filter(\.isRunning)
+            for pod in running.prefix(40) {
+                // A pod with more containers: one item each.
+                let containers = pod.containers.count > 1 ? pod.containers : [""]
+                for container in containers {
+                    let location = pod.location(context: cluster.currentContext ?? "", container: container)
+                    add(pod.namespace + "/" + pod.name + (container.isEmpty ? "" : " › " + container), .pod(location),
+                        icon: symbol("cube"), toolTip: pod.containers.joined(separator: ", "))
+                }
+            }
+            if running.isEmpty {
+                let note = NSMenuItem(title: cluster.isReading ? L("Lettura del cluster…")
+                                      : cluster.problem.map { _ in L("Il cluster non risponde") } ?? L("Nessun pod in esecuzione"),
+                                      action: nil, keyEquivalent: "")
+                note.isEnabled = false
+                note.toolTip = cluster.problem
+                menu.addItem(note)
+            }
+            add(L("Apri un pod…"), .connectPod, icon: symbol("cube.transparent"))
+        }
+
         updateVolumeSelection()
     }
 
@@ -622,7 +656,7 @@ final class PaneController: NSViewController, PanelDelegate {
         if let remote = current.remote {
             let match = volumePopup.itemArray.first { item in
                 switch (item.representedObject as? LocationBox)?.location {
-                case .sftp(let server)?, .container(let server)?: return server.server == remote.server
+                case .sftp(let server)?, .container(let server)?, .pod(let server)?: return server.server == remote.server
                 default: return false
                 }
             }
@@ -681,6 +715,10 @@ final class PaneController: NSViewController, PanelDelegate {
             current.navigate(to: location.url)
         case .connectContainer:
             NSApp.sendAction(#selector(MainWindowController.openContainer(_:)), to: nil, from: self)
+        case .pod(let location):
+            current.navigate(to: location.url)
+        case .connectPod:
+            NSApp.sendAction(#selector(MainWindowController.openPod(_:)), to: nil, from: self)
         }
         // The dropdown shows where the panel is, not the item just picked.
         updateVolumeSelection()

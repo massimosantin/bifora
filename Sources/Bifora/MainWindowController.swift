@@ -102,6 +102,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     #endif
     /// The side covered by the quick view, if it is on.
     var quickViewPane: PaneController?
+    /// Go → Open a Kubernetes Pod, while its sheet is open.
+    var podChooser: PodChooser?
     lazy var quickView = QuickViewView(frame: .zero)
     /// The project command run last, for Repeat (Ctrl+Cmd+R).
     var lastProjectCommand: ProjectCommand?
@@ -377,7 +379,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     /// A folder of a server as the command line and the output show it.
     static func describe(_ location: RemoteLocation) -> String {
-        (location.isContainer ? location.host : location.title) + ":" + (location.path.isEmpty ? "~" : location.path)
+        (location.isContainer && !location.isKubernetes ? location.host : location.title) + ":" + (location.path.isEmpty ? "~" : location.path)
     }
 
     // MARK: - Menu and toolbar validation
@@ -462,6 +464,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             } ?? L("Evidenzia le modifiche da adesso")
         default: break
         }
+        // What is turned off in Settings → Containers is not in the menus.
+        if menuItem.action == #selector(openContainer(_:)) { menuItem.isHidden = !Preferences.shared.showsDocker }
+        if menuItem.action == #selector(openPod(_:)) { menuItem.isHidden = !Preferences.shared.showsKubernetes }
         return canPerform(menuItem.action)
     }
 

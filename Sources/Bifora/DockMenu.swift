@@ -150,7 +150,7 @@ final class DockMenu: NSObject {
             for server in saved { items += folder("SFTP: " + server.title, server.location.url) }
             for server in servers { items += folder("SFTP: " + server.title, server.url) }
         }
-        let containers = DockerContainers.shared.list
+        let containers = DockerContainers.shared.isAvailable ? DockerContainers.shared.list : []
         if !containers.isEmpty {
             items.append(.separator())
             for container in containers { items += folder("Docker: " + container.name, container.location.url) }

@@ -29,6 +29,11 @@ final class RemoteSessions {
         let server = location.server
         let key = server.url.absoluteString
         if let known = connections[key] { return known }
+        if server.isKubernetes {
+            let connection = KubernetesConnection(pod: server)
+            connections[key] = connection
+            return connection
+        }
         if server.isContainer {
             let connection = DockerConnection(container: server)
             connections[key] = connection
@@ -296,7 +301,8 @@ final class DockerContainers {
     /// Why the last reading failed (Docker not started, say).
     private(set) var problem: String?
 
-    var isAvailable: Bool { DockerTool.executable != nil }
+    /// Docker or Podman installed, and shown (Settings → Containers).
+    var isAvailable: Bool { Preferences.shared.showsDocker && DockerTool.executable != nil }
 
     func refresh(then done: (() -> Void)? = nil) {
         guard isAvailable, !isReading else { return }

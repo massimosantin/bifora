@@ -74,6 +74,9 @@ public enum ShellScript {
         return path + "\n" + String(permissions & 0o7777, radix: 8) + "\n" + date + "\n"
     }
 
+    /// A date as `touch -t` takes it, in UTC.
+    public static func touchStamp(_ date: Date) -> String { stamp.string(from: date) }
+
     private static let stamp: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

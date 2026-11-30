@@ -1,42 +1,59 @@
 import Foundation
 
 /// A folder on a server reached with SFTP, `sftp://user@host:port/path`,
-/// or in a container of Docker or Podman, `docker://container/path`.
+/// in a container of Docker or Podman, `docker://container/path`, or in a
+/// container of a Kubernetes pod,
+/// `k8s://pod/path?context=…&namespace=…&container=…`.
 public struct RemoteLocation: Hashable, Sendable {
-    /// `sftp` or `docker`.
+    /// `sftp`, `docker` or `k8s`.
     public var scheme: String
     public var user: String?
     public var host: String
     public var port: Int?
     /// Absolute; empty for the home folder of the user, until it is known.
     public var path: String
+    /// For a pod: its cluster, namespace and container.
+    public var kube: KubeTarget?
 
-    public init(scheme: String = RemoteLocation.scheme, user: String? = nil, host: String, port: Int? = nil, path: String = "") {
+    public init(scheme: String = RemoteLocation.scheme, user: String? = nil, host: String, port: Int? = nil, path: String = "",
+                kube: KubeTarget? = nil) {
         self.scheme = scheme
         self.user = user?.isEmpty == true ? nil : user
         self.host = host
         self.port = port
         self.path = path
+        self.kube = kube
     }
 
     public static let scheme = "sftp"
     public static let dockerScheme = "docker"
-    public static let schemes: Set<String> = [scheme, dockerScheme]
+    public static let kubernetesScheme = "k8s"
+    public static let schemes: Set<String> = [scheme, dockerScheme, kubernetesScheme]
 
     /// Whether a typed text is the address of a server or of a container.
     public static func isAddress(_ text: String) -> Bool {
         schemes.contains { text.lowercased().hasPrefix($0 + "://") }
     }
 
-    public var isContainer: Bool { scheme == Self.dockerScheme }
+    /// A container of Docker, Podman or Kubernetes: no user, no port.
+    public var isContainer: Bool { scheme == Self.dockerScheme || scheme == Self.kubernetesScheme }
+    public var isKubernetes: Bool { scheme == Self.kubernetesScheme }
 
     public init?(url: URL) {
         guard let scheme = url.scheme?.lowercased(), Self.schemes.contains(scheme),
               let host = url.host, !host.isEmpty else { return nil }
         let path = url.path
-        let isContainer = scheme == Self.dockerScheme
+        let isContainer = scheme == Self.dockerScheme || scheme == Self.kubernetesScheme
+        var kube: KubeTarget?
+        if scheme == Self.kubernetesScheme {
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            func value(_ name: String) -> String { items.first { $0.name == name }?.value ?? "" }
+            kube = KubeTarget(context: value("context"), namespace: value("namespace"), container: value("container"))
+        }
+        // No path, or only the slash after the host: the home folder.
+        let bare = url.absoluteString.hasSuffix(host) || url.absoluteString.contains(host + "?")
         self.init(scheme: scheme, user: isContainer ? nil : url.user, host: host, port: isContainer ? nil : url.port,
-                  path: path == "/" && url.absoluteString.hasSuffix(host) ? "" : path)
+                  path: path == "/" && bare ? "" : path, kube: kube)
     }
 
     /// The address as a URL, which is what a panel and its tabs keep.
@@ -47,6 +64,11 @@ public struct RemoteLocation: Hashable, Sendable {
         components.host = host
         components.port = port
         components.path = path
+        if let kube {
+            components.queryItems = [URLQueryItem(name: "context", value: kube.context),
+                                     URLQueryItem(name: "namespace", value: kube.namespace),
+                                     URLQueryItem(name: "container", value: kube.container)]
+        }
         return components.url ?? URL(string: "\(scheme)://\(host)")!
     }
 
@@ -88,11 +110,25 @@ public struct RemoteLocation: Hashable, Sendable {
     /// `user@host`, as ssh takes it.
     public var destination: String { user.map { "\($0)@\(host)" } ?? host }
 
-    /// The server as a person reads it: `user@host` or `user@host:2222`.
-    public var title: String { destination + (port.map { ":\($0)" } ?? "") }
+    /// The server as a person reads it: `user@host` or `user@host:2222`;
+    /// a pod as `namespace/pod`, with its container when one is named.
+    public var title: String {
+        if let kube {
+            return (kube.namespace.isEmpty ? "" : kube.namespace + "/") + host + (kube.container.isEmpty ? "" : " › " + kube.container)
+        }
+        return destination + (port.map { ":\($0)" } ?? "")
+    }
+
+    /// The address as the header of a panel shows it: the URL, but a pod
+    /// as `k8s://context/namespace/pod/container` and its folder.
+    public var displayAddress: String {
+        guard let kube else { return url.absoluteString.removingPercentEncoding ?? url.absoluteString }
+        let parts = [kube.context, kube.namespace, host, kube.container].filter { !$0.isEmpty }
+        return "k8s://" + parts.joined(separator: "/") + ":" + (path.isEmpty ? "~" : path)
+    }
 
     /// The same server, with no folder.
-    public var server: RemoteLocation { RemoteLocation(scheme: scheme, user: user, host: host, port: port) }
+    public var server: RemoteLocation { RemoteLocation(scheme: scheme, user: user, host: host, port: port, kube: kube) }
 
     public var name: String {
         let last = (path as NSString).lastPathComponent

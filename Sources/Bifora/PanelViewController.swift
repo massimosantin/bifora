@@ -490,6 +490,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         table.reloadData()
         restoreCursor(name: name, fallbackRow: 0)
         header.path = shownPath(of: target)
+        header.isProduction = false
         updateFooter()
         watcher = DirectoryWatcher(url: target) { [weak self] in self?.refresh() }
         forgetArchiveCopyIfLeft()
@@ -996,7 +997,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         trackGit(readAgain: false)
         table.reloadData()
         restoreCursor(name: cursorName, fallbackRow: sameFolder ? row : 0)
-        header.path = location.url.absoluteString.removingPercentEncoding ?? location.url.absoluteString
+        header.path = location.displayAddress
+        header.isProduction = ProductionGuard.isProduction(location)
         updateFooter()
         forgetArchiveCopyIfLeft()
         delegate?.panelDidNavigate(self)
@@ -1693,8 +1695,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     private func icon(for item: FileItem) -> NSImage? {
         if item.isParentEntry { return NSImage(named: NSImage.folderName) }
-        if archive != nil {
-            // Nothing on disk to ask: go by the kind of name.
+        if archive != nil || remote != nil {
+            // Nothing on this disk to ask: go by the kind of name.
             if item.isDirectory { return NSImage(named: NSImage.folderName) }
             return NSWorkspace.shared.icon(for: UTType(filenameExtension: item.ext) ?? .data)
         }

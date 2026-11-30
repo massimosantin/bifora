@@ -19,6 +19,7 @@ final class Preferences {
     /// Posted when the git state must be shown or hidden in the panels.
     static let gitDidChange = Notification.Name("Bifora.GitPreferenceDidChange")
     static let commandLineModeDidChange = Notification.Name("Bifora.CommandLineModeDidChange")
+    static let containersDidChange = Notification.Name("Bifora.ContainersDidChange")
     /// Posted when the columns of a side change; the side is the
     /// `PanelSide` raw value under `sideKey` in the user info.
     static let columnsDidChange = Notification.Name("Bifora.ColumnsDidChange")
@@ -39,6 +40,9 @@ final class Preferences {
         static let showsGitStatus = "showsGitStatus"
         static let terminalApp = "terminalApp"
         static let commandLineMode = "commandLineMode"
+        static let showsDocker = "showsDocker"
+        static let showsKubernetes = "showsKubernetes"
+        static let productionContexts = "productionContexts"
         static let permissionsStyle = "permissionsStyle"
         static let ownerStyle = "ownerStyle"
         static func columns(_ side: PanelSide) -> String { side.rawValue + "Columns" }
@@ -152,6 +156,35 @@ final class Preferences {
             defaults.set(newValue.rawValue, forKey: Key.commandLineMode)
             NotificationCenter.default.post(name: Self.commandLineModeDidChange, object: self)
         }
+    }
+
+    // MARK: - Containers
+
+    /// Docker and Podman containers in the menus, where docker or podman
+    /// is installed. On unless turned off.
+    var showsDocker: Bool {
+        get { defaults.object(forKey: Key.showsDocker) as? Bool ?? true }
+        set { setContainers(newValue, Key.showsDocker) }
+    }
+
+    /// The pods of Kubernetes in the menus. Off unless turned on.
+    var showsKubernetes: Bool {
+        get { defaults.bool(forKey: Key.showsKubernetes) }
+        set { setContainers(newValue, Key.showsKubernetes) }
+    }
+
+    /// The contexts where writing asks first, as patterns: `*prod*;live-*`.
+    var productionContexts: String {
+        get { defaults.string(forKey: Key.productionContexts) ?? "*prod*" }
+        set {
+            defaults.set(newValue, forKey: Key.productionContexts)
+            NotificationCenter.default.post(name: Self.containersDidChange, object: self)
+        }
+    }
+
+    private func setContainers(_ value: Bool, _ key: String) {
+        defaults.set(value, forKey: key)
+        NotificationCenter.default.post(name: Self.containersDidChange, object: self)
     }
 
     // MARK: - For developers

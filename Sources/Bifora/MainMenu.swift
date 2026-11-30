@@ -276,6 +276,7 @@ enum MainMenu {
         menu.addItem(item(L("Cartelle recenti…"), #selector(MainWindowController.showRecentFolders(_:)), arrow(NSDownArrowFunctionKey), [.option]))
         menu.addItem(item(L("Connetti a un server SFTP…"), #selector(MainWindowController.connectSFTP(_:)), "k", [.command, .control]))
         menu.addItem(item(L("Apri un contenitore Docker…"), #selector(MainWindowController.openContainer(_:)), "", []))
+        menu.addItem(item(L("Apri un pod Kubernetes…"), #selector(MainWindowController.openPod(_:)), "", []))
         menu.addItem(.separator())
         menu.addItem(item(L("Segnalibri"), #selector(MainWindowController.showBookmarks(_:)), "d", [.control]))
         menu.addItem(item(L("Aggiungi ai segnalibri"), #selector(MainWindowController.addBookmark(_:)), "d"))

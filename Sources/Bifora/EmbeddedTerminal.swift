@@ -310,7 +310,7 @@ final class TerminalPane: NSView {
             let folder = (current.folder.map { ($0 as NSString).abbreviatingWithTildeInPath }) ?? ""
             title.stringValue = "zsh — " + folder
         case .remote(let location):
-            title.stringValue = (location.isContainer ? "docker exec " : "ssh ") + (location.isContainer ? location.host : location.title)
+            title.stringValue = (location.isKubernetes ? "kubectl exec " : location.isContainer ? "docker exec " : "ssh ") + (location.isContainer && !location.isKubernetes ? location.host : location.title)
         }
     }
 
@@ -406,7 +406,7 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate {
         case .local:
             window?.title = "zsh — " + ((session.folder.map { ($0 as NSString).abbreviatingWithTildeInPath }) ?? "")
         case .remote(let location):
-            window?.title = (location.isContainer ? "docker exec " : "ssh ") + (location.isContainer ? location.host : location.title)
+            window?.title = (location.isKubernetes ? "kubectl exec " : location.isContainer ? "docker exec " : "ssh ") + (location.isContainer && !location.isKubernetes ? location.host : location.title)
         }
     }
 
