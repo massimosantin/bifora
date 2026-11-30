@@ -14,9 +14,6 @@ is the one that is wrong (section 1).
   synchronise and shows the row only while the button is dimmed. The manual
   now describes this. Either the button gives up Return (and the
   requirement stands) or the requirement changes. Not tried in the app.
-- **Settings → Git off inside a repository.** With the Git state turned off,
-  a folder in a repository is treated as outside one, so Create
-  Repository… may be offered there (GIT). Not checked.
 
 ## 2. Minor
 
