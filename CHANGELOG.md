@@ -4,6 +4,17 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## 0.7.2 — 2026-12-01
+
+- **Open as Archive** (Shift+Cmd+Down, or Ctrl+Page Down as in Total
+  Commander) enters any file as an archive, whatever its name: a `.pak`,
+  `.apk` or `.docx` that is a zip, say. The File menu names it so with the
+  cursor on a file, a file that is not an archive Bifora can read gets a
+  message instead of a beep, and it works on servers, containers and pods.
+- The manuals and the test plan now say what the app does where they had
+  fallen behind; every case of the test plan has its own ID.
+- `bifora --help` names `k8s://` addresses too.
+
 ## 0.7.1 — 2026-11-30
 
 - **A specification of Bifora** in `docs/spec`: the principles of the app
