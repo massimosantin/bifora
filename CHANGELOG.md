@@ -4,6 +4,17 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## 0.7.1 — 2026-11-30
+
+- **A specification of Bifora** in `docs/spec`: the principles of the app
+  and, area by area, what it must do, as numbered requirements.
+- Fixed: Stage in the right-click menu of the Git Status window staged files
+  that may hold secrets without asking first.
+- Fixed: Run and Run in Terminal were not dimmed on a server with only SFTP,
+  nor on ConfigMaps and Secrets.
+- Fixed: your own commands running in the background went on after Bifora
+  quit; they now end with it.
+
 ## 0.7.0 — 2026-11-30
 
 - **Settings → Containers**: Docker and Podman containers (on, as before),
