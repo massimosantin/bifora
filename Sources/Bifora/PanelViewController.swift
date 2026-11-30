@@ -1414,8 +1414,14 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Where a drop on `row` would land: that row if it is a folder, else
     /// the directory shown. Nil when the drop makes no sense there.
     func dropDirectory(for urls: [URL], onRow row: Int?) -> URL? {
-        // Neither an archive nor a result list is a place to put files in.
-        guard archive == nil, remote == nil, results == nil, !urls.isEmpty else { return nil }
+        // A result list is no place to put files in; an archive is when
+        // Bifora can write it again, and the files do not come from it.
+        guard remote == nil, results == nil, history == nil, !urls.isEmpty else { return nil }
+        if let archive {
+            let inside = archive.archive.standardizedFileURL.path + "/"
+            guard ArchiveEdit.canEdit(archive.archive),
+                  !urls.contains(where: { $0.standardizedFileURL.path.hasPrefix(inside) }) else { return nil }
+        }
         if let row, items.indices.contains(row), items[row].isNavigable {
             let folder = items[row].url.standardizedFileURL
             // Not onto itself, nor where it already is.

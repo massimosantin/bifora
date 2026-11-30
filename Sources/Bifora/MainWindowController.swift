@@ -423,14 +423,18 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
              #selector(markAll(_:)), #selector(markGroup(_:)), #selector(unmarkGroup(_:)),
              #selector(invertMarks(_:)), #selector(openInNewTab(_:)):
             return !active.isShowingHistory
-        // Archives are read-only.
-        case #selector(moveFiles(_:)), #selector(renameFile(_:)), #selector(newFolder(_:)), #selector(copyAsContext(_:)),
+        // Files can be moved out of an archive, deleted in it and pasted
+        // into it when Bifora can write it again.
+        case #selector(moveFiles(_:)), #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(paste(_:)):
+            guard !active.isShowingHistory, action != #selector(paste(_:)) || !active.isShowingResults else { return false }
+            return active.archive.map { (try? checkEditable($0.archive)) != nil } ?? true
+        // Other changes inside archives are not possible.
+        case #selector(renameFile(_:)), #selector(newFolder(_:)), #selector(copyAsContext(_:)),
              #selector(multiRename(_:)), #selector(showChecksums(_:)), #selector(makeSymbolicLink(_:)),
              #selector(toggleExecutable(_:)),
-             #selector(trashFiles(_:)), #selector(deleteFiles(_:)), #selector(editFile(_:)), #selector(newFile(_:)), #selector(changeAttributes(_:)),
-             #selector(packFiles(_:)), #selector(packFilesWithPassword(_:)), #selector(paste(_:)):
+             #selector(editFile(_:)), #selector(newFile(_:)), #selector(changeAttributes(_:)),
+             #selector(packFiles(_:)), #selector(packFilesWithPassword(_:)):
             return active.archive == nil && !active.isShowingHistory
-                && (action != #selector(paste(_:)) || !active.isShowingResults)
         default: return true
         }
     }
@@ -1770,19 +1774,32 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             NSSound.beep()
             return
         }
-        if move, refusesChange(in: panel) { return }
+        if panel.isShowingHistory {
+            NSSound.beep()
+            return
+        }
+        // Moving out of an archive takes the files out of it as well.
+        if move, let location = panel.archive {
+            do { try checkEditable(location.archive) } catch {
+                Prompt.error(error)
+                return
+            }
+        }
         // Copying out of an archive is extracting.
         let verb = move ? L("Sposta") : panel.archive == nil ? L("Copia") : L("Estrai")
         guard let (typed, background) = Prompt.textOrBackground(
             title: move ? L("Sposta/Rinomina") : verb,
             message: L("%1$@ %2$@ in:", verb, describe(sources)),
-            defaultValue: defaultDestination, okTitle: verb) else { return }
+            defaultValue: transferDestination, okTitle: verb) else { return }
         do {
             let pairs = try TransferPlan.resolve(sources: sources, typed: typed, relativeTo: panel.workingDirectory)
-            try checkWritable(pairs.map(\.destination))
             if let location = panel.archive {
-                extract(pairs, from: location, panel: panel, background: background)
+                try checkWritable(pairs.map(\.destination))
+                extract(pairs, from: location, panel: panel, background: background, removing: move)
+            } else if let archive = try archiveReceiving(pairs) {
+                transfer(pairs, into: archive, move: move, background: background, marks: panel)
             } else {
+                try checkWritable(pairs.map(\.destination))
                 run(move ? .move(pairs) : .copy(pairs), title: move ? L("Spostamento in corso") : L("Copia in corso"),
                     destination: pairs.first?.destination.deletingLastPathComponent(),
                     background: background, marks: panel)
@@ -1790,6 +1807,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         } catch {
             Prompt.error(error)
         }
+    }
+
+    /// Where copy and move propose to put the files: the folder the other
+    /// panel shows, inside an archive too when that archive can be changed.
+    private var transferDestination: String {
+        guard let location = other.archive, (try? checkEditable(location.archive)) != nil else { return defaultDestination }
+        return other.currentURL.path + "/"
     }
 
     /// The directory of the other panel, as proposed by copy, move, extract.
@@ -1800,7 +1824,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     /// True, after saying why, when `panel` shows an archive: its contents
-    /// cannot be renamed, deleted or added to.
+    /// cannot be renamed or get new folders. (Files can be copied into an
+    /// archive, moved out of it and deleted: see `ArchiveEdit`.)
     private func refusesChange(in panel: PanelViewController) -> Bool {
         // The rows of a history are commits, not files.
         if panel.isShowingHistory {
@@ -1816,6 +1841,90 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private func checkWritable(_ destinations: [URL]) throws {
         if destinations.contains(where: { Archive.locate($0.deletingLastPathComponent()) != nil }) {
             throw ArchiveError.readOnly
+        }
+    }
+
+    /// Throws unless Bifora can change what `archive` holds: a format it
+    /// can write, and not the copy of an archive found in another archive
+    /// (changing that copy would change nothing).
+    private func checkEditable(_ archive: URL) throws {
+        let cache = archiveCache.resolvingSymlinksInPath().path + "/"
+        guard ArchiveEdit.canEdit(archive), !archive.resolvingSymlinksInPath().path.hasPrefix(cache) else {
+            throw ArchiveError.readOnly
+        }
+    }
+
+    /// The archive the files of `pairs` would go into; nil when they go
+    /// to folders on disk. Throws when they would go into an archive that
+    /// cannot be changed, or into several places of which one is an archive.
+    private func archiveReceiving(_ pairs: [TransferPair]) throws -> URL? {
+        let archives = pairs.map { Archive.locate($0.destination.deletingLastPathComponent())?.archive }
+        guard let first = archives.first, let archive = first else {
+            if archives.contains(where: { $0 != nil }) { throw ArchiveError.readOnly }
+            return nil
+        }
+        guard archives.allSatisfy({ $0 == archive }) else { throw ArchiveError.readOnly }
+        try checkEditable(archive)
+        return archive
+    }
+
+    /// Copies (or moves) files from disk into an archive, asking first
+    /// before members with the same names are replaced.
+    private func transfer(
+        _ pairs: [TransferPair], into archive: URL, move: Bool, background: Bool, marks: PanelViewController?
+    ) {
+        do {
+            let listing = try Archive.list(archive)
+            let present = Set(listing.entries.map(\.path))
+            let additions = pairs.map { pair -> ArchiveEdit.Addition in
+                var member = Archive.locate(pair.destination)?.innerPath ?? pair.destination.lastPathComponent
+                // A folder of the archive typed without the final "/".
+                if pairs.count == 1, !member.isEmpty, listing.containsDirectory(member) {
+                    member += "/" + pair.source.lastPathComponent
+                }
+                return ArchiveEdit.Addition(source: pair.source, member: member)
+            }
+            let replaced = additions.map(\.member).filter(present.contains)
+            if !replaced.isEmpty {
+                let names = replaced.map { ($0 as NSString).lastPathComponent }
+                guard Prompt.confirm(
+                    title: replaced.count == 1 ? L("«%@» è già nell'archivio", names[0])
+                        : L("%d elementi sono già nell'archivio", replaced.count),
+                    message: names.prefix(10).joined(separator: "\n")
+                        + "\n\n" + L("Quelli nuovi prendono il posto di quelli nell'archivio."),
+                    okTitle: L("Sostituisci"), scriptable: true) else { return }
+            }
+            let sources = pairs.map(\.source)
+            if Preferences.shared.protectsSecrets,
+               SecretsWarning.ask(SecretsWarning.find(sources), before: L("metterli in un archivio"), offersExclude: false) == .cancel {
+                return
+            }
+            editArchive(
+                archive, title: move ? L("Spostamento in corso") : L("Copia in corso"), adding: additions,
+                background: background, marks: marks
+            ) { [weak self] succeeded, inBackground in
+                guard succeeded, move, let self else { return }
+                // Only now that they are in the archive.
+                self.run(.remove(sources, toTrash: false), title: L("Spostamento in corso"),
+                         background: inBackground, marks: nil)
+            }
+        } catch {
+            Prompt.error(error)
+        }
+    }
+
+    /// Runs an `ArchiveEdit`, asking for the password of a protected
+    /// archive when it is not known yet.
+    private func editArchive(
+        _ archive: URL, title: String, removing: [String] = [], adding: [ArchiveEdit.Addition] = [],
+        background: Bool, marks: PanelViewController?,
+        completion: @escaping (_ succeeded: Bool, _ inBackground: Bool) -> Void = { _, _ in }
+    ) {
+        runExtraction(of: archive, title: title, background: background, marks: marks, make: {
+            ArchiveEdit(archive, removing: removing, adding: adding, passphrase: $0)
+        }, discard: {}) { error, inBackground in
+            if let error, error as? ArchiveError != .cancelled { Prompt.error(error) }
+            completion(error == nil, inBackground)
         }
     }
 
@@ -1886,6 +1995,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             NSSound.beep()
             return
         }
+        if let location = active.archive {
+            removeFromArchive(urls, location: location)
+            return
+        }
         if refusesChange(in: active) { return }
         let confirmed = toTrash
             ? Prompt.confirm(
@@ -1898,6 +2011,21 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         guard confirmed else { return }
         run(.remove(urls, toTrash: toTrash), title: toTrash ? L("Spostamento nel Cestino") : L("Eliminazione in corso"),
             marks: active)
+    }
+
+    /// Deletes members of an archive: there is no Trash inside an archive,
+    /// so they are gone for good, and the dialog says so.
+    private func removeFromArchive(_ urls: [URL], location: ArchiveLocation) {
+        do { try checkEditable(location.archive) } catch {
+            Prompt.error(error)
+            return
+        }
+        guard Prompt.confirm(
+            title: L("Eliminare definitivamente %@ dall'archivio?", describe(urls)),
+            message: listing(urls) + "\n\n" + L("Negli archivi non c'è il Cestino: l'operazione non può essere annullata."),
+            okTitle: L("Elimina"), destructive: true, scriptable: true) else { return }
+        editArchive(location.archive, title: L("Eliminazione in corso"),
+                    removing: urls.map { member(of: $0, in: location.archive) }, background: false, marks: active)
     }
 
     /// Cmd+C: puts the targeted files on the clipboard, as the Finder does.
@@ -1919,10 +2047,17 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             NSSound.beep()
             return
         }
-        if refusesChange(in: active) { return }
+        if active.isShowingHistory {
+            NSSound.beep()
+            return
+        }
         do {
             let pairs = try TransferPlan.resolve(
                 sources: urls, typed: active.currentURL.path + "/", relativeTo: active.currentURL)
+            if let archive = try archiveReceiving(pairs) {
+                transfer(pairs, into: archive, move: false, background: false, marks: active)
+                return
+            }
             run(.copy(pairs), title: L("Copia in corso"), destination: active.currentURL, marks: active)
         } catch {
             Prompt.error(error)
@@ -1939,6 +2074,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         guard !sources.isEmpty else { return }
         do {
             let pairs = try TransferPlan.resolve(sources: sources, typed: directory.path + "/", relativeTo: directory)
+            if let archive = try archiveReceiving(pairs) {
+                transfer(pairs, into: archive, move: move, background: false, marks: active)
+                return
+            }
             try checkWritable(pairs.map(\.destination))
             run(move ? .move(pairs) : .copy(pairs), title: move ? L("Spostamento in corso") : L("Copia in corso"),
                 destination: directory, marks: active)
@@ -1961,6 +2100,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         pack(withPassword: true)
     }
 
+    /// The name an archive of one item starts from: a file without its
+    /// extension, a folder whole ("Nuwa.Lindale.App" has no extension).
+    static func archiveBaseName(of url: URL) -> String {
+        var isDirectory: ObjCBool = false
+        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue {
+            return url.lastPathComponent
+        }
+        return url.deletingPathExtension().lastPathComponent
+    }
+
     private func pack(withPassword: Bool) {
         let panel = active
         let sources = panel.targets()
@@ -1974,7 +2123,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         let folderName = panel.currentURL.path == "/" ? L("Archivio") : panel.currentURL.lastPathComponent
-        let defaultName = (sources.count == 1 ? sources[0].deletingPathExtension().lastPathComponent : folderName) + ".zip"
+        let defaultName = (sources.count == 1 ? Self.archiveBaseName(of: sources[0]) : folderName) + ".zip"
         guard let (answer, background) = Prompt.textOrBackground(
             title: withPassword ? L("Comprimi con password") : L("Comprimi"),
             message: withPassword ? L("Comprimi %@ in un archivio .zip protetto da password:", describe(sources))
@@ -2091,7 +2240,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     ) {
         guard let archive = archives.first else { return }
         // The marks are cleared by the first, or the user's new ones would go.
-        extract(nil, from: archive, into: directory, background: background, marks: marks) { [weak self] succeeded, inBackground in
+        extract(nil, from: archive, into: directory, background: background, marks: marks) { [weak self] succeeded, inBackground, _ in
             if succeeded {
                 self?.unpack(archives.dropFirst(), into: directory, marks: nil, background: inBackground)
             }
@@ -2099,14 +2248,21 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     /// Extracts the files of an archive panel to the destinations of `pairs`.
+    /// With `removing` (a move) those that reached their place are then
+    /// deleted from the archive; those skipped stay in it.
     private func extract(
-        _ pairs: [TransferPair], from location: ArchiveLocation, panel: PanelViewController, background: Bool
+        _ pairs: [TransferPair], from location: ArchiveLocation, panel: PanelViewController, background: Bool,
+        removing: Bool = false
     ) {
         let members = pairs.map { (member(of: $0.source, in: location.archive), $0.destination) }
         guard let first = pairs.first else { return }
         extract(
             members, from: location.archive, into: first.destination.deletingLastPathComponent(),
-            background: background, marks: panel) { _, _ in }
+            background: background, marks: panel) { [weak self] succeeded, inBackground, moved in
+            guard removing, !moved.isEmpty, let self else { return }
+            self.editArchive(location.archive, title: L("Spostamento in corso"), removing: moved,
+                             background: inBackground, marks: nil)
+        }
     }
 
     /// The path inside the archive of an item of an archive panel.
@@ -2121,7 +2277,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private func extract(
         _ members: [(member: String, destination: URL)]?, from archive: URL, into directory: URL,
         background: Bool, marks: PanelViewController?,
-        completion: @escaping (_ succeeded: Bool, _ inBackground: Bool) -> Void
+        completion: @escaping (_ succeeded: Bool, _ inBackground: Bool, _ moved: [String]) -> Void
     ) {
         guard background || !operationRunning else {
             NSSound.beep()
@@ -2148,7 +2304,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             if let error {
                 try? fm.removeItem(at: staging)
                 if error as? ArchiveError != .cancelled { Prompt.error(error) }
-                completion(false, inBackground)
+                completion(false, inBackground, [])
                 return
             }
             let pairs: [TransferPair]
@@ -2164,15 +2320,20 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             }
             guard !pairs.isEmpty else {
                 try? fm.removeItem(at: staging)
-                completion(true, inBackground)
+                completion(true, inBackground, [])
                 return
             }
             // The second step goes on where the first one ended.
             self.run(
                 .move(pairs), title: L("Estrazione in corso"), destination: directory, background: inBackground, marks: nil
             ) { summary, inBackground in
+                // A member is in its place when nothing of it is left behind:
+                // one skipped, or that failed, is still in the staging folder.
+                let moved = members?.map(\.member).filter {
+                    !fm.fileExists(atPath: staging.appendingPathComponent($0).path)
+                } ?? []
                 try? fm.removeItem(at: staging)
-                completion(!summary.cancelled, inBackground)
+                completion(!summary.cancelled, inBackground, moved)
             }
         }
     }
@@ -2316,10 +2477,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
-    /// Runs an archive job as `run` does a file operation. `completion`
+    /// Runs an archive job or edit as `run` does a file operation. `completion`
     /// gets the error that stopped it, if any.
     private func run(
-        _ job: ArchiveJob, title: String, destination: URL? = nil, background: Bool = false,
+        _ job: any ArchiveTask, title: String, destination: URL? = nil, background: Bool = false,
         marks: PanelViewController?,
         completion: @escaping (Error?, _ inBackground: Bool) -> Void
     ) {
@@ -2362,7 +2523,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// writes every file, full of zeros.
     private func runExtraction(
         of archive: URL, title: String, destination: URL? = nil, background: Bool = false, marks: PanelViewController?,
-        make: @escaping (String?) -> ArchiveJob, discard: @escaping () -> Void,
+        make: @escaping (String?) -> any ArchiveTask, discard: @escaping () -> Void,
         completion: @escaping (Error?, _ inBackground: Bool) -> Void
     ) {
         let known = ArchivePasswords.shared[archive]

@@ -489,7 +489,17 @@ Archives open like folders: press Return on one to walk around inside it. Bifora
 
 *Inside an archive: the path runs through Photos.zip as if it were a folder.*
 
-Archives are read-only. Rename, delete, new folder and copying into an archive are refused with: "Archives can only be read. To change what is in one, unpack it, edit it and pack it again."
+### Changing what an archive holds
+
+In the archives Bifora can make (zip, tar, tar.gz, tar.bz2, tar.xz, 7z) files can be added, removed and replaced:
+
+- **F5** with an archive open in the other panel copies the files into it, into the folder of the archive shown; **F6** moves them there. Cmd+V and dragging onto the archive's panel work too. When a file of the same name is already in the archive, Bifora asks before replacing it.
+- **F8** (or Cmd+Backspace) inside an archive deletes the marked files. Archives have no Trash, so the deletion is for good, and the confirmation says so.
+- **F6** inside an archive moves files out: they are extracted to the other panel, then taken out of the archive. Those skipped over a conflict stay in the archive.
+
+Bifora unpacks the archive into a temporary folder next to it, makes the change and packs it again in the same format; the real archive is replaced only when the new one is complete, so a cancelled or failed operation leaves it as it was. A big archive takes the time of unpacking and packing it whole. A zip protected by a password stays protected, with the same password.
+
+Renaming and creating folders inside an archive is not possible, nor changing a read-only archive (rar, cpio, tar.zst, jar) or an archive opened inside another archive: Bifora says so with "This archive can only be read…". There, unpack, edit and pack again.
 
 ### Extracting
 
@@ -500,7 +510,7 @@ Archives are read-only. Rename, delete, new folder and copying into an archive a
 ### Packing
 
 1. Mark the files and folders to pack.
-2. Press **Option+F5** (File → Archive → Pack…). The dialog proposes the other panel's folder and a name: the file's name for one item, the current folder's name for several, with `.zip`.
+2. Press **Option+F5** (File → Archive → Pack…). The dialog proposes the other panel's folder and a name: the file's name without its extension for one file, the whole name for one folder (`Nuwa.Lindale.App` becomes `Nuwa.Lindale.App.zip`), the current folder's name for several, with `.zip`.
 3. Change the extension to choose the format, for example `photos.tar.gz` or `photos.7z`. A destination ending in `/` keeps the proposed name.
 4. Press **Return**, or **Option+Return** for the background.
 

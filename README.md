@@ -71,7 +71,8 @@ from, and the measure of the two lights.
   output and exit code in a pane of output, as Bifora did before the
   terminal (on a server, with `sh` over the panel's connection).
 - **Archives.** Zip, tar (with any compression), 7z and more open like
-  folders. Pack with Option+F5, unpack with Option+F9. Zips protected by a
+  folders. Pack with Option+F5, unpack with Option+F9; copy files into a
+  zip, tar or 7z, move them out and delete them inside. Zips protected by a
   password open too: Bifora asks for it once and remembers it until it
   quits; File → Archive → Pack with Password makes a zip encrypted with
   AES-256.

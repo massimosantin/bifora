@@ -4,6 +4,16 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## Unreleased
+
+- **Change what an archive holds**: F5 or F6 into a zip, tar or 7z open in
+  the other panel adds files to it (Cmd+V and dragging too), F8 inside it
+  deletes them, F6 inside it moves them out. The archive is packed again
+  in its format and replaced only when complete; a protected zip keeps
+  its password.
+- Fixed: packing one folder named like `Nuwa.Lindale.App` proposed
+  `Nuwa.Lindale.zip`; the whole name is kept now.
+
 ## 0.6.7 — 2026-11-30
 
 - Fixed: a folder named like an application, such as a repository cloned

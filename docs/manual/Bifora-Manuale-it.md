@@ -493,7 +493,17 @@ Gli archivi si aprono come cartelle: premi Invio su uno di essi per girarci dent
 
 *Dentro un archivio: il percorso attraversa Foto.zip come se fosse una cartella.*
 
-Gli archivi sono di sola lettura. Rinomina, elimina, nuova cartella e copia dentro un archivio vengono rifiutate con il messaggio: "Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo."
+### Cambiare il contenuto di un archivio
+
+Negli archivi che Bifora sa creare (zip, tar, tar.gz, tar.bz2, tar.xz, 7z) si possono aggiungere, togliere e sostituire file:
+
+- **F5** con un archivio aperto nell'altro pannello copia i file dentro, nella cartella dell'archivio mostrata; **F6** ce li sposta. Funzionano anche Cmd+V e il trascinamento sul pannello dell'archivio. Se un file con lo stesso nome è già nell'archivio, Bifora chiede prima di sostituirlo.
+- **F8** (o Cmd+Backspace) dentro un archivio elimina i file selezionati. Negli archivi non c'è il Cestino, quindi l'eliminazione è definitiva e la conferma lo dice.
+- **F6** dentro un archivio sposta i file fuori: vengono estratti nell'altro pannello e poi tolti dall'archivio. Quelli saltati per un conflitto restano nell'archivio.
+
+Bifora estrae l'archivio in una cartella temporanea accanto a esso, applica la modifica e lo ricomprime nello stesso formato; l'archivio vero viene sostituito solo quando quello nuovo è completo, quindi un'operazione annullata o fallita lo lascia com'era. Su un archivio grande ci vuole il tempo di estrarlo e ricomprimerlo tutto. Uno zip protetto da password resta protetto, con la stessa password.
+
+Rinominare e creare cartelle dentro un archivio non si può, e nemmeno cambiare un archivio di sola lettura (rar, cpio, tar.zst, jar) o un archivio aperto dentro un altro archivio: Bifora lo dice con il messaggio "Questo archivio si può solo leggere…". In quei casi estrai, modifica e comprimi di nuovo.
 
 ### Estrarre
 
@@ -504,7 +514,7 @@ Gli archivi sono di sola lettura. Rinomina, elimina, nuova cartella e copia dent
 ### Comprimere
 
 1. Seleziona i file e le cartelle da comprimere.
-2. Premi **Opzione+F5** (File → Archivio → Comprimi…). La finestra propone la cartella dell'altro pannello e un nome: quello del file per un solo elemento, quello della cartella corrente per più elementi, con `.zip`.
+2. Premi **Opzione+F5** (File → Archivio → Comprimi…). La finestra propone la cartella dell'altro pannello e un nome: quello del file senza estensione per un solo file, il nome intero per una sola cartella (`Nuwa.Lindale.App` diventa `Nuwa.Lindale.App.zip`), quello della cartella corrente per più elementi, con `.zip`.
 3. Cambia l'estensione per scegliere il formato, per esempio `foto.tar.gz` o `foto.7z`. Una destinazione che termina con `/` mantiene il nome proposto.
 4. Premi **Invio**, oppure **Opzione+Invio** per il secondo piano.
 

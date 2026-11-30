@@ -48,7 +48,7 @@ public enum ArchiveError: LocalizedError, Equatable {
         case .cancelled:
             return L("Operazione annullata.")
         case .readOnly:
-            return L("Gli archivi si possono solo leggere. Per cambiarne il contenuto estrailo, modificalo e comprimilo di nuovo.")
+            return L("Questo archivio si può solo leggere. Bifora cambia il contenuto degli archivi .zip, .tar, .tar.gz, .tar.bz2, .tar.xz e .7z, ma non rinomina né crea cartelle al loro interno, e non cambia un archivio contenuto in un altro. Per farlo estrailo, modificalo e comprimilo di nuovo.")
         case .unsupportedFormat(let name):
             return L("«%@»: formato non supportato. Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z.", name)
         case .needsPassphrase:
@@ -366,7 +366,8 @@ public final class ArchiveJob: @unchecked Sendable {
         return ArchiveJob(arguments: arguments)
     }
 
-    /// Creates `archive` with the items `names` of the directory `base`.
+    /// Creates `archive` with the items `names` of the directory `base`;
+    /// with no names, an empty archive.
     /// The format follows the extension (see `Archive.canCreate`).
     /// With `passphrase` (a zip only, see `Archive.canEncrypt`) the files
     /// are encrypted with AES-256.
@@ -385,7 +386,7 @@ public final class ArchiveJob: @unchecked Sendable {
         }
         return ArchiveJob(arguments: [
             "-c", "-a", "-v", "-f", archive.path, "--no-mac-metadata", "--exclude", ".DS_Store",
-        ] + encryption + ["-C", base.path, "--"] + members)
+        ] + encryption + ["-C", base.path] + (members.isEmpty ? ["-T", "/dev/null"] : ["--"] + members))
     }
 
     /// tar takes member names as glob patterns: the special characters of a
