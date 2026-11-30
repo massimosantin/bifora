@@ -4,6 +4,13 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## 0.6.7 — 2026-11-30
+
+- Fixed: a folder named like an application, such as a repository cloned
+  as `Nuwa.Lindale.App`, showed as a broken app and could not be entered.
+  It is now a folder, with a folder's icon and kind, unless it really is
+  laid out like a bundle.
+
 ## 0.6.6 — 2026-11-29
 
 - **A real terminal under the panels**: the command line types into your
