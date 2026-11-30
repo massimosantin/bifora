@@ -15,6 +15,7 @@ able to rebuild or change it without guessing.
 |---|---|
 | [constitution.md](constitution.md) | The principles every area follows and no feature may break. |
 | `areas/*.md` | One file per area of the app: what the user can do there, as numbered requirements. |
+| [open-issues.md](open-issues.md) | Where the manual, TESTING.md or the code disagree with the specification, until fixed. |
 
 ### Areas
 
@@ -23,18 +24,18 @@ able to rebuild or change it without guessing.
 | Panels, tabs and navigation | [areas/panels.md](areas/panels.md) | written |
 | File operations | [areas/file-operations.md](areas/file-operations.md) | written |
 | Remote locations: servers, containers, pods | [areas/remote.md](areas/remote.md) | written |
-| Archives | `areas/archives.md` | to write |
-| Command line and terminal | `areas/terminal.md` | to write |
-| Viewer and comparison of files | `areas/viewer.md` | to write |
-| Finding: Find Files, Search in Files, Go to File, quick filter | `areas/search.md` | to write |
-| Folders compared and synchronised | `areas/compare-sync.md` | to write |
-| Git | `areas/git.md` | to write |
-| Agents: Copy as Context, Launch Agent, MCP server, secrets | `areas/agents.md` | to write |
-| Disk space and utilities (checksums, multi-rename, attributes) | `areas/utilities.md` | to write |
-| Commands: project commands, your own commands | `areas/commands.md` | to write |
-| Appearance: themes, colours, fonts | `areas/appearance.md` | to write |
-| Settings, languages, menus, Dock menu, `bifora` command | `areas/app.md` | to write |
-| Updates and releases | `areas/updates.md` | to write |
+| Archives | [areas/archives.md](areas/archives.md) | written |
+| Command line and terminal | [areas/terminal.md](areas/terminal.md) | written |
+| Viewer and comparison of files | [areas/viewer.md](areas/viewer.md) | written |
+| Finding: Find Files, Search in Files, Go to File, quick filter | [areas/search.md](areas/search.md) | written |
+| Folders compared and synchronised | [areas/compare-sync.md](areas/compare-sync.md) | written |
+| Git | [areas/git.md](areas/git.md) | written |
+| Agents: Copy as Context, Launch Agent, MCP server, secrets | [areas/agents.md](areas/agents.md) | written |
+| Disk space and utilities (checksums, multi-rename, attributes) | [areas/utilities.md](areas/utilities.md) | written |
+| Commands: project commands, your own commands | [areas/commands.md](areas/commands.md) | written |
+| Appearance: themes, colours, fonts | [areas/appearance.md](areas/appearance.md) | written |
+| Settings, languages, menus, Dock menu, `bifora` command | [areas/app.md](areas/app.md) | written |
+| Updates and releases | [areas/updates.md](areas/updates.md) | written |
 
 ## How an area is written
 
@@ -71,5 +72,7 @@ The specification changes with the code, in the same commit:
 - A change of behaviour changes the requirement first, then the code.
 - A fix that brings the code back to a requirement needs no change here; a
   fix that changes what is right does.
-- An area still marked *to write* is described, meanwhile, by the manual and
-  TESTING.md.
+- Where the manual, TESTING.md and the code disagreed when an area was
+  written, the requirement follows the code unless the code is wrong; each
+  difference is listed in [open-issues.md](open-issues.md) and removed from
+  there once the manual, TESTING.md or the code is put right.

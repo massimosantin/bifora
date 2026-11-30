@@ -170,13 +170,16 @@ reached. What is done with the items picked is in
 
 ## Acceptance
 
-- Sections 1 to 4, 6 and 7 of the manual cases: L-01 to L-04, N-01 to
-  N-17, M-01 to M-07, V-01 to V-09, T-01 to T-10 (tabs), D-01 to D-08.
-- PAN-36: Y-01 and Y-02; its rules (two seconds, capitals) by the automated
-  tests of comparing folders.
-- PAN-37: the cases of the quick filter (12u); PAN-26: recent folders
-  (12v); PAN-53: bookmarks (13); the right-click menus: 12t.
-- Not covered: PAN-03 and PAN-04 are checked by hand only (L-02, L-04).
+Case IDs repeat across the sections of TESTING.md, so each is given with
+its section.
+
+- Manual cases: 1 L-01 to L-04, 2 N-01 to N-17, 3 M-01 to M-07, 4 V-01 to
+  V-09, 6 T-01 to T-10, 7 D-01 to D-08.
+- PAN-36: 12b Y-01 and Y-02; its rules (two seconds, capitals) by the
+  automated tests of comparing folders.
+- PAN-37: 12u (quick filter); PAN-26: 12v (recent folders); PAN-53: 13
+  (bookmarks); the right-click menus: 12t Right-click menus.
+- Checked by hand only: PAN-03 and PAN-04 (1 L-02, L-04).
 
 ## In Bifora
 

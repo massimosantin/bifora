@@ -187,8 +187,8 @@ are in `terminal.md`.
 
 ## Acceptance
 
-- Manual cases: 12l (F-01 to F-12), 12l2 (DK-01 to DK-08), 12l5 (K-01 to
-  K-12).
+- Manual cases: 12l F-01 to F-12, 12l2 DK-01 to DK-08, 12l5 K-01 to
+  K-12.
 - Automated tests: SFTP, Servers without SFTP, Saved servers, Terminal on
   servers, Kubernetes and Kubernetes tools in TESTING.md, including tests on
   a private `sshd` started by the test (with SFTP, without, and with SFTP

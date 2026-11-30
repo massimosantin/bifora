@@ -1065,7 +1065,11 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 
 These are choices or gaps, not failures.
 
-- Archives are read-only; changing one means unpacking and packing again.
+- Files can be added to, replaced in and removed from the archives Bifora
+  can make (zip, tar and its compressed forms, 7z), by unpacking and packing
+  the whole archive again: a big one takes that time. Renaming and new
+  folders inside an archive are not possible, nor changing rar, cpio,
+  tar.zst, jar or an archive opened inside another one.
 - The password of a protected zip is given to the system's `tar` on its
   command line: while it runs, another user of the same Mac could read it
   with `ps`. Only zips can be protected; encrypted 7z and rar archives
@@ -1085,9 +1089,12 @@ These are choices or gaps, not failures.
   from an archive stay in a temporary copy.
 - The first opening of a very large archive reads its whole index and blocks
   the window meanwhile.
-- The command line has no terminal behind it: interactive programs (`vim`,
-  `ssh`, `top`) need Shift+Return. Only the folder carries over from one
-  command to the next, not shell variables.
+- In the command output mode (Settings → Terminal → Command line) a line
+  has no terminal behind it: interactive programs (`vim`, `ssh`, `top`)
+  need the built-in terminal or Shift+Return, and only the folder carries
+  over from one command to the next, not shell variables. In the built-in
+  terminal, the panel does not follow a `cd` made in a shell on a server,
+  container or pod.
 - A new language applies at the next launch.
 - The viewer reads texts up to 16 MB whole; larger ones are shown a line at
   a time, without colours or wrapping, and lines longer than 4,000

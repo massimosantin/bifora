@@ -134,12 +134,13 @@ background. The same operations on remote locations are in
 
 ## Acceptance
 
-- Section 5 (F-01 to F-21), section 10b (B-01 to B-09) and section 11
-  (G-01 to G-06) of the manual cases.
+Case IDs repeat across the sections of TESTING.md, so each is given with
+its section.
+
+- Manual cases: 5 F-01 to F-21, 10b B-01 to B-09, 11 G-01 to G-06.
 - The automated tests of file operations and transfer plans in BiforaCore
   (copy, move, clashes, errors, full disks, a folder into itself).
-- Not covered by a scripted case: OPS-30 and OPS-31 (F-08, F-09 by hand),
-  OPS-50 (F-15 by hand).
+- Checked by hand only: OPS-30 and OPS-31 (5 F-08, F-09), OPS-50 (5 F-15).
 
 ## In Bifora
 
