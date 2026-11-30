@@ -252,10 +252,10 @@ of the Dock icon is PAN-60 in [panels.md](panels.md).
 - Menus and help: 12s H-01 to H-06.
 - Toolbar: 9 B-01 to B-04.
 - Function-key bar: 5 F-18, F-18a, F-18b.
-- Right-click menus: 12t (right-click menus) R-01 to R-10.
-- The `bifora` command: 12r L-01 to L-08; the automated tests of the command
+- Right-click menus: 12t (right-click menus) RM-01 to RM-10.
+- The `bifora` command: 12r BC-01 to BC-08; the automated tests of the command
   line (arguments, paths, the link and the folders of the PATH).
-- Robustness: 16 R-01 to R-04, R-07.
+- Robustness: 16 RB-01 to RB-04, RB-07.
 - Not covered: APP-04, APP-05, APP-21 beyond the scripted check of H-02,
   APP-25 as a whole, APP-52, APP-70 (backup and reset), APP-71, APP-72.
 

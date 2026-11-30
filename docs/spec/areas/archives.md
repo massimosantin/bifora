@@ -213,17 +213,14 @@ container is reached as in [remote.md](remote.md).
 
 ## Acceptance
 
-- Manual cases of section 10 (Archives) of TESTING.md, whose IDs A-06 to
-  A-10 are used twice there:
-  - ARC-10: A-01, A-02; ARC-13: the second A-09; ARC-14: the second A-08;
-    ARC-03: the second A-10; ARC-15: A-11, A-12; ARC-16: A-13; ARC-17: the
-    first A-10.
+- Manual cases of section 10 (Archives) of TESTING.md:
+  - ARC-10: A-01, A-02; ARC-13: A-14; ARC-14: A-13; ARC-03: A-15; ARC-15:
+    A-16, A-17; ARC-16: A-18; ARC-17: A-10.
   - ARC-20: A-03; ARC-21: A-04.
-  - ARC-31, ARC-32: the first A-07; ARC-33, ARC-34: the first A-08; ARC-37:
-    the first A-09.
-  - ARC-40, ARC-41: A-05, the first A-06; ARC-42: the second A-06.
-  - ARC-50 to ARC-55: A-14 to A-17.
-  - The right-click menu with Pack and Unpack: R-01 (12t).
+  - ARC-31, ARC-32: A-07; ARC-33, ARC-34: A-08, A-12; ARC-37: A-09, A-12.
+  - ARC-40, ARC-41: A-05, A-06; ARC-42: A-11.
+  - ARC-50 to ARC-55: A-19 to A-22.
+  - The right-click menu with Pack and Unpack: RM-01 (12t).
 - Automated tests: Archives in TESTING.md (recognising archives, listings,
   folders left out by the archive, create, list and extract for zip, tar,
   tar.gz and 7z with awkward names, cache refresh, failures and
@@ -231,8 +228,7 @@ container is reached as in [remote.md](remote.md).
   archive unchanged after a failure or a cancel, read-only formats refused).
 - Not covered by a case: ARC-02, ARC-22, ARC-23, ARC-24 (the cancel), the
   `.DS_Store` files of ARC-43, ARC-44 (see `agents.md`), ARC-45 in the
-  background, ARC-46. The second A-07 of section 10 still expects F6, F8 and
-  Cmd+V to be refused in every archive: it predates ARC-31 to ARC-34.
+  background, ARC-46.
 
 ## In Bifora
 

@@ -191,18 +191,17 @@ here.
 ## Acceptance
 
 - Manual cases of section 12 (Find files): S-01 to S-14; of 12y
-  (Spotlight): S-01 to S-05, the same IDs as section 12; of 12h (Search in
-  Files): T-01 to T-05, the same IDs as section 6 (tabs); of 12j (Go to
-  File): J-01 to J-04, the same IDs as section 12p; the right-click menus
-  of the search windows: R-10 (12t).
+  (Spotlight): SP-01 to SP-05; of 12h (Search in Files): SI-01 to SI-05; of
+  12j (Go to File): J-01 to J-04; the right-click menus of the search
+  windows: RM-10 (12t).
   - FIND-01: S-01 (12); FIND-02: S-02; FIND-03: S-03; FIND-06: S-04;
     FIND-04: S-05; FIND-05: S-06; FIND-10, FIND-11: S-07; FIND-14: S-08;
     FIND-13: S-09; FIND-15: S-10, S-13; FIND-16: S-11, S-12; FIND-07:
     S-14.
-  - FIND-21: S-01 (12y); FIND-20: S-02; FIND-22: S-03; FIND-23: S-04;
-    FIND-24: S-05.
-  - FIND-30 to FIND-32, FIND-35: T-01; FIND-31: T-02; FIND-37: T-03;
-    FIND-36: T-04; FIND-33: T-05.
+  - FIND-21: SP-01 (12y); FIND-20: SP-02; FIND-22: SP-03; FIND-23: SP-04;
+    FIND-24: SP-05.
+  - FIND-30 to FIND-32, FIND-35: SI-01 (12h); FIND-31: SI-02; FIND-37:
+    SI-03; FIND-36: SI-04; FIND-33: SI-05.
   - FIND-40, FIND-42: J-01; FIND-43: J-02, J-03; FIND-41: J-04.
 - Automated tests in TESTING.md: Search (name patterns, whole tree,
   subfolders, hidden files, content with case, read boundaries and UTF-16,

@@ -205,14 +205,14 @@ and Finder tags. Folder sizes in the panel are PAN-34 in
 
 ## Acceptance
 
-- UTL-01 to UTL-04, UTL-10 to UTL-14: 12n D-01 to D-07; the automated tests
-  of disk space.
-- UTL-20 to UTL-23, UTL-30: 12i K-01 to K-04; the automated tests of
-  checksums and utilities. Make Symbolic Link: 12i K-05 (OPS-60).
-- UTL-40 to UTL-47: 12g M-01 to M-06; the automated tests of multi-rename.
-- UTL-50 to UTL-57: 12x A-01 to A-08; the automated tests of attributes.
+- UTL-01 to UTL-04, UTL-10 to UTL-14: 12n DS-01 to DS-07; the automated
+  tests of disk space.
+- UTL-20 to UTL-23, UTL-30: 12i CK-01 to CK-04; the automated tests of
+  checksums and utilities. Make Symbolic Link: 12i CK-05 (OPS-60).
+- UTL-40 to UTL-47: 12g MR-01 to MR-06; the automated tests of multi-rename.
+- UTL-50 to UTL-57: 12x AT-01 to AT-08; the automated tests of attributes.
 - The right-click items Checksums and Calculate Size: 12t (right-click
-  menus) R-01.
+  menus) RM-01.
 - Not covered: UTL-05; UTL-20's progress and stop in the window (only in the
   automated tests).
 

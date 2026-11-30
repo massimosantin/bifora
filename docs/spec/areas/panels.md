@@ -170,8 +170,7 @@ reached. What is done with the items picked is in
 
 ## Acceptance
 
-Case IDs repeat across the sections of TESTING.md, so each is given with
-its section.
+Each case is given with its section of TESTING.md.
 
 - Manual cases: 1 L-01 to L-04, 2 N-01 to N-17, 3 M-01 to M-07, 4 V-01 to
   V-09, 6 T-01 to T-10, 7 D-01 to D-08.

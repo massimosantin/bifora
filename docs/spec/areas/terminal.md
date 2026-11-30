@@ -283,43 +283,41 @@ specified in [app.md](app.md) as APP-60 to APP-65.
 
 ## Acceptance
 
-Two sections of TESTING.md are numbered 12t, and some case IDs are used by
-more than one section: the section is named with each range below.
+Each case is given with its section of TESTING.md.
 
 - Section 8, Command line: C-01 to C-15.
-- Section 12t, Terminal under the panels: T-01 to T-10 (not the T-01 to
-  T-10 of section 6, Tabs).
-- Section 12r, Command line (the `bifora` command): L-01 to L-08 (not the
-  L-01 to L-04 of section 1).
-- Section 12l, SFTP panels: F-12 (not the F-12 of section 5).
+- Section 12k2, Terminal under the panels: TM-01 to TM-10.
+- Section 12r, Command line (the `bifora` command): BC-01 to BC-08.
+- Section 12l, SFTP panels: SF-12 (the command output mode on a server),
+  SF-13 (the built-in terminal on a server).
 - Section 14, Settings: P-09 to P-13 (the external terminal).
-- Section 12t, Right-click menus: R-07 (the command line and the output),
-  R-02 and R-04 (Open Terminal Here).
+- Section 12t, Right-click menus: RM-07 (the command line and the output),
+  RM-02 and RM-04 (Open Terminal Here).
 - Automated tests in TESTING.md: Shell (quoting, plain text, running a
   line, exit codes, `cd` tracking, empty input, stopping, history, the
   script for the external terminal and how each terminal is started),
   Terminal shell (startup files, OSC 7, environment, the `cd` typed),
   Terminal on servers (which servers take commands, `ssh -t` and
-  `docker exec -it` in the folder), Kubernetes (the arguments of the
-  terminal of a pod).
-  The tests of a line run with `sh` on a private server (RemoteCommandTests)
-  have no row of their own in TESTING.md.
-- By requirement: TRM-01: 12l F-12, 12t T-10; TRM-02: C-01, C-13;
+  `docker exec -it` in the folder), Commands on servers (a line run with
+  `sh` on a server), Kubernetes (the arguments of the terminal of a pod).
+- By requirement: TRM-01: 12l SF-12, 12k2 TM-10; TRM-02: C-01, C-13;
   TRM-03: C-09; TRM-04, TRM-05: C-08 and the automated Shell tests;
-  TRM-06: C-10; TRM-07: R-07; TRM-08 and TRM-43: 12l F-12; TRM-10: C-04,
-  C-05; TRM-20, TRM-21: 12t T-10, T-07; TRM-22: 12t T-07; TRM-30: 12t
-  T-01, T-03, C-12 and the automated Terminal shell tests; TRM-31: 12t
-  T-06; TRM-32: the automated Terminal shell tests; TRM-33: 12t T-01,
-  T-03; TRM-35: 12t T-02; TRM-36: 12t T-05; TRM-37: 12t T-04, T-09;
-  TRM-38: 12t T-08; TRM-40: the automated Terminal on servers and
-  Kubernetes tests; TRM-50, TRM-51: C-02, C-12, 12t T-10; TRM-52: C-03;
-  TRM-53: C-07, C-14; TRM-54: C-06, 12t T-10; TRM-55: C-15; TRM-56: C-09;
-  TRM-57: R-07; TRM-58: 12l F-12; TRM-60, TRM-61: C-11, 14 P-10, P-11;
-  TRM-62: 12l F-12; TRM-63: 14 P-09, P-11, P-12; TRM-64: 14 P-13.
-- Not covered: TRM-34, TRM-39, TRM-41, TRM-42. TRM-40 has no manual case
-  (12l F-12 runs the command output mode on a server, not the terminal).
-- Checked by hand only (never scripted): C-11, C-15, 12t T-05, T-06, T-07,
-  14 P-11, P-12; the terminal part of 12l F-12.
+  TRM-06: C-10; TRM-07: RM-07; TRM-08: 12l SF-12, SF-13; TRM-43: 12l
+  SF-12; TRM-10: C-04, C-05; TRM-20, TRM-21: 12k2 TM-10, TM-07; TRM-22:
+  12k2 TM-07; TRM-30: 12k2 TM-01, TM-03, C-12 and the automated Terminal
+  shell tests; TRM-31: 12k2 TM-06; TRM-32: the automated Terminal shell
+  tests; TRM-33: 12k2 TM-01, TM-03; TRM-35: 12k2 TM-02; TRM-36: 12k2
+  TM-05; TRM-37: 12k2 TM-04, TM-09; TRM-38: 12k2 TM-08; TRM-40: 12l SF-13
+  on a server, 12l5 K-05 on a pod, and the automated Terminal on servers
+  and Kubernetes tests;
+  TRM-50, TRM-51: C-02, C-12, 12k2 TM-10; TRM-52: C-03; TRM-53: C-07,
+  C-14; TRM-54: C-06, 12k2 TM-10; TRM-55: C-15; TRM-56: C-09; TRM-57:
+  RM-07; TRM-58: 12l SF-12 and the automated Commands on servers tests;
+  TRM-60, TRM-61: C-11, 14 P-10, P-11; TRM-62: 12l SF-12, SF-13; TRM-63:
+  14 P-09, P-11, P-12; TRM-64: 14 P-13.
+- Not covered: TRM-34, TRM-39, TRM-41, TRM-42.
+- Checked by hand only (never scripted): C-11, C-15, 12k2 TM-05, TM-06,
+  TM-07, 14 P-11, P-12; the terminal application of 12l SF-12 and SF-13.
 
 ## In Bifora
 

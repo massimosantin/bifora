@@ -227,6 +227,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Kubernetes tools | The arguments of logs (following, or the previous container), port-forward, helm template, the ConfigMaps and Secrets of a namespace, diff and apply with `-k` for a kustomization and `-f` for files; ports typed as `8080:80` or one number, wrong ones refused. ConfigMaps and Secrets read from JSON (a Secret's values and binaryData decoded, other kinds left out), the address of their folders, their connection refusing to write. |
 | Saved servers | Where a saved server goes (user, port, folder) and its title and address; the same server whatever the folder, not with another user or port nor a container; its key as `-i` with `~` expanded, none when empty; a missing or wrong server, user, port or folder refused; groups in order (no group first) and names within them; a free name for a copy; kept as JSON and read back, fields missing from an older Bifora left empty. |
 | Terminal on servers | Whether a server takes commands: with SFTP, with only its shell, and with only SFTP (and a sibling connection knows it); the ssh that opens a shell there with a terminal, in the folder, port and quoting included; `docker exec -it` in the folder of a container. |
+| Commands on servers | A line run with `sh` on a server (the command output mode): what the login shell prints before the start mark left out, marks cut between pieces, the folder a `cd` ended in, an exit with no folder, a connection that never started shown whole, the folder quoted in the script; on private ssh servers with and without SFTP, output and errors in order, the folder after `cd`, an exit code, a missing folder; a server with only SFTP refused. |
 | Terminal shell | The startup files of zsh, run by a real login and interactive zsh: the user's `.zshenv`, `.zprofile`, `.zshrc` and `.zlogin` read in order from their `ZDOTDIR`, the folder reported with OSC 7 at the prompt (accents and spaces encoded), `ZDOTDIR` the user's again at the end; the folder read back from a report; the environment (TERM, LANG kept or set, the user's ZDOTDIR); the `cd` typed into the shell. |
 | Agents | The known agents and their commands, a command with options not taken for one of them; the folder of the panel or the top of the repository; the script starts the command in the folder. |
 | Go to file | Letters in order and not, capitals and spaces ignored, letters across folders; the file name before the folders, letters in a row before scattered ones, a shorter path first; the limit of results. |
@@ -313,7 +314,7 @@ Unless stated, the destination is the folder of the other panel.
 | F-09 | Shift+F8 on a test file, confirm. | The file is deleted for good, after a warning that it cannot be undone. | never |
 | F-10 | Copy a folder into itself or a file onto itself. | Refused with a clear message; nothing is lost. | auto |
 | F-11 | Copy a large folder (hundreds of MB). | A progress sheet appears after a moment, shows the current file, and Cancel stops the copy. | never |
-| F-12 | On a server (with and without SFTP): `ls -1` in the command line; Shift+Return on `ls`; Option+Cmd+T. Then a server with `ForceCommand internal-sftp`, and Tab to a local panel. | The terminal opens with `ssh <server>` in its bar, in the panel's folder, runs the line and has the keyboard; a terminal application opens with ssh in the folder. On the SFTP-only server the command line is dimmed, "This server offers only SFTP: no commands"; on the local panel it works again. | scripted (all but the terminal application) |
+| F-12 | Copy to a folder you cannot write to (e.g. `/System`). | An error dialog per file with Skip, Skip All, Cancel. | never |
 | F-13 | F3 on a file; move the cursor with the arrows. | A Quick Look preview opens and follows the cursor. F3 again closes it. | never |
 | F-14 | F4 on a text file. | It opens in the default text editor. | never |
 | F-15 | Cmd+C on files, then Cmd+V in the other panel. | The files are copied there. They can also be pasted in the Finder. | never |
@@ -397,18 +398,18 @@ Unless stated, the destination is the folder of the other panel.
 | A-08 | Inside the archive, F8 on a file; F6 on another. | The first is deleted after a confirmation that says it is for good; the second lands in the other panel and is gone from the archive. | scripted |
 | A-09 | F5 into a `.rar` open in the other panel; F8 inside it. | Both are refused with "This archive can only be read…". | never |
 | A-10 | On an SFTP server, Return on a `.zip`; enter a folder of it; `..` twice. | The header shows the archive's address on the server; the last `..` lands in the server's folder with the cursor on the archive, and the copy on this Mac is gone. | scripted (copy only) |
-| A-06 | Option+F5 onto an archive that already exists. | Asks before replacing it. | never |
-| A-07 | Inside an archive try F6, Shift+F6, F7, F8, F4, Cmd+V. | All refused or dimmed: archives are read-only. | scripted |
-| A-08 | Press Return on a file inside an archive; F3 on it. | A temporary copy opens in its app; Quick Look shows it. | never |
-| A-09 | Press Return on an archive that is inside an archive. | It is entered in turn. | scripted |
-| A-10 | File menu with the cursor on `game.pak` (a zip renamed); Shift+Cmd+Down on it; then on `notes.dat` (plain text); on a folder; Ctrl+Page Down on a `.docx`. | The item reads Open as Archive on a file and Show Package Contents on the folder; `game.pak` and the `.docx` are entered as archives; on `notes.dat` a message says it is not in a format Bifora can read, and the panel stays. | scripted (all but the .docx) |
-| A-11 | Open a damaged or fake `.zip`. | A message says it cannot be read; the panel stays put. | auto |
-| A-12 | Open an archive with thousands of entries, and a protected 7z. | The first lists (after a pause on first open); the 7z cannot be read, and a message says so. | never |
-| A-13 | Quit with a tab inside an archive; relaunch. | The tab reopens inside the archive. | scripted |
-| A-14 | A zip protected by a password (`zip -P` or AES): Option+F9 with a wrong password, then the right one. | The names are listed without a password; the password is asked, asked again when wrong, and the files come out whole; tar never waits for a password. | scripted |
-| A-15 | The same, cancelling the password. | Nothing is extracted and no file full of zeros is left. | scripted |
-| A-16 | Inside the protected zip: F5 of a file, then F3 in Bifora's viewer, then Quick Look on another. | The password is asked once and remembered for the archive; the viewer and Quick Look show the real text. | scripted (F5, viewer) |
-| A-17 | File → Archive → Pack with Password…, the password typed twice (once differently). | Asked again when the two differ; a .zip that tar opens only with that password; a name other than .zip is refused. | scripted (zip made and checked) |
+| A-11 | Option+F5 onto an archive that already exists. | Asks before replacing it. | never |
+| A-12 | Inside `box.zip` try Shift+F6 and F7; F8 on a file, F6 of a file to the other panel, F4 and a save. Then F5, F8 and Cmd+V inside a `.rar` or `.jar`. | Shift+F6 and F7 are refused ("This archive can only be read…" says why); F8 deletes for good after a question that says archives have no Trash; F6 extracts the file and takes it out of the archive; F4 edits a temporary copy. In the `.rar` and `.jar` every change is refused with the same message. | never |
+| A-13 | Press Return on a file inside an archive; F3 on it. | A temporary copy opens in its app; Quick Look shows it. | never |
+| A-14 | Press Return on an archive that is inside an archive. | It is entered in turn. | scripted |
+| A-15 | File menu with the cursor on `game.pak` (a zip renamed); Shift+Cmd+Down on it; then on `notes.dat` (plain text); on a folder; Ctrl+Page Down on a `.docx`. | The item reads Open as Archive on a file and Show Package Contents on the folder; `game.pak` and the `.docx` are entered as archives; on `notes.dat` a message says it is not in a format Bifora can read, and the panel stays. | scripted (all but the .docx) |
+| A-16 | Open a damaged or fake `.zip`. | A message says it cannot be read; the panel stays put. | auto |
+| A-17 | Open an archive with thousands of entries, and a protected 7z. | The first lists (after a pause on first open); the 7z cannot be read, and a message says so. | never |
+| A-18 | Quit with a tab inside an archive; relaunch. | The tab reopens inside the archive. | scripted |
+| A-19 | A zip protected by a password (`zip -P` or AES): Option+F9 with a wrong password, then the right one. | The names are listed without a password; the password is asked, asked again when wrong, and the files come out whole; tar never waits for a password. | scripted |
+| A-20 | The same, cancelling the password. | Nothing is extracted and no file full of zeros is left. | scripted |
+| A-21 | Inside the protected zip: F5 of a file, then F3 in Bifora's viewer, then Quick Look on another. | The password is asked once and remembered for the archive; the viewer and Quick Look show the real text. | scripted (F5, viewer) |
+| A-22 | File → Archive → Pack with Password…, the password typed twice (once differently). | Asked again when the two differ; a .zip that tar opens only with that password; a name other than .zip is refused. | scripted (zip made and checked) |
 
 ### 10b. Operations in the background
 
@@ -417,26 +418,26 @@ that each operation lasts long enough to watch.
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| B-01 | Option+F5 on the folder, type a `.tar.xz` name, press **In Background**. | No sheet: the window stays usable at once. The Operations in Progress panel appears with "Packing → name.tar.xz", the item being packed and a stop button; the Dock icon shows 1. The marks of the panel are cleared. | scripted |
-| B-02 | While B-01 runs, start a second one the same way, with another name. | Both rows are listed and both archives are completed; the Dock icon counts 2, then 1, then nothing. The panel goes away with the last one. | scripted |
-| B-03 | F5 on a large folder with **Option+Return** in the prompt. | Same as the button: the copy runs in the background. | never |
-| B-04 | Start a pack normally (Return); when the sheet appears press **In Background**. | The sheet closes, the operation goes on in the panel and the window is usable again; a new operation can start. | scripted |
-| B-05 | Press the stop button of a row. | The row says it is cancelling, then disappears; a partial archive is removed. | never |
-| B-06 | Unpack an archive in the background (Option+F9, In Background). | The files arrive in the chosen folder; the staging folder is gone. | scripted |
-| B-07 | With an operation in the background, quit (Cmd+Q). | Asks whether to stop it. Cancel keeps the app open; Stop and Quit cancels it, removes the partial archive and quits. | scripted |
-| B-08 | Window → Operations in Progress (Option+Cmd+O) with nothing running. | The panel opens and says no operations are in progress. | never |
-| B-09 | A background copy onto files that already exist. | The usual Overwrite/Skip dialog comes up over the window while the copy waits for the answer. | never |
+| BG-01 | Option+F5 on the folder, type a `.tar.xz` name, press **In Background**. | No sheet: the window stays usable at once. The Operations in Progress panel appears with "Packing → name.tar.xz", the item being packed and a stop button; the Dock icon shows 1. The marks of the panel are cleared. | scripted |
+| BG-02 | While BG-01 runs, start a second one the same way, with another name. | Both rows are listed and both archives are completed; the Dock icon counts 2, then 1, then nothing. The panel goes away with the last one. | scripted |
+| BG-03 | F5 on a large folder with **Option+Return** in the prompt. | Same as the button: the copy runs in the background. | never |
+| BG-04 | Start a pack normally (Return); when the sheet appears press **In Background**. | The sheet closes, the operation goes on in the panel and the window is usable again; a new operation can start. | scripted |
+| BG-05 | Press the stop button of a row. | The row says it is cancelling, then disappears; a partial archive is removed. | never |
+| BG-06 | Unpack an archive in the background (Option+F9, In Background). | The files arrive in the chosen folder; the staging folder is gone. | scripted |
+| BG-07 | With an operation in the background, quit (Cmd+Q). | Asks whether to stop it. Cancel keeps the app open; Stop and Quit cancels it, removes the partial archive and quits. | scripted |
+| BG-08 | Window → Operations in Progress (Option+Cmd+O) with nothing running. | The panel opens and says no operations are in progress. | never |
+| BG-09 | A background copy onto files that already exist. | The usual Overwrite/Skip dialog comes up over the window while the copy waits for the answer. | never |
 
 ### 11. Drag and drop
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| G-01 | Drag a file from one panel to the empty area of the other. | The file is copied there; the whole list lights up while dragging. | scripted (drop only) |
-| G-02 | Drag a file onto a folder row. | It is copied into that folder; only that row lights up. | scripted (drop only) |
-| G-03 | Repeat G-01 holding Command. | The file is moved. | scripted (drop only) |
-| G-04 | Mark three files and drag one of them. | All three travel together. | never |
-| G-05 | Drag from the Finder into a panel, and from a panel to the Finder or the Desktop. | Files are copied in; the Finder accepts the files dragged out. | never |
-| G-06 | Drop a folder onto itself; a file into the folder it is already in; anything into an archive or a result list. | Refused: no highlight, nothing happens. | scripted |
+| DD-01 | Drag a file from one panel to the empty area of the other. | The file is copied there; the whole list lights up while dragging. | scripted (drop only) |
+| DD-02 | Drag a file onto a folder row. | It is copied into that folder; only that row lights up. | scripted (drop only) |
+| DD-03 | Repeat DD-01 holding Command. | The file is moved. | scripted (drop only) |
+| DD-04 | Mark three files and drag one of them. | All three travel together. | never |
+| DD-05 | Drag from the Finder into a panel, and from a panel to the Finder or the Desktop. | Files are copied in; the Finder accepts the files dragged out. | never |
+| DD-06 | Drop a folder onto itself; a file into the folder it is already in; anything into an archive or a result list. | Refused: no highlight, nothing happens. | scripted |
 
 ### 12. Find files
 
@@ -505,21 +506,21 @@ Left panel on `/tmp/mc-view/L`, right panel on `/tmp/mc-view/R`.
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| V-01 | Settings → For Developers: tick "F3 opens files in Bifora's viewer". F3 on `code.swift`; then F3 on a picture. | The viewer opens with colours and line numbers; the status line says lines, size, UTF-8, LF, Swift. The picture opens in Quick Look as before. With the box unticked F3 is Quick Look for every file. | scripted |
-| V-02 | File → View in Bifora on `data.json`, then Cmd+3 (Formatted). | The JSON is laid out one value per line, keys in their order, `{}` kept. Cmd+1 goes back to the text as it is. | scripted |
-| V-03 | View `bin.plist`. | It opens laid out as XML; Text shows the binary bytes. | scripted |
-| V-03b | View a `.md` file, then Cmd+3 (Formatted). | Headings in large bold, bold, italic, inline code, struck words, a link that opens in the browser, numbered and nested lists, a quote with its bar, a code block, a rule and a table with its header; Colours, Line Numbers and Wrap are dimmed. Cmd+1 shows the source again, coloured. | scripted |
-| V-04 | View `random.bin`. | It opens in hexadecimal: offset, 16 bytes with a gap after 8, characters with dots. | scripted |
-| V-05 | View `big.log` (more than 16 MB). | It opens at once, "large file: shown a line at a time"; scrolling is smooth to the end; Cmd+F finds a text and selects its line, Cmd+G finds the next; Cmd+L goes to a line. | scripted (find); scrolling never |
-| V-06 | In the viewer: untick and tick Colours, Line numbers, Wrap; Cmd+= and Cmd+−; change the encoding to Mac Roman. | Each change shows at once and is kept for the next viewer and in the settings. | never |
-| V-07 | Tick Follow on a small log, then `echo more >> file` in a terminal. | The new line appears within a second and the view scrolls to it; it works on `big.log` too. A file replaced (as a log rotated) is read again. | scripted |
-| V-08 | Cmd+F in the text view; Esc; F3; Cmd+W. | The find bar opens; Esc closes the find bar first, then the viewer; F3 and Cmd+W close it too. | never |
-| V-09 | View a file inside a zip archive and inside a commit of a history. | It is taken out once and shown; the title shows its path inside the archive. | never |
-| C-01 | Cursor on `code.swift` in the left panel, File → Compare Files (Shift+F3). | The two files side by side: line 2 changed with the changed word marked, line 3 added on the right facing a grey gap; numbers beside the real lines only. The two sides scroll together. | scripted |
-| C-02 | Cmd+↓, Cmd+↑, the arrow buttons. | They go from one block of differences to the next; the subtitle says which. | never |
-| C-03 | Mark two files in one panel and Shift+F3; Shift+F3 with the cursor on `..`. | The two marked files are compared; without files a message says what to choose. | never |
-| C-04 | Compare a file with a copy of itself with CRLF line endings; with Ignore whitespace, a copy with tabs for spaces. | "The text is the same; only the line endings differ"; "The text is the same, whitespace aside". | never |
-| C-05 | Compare `random.bin` with another binary file. | "Binary files: compared byte by byte" and the first byte where they differ. | never |
+| VW-01 | Settings → For Developers: tick "F3 opens files in Bifora's viewer". F3 on `code.swift`; then F3 on a picture. | The viewer opens with colours and line numbers; the status line says lines, size, UTF-8, LF, Swift. The picture opens in Quick Look as before. With the box unticked F3 is Quick Look for every file. | scripted |
+| VW-02 | File → View in Bifora on `data.json`, then Cmd+3 (Formatted). | The JSON is laid out one value per line, keys in their order, `{}` kept. Cmd+1 goes back to the text as it is. | scripted |
+| VW-03 | View `bin.plist`. | It opens laid out as XML; Text shows the binary bytes. | scripted |
+| VW-04 | View a `.md` file, then Cmd+3 (Formatted). | Headings in large bold, bold, italic, inline code, struck words, a link that opens in the browser, numbered and nested lists, a quote with its bar, a code block, a rule and a table with its header; Colours, Line Numbers and Wrap are dimmed. Cmd+1 shows the source again, coloured. | scripted |
+| VW-05 | View `random.bin`. | It opens in hexadecimal: offset, 16 bytes with a gap after 8, characters with dots. | scripted |
+| VW-06 | View `big.log` (more than 16 MB). | It opens at once, "large file: shown a line at a time"; scrolling is smooth to the end; Cmd+F finds a text and selects its line, Cmd+G finds the next; Cmd+L goes to a line. | scripted (find); scrolling never |
+| VW-07 | In the viewer: untick and tick Colours, Line numbers, Wrap; Cmd+= and Cmd+−; change the encoding to Mac Roman. | Each change shows at once and is kept for the next viewer and in the settings. | never |
+| VW-08 | Tick Follow on a small log, then `echo more >> file` in a terminal. | The new line appears within a second and the view scrolls to it; it works on `big.log` too. A file replaced (as a log rotated) is read again. | scripted |
+| VW-09 | Cmd+F in the text view; Esc; F3; Cmd+W. | The find bar opens; Esc closes the find bar first, then the viewer; F3 and Cmd+W close it too. | never |
+| VW-10 | View a file inside a zip archive and inside a commit of a history. | It is taken out once and shown; the title shows its path inside the archive. | never |
+| VW-11 | Cursor on `code.swift` in the left panel, File → Compare Files (Shift+F3). | The two files side by side: line 2 changed with the changed word marked, line 3 added on the right facing a grey gap; numbers beside the real lines only. The two sides scroll together. | scripted |
+| VW-12 | Cmd+↓, Cmd+↑, the arrow buttons. | They go from one block of differences to the next; the subtitle says which. | never |
+| VW-13 | Mark two files in one panel and Shift+F3; Shift+F3 with the cursor on `..`. | The two marked files are compared; without files a message says what to choose. | never |
+| VW-14 | Compare a file with a copy of itself with CRLF line endings; with Ignore whitespace, a copy with tabs for spaces. | "The text is the same; only the line endings differ"; "The text is the same, whitespace aside". | never |
+| VW-15 | Compare `random.bin` with another binary file. | "Binary files: compared byte by byte" and the first byte where they differ. | never |
 
 ### 12d. Recent changes and worktrees
 
@@ -538,15 +539,15 @@ Left panel on `/tmp/mc-recent/app`.
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| R-01 | Settings → For Developers: tick "Highlight files changed lately", period Last 15 minutes. | `src` and `notes.md` get a yellow background, `docs` and `README.md` do not; the status line says "Changed lately: 2"; the tooltip of `notes.md` says when it was modified. | scripted |
-| R-02 | `touch docs/guide.md` in a terminal; `printf x >> README.md`. | Within a few seconds `docs` and `README.md` turn yellow too, though README is written in place. | never |
-| R-03 | View → Highlight Changes from Now. | Every row goes back to normal; the item now reads "Changes Highlighted since" and the time, ticked. A file changed afterwards turns yellow. Choosing the item again goes back to the period. | scripted (title and rows) |
-| R-04 | Wait past the period with nothing changing. | The rows lose their colour within seconds of becoming old. | never |
-| W-01 | Git → Worktree. | The main working tree is listed, ticked, with its branch and folder; New Worktree… below. | scripted |
-| W-02 | New Worktree…, branch `feature`, the folder proposed (`/tmp/mc-recent/app-feature`). | The folder is made with `feature` checked out and opens in a new tab of the active panel; the list shows both, the new one ticked when its tab is active. | scripted |
-| W-03 | A branch only on a remote, as `origin/topic`, typed as `topic`. | The new worktree follows `origin/topic`. | never |
-| W-04 | Create a file in the new worktree, then Remove Worktree → feature from the main one. | A question, then a second one because of the changes; after it the folder is gone and the branch stays. | scripted |
-| W-05 | Delete a worktree folder by hand, open the list. | It shows "(folder gone)", dimmed; "Forget Worktrees That Are Gone" removes it. | never |
+| RC-01 | Settings → For Developers: tick "Highlight files changed lately", period Last 15 minutes. | `src` and `notes.md` get a yellow background, `docs` and `README.md` do not; the status line says "Changed lately: 2"; the tooltip of `notes.md` says when it was modified. | scripted |
+| RC-02 | `touch docs/guide.md` in a terminal; `printf x >> README.md`. | Within a few seconds `docs` and `README.md` turn yellow too, though README is written in place. | never |
+| RC-03 | View → Highlight Changes from Now. | Every row goes back to normal; the item now reads "Changes Highlighted since" and the time, ticked. A file changed afterwards turns yellow. Choosing the item again goes back to the period. | scripted (title and rows) |
+| RC-04 | Wait past the period with nothing changing. | The rows lose their colour within seconds of becoming old. | never |
+| RC-05 | Git → Worktree. | The main working tree is listed, ticked, with its branch and folder; New Worktree… below. | scripted |
+| RC-06 | New Worktree…, branch `feature`, the folder proposed (`/tmp/mc-recent/app-feature`). | The folder is made with `feature` checked out and opens in a new tab of the active panel; the list shows both, the new one ticked when its tab is active. | scripted |
+| RC-07 | A branch only on a remote, as `origin/topic`, typed as `topic`. | The new worktree follows `origin/topic`. | never |
+| RC-08 | Create a file in the new worktree, then Remove Worktree → feature from the main one. | A question, then a second one because of the changes; after it the folder is gone and the branch stays. | scripted |
+| RC-09 | Delete a worktree folder by hand, open the list. | It shows "(folder gone)", dimmed; "Forget Worktrees That Are Gone" removes it. | never |
 
 ### 12e. Copy as Context
 
@@ -573,7 +574,7 @@ Left panel on `/tmp/mc-context/proj`. These tests replace the text on the clipbo
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| E-00 | Settings → For Developers: the three pages Viewer, Editor and Agent, Files. | Each page is short; the window takes its height; the page chosen is shown again next time; the long explanations are in the tooltips of the controls. | scripted |
+| E-00 | Settings → For Developers: the three pages Viewer, Editor and Agent, File. | Each page is short; the window takes its height; the page chosen is shown again next time; the long explanations are in the tooltips of the controls. | scripted |
 | E-01 | Settings → For Developers → Editor: the list. | The system text editor (with its name), then the known editors installed, each with its icon, then Other Application…. | scripted |
 | E-02 | Choose an editor; F4 on a file; mark three files and F4. | The file opens in that editor; the three marked files open together. With the system text editor chosen F4 works as before. | never |
 | E-03 | Option+F4 with the cursor on a folder; on a file inside a repository; outside a repository. | The folder under the cursor, the root of the repository, the folder shown: each opens as a project. With the system text editor a message says to choose an editor. | scripted (folder shown) |
@@ -587,12 +588,12 @@ Setup: `D=/tmp/mc-rename; rm -rf "$D" && mkdir -p "$D" && cd "$D" && for n in IM
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| M-01 | Mark the three `IMG_` files, File → Multi-Rename (Ctrl+M). | A sheet lists them with their new names, the same as the old ones in grey; Rename is dimmed. | scripted |
-| M-02 | Name `photo-[C]`; then letters "all small". | `IMG_0007.JPG` would be `photo-2.jpg`, which exists: in red with a tooltip, Rename dimmed, the status line counts one conflict. | scripted |
-| M-03 | Name `Holiday [C]`, digits 2; Rename; Undo Renaming. | `Holiday 01.JPG` to `03`; the panel follows. Undo gives back the old names and closes the sheet. | scripted |
-| M-04 | Nothing marked, Ctrl+M; search `^IMG_0*(\d+)` as a regular expression, replace `shot-$1`. | All files of the folder are listed; the three photos become `shot-3.JPG`, `shot-7.JPG`, `shot-12.JPG`, the others stay. | scripted |
-| M-05 | Placeholders menu with the cursor in the name field; a broken expression `(`; Esc. | The placeholder goes where the cursor is; the status line says the expression is not valid; Esc closes the sheet without renaming. | never |
-| M-06 | Ctrl+M in a list of search results with files of several folders. | Each file is renamed in its own folder; a duplicate is only one in the same folder. | never |
+| MR-01 | Mark the three `IMG_` files, File → Multi-Rename (Ctrl+M). | A sheet lists them with their new names, the same as the old ones in grey; Rename is dimmed. | scripted |
+| MR-02 | Name `photo-[C]`; then letters "all small". | `IMG_0007.JPG` would be `photo-2.jpg`, which exists: in red with a tooltip, Rename dimmed, the status line counts one conflict. | scripted |
+| MR-03 | Name `Holiday [C]`, digits 2; Rename; Undo Renaming. | `Holiday 01.JPG` to `03`; the panel follows. Undo gives back the old names and closes the sheet. | scripted |
+| MR-04 | Nothing marked, Ctrl+M; search `^IMG_0*(\d+)` as a regular expression, replace `shot-$1`. | All files of the folder are listed; the three photos become `shot-3.JPG`, `shot-7.JPG`, `shot-12.JPG`, the others stay. | scripted |
+| MR-05 | Placeholders menu with the cursor in the name field; a broken expression `(`; Esc. | The placeholder goes where the cursor is; the status line says the expression is not valid; Esc closes the sheet without renaming. | never |
+| MR-06 | Ctrl+M in a list of search results with files of several folders. | Each file is renamed in its own folder; a duplicate is only one in the same folder. | never |
 
 ### 12h. Search in Files
 
@@ -600,11 +601,11 @@ Left panel on the `Sources` folder of this repository.
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| T-01 | Tools → Search in Files (Shift+Cmd+F); `LineNumberGutter`, files `*.swift`, Match case, lines around 1; Find. | Results grouped by file with the count, the word highlighted, one line of context above and below in grey; the status line counts lines, files with them and files read. | scripted |
-| T-02 | Tick Regular expression and search `LineNumberGutter(`. | The status line says the expression is not valid, in red. | scripted |
-| T-03 | Select a result and press F3; Return; Show in Panel. | The viewer opens on that line, selected; the editor of the settings opens at the line; the active panel goes to the file. | scripted (F3) |
-| T-04 | Search a common word in a large tree (your home folder) and press Esc or Stop. | Results appear file by file while it runs; it stops at once, "stopped" in the status line. | never |
-| T-05 | Untick "Skip the files git ignores" in a repository with a `build/` folder. | Files inside `build/` and other ignored ones are searched too. | never |
+| SI-01 | Tools → Search in Files (Shift+Cmd+F); `LineNumberGutter`, files `*.swift`, Match case, lines around 1; Find. | Results grouped by file with the count, the word highlighted, one line of context above and below in grey; the status line counts lines, files with them and files read. | scripted |
+| SI-02 | Tick Regular expression and search `LineNumberGutter(`. | The status line says the expression is not valid, in red. | scripted |
+| SI-03 | Select a result and press F3; Return; Show in Panel. | The viewer opens on that line, selected; the editor of the settings opens at the line; the active panel goes to the file. | scripted (F3) |
+| SI-04 | Search a common word in a large tree (your home folder) and press Esc or Stop. | Results appear file by file while it runs; it stops at once, "stopped" in the status line. | never |
+| SI-05 | Untick "Skip the files git ignores" in a repository with a `build/` folder. | Files inside `build/` and other ignored ones are searched too. | never |
 
 ### 12i. Checksums and utilities
 
@@ -612,11 +613,11 @@ Setup: in a test folder `abc.txt` containing `abc`, `b.txt`, a `run.sh` with per
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| K-01 | Mark `abc.txt` and `b.txt`, Tools → Checksums…; paste `BA7816BF…15AD` in Compare with. | A window computes them (SHA-256 shown; MD5, SHA-1, SHA-512 a menu away); `abc.txt` matches in green, `b.txt` differs in red; the status line says one of two matches. | scripted |
-| K-02 | Copy; Save…. | The clipboard and the saved file hold `hash  name` lines, as `shasum -a 256` writes them; the name proposed is `SHA256SUMS`, or `name.sha256` for one file. | never |
-| K-03 | Checksums on `SHA256SUMS`. | A verification: `abc.txt` matches, `b.txt` differs, `missing.txt` is missing; the status line in red counts them. | scripted |
-| K-04 | Make Executable or Not on `run.sh`, twice. | `rwxr-xr-x`, then `rw-r--r--`; the status line says which. | scripted (first time) |
-| K-05 | Make Symbolic Link (Ctrl+Shift+F5) on `abc.txt`. | Asks where, proposing the folder of the other panel; the link appears there, pointing at the file. | scripted |
+| CK-01 | Mark `abc.txt` and `b.txt`, Tools → Checksums…; paste `BA7816BF…15AD` in Compare with. | A window computes them (SHA-256 shown; MD5, SHA-1, SHA-512 a menu away); `abc.txt` matches in green, `b.txt` differs in red; the status line says one of two matches. | scripted |
+| CK-02 | Copy; Save…. | The clipboard and the saved file hold `hash  name` lines, as `shasum -a 256` writes them; the name proposed is `SHA256SUMS`, or `name.sha256` for one file. | never |
+| CK-03 | Checksums on `SHA256SUMS`. | A verification: `abc.txt` matches, `b.txt` differs, `missing.txt` is missing; the status line in red counts them. | scripted |
+| CK-04 | Make Executable or Not on `run.sh`, twice. | `rwxr-xr-x`, then `rw-r--r--`; the status line says which. | scripted (first time) |
+| CK-05 | Make Symbolic Link (Ctrl+Shift+F5) on `abc.txt`. | Asks where, proposing the folder of the other panel; the link appears there, pointing at the file. | scripted |
 
 ### 12j. Go to File
 
@@ -633,24 +634,24 @@ Left panel on `docs` of this repository.
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| A-01 | Settings → For Developers → Agent: the list; choose Codex; type `claude --continue` in Command. | Claude Code, Codex, Gemini CLI, Aider, OpenCode and Other command; Command follows the choice; a command typed by hand shows Other command. | scripted (list) |
-| A-02 | In a subfolder of a repository, Commands → Launch Agent Here (Ctrl+Cmd+A). | The terminal of the Terminal section opens in the folder of the panel and runs the command; with Starts in: the top of the repository, it opens there. | never |
-| A-03 | An agent that is not installed. | The terminal says the command is not found and stays open in the folder. | never |
+| LA-01 | Settings → For Developers → Agent: the list; choose Codex; type `claude --continue` in Command. | Claude Code, Codex, Gemini CLI, Aider, OpenCode and Other command; Command follows the choice; a command typed by hand shows Other command. | scripted (list) |
+| LA-02 | In a subfolder of a repository, Commands → Launch Agent Here (Ctrl+Cmd+A). | The terminal of the Terminal section opens in the folder of the panel and runs the command; with Starts in: the top of the repository, it opens there. | never |
+| LA-03 | An agent that is not installed. | The terminal says the command is not found and stays open in the folder. | never |
 
-### 12t. Terminal under the panels
+### 12k2. Terminal under the panels
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| T-01 | Type `ls -1 <folder>` in a file list, Return. | The terminal opens under the panels with your zsh prompt and the listing; the keyboard stays in the panels. | scripted |
-| T-02 | `cd '<folder>/sub dir'` from the command line; then move the panel to another folder with the terminal open. | The active panel goes to `sub dir`; moving the panel types ` cd -- '<folder>'` into the shell, which follows. | scripted (first part) |
-| T-03 | `vi <file>`, Return; Esc, `:wq`, Return. | vi fills the terminal and gets the keyboard; after `:wq` the keyboard is back in the panels and they are read again. | scripted |
-| T-04 | Ctrl+O; Ctrl+O at the prompt; Ctrl+Cmd+O while `top` runs; Ctrl+Option+O. | The terminal shows with the keyboard, then hides; Ctrl+Cmd+O moves the keyboard to the panels and back while top runs; Ctrl+Option+O hides the panels and shows the terminal in the whole window, and back. | scripted (whole window) |
-| T-05 | In the terminal: F5, Ctrl+C on `sleep 10`, Esc in vi, Option+5 and Option+8 on an Italian keyboard. | Each goes to the program, not to the menus; Option makes [ and ] (not Meta). | never |
-| T-06 | `exit` in the terminal, then a new line. | "Shell ended" is written; the next line opens a new shell. | never |
-| T-10 | Settings → Terminal → Command line: In the command output; `echo classico; false` from the command line; Ctrl+O and Ctrl+Shift+O; back to In the built-in terminal. | The line runs on its own: "classico" and "[exit code 1]" in the output pane; Ctrl+O now shows or hides the output and Ctrl+Shift+O the terminal; on a server the command runs with sh (placeholder "sh command on the server"). Back to the terminal, the keys swap again. | scripted (output mode, settings page) |
-| T-08 | `echo first` from the command line, then the arrow button of the terminal's bar (or Ctrl+Option+Cmd+O); close the new window. | A window "zsh — <folder>" holds the first shell with its output; under the panels a new shell starts; closing the window ends its shell. | scripted (detach) |
-| T-09 | The zoom button of the terminal's bar, twice. | The terminal fills the window and the button shows arrows pointing in; then the panels come back. | scripted |
-| T-07 | A project command (Ctrl+Cmd+R) and Ctrl+Shift+O. | Its output opens in the output pane, not in the terminal, with its exit code; Ctrl+Shift+O hides and shows it. | never |
+| TM-01 | Type `ls -1 <folder>` in a file list, Return. | The terminal opens under the panels with your zsh prompt and the listing; the keyboard stays in the panels. | scripted |
+| TM-02 | `cd '<folder>/sub dir'` from the command line; then move the panel to another folder with the terminal open. | The active panel goes to `sub dir`; moving the panel clears the shell's line and types ` builtin cd -- '<folder>'`, which the shell follows. | scripted (first part) |
+| TM-03 | `vi <file>`, Return; Esc, `:wq`, Return. | vi fills the terminal and gets the keyboard; after `:wq` the keyboard is back in the panels and they are read again. | scripted |
+| TM-04 | Ctrl+O; Ctrl+O at the prompt; Ctrl+Cmd+O while `top` runs; Ctrl+Option+O. | The terminal shows with the keyboard, then hides; Ctrl+Cmd+O moves the keyboard to the panels and back while top runs; Ctrl+Option+O hides the panels and shows the terminal in the whole window, and back. | scripted (whole window) |
+| TM-05 | In the terminal: F5, Ctrl+C on `sleep 10`, Esc in vi, Option+5 and Option+8 on an Italian keyboard. | Each goes to the program, not to the menus; Option makes [ and ] (not Meta). | never |
+| TM-06 | `exit` in the terminal, then a new line. | "Shell ended" is written; the next line opens a new shell. | never |
+| TM-10 | Settings → Terminal → Command line: In the command output; `echo classico; false` from the command line; Ctrl+O and Ctrl+Shift+O; back to In the built-in terminal. | The line runs on its own: "classico" and "[exit code 1]" in the output pane; Ctrl+O now shows or hides the output and Ctrl+Shift+O the terminal; on a server the command runs with sh (placeholder "sh command on the server"). Back to the terminal, the keys swap again. | scripted (output mode, settings page) |
+| TM-08 | `echo first` from the command line, then the arrow button of the terminal's bar (or Ctrl+Option+Cmd+O); close the new window. | A window "zsh — <folder>" holds the first shell with its output; under the panels a new shell starts; closing the window ends its shell. | scripted (detach) |
+| TM-09 | The zoom button of the terminal's bar, twice. | The terminal fills the window and the button shows arrows pointing in; then the panels come back. | scripted |
+| TM-07 | A project command (Ctrl+Cmd+R) and Ctrl+Shift+O. | Its output opens in the output pane, not in the terminal, with its exit code; Ctrl+Shift+O hides and shows it. | never |
 
 ### 12l. SFTP panels
 
@@ -662,18 +663,19 @@ as in the automated tests: make a host key and a client key with
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| F-01 | Go → Connect to SFTP Server (Ctrl+Cmd+K), `user@host:/folder`. | The panel shows the folder of the server: names (spaces, quotes, `*`, `[1]` included), sizes, dates; the header shows the `sftp://` address, the dropdown the server, the tab its folder. | scripted |
-| F-02 | A server seen for the first time; a key with a passphrase; a server that wants a password. | Bifora asks to confirm the key of the server, then the passphrase or the password in its own dialog; "Remember in the Keychain" keeps the password for the next time. Cancel leaves the panel where it was. | scripted (key, passphrase, cancel); password never |
-| F-03 | Mark a file and a folder on the server, F5 to a local panel where some of the files exist already; F6 a local folder to the server, where a file has the name of one of its subfolders. | Both are copied, folders with what they hold, and the progress names each file. Each file that exists is asked about before the copy starts (Overwrite, Overwrite All, Skip, Skip All, Cancel), with size and date of both. The subfolder that cannot replace a file is named in a message and stays; after the move only what was copied is in the Trash, and the folders it emptied. | scripted |
-| F-04 | F7, Shift+F6, F8 on the server. | A folder is made; the file is renamed; after a question that says there is no Trash, it is deleted. | scripted |
-| F-05 | F3 and Return on a file of the server. | It is copied to this Mac and shown in the viewer, or opened in its application. | scripted (viewer) |
-| F-06 | F6 between two folders of the same server, one of the folders with a name that exists there; F5 between two servers. | The free name is renamed on the server; the taken one is copied file by file, with the questions, then removed. The copy between servers goes through a folder of this Mac. | scripted |
-| F-07 | Quit with a tab on the server and open Bifora again. | The tab connects again to the same folder (asking for the password if not kept). | never |
-| F-08 | Commands that need files on this Mac (pack, checksums, git…) with the cursor on the server. | They are dimmed. | scripted |
-| F-09 | F4 on a file of the server; change it in the editor and save twice. | The file opens in the chosen editor (a copy in the temporary folder); a second after each save the copy goes back to the server, and the status line of the panel says so. A failed upload shows an error and is tried again at the next save. | scripted (saves made from the shell) |
-| F-10 | The same server with no `Subsystem sftp` line in its `sshd_config`: connect, then F3, F5, F6, F7, Shift+F6, F8 and F4 as above. | The panel shows the folder as with SFTP, and its status line adds "No SFTP, through the shell"; everything else works the same, with the progress growing within a large file. | scripted (connect, listing, status line) |
-| F-11 | Ctrl+Cmd+K: New…, a name, a group, the server, port, start folder and a key of its own, notes; Save. Then New… with a host with a space and port 99999. Then choose the saved server and Connect; Duplicate; Delete; Edit… on a server used lately. | The window lists the saved servers by group, then those used lately and the hosts of `~/.ssh/config`. The wrong one is refused in red, and nothing is saved. The saved server opens in its folder with its key (no other key given); it is in the locations dropdown by name, marked. Duplicate makes "… (copy)"; Edit… on a recent one is Save… and keeps it. | scripted (save, refusal, connect with its key, dropdown) |
-| F-12 | On a server (with and without SFTP): `seq 1 200` in the command line, then `cd 'sub dir' && ls`; Shift+Return on `ls`; Option+Cmd+T. Then a server with `ForceCommand internal-sftp`, and Tab to a local panel. | The prompt shows the server and folder and the field says "sh command on the server"; the output shows 200 at the bottom, then `b.txt`, and the panel moves into `sub dir`. A terminal opens with ssh in the folder. On the SFTP-only server the field is dimmed, "This server offers only SFTP: no commands", and typing does not reach it; on the local panel it works again. | scripted (all but the terminal) |
+| SF-01 | Go → Connect to SFTP Server (Ctrl+Cmd+K), `user@host:/folder`. | The panel shows the folder of the server: names (spaces, quotes, `*`, `[1]` included), sizes, dates; the header shows the `sftp://` address, the dropdown the server, the tab its folder. | scripted |
+| SF-02 | A server seen for the first time; a key with a passphrase; a server that wants a password. | Bifora asks to confirm the key of the server, then the passphrase or the password in its own dialog; "Remember in the Keychain" keeps the password for the next time. Cancel leaves the panel where it was. | scripted (key, passphrase, cancel); password never |
+| SF-03 | Mark a file and a folder on the server, F5 to a local panel where some of the files exist already; F6 a local folder to the server, where a file has the name of one of its subfolders. | Both are copied, folders with what they hold, and the progress names each file. Each file that exists is asked about before the copy starts (Overwrite, Overwrite All, Skip, Skip All, Cancel), with size and date of both. The subfolder that cannot replace a file is named in a message and stays; after the move only what was copied is in the Trash, and the folders it emptied. | scripted |
+| SF-04 | F7, Shift+F6, F8 on the server. | A folder is made; the file is renamed; after a question that says there is no Trash, it is deleted. | scripted |
+| SF-05 | F3 and Return on a file of the server. | It is copied to this Mac and shown in the viewer, or opened in its application. | scripted (viewer) |
+| SF-06 | F6 between two folders of the same server, one of the folders with a name that exists there; F5 between two servers. | The free name is renamed on the server; the taken one is copied file by file, with the questions, then removed. The copy between servers goes through a folder of this Mac. | scripted |
+| SF-07 | Quit with a tab on the server and open Bifora again. | The tab connects again to the same folder (asking for the password if not kept). | never |
+| SF-08 | Commands that need files on this Mac (pack, checksums, git…) with the cursor on the server. | They are dimmed. | scripted |
+| SF-09 | F4 on a file of the server; change it in the editor and save twice. | The file opens in the chosen editor (a copy in the temporary folder); a second after each save the copy goes back to the server, and the status line of the panel says so. A failed upload shows an error and is tried again at the next save. | scripted (saves made from the shell) |
+| SF-10 | The same server with no `Subsystem sftp` line in its `sshd_config`: connect, then F3, F5, F6, F7, Shift+F6, F8 and F4 as above. | The panel shows the folder as with SFTP, and its status line adds "No SFTP, through the shell"; everything else works the same, with the progress growing within a large file. | scripted (connect, listing, status line) |
+| SF-11 | Ctrl+Cmd+K: New…, a name, a group, the server, port, start folder and a key of its own, notes; Save. Then New… with a host with a space and port 99999. Then choose the saved server and Connect; Duplicate; Delete; Edit… on a server used lately. | The window lists the saved servers by group, then those used lately and the hosts of `~/.ssh/config`. The wrong one is refused in red, and nothing is saved. The saved server opens in its folder with its key (no other key given); it is in the locations dropdown by name, marked. Duplicate makes "… (copy)"; Edit… on a recent one is Save… and keeps it. | scripted (save, refusal, connect with its key, dropdown) |
+| SF-12 | With the command output mode (Settings → Terminal → Command line), on a server (with and without SFTP): `seq 1 200` in the command line, then `cd 'sub dir' && ls`; Shift+Return on `ls`; Option+Cmd+T. Then a server with `ForceCommand internal-sftp`, and Tab to a local panel. | The prompt shows the server and folder and the field says "sh command on the server"; the output shows 200 at the bottom, then `b.txt`, and the panel moves into `sub dir`. A terminal opens with ssh in the folder. On the SFTP-only server the field is dimmed, "This server offers only SFTP: no commands", and typing does not reach it; on the local panel it works again. | scripted (all but the terminal) |
+| SF-13 | With the built-in terminal (the default), on a server (with and without SFTP): `ls -1` in the command line; Shift+Return on `ls`; Option+Cmd+T. Then a server with `ForceCommand internal-sftp`, and Tab to a local panel. | The terminal opens with `ssh <server>` in its bar, in the panel's folder, runs the line and has the keyboard; a terminal application opens with ssh in the folder. On the SFTP-only server the command line is dimmed, "This server offers only SFTP: no commands"; on the local panel it works again. | scripted (all but the terminal application) |
 
 ### 12l2. Docker containers
 
@@ -757,13 +759,13 @@ Setup: a folder with `web/package.json` and `web/node_modules`, `tool/Package.sw
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| D-01 | Sort by size, then View → Calculate Folder Sizes (Option+Cmd+Return). | Each folder shows its size as it is measured; at the end the folders are sorted by it and the status line gives their number and total. | scripted |
-| D-02 | Tools → What Takes Space. | "Reading… N folders" while it reads, then what the folder holds, largest first, with sizes on disk and a bar of the share of each. | scripted |
-| D-03 | Return on `web`, then Backspace; double-click a folder; the button with the arrow. | Into the folder and back, the cursor on the folder left. | scripted (Return and Backspace by name) |
-| D-04 | Choose `other`, Move to Trash, confirm; Show in Panel on another row. | It goes to the Trash and the sizes above it shrink; the panel goes to the item. | scripted (trash) |
-| D-05 | Tools → Clean Up Build Folders. | `web/node_modules` (Node.js) and `tool/.build` (Swift Package Manager) are ticked, largest first, with size and date; `repo/target` is dimmed and cannot be ticked (git keeps files in it); `notes/target` is not there. | scripted |
-| D-06 | Untick `tool`, Move to Trash, confirm. | Only `node_modules` goes to the Trash and leaves the list; the totals follow. | scripted |
-| D-07 | Tick "Xcode's DerivedData too". | The folders of `~/Library/Developer/Xcode/DerivedData` are added, named after their projects; the choice is remembered. | never |
+| DS-01 | Sort by size, then View → Calculate Folder Sizes (Option+Cmd+Return). | Each folder shows its size as it is measured; at the end the folders are sorted by it and the status line gives their number and total. | scripted |
+| DS-02 | Tools → What Takes Space. | "Reading… N folders" while it reads, then what the folder holds, largest first, with sizes on disk and a bar of the share of each. | scripted |
+| DS-03 | Return on `web`, then Backspace; double-click a folder; the button with the arrow. | Into the folder and back, the cursor on the folder left. | scripted (Return and Backspace by name) |
+| DS-04 | Choose `other`, Move to Trash, confirm; Show in Panel on another row. | It goes to the Trash and the sizes above it shrink; the panel goes to the item. | scripted (trash) |
+| DS-05 | Tools → Clean Up Build Folders. | `web/node_modules` (Node.js) and `tool/.build` (Swift Package Manager) are ticked, largest first, with size and date; `repo/target` is dimmed and cannot be ticked (git keeps files in it); `notes/target` is not there. | scripted |
+| DS-06 | Untick `tool`, Move to Trash, confirm. | Only `node_modules` goes to the Trash and leaves the list; the totals follow. | scripted |
+| DS-07 | Tick "Xcode's DerivedData too". | The folders of `~/Library/Developer/Xcode/DerivedData` are added, named after their projects; the choice is remembered. | never |
 
 ### 12o. Agents (MCP)
 
@@ -771,15 +773,15 @@ Setup: Settings → For Developers → Editor and Agent → tick Agents; a folde
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| P-01 | Copy the Command for Claude Code; Copy the JSON Entry. | `claude mcp add --scope user bifora -- <path of the running Bifora> --mcp`; a `"bifora"` entry with that command and `["--mcp"]`. | never |
-| P-02 | initialize, tools/list. | Server `bifora` with the version of the app; seven tools. | scripted |
-| P-03 | get_selection with nothing marked; show_path on `src/a.swift`; get_selection again. | "Nothing is selected"; the panel goes to `src` with the cursor on `a.swift` and Bifora comes forward; then the path of `a.swift`. | scripted |
-| P-04 | mark_files of `a.swift` and `b.swift` in the right panel; then of two files in different folders. | The right panel shows `src` with both marked, and get_selection of the right panel lists them; the second call fails saying the files must be in one folder. | scripted |
-| P-05 | show_files of three files in different folders and one that is missing. | The active panel lists the three under their common folder; the answer says one path was missing. | scripted |
-| P-06 | view_file at line 2; compare_files of `a.swift` and `b.swift`. | The viewer opens at line 2; the comparison shows one changed line. | scripted |
-| P-07 | show_path with a relative path; get_state. | An error that asks for an absolute path; JSON with the active side and, for each panel, location, kind, cursor and marked files. | scripted |
-| P-08 | Untick Agents, call any tool. | The answer says Bifora does not take requests from agents and where to allow them; Bifora is not opened. | scripted |
-| P-09 | Quit Bifora with Agents ticked, call a tool. | Bifora opens in the background and answers. | never |
+| AG-01 | Copy the Command for Claude Code; Copy the JSON Entry. | `claude mcp add --scope user bifora -- <path of the running Bifora> --mcp`; a `"bifora"` entry with that command and `["--mcp"]`. | never |
+| AG-02 | initialize, tools/list. | Server `bifora` with the version of the app; seven tools. | scripted |
+| AG-03 | get_selection with nothing marked; show_path on `src/a.swift`; get_selection again. | "Nothing is selected"; the panel goes to `src` with the cursor on `a.swift` and Bifora comes forward; then the path of `a.swift`. | scripted |
+| AG-04 | mark_files of `a.swift` and `b.swift` in the right panel; then of two files in different folders. | The right panel shows `src` with both marked, and get_selection of the right panel lists them; the second call fails saying the files must be in one folder. | scripted |
+| AG-05 | show_files of three files in different folders and one that is missing. | The active panel lists the three under their common folder; the answer says one path was missing. | scripted |
+| AG-06 | view_file at line 2; compare_files of `a.swift` and `b.swift`. | The viewer opens at line 2; the comparison shows one changed line. | scripted |
+| AG-07 | show_path with a relative path; get_state. | An error that asks for an absolute path; JSON with the active side and, for each panel, location, kind, cursor and marked files. | scripted |
+| AG-08 | Untick Agents, call any tool. | The answer says Bifora does not take requests from agents and where to allow them; Bifora is not opened. | scripted |
+| AG-09 | Quit Bifora with Agents ticked, call a tool. | Bifora opens in the background and answers. | never |
 
 ### 12p. Project commands
 
@@ -787,11 +789,11 @@ Setup: a git repository with a Makefile (`hello: ## Say hello`, and `fail:` that
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| J-01 | Commands → Project Commands. | A section "package.json · npm — web/" with greet and build, then "Makefile — bfproj/" with hello and fail; the tooltip shows the command and what it runs. | scripted (content) |
-| J-02 | Choose greet; then hello. | The console runs `npm run greet` in `web`, then `make hello` at the top of the repository; the panel stays where it is. | scripted |
-| J-03 | Ctrl+Cmd+R; choose fail. | hello runs again; fail ends with its exit code shown. | scripted |
-| J-04 | Hold Option in the menu and choose an item. | The items say "in the Terminal"; the command opens in the terminal of the settings, in the folder of its project. | never |
-| J-05 | In Bifora's own folder; in a folder with no project file; on an SFTP server. | build, test, build (release), run of Swift; "No project files here" in the last two. | scripted (first two) |
+| PC-01 | Commands → Project Commands. | A section "package.json · npm — web/" with greet and build, then "Makefile — bfproj/" with hello and fail; the tooltip shows the command and what it runs. | scripted (content) |
+| PC-02 | Choose greet; then hello. | The console runs `npm run greet` in `web`, then `make hello` at the top of the repository; the panel stays where it is. | scripted |
+| PC-03 | Ctrl+Cmd+R; choose fail. | hello runs again; fail ends with its exit code shown. | scripted |
+| PC-04 | Hold Option in the menu and choose an item. | The items say "in the Terminal"; the command opens in the terminal of the settings, in the folder of its project. | never |
+| PC-05 | In Bifora's own folder; in a folder with no project file; on an SFTP server. | build, test, build (release), run of Swift; "No project files here" in the last two. | scripted (first two) |
 
 ### 12q. Your own commands
 
@@ -799,13 +801,13 @@ Setup: a folder with `a.txt` and `b c.txt`, the other panel on its subfolder `ot
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| U-01 | Commands → My Commands. | The five, with ⌃⌥1…5, then Edit Commands…, which opens the page. | scripted |
-| U-02 | Mark both files, ⌃⌥1. | The output pane runs `echo files: /tmp/…/a.txt '/tmp/…/b c.txt'; echo other: …`. | scripted |
-| U-03 | ⌃⌥2. | Nothing in sight while it runs; the status line says it is done and `made-by-bifora.txt` appears in the panel. | scripted |
-| U-04 | Cursor on `a.txt`, ⌃⌥3, answer `hello`, confirm. | The question asks Word; the confirmation shows `echo hello a.txt`; the output pane prints it. Cancel at either step runs nothing. | scripted |
-| U-05 | ⌃⌥4; ⌃⌥5. | "Cannot run" naming `{fiels}`; "failed (code 1)" with the end of the output, in a message and in the status line. | scripted |
-| U-06 | Settings → Commands: Add → an example; edit name, command, Runs, Ask; Move Up/Down; Remove. | The list and the menu follow at once; under the command, what it would run with the panels as they are, or why it cannot, in colour; ⌃⌥ numbers follow the order. | scripted (page shown) |
-| U-07 | A panel on an SFTP server. | My Commands are dimmed. | never |
+| UC-01 | Commands → My Commands. | The five, with ⌃⌥1…5, then Edit Commands…, which opens the page. | scripted |
+| UC-02 | Mark both files, ⌃⌥1. | The output pane runs `echo files: /tmp/…/a.txt '/tmp/…/b c.txt'; echo other: …`. | scripted |
+| UC-03 | ⌃⌥2. | Nothing in sight while it runs; the status line says it is done and `made-by-bifora.txt` appears in the panel. | scripted |
+| UC-04 | Cursor on `a.txt`, ⌃⌥3, answer `hello`, confirm. | The question asks Word; the confirmation shows `echo hello a.txt`; the output pane prints it. Cancel at either step runs nothing. | scripted |
+| UC-05 | ⌃⌥4; ⌃⌥5. | "Cannot run" naming `{fiels}`; "failed (code 1)" with the end of the output, in a message and in the status line. | scripted |
+| UC-06 | Settings → Commands: Add → an example; edit name, command, Runs, Ask; Move Up/Down; Remove. | The list and the menu follow at once; under the command, what it would run with the panels as they are, or why it cannot, in colour; ⌃⌥ numbers follow the order. | scripted (page shown) |
+| UC-07 | A panel on an SFTP server. | My Commands are dimmed. | never |
 
 ### 12r. Command line
 
@@ -813,14 +815,14 @@ Setup: Settings → Terminal → Install the bifora Command…; folders `/tmp/bf
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| L-01 | Bifora not running; in `/tmp/bfcli/a`, `bifora -l`. | Bifora opens, not tied to the terminal, with a new tab on the left at `/tmp/bfcli/a`; the command ends at once with code 0. | scripted (through the program in the app) |
-| L-02 | Bifora running; in `/tmp/bfcli`, `bifora -r b/file.txt`. | A new tab on the right at `b`, the cursor on `file.txt`, the right panel active, Bifora in front; in about a tenth of a second. | scripted |
-| L-03 | `bifora -l /tmp/bfcli/a -r`; `bifora -s -l righe.txt`. | Tabs on both sides, the right one active; then the left tab shown moves to `b`, on `righe.txt`, no new tab. | scripted (through a link) |
-| L-04 | `bifora --view righe.txt:2`; `bifora --compare a b`. | The viewer opens at line 2; the comparison opens. | scripted (viewer) |
-| L-05 | `bifora -l /nope`; `bifora -x`; `bifora --help`; `bifora --version`. | "does not exist", code 1; "Unknown option", code 2; the help; the version. | scripted |
-| L-06 | Two copies of Bifora running; bring one to the front, `bifora -r …`; then the other. | Each time the tab opens in the copy in front. | scripted |
-| L-07 | Drop a folder on the icon in the Dock; `open -a Bifora /tmp/bfcli/a`. | A new tab in the active panel. | scripted (open -a) |
-| L-08 | Settings → Terminal. | The note says where `bifora` is and whether it leads to this copy; Install proposes the folders of the PATH you can write to, or gives the `sudo ln` command to copy. | scripted (note) |
+| BC-01 | Bifora not running; in `/tmp/bfcli/a`, `bifora -l`. | Bifora opens, not tied to the terminal, with a new tab on the left at `/tmp/bfcli/a`; the command ends at once with code 0. | scripted (through the program in the app) |
+| BC-02 | Bifora running; in `/tmp/bfcli`, `bifora -r b/file.txt`. | A new tab on the right at `b`, the cursor on `file.txt`, the right panel active, Bifora in front; in about a tenth of a second. | scripted |
+| BC-03 | `bifora -l /tmp/bfcli/a -r`; `bifora -s -l righe.txt`. | Tabs on both sides, the right one active; then the left tab shown moves to `b`, on `righe.txt`, no new tab. | scripted (through a link) |
+| BC-04 | `bifora --view righe.txt:2`; `bifora --compare a b`. | The viewer opens at line 2; the comparison opens. | scripted (viewer) |
+| BC-05 | `bifora -l /nope`; `bifora -x`; `bifora --help`; `bifora --version`. | "does not exist", code 1; "Unknown option", code 2; the help; the version. | scripted |
+| BC-06 | Two copies of Bifora running; bring one to the front, `bifora -r …`; then the other. | Each time the tab opens in the copy in front. | scripted |
+| BC-07 | Drop a folder on the icon in the Dock; `open -a Bifora /tmp/bfcli/a`. | A new tab in the active panel. | scripted (open -a) |
+| BC-08 | Settings → Terminal. | The note says where `bifora` is and whether it leads to this copy; Install proposes the folders of the PATH you can write to, or gives the `sudo ln` command to copy. | scripted (note) |
 
 ### 12s. Menus and help
 
@@ -839,16 +841,16 @@ Setup: a repository with `a.swift` changed since the commit, `b.swift`, a folder
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| R-01 | Right click on `a.swift`, on `src`, on `x.zip`. | Open, Open in the Other Panel, Open With (the usual application first, then the others, Other Application…; not for folders), View, Edit, Compare Files, the file operations, Pack (and Unpack on the archive), Git (Stage, Unstage, Show Diff, Show History, Add to .gitignore) inside a repository, My Commands when there are some, Show in Finder, Copy Path, Copy as Context; Calculate Size on a folder, Checksums on a file. | scripted |
-| R-02 | Right click below the rows, and on `..`. | New Folder, New File, Paste, Refresh, Sort (the order ticked), Show Hidden Files, Open Terminal Here, Launch Agent Here, Calculate Folder Sizes, What Takes Space, Copy Path of the Folder, Show the Folder in Finder, Add to Bookmarks; in a history, the commands that change files dimmed. | scripted |
-| R-03 | New File (Shift+F4), `new.txt`. | The file is made, the cursor on it, and it opens in the editor; a name that exists is refused. | scripted (file made) |
-| R-04 | Right click on the path above a panel; choose a folder; hold Option. | Every folder up to the disk, the one shown ticked; a choice goes there with the cursor on the folder you came from; with Option the items say "in the Other Panel" and open it there. Below: Copy Path of the Folder, Open in the Other Panel, Open Terminal Here, Show the Folder in Finder, Add to Bookmarks. On a server, its folders up to `/`. | scripted (list) |
-| R-05 | Right click on the branch. | Status, Show Changed Files, Commit, Fetch, Pull, Push, Branch. | scripted |
-| R-06 | Right click on a tab; close a tab and Panels → Reopen Closed Tab (Shift+Cmd+T). | Duplicate, Open in the Other Panel, Move to the Other Panel (not for the only tab), Copy Path, Close, Close Others, Close Tabs to the Right (not for the last one), Reopen Closed Tab; the closed tab comes back. | scripted (menu) |
-| R-07 | Right click on the command line; on the output after `echo hi`. | The usual Cut, Copy, Paste, then History with the latest commands, Insert File Name, Path, Current Folder, Run in Terminal, Clear the Line. The output: Copy All, Save Output…, Repeat "echo hi", Stop (only while running), Clear Output. | scripted |
-| R-08 | Show History, right click on a commit. | Open the Commit, Show Diff, Copy Hash, Copy Message. | scripted |
-| R-09 | Viewer and Compare Files: right click on a line. | The cursor goes there; Open in Editor at This Line, Copy Path and Line, Go to Line…, Find…; in the comparison Open This Side in Editor, next and previous difference, Swap Sides (the window opens again with the sides exchanged). | scripted (lists) |
-| R-10 | Search in Files, Find Files, Git Status: right click on a row. | The row is selected; Open in Editor, View, Show in Panel, Copy Path, Copy Path and Line; Go to File, View, Edit, Show in Finder, Copy Path; Go to File, Stage, Unstage, Copy Path. | scripted (Search in Files) |
+| RM-01 | Right click on `a.swift`, on `src`, on `x.zip`. | Open, Open in the Other Panel, Open With (the usual application first, then the others, Other Application…; not for folders), View, Edit, Compare Files, the file operations, Pack (and Unpack on the archive), Git (Stage, Unstage, Show Diff, Show History, Add to .gitignore, and Resolve Conflict… on a file in conflict) inside a repository, My Commands when there are some, Show in Finder, Copy Path, Copy as Context; Calculate Size on a folder, Checksums on a file. | scripted |
+| RM-02 | Right click below the rows, and on `..`. | New Folder, New File, Paste, Refresh, Sort (the order ticked), Show Hidden Files, Open Terminal Here, Launch Agent Here, Calculate Folder Sizes, What Takes Space, Copy Path of the Folder, Show the Folder in Finder, Add to Bookmarks; in a history, the commands that change files dimmed. | scripted |
+| RM-03 | New File (Shift+F4), `new.txt`. | The file is made, the cursor on it, and it opens in the editor; a name that exists is refused. | scripted (file made) |
+| RM-04 | Right click on the path above a panel; choose a folder; hold Option. | Every folder up to the disk, the one shown ticked; a choice goes there with the cursor on the folder you came from; with Option the items say "in the Other Panel" and open it there. Below: Copy Path of the Folder, Open in the Other Panel, Open Terminal Here, Show the Folder in Finder, Add to Bookmarks. On a server, its folders up to `/`. | scripted (list) |
+| RM-05 | Right click on the branch. | Status, Show Changed Files, Commit, Fetch, Pull, Push, Branch. | scripted |
+| RM-06 | Right click on a tab; close a tab and Panels → Reopen Closed Tab (Shift+Cmd+T). | Duplicate, Open in the Other Panel, Move to the Other Panel (not for the only tab), Copy Path, Close, Close Others, Close Tabs to the Right (not for the last one), Reopen Closed Tab; the closed tab comes back. | scripted (menu) |
+| RM-07 | Right click on the command line; on the output after `echo hi`. | The usual Cut, Copy, Paste, then History with the latest commands, Insert File Name, Path, Current Folder, Run in Terminal, Clear the Line. The output: Copy All, Save Output…, Repeat "echo hi", Stop (only while running), Clear Output. | scripted |
+| RM-08 | Show History, right click on a commit. | Open the Commit, Show Diff, Copy Hash, Copy Message. | scripted |
+| RM-09 | Viewer and Compare Files: right click on a line. | The cursor goes there; Open in Editor at This Line, Copy Path and Line, Go to Line…, Find…; in the comparison Open This Side in Editor, next and previous difference, Swap Sides (the window opens again with the sides exchanged). | scripted (lists) |
+| RM-10 | Search in Files, Find Files, Git Status: right click on a row. | The row is selected; Open in Editor, View, Show in Panel, Copy Path, Copy Path and Line; Go to File, View, Edit, Show in Finder, Copy Path; Go to File, Stage, Unstage, Copy Path. | scripted (Search in Files) |
 
 ### 12u. Quick filter
 
@@ -866,9 +868,9 @@ Setup: a folder with `Forecast.swift`, `Station.swift`, `app.ts`, `notes.txt` an
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| V-01 | Visit `/tmp/bfqf`, its `sub`, back up; Go → Recent Folders (Option+Down). | A menu under the header of the active panel: `/tmp/bfqf`, `/tmp/bfqf/sub`, then the earlier ones, the folder shown ticked; a choice goes there; with Option, in the other panel. | scripted (in the path menu) |
-| V-02 | Right click on the path. | A Recent Folders submenu with the same list. | scripted |
-| V-03 | Clear the List; quit and open Bifora again. | The list is empty, then fills again; it survives a new launch. | never |
+| RF-01 | Visit `/tmp/bfqf`, its `sub`, back up; Go → Recent Folders (Option+Down). | A menu under the header of the active panel: `/tmp/bfqf`, `/tmp/bfqf/sub`, then the earlier ones, the folder shown ticked; a choice goes there; with Option, in the other panel. | scripted (in the path menu) |
+| RF-02 | Right click on the path. | A Recent Folders submenu with the same list. | scripted |
+| RF-03 | Clear the List; quit and open Bifora again. | The list is empty, then fills again; it survives a new launch. | never |
 
 ### 12w. Quick view
 
@@ -876,11 +878,11 @@ Setup: a folder with a Swift file, a PNG picture and a subfolder.
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| W-01 | Cursor on the Swift file, View → Quick View in the Other Panel (Ctrl+Q). | The other panel shows the name, the folder and size, and the code with colours and line numbers; the two panels keep their widths. | scripted |
-| W-02 | Move to the picture, then to the folder. | Quick Look shows the picture, then the folder. | scripted (Quick Look chosen; its picture never) |
-| W-03 | A file inside an archive, on a server, a commit. | A note says the quick view shows files of this Mac. | never |
-| W-04 | Ctrl+Q again; or Tab to the other panel. | Its files come back. | never |
-| W-05 | A text file over 1 MB. | Its first MB, said so in the line under the name. | never |
+| QV-01 | Cursor on the Swift file, View → Quick View in the Other Panel (Ctrl+Q). | The other panel shows the name, the folder and size, and the code with colours and line numbers; the two panels keep their widths. | scripted |
+| QV-02 | Move to the picture, then to the folder. | Quick Look shows the picture, then the folder. | scripted (Quick Look chosen; its picture never) |
+| QV-03 | A file inside an archive, on a server, a commit. | A note says the quick view shows files of this Mac. | never |
+| QV-04 | Ctrl+Q again; or Tab to the other panel. | Its files come back. | never |
+| QV-05 | A text file over 1 MB. | Its first MB, said so in the line under the name. | never |
 
 ### 12x. Change attributes
 
@@ -888,24 +890,24 @@ Setup: `notes.txt` with mode 644 and `app.ts` with 600.
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| A-01 | Mark both, Tools → Change Attributes (Cmd+I). | The sheet: dates (not ticked), the permission grid with owner read and write ticked, group read half ticked, octal `6?0`; the tags they share. | scripted |
-| A-02 | Tick owner execute, untick others read, tags `Blue`, `Work`; Apply. | `notes.txt` 740, `app.ts` 700; both have the tags Blue and Work; nothing else changes. | scripted |
-| A-03 | Modified ticked, a date; Now. | The date is written; Now ticks both dates at the present moment. | scripted (date) |
-| A-04 | A folder, What the folders hold too. | The change reaches every item inside. | never |
-| A-05 | A file of another user. | The error is shown in the sheet, which stays open. | never |
-| A-06 | Two files in different groups; Cmd+I. | Owner shows the user; Group shows "Different: each stays as it is". | scripted |
-| A-07 | Group: a group of your own (`everyone`); Apply. | Both files change group, no password asked. | scripted |
-| A-08 | Owner: root, or a group you are not in; Apply; then cancel the password. | macOS asks for an administrator's password; with it, the owner changes; cancelled, the sheet says "Owner and group not changed: cancelled" and the rest is applied. | never |
+| AT-01 | Mark both, Tools → Change Attributes (Cmd+I). | The sheet: dates (not ticked), the permission grid with owner read and write ticked, group read half ticked, octal `6?0`; the tags they share. | scripted |
+| AT-02 | Tick owner execute, untick others read, tags `Blue`, `Work`; Apply. | `notes.txt` 740, `app.ts` 700; both have the tags Blue and Work; nothing else changes. | scripted |
+| AT-03 | Modified ticked, a date; Now. | The date is written; Now ticks both dates at the present moment. | scripted (date) |
+| AT-04 | A folder, What the folders hold too. | The change reaches every item inside. | never |
+| AT-05 | A file of another user. | The error is shown in the sheet, which stays open. | never |
+| AT-06 | Two files in different groups; Cmd+I. | Owner shows the user; Group shows "Different: each stays as it is". | scripted |
+| AT-07 | Group: a group of your own (`everyone`); Apply. | Both files change group, no password asked. | scripted |
+| AT-08 | Owner: root, or a group you are not in; Apply; then cancel the password. | macOS asks for an administrator's password; with it, the owner changes; cancelled, the sheet says "Owner and group not changed: cancelled" and the rest is applied. | never |
 
 ### 12y. Spotlight
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| S-01 | Find Files in the project folder, With: Spotlight, in the folder; name `*.md`, text `quick filter`. | Only the Markdown files that contain it, at once. | scripted |
-| S-02 | Tools → Find with Spotlight (Option+Shift+Cmd+F); name `SpotlightTests`. | The window is set to the whole Mac; the file is found wherever it is. | scripted |
-| S-03 | Spotlight with neither name nor text. | "With Spotlight, give a name or a text to find." | never |
-| S-04 | Subfolders unticked; hidden files unticked. | Only files directly in the folder; nothing under a hidden folder. | never |
-| S-05 | Show in Panel on the results. | The files found become the list of the active panel. | never |
+| SP-01 | Find Files in the project folder, With: Spotlight, in the folder; name `*.md`, text `quick filter`. | Only the Markdown files that contain it, at once. | scripted |
+| SP-02 | Tools → Find with Spotlight (Option+Shift+Cmd+F); name `SpotlightTests`. | The window is set to the whole Mac; the file is found wherever it is. | scripted |
+| SP-03 | Spotlight with neither name nor text. | "With Spotlight, give a name or a text to find." | never |
+| SP-04 | Subfolders unticked; hidden files unticked. | Only files directly in the folder; nothing under a hidden folder. | never |
+| SP-05 | Show in Panel on the results. | The files found become the list of the active panel. | never |
 
 ### 12z. Compare with a branch or commit
 
@@ -913,11 +915,11 @@ Setup: a repository tagged `v1`; then `a.txt` changed, `b.txt` removed, `docs/ne
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| B-01 | Git → Compare with Branch or Commit…, `v1`. | The active panel, "— compared with v1", lists `a.txt` and `docs/new.md`; the status line counts 2 different, 1 new, 1 removed; the other panel shows the folder as it was in `v1`, with `b.txt`. | scripted |
-| B-02 | Shift+F3 on `a.txt`. | Compare Files: `v1:a.txt` on the left, the file on the right, one changed line. | scripted |
-| B-03 | Shift+F3 on `docs/new.md`. | "“new.md” is new". | never |
-| B-04 | A name that is no branch, tag or commit. | The error says so; the panels stay. | never |
-| B-05 | F5 from the other panel. | An old version is copied back. | never |
+| CB-01 | Git → Compare with Branch or Commit…, `v1`. | The active panel, "— compared with v1", lists `a.txt` and `docs/new.md`; the status line counts 2 different, 1 new, 1 removed; the other panel shows the folder as it was in `v1`, with `b.txt`. | scripted |
+| CB-02 | Shift+F3 on `a.txt`. | Compare Files: `v1:a.txt` on the left, the file on the right, one changed line. | scripted |
+| CB-03 | Shift+F3 on `docs/new.md`. | "“new.md” is new". | never |
+| CB-04 | A name that is no branch, tag or commit. | The error says so; the panels stay. | never |
+| CB-05 | F5 from the other panel. | An old version is copied back. | never |
 
 ### 12za. Resolve a merge conflict
 
@@ -937,13 +939,13 @@ Setup: a repository where `main` and `feature` both changed lines 2 and 18 of `a
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| K-01 | Click the star next to the locations dropdown, or press Ctrl+D. | A menu with the bookmarks, then Add/Remove for the current folder and Manage Bookmarks…. Empty at first. | scripted (content only) |
-| K-02 | Cmd+D in two different folders; Cmd+D again in the same one. | Both are added; the repeat only beeps. The star is filled while the current folder is a bookmark. | scripted |
-| K-03 | Pick a bookmark from the menu in each panel. | That panel goes to the folder. The bookmark of the current folder has a check. | scripted |
-| K-04 | Remove the current folder from the menu. | It leaves the list; the star empties. | scripted |
-| K-05 | Manage Bookmarks…: rename one, change a path, reorder, remove, add with the folder chooser. | The Bookmarks section of the settings opens; every change shows at once in the menus. | never |
-| K-06 | Quit and relaunch. | Bookmarks are still there, in the same order. | scripted |
-| K-07 | Pick a bookmark whose folder no longer exists. | An error message; the panel stays put. | never |
+| BM-01 | Click the star next to the locations dropdown, or press Ctrl+D. | A menu with the bookmarks, then Add/Remove for the current folder and Manage Bookmarks…. Empty at first. | scripted (content only) |
+| BM-02 | Cmd+D in two different folders; Cmd+D again in the same one. | Both are added; the repeat only beeps. The star is filled while the current folder is a bookmark. | scripted |
+| BM-03 | Pick a bookmark from the menu in each panel. | That panel goes to the folder. The bookmark of the current folder has a check. | scripted |
+| BM-04 | Remove the current folder from the menu. | It leaves the list; the star empties. | scripted |
+| BM-05 | Manage Bookmarks…: rename one, change a path, reorder, remove, add with the folder chooser. | The Bookmarks section of the settings opens; every change shows at once in the menus. | never |
+| BM-06 | Quit and relaunch. | Bookmarks are still there, in the same order. | scripted |
+| BM-07 | Pick a bookmark whose folder no longer exists. | An error message; the panel stays put. | never |
 
 ### 14. Settings
 
@@ -981,13 +983,13 @@ Run with the interface in Italian and again in English.
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| R-01 | Open a folder with tens of thousands of files (e.g. a large `node_modules`). | It lists in a reasonable time; scrolling and sorting stay fluid. | never |
-| R-02 | Work with `name with [brackets] *star.txt` and `però è così.txt`: copy, rename, pack, insert into the command line and run `cat` on it. | Every command handles the names correctly. | auto |
-| R-03 | Open a folder you have no permission to read. | An error message; the panel stays where it was. | never |
-| R-04 | Unplug an external disk shown in a panel. | The panel falls back to an existing folder; no crash. | never |
-| R-05 | Start a second operation while one is running. | Refused with a beep until the first ends. | never |
-| R-06 | Switch between light and dark appearance. | Every part of the window stays readable. | never |
-| R-07 | Leave the app open for a long session with tabs on changing folders. | Memory use stays stable; lists keep updating. | never |
+| RB-01 | Open a folder with tens of thousands of files (e.g. a large `node_modules`). | It lists in a reasonable time; scrolling and sorting stay fluid. | never |
+| RB-02 | Work with `name with [brackets] *star.txt` and `però è così.txt`: copy, rename, pack, insert into the command line and run `cat` on it. | Every command handles the names correctly. | auto |
+| RB-03 | Open a folder you have no permission to read. | An error message; the panel stays where it was. | never |
+| RB-04 | Unplug an external disk shown in a panel. | The panel falls back to an existing folder; no crash. | never |
+| RB-05 | Start a copy while another one holds the window with its progress sheet; then send the first to the background and start the second. | The window is busy while the first sheet is shown; once the first runs in the background, the second starts and both run side by side in Operations in Progress. | never |
+| RB-06 | Switch between light and dark appearance. | Every part of the window stays readable. | never |
+| RB-07 | Leave the app open for a long session with tabs on changing folders. | Memory use stays stable; lists keep updating. | never |
 
 ### 17. Git
 
@@ -1011,7 +1013,7 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-12 | Open a linked working tree (`git worktree add`) and a submodule. | Each shows its own branch and state. | auto (working tree, core only) |
 | G-13 | Hover over a mark. | A tooltip says what it means ("Staged: modified · Not staged: modified"). | scripted (texts only) |
 | G-14 | Work in a repository while a build writes into an ignored folder. | The panels stay responsive; git is not run for those changes. | never |
-| G-15 | Open the Git menu inside a repository, with the cursor on `..` and on a file; then in a folder outside any repository. | Inside: every item is available, Stage and Unstage only with a file chosen. Outside: every item is dimmed, and so are the Git buttons of the toolbar. | scripted (menu) |
+| G-15 | Open the Git menu inside a repository, with the cursor on `..` and on a file; then in a folder outside any repository. | Inside: every item is available, Stage and Unstage only with a file chosen. Outside: every item is dimmed except Create Repository… and Clone Repository…, and so are the Git buttons of the toolbar. | scripted (menu) |
 | G-16 | Mark a modified file, an untracked one, a folder with changes and an ignored file; Git → Stage (Ctrl+S). | The files turn green (`M`, `A`), the dot of the folder turns green, the ignored file is left alone without a message; the marks are cleared. | scripted |
 | G-17 | Mark a staged file, a folder with staged changes and a clean file; Git → Unstage (Ctrl+U). | The staged ones go back to orange; the files on disk are untouched; the clean file is left alone. | scripted |
 | G-18 | Delete a tracked file in a subfolder, then stage the subfolder; or Git → Stage All. | The deletion is staged too: the dot of the folder is green and `git status` shows `D`. | auto (core only) |
@@ -1054,7 +1056,7 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-55 | On an untracked file, then on an untracked folder: Git → Add to .gitignore. | A line with the exact path is added to the `.gitignore` at the root of the repository (`/name`, `/folder/`); the row is dimmed. Asked twice, nothing is added twice. | scripted (a folder) |
 | G-56 | The same on a file git already tracks. | The line is added, and a message says that git goes on tracking the file until it is removed with `git rm --cached`. | scripted |
 | G-57 | The same on files named `a[1]*.txt` and `trailing space `. | Only those files are ignored, not others that the name would match as a pattern. | auto (core only) |
-| G-58 | In a repository with changes: Git → Status (Ctrl+T). | A window named after the repository: the branch and how it stands with its remote, the counts of staged, not staged and untracked files, then one row per changed path with its mark and what changed. Staged first, then not staged, then untracked; a renamed file shows where it was, a deleted one is listed. | scripted |
+| G-58 | In a repository with changes: Git → Status (Ctrl+T). | A window named after the repository: the branch and how it stands with its remote, the counts of staged, not staged and untracked files, then one row per changed path with its mark and what changed. Conflicts first, then staged, then not staged, then untracked; a renamed file shows where it was, a deleted one is listed. | scripted |
 | G-59 | In that window: Show in the Other Panel. | The panel beside the one the command came from lists the changed files (as Ctrl+G does in the active panel) and takes the focus. Pressed again, it fills the same panel. | scripted (once) |
 | G-60 | Double-click a row, or select it and press Return (Go to File). On a deleted file. | The active panel opens the folder of the file with the cursor on it; for a deleted file, its folder. | scripted (an existing file) |
 | G-61 | With the window open, stage, commit or change files from the panels or a terminal. | The list follows within a couple of seconds, keeping the selection where it can. | never |

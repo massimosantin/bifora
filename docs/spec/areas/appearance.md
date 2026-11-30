@@ -64,7 +64,7 @@ once.
   - **Classic Blue**, as on the commanders of DOS: blue background, cyan
     names, white folders, selected yellow, archives magenta, scripts green,
     pictures yellow; the bar of the active panel cyan, of the other dark
-    blue; the command line black.
+    blue; the command line black. The same in light and dark.
   - **Solarized**, with its light and its dark palette.
   - **High Contrast**: black on white, or white on black, with strong
     colours.
@@ -137,7 +137,7 @@ once.
 
 ## Acceptance
 
-- Manual cases: 12l4 TH-01 to TH-09; 16 (robustness) R-06 for LOOK-11.
+- Manual cases: 12l4 TH-01 to TH-09; 16 (robustness) RB-06 for LOOK-11.
 - Automated tests: Themes in TESTING.md (colours read and written, the
   ready-made themes, the role of each kind of code, the first matching rule
   and folders never, own themes kept as JSON, import, free names).

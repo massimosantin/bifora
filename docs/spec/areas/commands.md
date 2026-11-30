@@ -150,12 +150,10 @@ run. Both use the output pane and the external terminal of
 
 ## Acceptance
 
-- Section 12p, Project commands: J-01 to J-05 (not the J-01 to J-04 of
-  section 12j).
-- Section 12q, Your own commands: U-01 to U-07 (not the U-01 to U-07 of
-  section 12l3).
-- Section 12t, Terminal under the panels: T-07 (a project command writes
-  into the output pane). Section 12t, Right-click menus: R-01 (My Commands
+- Section 12p, Project commands: PC-01 to PC-05.
+- Section 12q, Your own commands: UC-01 to UC-07.
+- Section 12k2, Terminal under the panels: TM-07 (a project command writes
+  into the output pane). Section 12t, Right-click menus: RM-01 (My Commands
   in the menu of a file).
 - The automated tests of project commands (package.json in order with its
   manager, Makefile, justfile, Package.swift, Cargo, Go, .NET, the folders
@@ -163,13 +161,13 @@ run. Both use the output pane and the external terminal of
   placeholder filled and quoted, braces, questions asked once and their
   cancel, what is missing and unknown placeholders named, dotfiles, the
   list kept).
-- By requirement: CMD-01, CMD-03: J-01; CMD-02: J-01, J-05 and the
-  automated tests; CMD-04: J-02, J-03, 12t T-07; CMD-05: J-04; CMD-06:
-  J-03; CMD-07: J-05; CMD-10 to CMD-12: U-06; CMD-20, CMD-21: U-02 and the
-  automated tests; CMD-22, CMD-31: U-04; CMD-23: U-05; CMD-30: U-01, R-01;
-  CMD-32: U-02; CMD-34: U-03, U-05; CMD-35: U-07.
+- By requirement: CMD-01, CMD-03: PC-01; CMD-02: PC-01, PC-05 and the
+  automated tests; CMD-04: PC-02, PC-03, 12k2 TM-07; CMD-05: PC-04; CMD-06:
+  PC-03; CMD-07: PC-05; CMD-10 to CMD-12: UC-06; CMD-20, CMD-21: UC-02 and
+  the automated tests; CMD-22, CMD-31: UC-04; CMD-23: UC-05; CMD-30: UC-01,
+  RM-01; CMD-32: UC-02; CMD-34: UC-03, UC-05; CMD-35: UC-07.
 - Not covered: CMD-33.
-- Checked by hand only (never scripted): J-04, U-07, the server of J-05.
+- Checked by hand only (never scripted): PC-04, UC-07, the server of PC-05.
 
 ## In Bifora
 

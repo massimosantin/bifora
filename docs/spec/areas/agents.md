@@ -179,9 +179,9 @@ is in [git.md](git.md) (GIT-100 to GIT-102).
 
 - AGT-01 to AGT-05: X-01 to X-05 (12e); the pages of For Developers: E-00.
 - AGT-10 to AGT-14: Z-01 to Z-05 (12m).
-- AGT-20 to AGT-22: A-01 to A-03 (12k); the right-click menu below the
-  rows: 12t R-02.
-- AGT-30 to AGT-47: P-01 to P-09 (12o).
+- AGT-20 to AGT-22: LA-01 to LA-03 (12k); the right-click menu below the
+  rows: 12t RM-02.
+- AGT-30 to AGT-47: AG-01 to AG-09 (12o).
 - Automated tests: Copy as Context, Secrets, Agents and MCP in TESTING.md
   (the protocol, the seven tools and their schemas, the socket: its
   folder of mode 700, itself 600, a folder of someone else refused).

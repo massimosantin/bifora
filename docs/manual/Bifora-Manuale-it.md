@@ -1,6 +1,6 @@
 # Bifora – Manuale d'uso
 
-*Ultimo aggiornamento: 29 novembre 2026*
+*Ultimo aggiornamento: 1 dicembre 2026*
 
 ## 1. Introduzione
 
@@ -48,6 +48,12 @@ Poiché la firma è ad hoc, dopo ogni ricompilazione macOS chiede di nuovo i per
 
 **Bifora → Controlla aggiornamenti…** cerca una nuova versione. Al secondo avvio Bifora chiede se da allora cercarle da solo; Impostazioni → Aggiornamenti cambia quella risposta, e può fargli scaricare e installare gli aggiornamenti senza chiedere. Una nuova versione viene mostrata con le sue note; il pulsante di installazione la scarica, controlla che porti la firma di Bifora e riavvia Bifora sulla nuova versione. Una versione senza quella firma non viene mai installata.
 
+Una copia scaricata da GitHub ha una firma ad hoc e non è autenticata da Apple, quindi macOS ne blocca il primo avvio. Aprila una volta, poi scegli **Apri comunque** in Impostazioni di Sistema → Privacy e sicurezza; oppure togli il contrassegno di quarantena nel Terminale:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Bifora.app
+```
+
 Una copia compilata da te dai sorgenti si aggiorna allo stesso modo; una build avviata dal terminale (`swift run`) no.
 
 ### Dove Bifora conserva il suo stato
@@ -74,7 +80,7 @@ Dall'alto in basso la finestra contiene:
 4. **Riga di stato** (una per pannello) – quanti file e cartelle contiene la cartella e la loro dimensione totale, oppure, se ci sono file selezionati, "Selezionati *n* di *m* — *dimensione* di *dimensione*". Mostra anche lo spazio libero sul volume.
 5. **Terminale** – un vero terminale sotto i pannelli, dove gira la riga di comando (Ctrl+O lo mostra o lo nasconde); l'output dei comandi di progetto e personali ha un pannello a parte (Ctrl+Maiusc+O).
 6. **Riga di comando** – un prompt `zsh` nella cartella del pannello attivo (sezione 9).
-7. **Barra dei tasti funzione** – F2 Aggiorna, F3 Visualizza, F4 Modifica, F5 Copia, F6 Sposta, F7 Nuova cartella, F8 Elimina. Ognuno è anche un pulsante cliccabile. Il clic destro (o Ctrl+clic) su un pulsante elenca cosa fa il suo tasto da solo e insieme a Maiusc, Opzione e Ctrl, per esempio Rinomina (Maiusc+F6) e Ordina per dimensione (Ctrl+F6) su F6; scegli una voce per eseguirla. Mentre tieni premuto Maiusc o Opzione i pulsanti mostrano cosa fanno i tasti con quel modificatore (F6 Rinomina, F8 Elimina definitivamente…) e il clic esegue quello; i tasti che non fanno nulla appaiono attenuati.
+7. **Barra dei tasti funzione** – F2 Aggiorna, F3 Visualizza, F4 Modifica, F5 Copia, F6 Sposta, F7 Nuova cartella, F8 Elimina. Ognuno è anche un pulsante cliccabile. Il clic destro (o Ctrl+clic) su un pulsante elenca cosa fa il suo tasto da solo e insieme a Maiusc, Opzione, Ctrl e Cmd, per esempio Rinomina (Maiusc+F6) e Ordina per dimensione (Ctrl+F6) su F6; scegli una voce per eseguirla. Mentre tieni premuto Maiusc o Opzione i pulsanti mostrano cosa fanno i tasti con quel modificatore (F6 Rinomina, F8 Elimina definitivamente…) e il clic esegue quello; i tasti che non fanno nulla appaiono attenuati.
 
 ### Pannello attivo e pannello inattivo
 
@@ -115,7 +121,7 @@ Ogni comando è nella barra dei menu con la sua scorciatoia:
 | Finestra | Contrai, Ridimensiona, Operazioni in corso, Porta tutto in primo piano |
 | Aiuto | Il manuale (Cmd+?), Scorciatoie da tastiera, Novità di questa versione, Bifora su GitHub, Segnala un problema, Riconoscimenti (le licenze di ciò che Bifora usa) |
 
-**Aiuto → Scorciatoie da tastiera** elenca tutti i tasti dei menu, con il menu in cui stanno, e quelli dell'elenco dei file; scrivi nel suo campo per trovare un comando o un tasto. **Aiuto → Manuale di Bifora** apre questo manuale dentro l'app, nella lingua dell'interfaccia. Il campo di ricerca in cima al menu Aiuto, aggiunto da macOS, trova qualsiasi voce dei menu per nome.
+**Aiuto → Scorciatoie da tastiera** elenca tutti i tasti dei menu, con il menu in cui stanno, e quelli dell'elenco dei file; scrivi nel suo campo per trovare un comando o un tasto. **Aiuto → Manuale di Bifora** apre questo manuale, il PDF che sta dentro l'app, nella lingua dell'interfaccia, con l'app che apre i PDF (Anteprima, se non l'hai cambiata); una copia senza il PDF apre invece il manuale su GitHub. Il campo di ricerca in cima al menu Aiuto, aggiunto da macOS, trova qualsiasi voce dei menu per nome.
 
 ### Menu col tasto destro
 
@@ -136,7 +142,7 @@ Il tasto destro (o Ctrl-clic) apre un menu di ciò che serve dove clicchi:
 | Cerca nel testo | Apri nell'editor, Visualizza, Mostra nel pannello, Copia percorso, Copia percorso e riga |
 | Cerca file | Vai al file, Visualizza, Modifica, Mostra nel Finder, Copia percorso |
 | La finestra Stato di Git | Vai al file, Aggiungi allo stage, Togli dallo stage, Copia percorso |
-| Un tasto della barra dei tasti funzione | Che cosa fa il tasto da solo e con Maiusc, Opzione e Ctrl |
+| Un tasto della barra dei tasti funzione | Che cosa fa il tasto da solo e con Maiusc, Opzione, Ctrl e Cmd |
 | L'intestazione delle colonne | Le colonne da mostrare |
 
 Nel visualizzatore e in Confronta file il tasto destro sposta prima il cursore dove hai cliccato, così «questa riga» è la riga sotto il puntatore.
@@ -355,13 +361,13 @@ File → **Rinomina multipla…** rinomina insieme i file selezionati, o tutti i
 | `[Y]-[M]-[D]` | La data di modifica del file |
 | `[h].[m].[s]` | L'ora di modifica |
 
-Il menu **Segnaposto** li inserisce. Più sotto, **Cerca** e **Sostituisci con** cambiano un testo in tutti i nomi, anche come espressione regolare (`$1` nella sostituzione sta per il primo gruppo), e **Lettere** sceglie le maiuscole: Come sono, tutte minuscole, TUTTE MAIUSCOLE, Iniziale maiuscola o Iniziali Delle Parole.
+Il menu **Segnaposto** li inserisce. Più sotto, **Cerca** e **Sostituisci con** cambiano un testo in tutti i nomi, anche come espressione regolare (`$1` nella sostituzione sta per il primo gruppo) e con **Maiuscole e minuscole distinte**, e **Lettere** sceglie le maiuscole: Come sono, tutte minuscole, TUTTE MAIUSCOLE, Iniziale maiuscola o Iniziali Delle Parole.
 
 ![Il foglio Rinomina multipla che rinomina sei foto in Venice-001.JPG e seguenti](images/it/multi-rename.png)
 
 *Rinomina multipla: sei foto rinominate con la maschera `Venice-[C]` e un contatore a tre cifre.*
 
-L'elenco mostra ogni nome vecchio e nuovo mentre scrivi. I nomi che si scontrerebbero, o che un file non può avere, sono in rosso con il motivo, e **Rinomina** resta disattivato finché ce ne sono. I nomi scambiati tra file funzionano. Dopo la rinomina, **Annulla la rinomina** rimette i nomi vecchi finché il foglio è aperto.
+L'elenco mostra ogni nome vecchio e nuovo mentre scrivi. I nomi che si scontrerebbero, o che un file non può avere, sono in rosso con il motivo, e **Rinomina** resta disattivato finché ce ne sono. I nomi scambiati tra file funzionano. Dopo la rinomina, **Annulla la rinomina** rimette i nomi vecchi finché il foglio è aperto e, quando sono tornati tutti, chiude il foglio.
 
 ### Date, permessi, proprietario ed etichette (Cmd+I)
 
@@ -411,7 +417,7 @@ Strumenti → **Sincronizza cartelle…** apre una finestra che confronta le car
 
 *Sincronizza cartelle: da sinistra a destra, eliminando a destra ciò che a sinistra manca.*
 
-Le due cartelle vengono confrontate appena la finestra si apre; **Confronta** lo rifà, e lo stesso succede a ogni cambio delle opzioni:
+Le due cartelle vengono confrontate appena la finestra si apre; **Confronta** lo rifà, e lo stesso succede a ogni cambio delle opzioni qui sotto. Durante il confronto Confronta diventa **Interrompi**, e Interrompi o Esc lo fermano; quando non è in corso nulla, Esc chiude la finestra.
 
 | Opzione | Cosa fa |
 | --- | --- |
@@ -423,7 +429,7 @@ Le due cartelle vengono confrontate appena la finestra si apre; **Confronta** lo
 | File nascosti | Comprende file e cartelle nascosti |
 | File | Confronta solo i file che corrispondono a questi modelli, come `*.jpg; *.png`. Le cartelle si confrontano sempre |
 
-Ogni riga è un file o una cartella che sta da una parte sola, oppure da tutte e due; le cartelle presenti da entrambe le parti non hanno una riga propria, solo il loro contenuto. Il nome ha il colore di ciò che si è trovato: blu dove quello di sinistra è solo o più recente, verde per quello di destra, rosso quando i due sono diversi senza che si possa dire quale sia più recente (stessa data, dimensione diversa) o quando un file si trova di fronte a una cartella, grigio quando sono uguali. La colonna in mezzo mostra cosa farà la sincronizzazione:
+Ogni riga è un file o una cartella che sta da una parte sola, oppure da tutte e due; le cartelle presenti da entrambe le parti non hanno una riga propria, solo il loro contenuto. Il nome ha il colore di ciò che si è trovato: blu dove quello di sinistra è solo o più recente, verde per quello di destra, rosso quando i due sono diversi senza che si possa dire quale sia più recente (stessa data, dimensione diversa) o quando un file si trova di fronte a una cartella, grigio quando sono uguali, arancione per una cartella che da una parte non si può leggere (il suo suggerimento lo dice), che resta com'è. La colonna in mezzo mostra cosa farà la sincronizzazione:
 
 | Segno | Azione |
 | --- | --- |
@@ -432,11 +438,12 @@ Ogni riga è un file o una cartella che sta da una parte sola, oppure da tutte e
 | ✕ | Sposta nel Cestino; la parte che se ne va è barrata in rosso |
 | = | Niente: i file sono uguali |
 | ≠ | Niente, anche se i file sono diversi |
+| ! | Niente: la cartella non si può leggere |
 
 La **Direzione** stabilisce l'azione da cui parte ogni riga:
 
 - **Nei due sensi**: ciò che sta da una parte sola, o è più recente, viene copiato dall'altra parte. I file diversi con la stessa data restano come sono.
-- **Da sinistra a destra** o **Da destra a sinistra**: ciò che nella destinazione manca o è più vecchio viene copiato lì; ciò che nella destinazione è più recente, e ciò che c'è solo nella destinazione, resta com'è.
+- **Da sinistra a destra** o **Da destra a sinistra**: ciò che nella destinazione manca, è più vecchio o è diverso dall'origine con la stessa data viene copiato lì; ciò che nella destinazione è più recente, e ciò che c'è solo nella destinazione, resta com'è.
 - Con **Elimina dalla destinazione ciò che manca nell'origine**, solo in un senso, la destinazione diventa una copia esatta dell'origine: i file in più vanno nel Cestino, e ogni file diverso viene sostituito, anche se più recente.
 
 **Mostra** nasconde o mostra le righe solo a sinistra, solo a destra, diverse e uguali (quelle uguali all'inizio sono nascoste).
@@ -451,8 +458,10 @@ Per cambiare cosa succede ad alcune righe, selezionale (Cmd-clic e Maiusc-clic n
 | Backspace | Sposta nel Cestino, per i file che stanno da una parte sola |
 | Spazio | Torna all'azione proposta dalla direzione |
 | Clic sulla colonna in mezzo | Azione successiva: →, ←, nessuna |
-| Clic destro | Tutte queste, comprese Elimina a sinistra ed Elimina a destra |
-| Invio, doppio clic | Mostra il file nei due pannelli |
+| Clic destro | Tutte queste, comprese Elimina a sinistra ed Elimina a destra, poi Azione proposta e Mostra nei pannelli |
+| Doppio clic | Mostra il file nei due pannelli |
+
+**Invio** appartiene a **Sincronizza…**, il pulsante predefinito della finestra: anche nell'elenco, ogni volta che c'è qualcosa da sincronizzare, Invio fa ciò che fa Sincronizza… (più sotto). Solo mentre Sincronizza… è disattivato Invio mostra il file selezionato nei due pannelli.
 
 L'azione data a una cartella va anche a tutto ciò che contiene. Cambiare la direzione ridà a ogni riga l'azione proposta.
 
@@ -496,15 +505,15 @@ Gli archivi si aprono come cartelle: premi Invio su uno di essi per girarci dent
 
 ### Cambiare il contenuto di un archivio
 
-Negli archivi che Bifora sa creare (zip, tar, tar.gz, tar.bz2, tar.xz, 7z) si possono aggiungere, togliere e sostituire file:
+Negli archivi di questo Mac in un formato che Bifora sa creare (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tbz`, `.tar.xz`, `.txz`, `.7z`) si possono aggiungere, togliere e sostituire file:
 
-- **F5** con un archivio aperto nell'altro pannello copia i file dentro, nella cartella dell'archivio mostrata; **F6** ce li sposta. Funzionano anche Cmd+V e il trascinamento sul pannello dell'archivio. Se un file con lo stesso nome è già nell'archivio, Bifora chiede prima di sostituirlo.
+- **F5** con un archivio aperto nell'altro pannello copia i file dentro, nella cartella dell'archivio mostrata; **F6** ce li sposta: quando l'archivio è stato scritto, gli originali vengono eliminati definitivamente, non spostati nel Cestino. Funzionano anche Cmd+V e il trascinamento sul pannello dell'archivio. Se un file con lo stesso nome è già nell'archivio, Bifora chiede prima di sostituirlo.
 - **F8** (o Cmd+Backspace) dentro un archivio elimina i file selezionati. Negli archivi non c'è il Cestino, quindi l'eliminazione è definitiva e la conferma lo dice.
 - **F6** dentro un archivio sposta i file fuori: vengono estratti nell'altro pannello e poi tolti dall'archivio. Quelli saltati per un conflitto restano nell'archivio.
 
 Bifora estrae l'archivio in una cartella temporanea accanto a esso, applica la modifica e lo ricomprime nello stesso formato; l'archivio vero viene sostituito solo quando quello nuovo è completo, quindi un'operazione annullata o fallita lo lascia com'era. Su un archivio grande ci vuole il tempo di estrarlo e ricomprimerlo tutto. Uno zip protetto da password resta protetto, con la stessa password.
 
-Rinominare e creare cartelle dentro un archivio non si può, e nemmeno cambiare un archivio di sola lettura (rar, cpio, tar.zst, jar) o un archivio aperto dentro un altro archivio: Bifora lo dice con il messaggio "Questo archivio si può solo leggere…". In quei casi estrai, modifica e comprimi di nuovo.
+Rinominare e creare cartelle dentro un archivio non si può, e nemmeno cambiare un archivio che si può solo leggere: un `.rar`, `.cpio`, `.tar.zst`, `.jar` o `.tbz2`, un archivio aperto dentro un altro archivio, o la copia di un archivio presa da un server, da un contenitore o da un pod (sezione 10). Bifora lo dice con il messaggio "Questo archivio si può solo leggere…". In quei casi estrai, modifica e comprimi di nuovo.
 
 ### Estrarre
 
@@ -547,25 +556,27 @@ Il visualizzatore mostra:
 
 - **Testo**, con i colori della sintassi e i numeri di riga per il codice (Swift, C, C++, Objective-C, C#, Java, Kotlin, JavaScript, TypeScript, Go, Rust, Python, Ruby, PHP, script di shell, SQL, JSON, YAML, TOML, XML, HTML, CSS, Markdown, Makefile e Dockerfile), e la codifica scelta da sé o dal menu.
 - **Esadecimale**, qualsiasi file come byte in esadecimale e come testo.
-- **Formattato**, JSON e property list (anche binarie) impaginati con i rientri, e il Markdown come si legge: titoli, grassetto e corsivo, elenchi, citazioni, codice, tabelle e link che si aprono nel browser. Testo mostra lo stesso Markdown come sorgente, con i suoi segni colorati.
+- **Formattato**, JSON e property list (anche binarie) impaginati con i rientri, e il Markdown come si legge: titoli, grassetto e corsivo, elenchi, citazioni, codice, tabelle e link che si aprono nel browser. Testo mostra lo stesso Markdown come sorgente, con i suoi segni colorati. Un JSON oltre 16 MB non viene impaginato: Formattato resta disattivato.
 
-I testi fino a 16 MB sono letti per intero; quelli più grandi, come i log lunghi, si aprono subito e si mostrano una riga alla volta. **Segui** continua a mostrare ciò che si aggiunge in fondo al file mentre cresce, come fa `tail -f`, e rilegge il file quando un log viene ruotato.
+I testi fino a 16 MB sono letti per intero; quelli più grandi, come i log lunghi, si aprono subito e si mostrano una riga alla volta. **Segui** continua a mostrare ciò che si aggiunge in fondo al file mentre cresce, come fa `tail -f`, e rilegge il file quando un log viene ruotato. Segui è disattivato in Formattato, e scegliere Formattato lo spegne.
 
 | Tasto | Nel visualizzatore |
 | --- | --- |
 | Cmd+1 / Cmd+2 / Cmd+3 | Testo / Esadecimale / Formattato |
 | Cmd+F | Cerca; Cmd+G e Maiusc+Cmd+G trovano il successivo e il precedente |
-| Cmd+L | Vai a una riga |
+| Cmd+L | Vai a una riga; in Esadecimale, a un offset |
 | Cmd+R | Rilegge il file |
 | Cmd+= / Cmd+− / Cmd+0 | Testo più grande / più piccolo / alla dimensione solita |
 | F4 | Apre il file nel tuo editor alla riga che stai leggendo |
 | Cmd+W | Chiude |
 
+In Esadecimale, e in un file grande mostrato una riga alla volta, **Cmd+F** chiede il testo in una finestra e lo cerca nei byte del file a partire dalla riga selezionata, senza badare alle maiuscole; **Cmd+G** trova il successivo, mentre **Maiusc+Cmd+G** lì emette solo un suono. In Esadecimale **Cmd+L** chiede un offset in esadecimale (con o senza `0x`) e va alla sua riga.
+
 **Colori**, **Numeri di riga** e **A capo** sono interruttori in alto nella finestra; i loro valori iniziali sono in Impostazioni → Per sviluppatori → Visualizzatore.
 
 ### Anteprima accanto all'elenco (Ctrl+Q)
 
-Vista → **Anteprima nell'altro pannello** (**Ctrl+Q**) trasforma l'altro pannello in un'anteprima del file sotto il cursore, che segue il cursore mentre ti sposti: testo e codice sorgente con colori e numeri di riga (fino a 1 MB), tutto il resto (immagini, PDF, documenti, audio e video, cartelle) con Quick Look. Sotto, l'altro pannello conserva la sua cartella: di nuovo Ctrl+Q, o Tab per andarci, lo fa riapparire.
+Vista → **Anteprima nell'altro pannello** (**Ctrl+Q**) trasforma l'altro pannello in un'anteprima del file sotto il cursore, che segue il cursore mentre ti sposti: testo e codice sorgente, il primo megabyte, con i numeri di riga e con i colori fino a 512 KB; tutto il resto (immagini, PDF, documenti, audio e video, cartelle) con Quick Look. Sotto, l'altro pannello conserva la sua cartella: di nuovo Ctrl+Q, o Tab per andarci, lo fa riapparire.
 
 ### Confrontare i file (Maiusc+F3)
 
@@ -575,15 +586,15 @@ File → **Confronta file** (**Maiusc+F3**) mostra due file affiancati: i due se
 
 *Confronta file: le righe cambiate in giallo con le parole cambiate segnate, le righe che ha un solo lato in rosso o in verde di fronte a uno spazio vuoto.*
 
-Le righe che ha un solo file stanno di fronte a uno spazio vuoto nell'altro, così i due lati scorrono insieme. **Cmd+Freccia giù** e **Cmd+Freccia su** vanno alla differenza successiva e alla precedente, e il titolo dice a quale sei. **Ignora gli spazi** tralascia i cambiamenti di soli spazi. **Ricarica** (**Cmd+R**) rilegge i due file. **F4** apre nel tuo editor il lato che ha la tastiera, alla riga del cursore.
+Le righe che ha un solo file stanno di fronte a uno spazio vuoto nell'altro, così i due lati scorrono insieme. **Cmd+Freccia giù** e **Cmd+Freccia su** vanno alla differenza successiva e alla precedente, e il titolo dice a quale sei. **Ignora gli spazi** tralascia i cambiamenti di soli spazi. **Ricarica** (**Cmd+R**) rilegge i due file. **F4** apre nel tuo editor il lato che ha la tastiera, alla riga del cursore. Il clic destro su un lato offre **Scambia i lati**, che riapre il confronto con i file di sinistra e di destra scambiati.
 
 Il confronto mostra le differenze; non cambia i file. I file oltre 16 MB e quelli binari si confrontano byte per byte: la finestra dice se sono uguali e dove cominciano a differire.
 
 ### Modificare (F4)
 
-**F4** apre nel tuo editor i file selezionati, o il file sotto il cursore. Lo scegli in Impostazioni → Per sviluppatori → Editor e agente: Visual Studio Code, Cursor, Zed, Xcode, TextMate, Sublime Text, BBEdit, gli IDE JetBrains e qualsiasi altra applicazione. Senza una scelta, F4 usa l'app che macOS usa per il testo semplice, o TextEdit.
+**F4** apre nel tuo editor i file selezionati, o il file sotto il cursore. Lo scegli in Impostazioni → Per sviluppatori → Editor e agente, che elenca gli editor che conosce e sono installati: Visual Studio Code (anche nell'edizione Insiders), VSCodium, Cursor, Windsurf, Zed, Sublime Text, Xcode, TextMate, BBEdit, Nova, CotEditor, gli IDE JetBrains (IntelliJ IDEA, PyCharm, WebStorm, GoLand, CLion, Rider, RubyMine, PhpStorm) e Android Studio, poi **Altra applicazione…** per qualsiasi altro. Senza una scelta, F4 usa l'app che macOS usa per il testo semplice, o TextEdit.
 
-**Opzione+F4** (File → **Apri la cartella nell'editor**) apre una cartella come progetto: quella sotto il cursore, altrimenti il repository in cui sei, altrimenti la cartella mostrata. Dal visualizzatore, dal confronto dei file e da Cerca nel testo, F4 apre il file alla riga giusta, negli editor che lo permettono.
+**Opzione+F4** (File → **Apri la cartella nell'editor**) apre una cartella come progetto: quella sotto il cursore, altrimenti il repository in cui sei, altrimenti la cartella mostrata. Dal visualizzatore, dal confronto dei file e da Cerca nel testo, F4 apre il file alla riga giusta, negli editor che lo permettono: tutti quelli qui sopra tranne Nova e CotEditor.
 
 F4 non fa nulla sulle cartelle, dentro gli archivi o in un elenco della cronologia. Su un server SFTP modifica una copia e rimanda al server ogni salvataggio (sezione 10).
 
@@ -600,7 +611,7 @@ La finestra Cerca file cerca per impostazione predefinita nella cartella del pan
 | Cerca | Nomi o modelli separati da `;`. Una parola senza `*` o `?` corrisponde in qualsiasi punto del nome: `rel` trova `relazione-finale.txt`. Vuoto trova tutti i file. |
 | In | La cartella da cui partire |
 | Testo contenuto | Testo facoltativo che il file deve contenere. I file vengono letti a pezzi, come UTF-8 o UTF-16 |
-| Dimensione | Qualsiasi dimensione, Almeno o Al massimo, in byte, KB, MB o GB |
+| Dimensione | Qualsiasi dimensione, Almeno o Al massimo, in byte, KB, MB o GB; 1 KB vale 1.000 byte, 1 MB un milione |
 | Modificato | Qualsiasi data, Oggi, Ultimi 7 giorni, Ultimi 30 giorni, Ultimo anno o Tra due date |
 | Sottocartelle | Cerca in tutto l'albero, o solo nella cartella stessa |
 | File nascosti | Include file e cartelle nascosti |
@@ -630,7 +641,7 @@ Strumenti → **Cerca nel testo…** cerca un testo nei file della cartella del 
 - **Righe intorno** mostra altrettante righe prima e dopo ogni risultato.
 - **Salta i file che git ignora** tralascia ciò che nomina `.gitignore`; fuori da un repository, i file nascosti e le cartelle delle dipendenze e delle build.
 
-I risultati arrivano raggruppati per file, con ogni corrispondenza segnata. **Invio** (Apri nell'editor) apre il file nel tuo editor alla riga, **F3** lo mostra nel visualizzatore alla riga, e **Mostra nel pannello** elenca i file trovati nel pannello attivo.
+I risultati arrivano raggruppati per file, con ogni corrispondenza segnata. **Invio** (Apri nell'editor) apre il file nel tuo editor alla riga, **F3** lo mostra nel visualizzatore alla riga, e **Mostra nel pannello** porta il pannello attivo nella cartella del file selezionato, con il cursore sul file.
 
 ### Vai al file (Cmd+P)
 
@@ -665,7 +676,7 @@ La colonna **Git** contrassegna ogni file con le lettere di `git status`:
 | `●` su una cartella | Modifiche al suo interno: rosso con conflitti, arancione con modifiche non in stage, verde con sole modifiche in stage |
 | Nome attenuato | Ignorato da git |
 
-Passa con il mouse su un segno per leggerne il significato. I segni seguono il repository mentre cambia, anche per modifiche fatte fuori da Bifora. Impostazioni → Git li disattiva.
+Passa con il mouse su un segno per leggerne il significato. I segni seguono il repository mentre cambia, anche per modifiche fatte fuori da Bifora. Impostazioni → Git li disattiva, e disattiva anche i comandi Git che hanno bisogno di un repository.
 
 ![Un repository nel pannello sinistro con la colonna Git, e la cronologia di style.css nel pannello destro](images/it/git-panel.png)
 
@@ -737,7 +748,7 @@ Poi fai il commit come sempre per completare il merge.
 | Pull | Scarica le novità e aggiorna il branch |
 | Push | Invia al remote i commit del branch |
 
-Durante l'esecuzione compare un foglio con un pulsante per interrompere; i messaggi di git finiscono nel pannello dell'output. Se il branch non segue un branch remoto e i remote sono più di uno, fai il primo push dalla riga di comando.
+Durante l'esecuzione compare un foglio con un pulsante per interrompere; i messaggi di git finiscono nel pannello dell'output. Un branch che non segue un branch remoto viene inviato a `origin`, o all'unico remote che c'è, e da allora lo segue. Push rifiuta solo quando i remote sono più di uno e nessuno si chiama `origin`: in quel caso fai il primo push dalla riga di comando.
 
 ### Branch, stash e remote
 
@@ -771,7 +782,7 @@ La riga sotto i pannelli esegue i comandi in un vero `zsh`, nella cartella del p
 
 ### Scrivere un comando
 
-Non serve fare clic sulla riga di comando. Con **Scrivi nella riga di comando dai pannelli** attivo (menu Comandi, attivo per impostazione predefinita), ogni tasto stampabile premuto in un elenco di file va nella riga di comando, mentre l'elenco mantiene il focus. Spazio e i tasti di selezione del tastierino selezionano ancora i file finché la riga è vuota.
+Non serve fare clic sulla riga di comando. Con **Scrivi nella riga di comando dai pannelli** attivo (menu Comandi, attivo per impostazione predefinita), ogni tasto stampabile premuto in un elenco di file va nella riga di comando, mentre l'elenco mantiene il focus. Spazio seleziona ancora i file finché la riga è vuota, e i tasti di selezione del tastierino (+, − e \*) vanno sempre all'elenco, anche con del testo nella riga.
 
 | Tasto | Nell'elenco dei file, con del testo nella riga |
 | --- | --- |
@@ -829,9 +840,9 @@ Il font è quello della riga di comando, e i colori quelli dell'output del tema 
 
 ### Su un server o in un contenitore
 
-Quando il pannello attivo è su un server SFTP o in un contenitore, il terminale mostra invece una shell lì: `ssh` con un terminale sul collegamento che il pannello ha già, avviata nella cartella del pannello (per un contenitore, `docker exec -it`, con bash se c'è). Ogni posto tiene la sua shell finché gira, e il terminale mostra quella del pannello attivo. Bifora non può sapere quando una shell su un server aspetta al prompt, quindi una riga mandata lì dà subito la tastiera al terminale, e il pannello non segue un `cd` fatto lì.
+Quando il pannello attivo è su un server SFTP, in un contenitore o in un pod di Kubernetes, il terminale mostra invece una shell lì: `ssh` con un terminale sul collegamento che il pannello ha già, avviata nella cartella del pannello (per un contenitore, `docker exec -it`; per un pod, `kubectl exec -it` con il contesto, il namespace e il contenitore del pannello; in entrambi i casi con bash se c'è). Ogni posto tiene la sua shell finché gira, e il terminale mostra quella del pannello attivo. Bifora non può sapere quando una shell su un server, in un contenitore o in un pod aspetta al prompt, quindi una riga mandata lì dà subito la tastiera al terminale, e il pannello non segue un `cd` fatto lì.
 
-Un server che offre solo SFTP, senza shell, non accetta comandi, in nessuno dei due modi: la riga di comando è disattivata e lo dice, e il terminale mostra la shell di questo Mac. Torna attiva appena il pannello attivo è altrove.
+Un server che offre solo SFTP, senza shell, non accetta comandi, in nessuno dei due modi, e nemmeno le ConfigMap e i Secret di un namespace (sezione 10): la riga di comando è disattivata e dice perché («Questo server offre solo SFTP: niente comandi», «Qui non si eseguono comandi»), Apri il Terminale qui è disattivato, e il terminale mostra la shell di questo Mac. Tornano attivi appena il pannello attivo è altrove.
 
 ### L'output dei comandi
 
@@ -842,7 +853,7 @@ Con l'output dei comandi scelto, ogni riga della riga di comando viene eseguita 
 - Quando il comando termina, il pannello segue la shell nella cartella in cui è finita, quindi `cd`, `cd .. && make`, `pushd` o un salto di `zoxide` spostano il pannello.
 - Dentro un archivio, i comandi vengono eseguiti nella cartella che contiene l'archivio.
 - Si esegue un comando alla volta; **Ctrl+C** (Comandi → Interrompi comando) lo interrompe.
-- Su un server SFTP o in un contenitore il comando viene eseguito lì, con `sh` nella cartella del pannello, sul collegamento che il pannello ha già (per un contenitore, con `docker exec`); un `cd` sposta il pannello sul server. Gli alias della tua shell di login lì non valgono, perché il comando lo esegue `sh`. Interrompi chiude il collegamento del comando; un programma sul server che non scrive nulla può continuare finché non termina.
+- Su un server SFTP, in un contenitore o in un pod il comando viene eseguito lì, con `sh` nella cartella del pannello, sul collegamento che il pannello ha già (per un contenitore, con `docker exec`; per un pod, con `kubectl exec`); un `cd` sposta il pannello sul server. Gli alias della tua shell di login lì non valgono, perché il comando lo esegue `sh`. Interrompi chiude il collegamento del comando; un programma sul server che non scrive nulla può continuare finché non termina.
 
 Il pannello dell'output, dove scrivono anche i comandi di progetto e i comandi personali, conserva l'output dei comandi precedenti, con il codice di uscita di ognuno e un pulsante per fermare quello in corso. Colori e sequenze di escape vengono tolti. Mostra le ultime righe man mano che arrivano, anche dopo che si apre o si ingrandisce; scorrere indietro per leggere lo ferma, e scorrere fino in fondo lo fa ripartire.
 
@@ -861,9 +872,9 @@ Il pannello dell'output, dove scrivono anche i comandi di progetto e i comandi p
 
 - **Maiusc+Invio** esegue la riga di comando in una nuova finestra di terminale, nella cartella del pannello attivo.
 - **Apri il Terminale qui** (**Opzione+Cmd+T**) apre un terminale in quella cartella.
-- Su un server o in un contenitore, entrambi aprono `ssh` (o `docker exec -it`) nella cartella del pannello.
+- Su un server, in un contenitore o in un pod, entrambi aprono `ssh` (o `docker exec -it`, o `kubectl exec -it`) nella cartella del pannello.
 
-Entrambi usano il terminale scelto in Impostazioni → Terminale: Terminale, iTerm2, Ghostty, kitty, WezTerm o Alacritty se installati, oppure qualsiasi altra app scelta con **Altra applicazione…**. Un'app che Bifora non conosce riceve uno script da aprire, come quando lo si apre dal Finder. Se il terminale scelto viene disinstallato, si usa Terminale e le Impostazioni lo segnalano.
+Entrambi usano il terminale scelto in Impostazioni → Terminale → **Terminale esterno**: Terminale, iTerm2, Ghostty, kitty, WezTerm o Alacritty se installati, oppure qualsiasi altra app scelta con **Altra applicazione…**. Un'app che Bifora non conosce riceve uno script da aprire, come quando lo si apre dal Finder. Se il terminale scelto viene disinstallato, si usa Terminale e le Impostazioni lo segnalano.
 
 ### Aprire Bifora da un terminale
 
@@ -877,9 +888,11 @@ Impostazioni → Terminale → **Installa il comando bifora…** mette un colleg
 | `bifora -s -l ..` | La scheda mostrata a sinistra va lì, invece di una scheda nuova |
 | `bifora --view main.swift:42` | Il visualizzatore, alla riga 42 |
 | `bifora --compare vecchio.txt nuovo.txt` | Confronta file sui due |
-| `bifora --help`, `bifora --version` | Le opzioni; la versione |
+| `bifora --left=~/a --right=~/b` | Una cartella per lato, in nuove schede |
+| `bifora -- -bozza.txt` | Dopo `--` ogni argomento è un percorso, anche se comincia con `-` |
+| `bifora -h` o `--help`, `bifora -v` o `--version` | Le opzioni; la versione |
 
-I percorsi partono dalla cartella del terminale; valgono anche gli indirizzi `sftp://`. La richiesta va al Bifora in primo piano; se non ce n'è, all'ultimo usato; se nessuno è in esecuzione, Bifora si apre con la richiesta, staccato dal terminale. Il comando passa la richiesta ed esce subito: non resta in esecuzione nessun altro processo. Un percorso che non esiste dà un errore e il codice d'uscita 1.
+I percorsi partono dalla cartella del terminale; valgono anche gli indirizzi `sftp://`, `docker://` e `k8s://`. La richiesta va al Bifora in primo piano; se non ce n'è, all'ultimo usato; se nessuno è in esecuzione, Bifora si apre con la richiesta, staccato dal terminale. Il comando passa la richiesta ed esce subito: non resta in esecuzione nessun altro processo. Un percorso che non esiste dà un errore e il codice d'uscita 1.
 
 Anche le cartelle trascinate sull'icona di Bifora nel Dock, o passate a `open -a Bifora`, si aprono in nuove schede del pannello attivo.
 
@@ -1025,7 +1038,7 @@ Con Impostazioni → Per sviluppatori → File → **Evidenzia i file modificati
 
 ### Segreti
 
-I file che di solito contengono segreti hanno il nome in viola: `.env` e le sue varianti (non `.env.example`), le chiavi private SSH, certificati e chiavi (`.pem`, `.p12`…), gli archivi di password, e credenziali come `.npmrc`, `.netrc` o `credentials.json`. Prima che questi file siano copiati come contesto, mandati su un server SFTP, messi in un archivio o aggiunti allo stage di git, Bifora li nomina e chiede; nei file piccoli riconosce anche chiavi e token di AWS, GitHub, OpenAI, Anthropic, Slack, Google e Stripe. Copia come contesto offre **Lasciali fuori**; gli altri comandi **Continua comunque** o Annulla. Impostazioni → Per sviluppatori → File lo disattiva.
+I file che di solito contengono segreti hanno il nome in viola: `.env` e le sue varianti (non `.env.example`), le chiavi private SSH, certificati e chiavi (`.pem`, `.p12`…), gli archivi di password, e credenziali come `.npmrc`, `.netrc` o `credentials.json`. Prima che questi file siano copiati come contesto, mandati su un server SFTP, messi in un archivio o aggiunti allo stage di git, Bifora li nomina e chiede; nei file piccoli riconosce anche chiavi e token di AWS, GitHub, OpenAI, Anthropic, Slack, Google e Stripe. Copia come contesto offre **Lasciali fuori** (gli altri file vengono copiati), **Includili comunque** o Annulla; gli altri comandi **Continua comunque** o Annulla. Impostazioni → Per sviluppatori → File lo disattiva.
 
 ### Avvia l'agente qui (Ctrl+Cmd+A)
 
@@ -1048,9 +1061,9 @@ L'agente avvia il programma di Bifora con `--mcp`, che passa ogni richiesta al B
 | Strumento | Che cosa fa |
 | --- | --- |
 | `get_selection` | I file selezionati di un pannello, o il file sotto il cursore |
-| `get_state` | I due pannelli: cartella, tipo (cartella, archivio, server, elenco), lato attivo, cursore e file selezionati |
-| `show_path` | Mostra in un pannello una cartella, o un file con il cursore sopra |
-| `mark_files` | Seleziona file di una cartella in un pannello |
+| `get_state` | I due pannelli: posizione, tipo (`folder`, `archive`, `list of files`, `git history`, o lo schema di un posto remoto: `sftp`, `docker`, `k8s`, oppure `k8scfg` per ConfigMap e Secret), lato attivo, cursore e file selezionati |
+| `show_path` | Mostra in un pannello una cartella, o un file con il cursore sopra, mostrando i file nascosti se l'elemento è nascosto; l'indirizzo di un server, di un contenitore o di un pod (`sftp://`, `docker://`, `k8s://`) lo apre |
+| `mark_files` | Seleziona file di una cartella in un pannello, mostrando i file nascosti se uno di essi è nascosto |
 | `show_files` | Elenca nel pannello attivo file di qualsiasi cartella, per esempio quelli cambiati dall'agente |
 | `view_file` | Apre un file nel visualizzatore, a una riga |
 | `compare_files` | Apre il confronto di due file |
@@ -1066,13 +1079,15 @@ Comandi → **Comandi del progetto** elenca, ogni volta che si apre, i comandi d
 | File di progetto | Comandi |
 | --- | --- |
 | `package.json` | I suoi script, eseguiti con npm, pnpm, yarn o bun come usa il progetto (il suo `packageManager`, o il suo file di lock) |
-| `deno.json` | I suoi task |
-| Makefile | I suoi target; un `## commento` sulla riga diventa il suggerimento |
-| justfile | Le sue ricette che non chiedono argomenti |
-| `Package.swift` | build, test, build (release), run |
+| `deno.json`, `deno.jsonc` | I suoi task |
+| `GNUmakefile`, `makefile` o `Makefile` (il primo che trova, come fa make) | I suoi target; un `## commento` sulla riga diventa il suggerimento |
+| `justfile`, `Justfile` o `.justfile` | Le sue ricette che non chiedono argomenti, tranne quelle private; il commento sopra una ricetta diventa il suggerimento |
+| `Package.swift` | build, test, build (release), e run per un eseguibile: con più eseguibili, un run per ciascuno, col suo nome |
 | `Cargo.toml` | build, check, test, run |
 | `go.mod` | build, test, vet, e run con un `main.go` |
-| `.csproj`, `.sln` | build, test, run |
+| `.csproj`, `.fsproj`, `.vbproj`, `.sln`, `.slnx` | build, test, e run per un progetto; con più di uno di questi file nella cartella, un build e un test per ogni file e un run per ogni progetto |
+
+Ogni sezione del menu mostra al massimo 60 comandi. Il suggerimento di un comando mostra la riga che esegue e, quando il file lo dice, che cosa fa: il corpo di uno script o di un task, il commento di un target o di una ricetta.
 
 Un comando gira nella cartella del suo file di progetto, con l'output nel pannello dell'output, come dalla riga di comando; **Ctrl+C** lo ferma. Tieni premuto **Opzione** con il menu aperto per eseguirlo invece nel terminale. **Ripeti l'ultimo comando del progetto** (**Ctrl+Cmd+R**) esegue di nuovo l'ultimo.
 
@@ -1107,14 +1122,14 @@ Un comando si esegue:
 
 ## 14. Impostazioni
 
-Apri le Impostazioni con **Cmd+,** (Bifora → Impostazioni…). Hanno dieci sezioni, in ordine alfabetico nella lingua dell'interfaccia. Le modifiche valgono subito, tranne la lingua.
+Apri le Impostazioni con **Cmd+,** (Bifora → Impostazioni…). Hanno undici sezioni, in ordine alfabetico nella lingua dell'interfaccia: Aggiornamenti, Aspetto, Colonne, Comandi, Contenitori, Formati, Git, Lingua, Per sviluppatori, Segnalibri e Terminale. Le modifiche valgono subito, tranne la lingua.
 
 ### Aspetto
 
 **Aspetto** sceglie come appare Bifora, in quattro pagine scelte in alto: **Tema**, **Colori**, **Colori dei nomi** e **Font**. Ognuna mostra una piccola anteprima disegnata con ciò che è scelto.
 
 - **Aspetto** (pagina Tema): Come il sistema, Chiaro o Scuro, solo per Bifora.
-- **Tema** (pagina Tema): i colori dei pannelli (sfondo, nomi, cartelle, file nascosti e ignorati, file selezionati, segreti, link interrotti, il cursore nel pannello attivo e in quello inattivo, i file modificati da poco), della barra sopra ogni pannello, delle lettere di Git, della riga di comando e del suo output, e del visualizzatore e del suo codice. Quattro sono già pronti: **Sistema** (i colori di macOS, come prima dei temi), **Classico blu** (sfondo blu e nomi azzurri, come nei commander del DOS), **Solarized** e **Alto contrasto**, ognuno in versione chiara e scura. I temi già pronti restano come sono: il primo colore o la prima regola che cambi in uno di essi ne crea una copia tua, chiamata «(personalizzato)», e la mette in uso; **Duplica** fa una copia in qualsiasi momento. I temi tuoi si possono rinominare ed eliminare. **Esporta…** scrive un tema in un file JSON e **Importa…** ne legge uno, per passare i temi fra Mac e persone.
+- **Tema** (pagina Tema): i colori dei pannelli (sfondo, nomi, cartelle, file nascosti e ignorati, file selezionati, segreti, link interrotti, il cursore nel pannello attivo e in quello inattivo, i file modificati da poco), della barra sopra ogni pannello, delle lettere di Git, della riga di comando e del suo output, e del visualizzatore e del suo codice. Quattro sono già pronti: **Sistema** (i colori di macOS, come prima dei temi), **Classico blu** (sfondo blu e nomi azzurri, come nei commander del DOS, con gli stessi colori in chiaro e in scuro), **Solarized** e **Alto contrasto**, questi due in versione chiara e scura. Classico blu e Solarized hanno anche regole che colorano i nomi di archivi, script e immagini; Sistema e Alto contrasto non hanno regole per i colori dei nomi. I temi già pronti restano come sono: il primo colore o la prima regola che cambi in uno di essi ne crea una copia tua, chiamata «(personalizzato)», e la mette in uso; **Duplica** fa una copia in qualsiasi momento. I temi tuoi si possono rinominare ed eliminare. **Esporta…** scrive un tema in un file JSON e **Importa…** ne legge uno, per passare i temi fra Mac e persone.
 - **Colori** (pagina Colori): l'elenco delle parti di Bifora, a gruppi (pannelli, intestazione, Git, riga di comando, visualizzatore, colori del codice), ognuna con un riquadro per l'aspetto **Chiaro** e uno per lo **Scuro**; un clic sul riquadro ne sceglie il colore. ↺ torna al colore che lì usa macOS.
 - **Regole** (pagina Colori dei nomi): regole che danno un colore ai file in base al nome. Ogni regola ha i suoi modelli (come in Seleziona gruppo, per esempio `*.zip;*.7z`, scritti nel campo e confermati con Invio) e un colore chiaro e uno scuro; vince la prima regola che corrisponde, e i file selezionati, nascosti e segreti tengono i loro colori. **Aggiungi regola** ne aggiunge una, con un colore leggibile sullo sfondo del tema; − la toglie.
 - **Pannelli**, **Riga di comando** e **Visualizzatore** (pagina Font): la famiglia del font (quella di sistema, o una qualsiasi installata; solo a larghezza fissa per la riga di comando e il visualizzatore) e la dimensione; le righe dei pannelli crescono e calano con il loro font. La dimensione del visualizzatore si cambia anche nel visualizzatore con Cmd+= e Cmd+−.
@@ -1128,6 +1143,10 @@ Quali colonne mostra ogni pannello, e in che ordine: spunta le colonne e trascin
 ### Comandi
 
 I tuoi comandi personali (sezione 13).
+
+### Contenitori
+
+**Contenitori Docker e Podman** (attivo finché non lo si spegne) e **Pod di Kubernetes** (spento finché non lo si accende) scelgono se i contenitori e i pod in esecuzione compaiono nel menu dei luoghi e nel menu Vai (sezione 10); una nota sotto dice dove è stato trovato kubectl, o come installarlo. **Contesti di produzione** elenca i contesti di Kubernetes in cui ogni scrittura chiede conferma.
 
 ### Formati
 
@@ -1146,7 +1165,7 @@ Come vengono scritte date, numeri e dimensioni dei file, indipendentemente dalla
 
 ### Git
 
-**Mostra lo stato di git nei pannelli** attiva o disattiva il branch nell'intestazione del pannello, la colonna Git e l'attenuazione dei file ignorati. Se `git` manca, questa sezione lo segnala: lo installano Xcode e i Command Line Tools di Apple.
+**Mostra lo stato di git nei pannelli** attiva o disattiva il branch nell'intestazione del pannello, la colonna Git e l'attenuazione dei file ignorati; quando è spento, anche i comandi Git che hanno bisogno di un repository sono disattivati. Se `git` manca, questa sezione lo segnala: lo installano Xcode e i Command Line Tools di Apple.
 
 ### Lingua
 
@@ -1172,7 +1191,9 @@ L'elenco delle cartelle nei segnalibri, con le colonne Nome e Percorso. **Aggiun
 
 ### Terminale
 
-**Terminale** sceglie l'app usata da Maiusc+Invio nella riga di comando e da Apri il Terminale qui (Opzione+Cmd+T). Elenca i terminali conosciuti che sono installati, più **Altra applicazione…** per qualsiasi altra app (sezione 9).
+**Riga di comando** sceglie come la riga di comando esegue una riga: **Nel terminale integrato** (il predefinito) o **Nell'output dei comandi** (sezione 9).
+
+**Terminale esterno** sceglie l'app usata da Maiusc+Invio nella riga di comando e da Apri il Terminale qui (Opzione+Cmd+T). Elenca i terminali conosciuti che sono installati, più **Altra applicazione…** per qualsiasi altra app (sezione 9).
 
 **Installa il comando bifora…** mette il comando `bifora` in una cartella del tuo PATH; la nota sotto dice dov'è e se porta a questa copia di Bifora (sezione 9).
 
@@ -1307,10 +1328,10 @@ La maggior parte dei problemi viene dai permessi di macOS, da `git` mancante o d
 | --- | --- | --- |
 | macOS chiede di nuovo l'accesso a Scrivania, Documenti o rete locale | L'app è stata ricompilata e la sua firma ad hoc è cambiata | Concedi di nuovo l'accesso. Succede dopo ogni ricompilazione |
 | Una cartella appare vuota o non si apre | La protezione della privacy di macOS ha negato l'accesso | Consentilo in Impostazioni di Sistema → Privacy e sicurezza → File e cartelle (o Accesso completo al disco) |
-| Il menu Git è disattivato | Il pannello attivo non è dentro un repository | Entra nel repository, oppure usa Crea repository… / Clona repository… |
+| I comandi Git sono disattivati, tranne Crea repository… e Clona repository… | Il pannello attivo non è dentro un repository, oppure Impostazioni → Git è spento | Entra nel repository, oppure spunta Impostazioni → Git → Mostra lo stato di git nei pannelli |
 | Non compaiono il branch né la colonna Git | `git` non è installato, o l'opzione è disattivata | Installa Xcode o i Command Line Tools (`xcode-select --install`), poi controlla Impostazioni → Git |
 | F8 chiede di eliminare definitivamente | Il volume non ha un Cestino, come la maggior parte delle condivisioni di rete | Conferma solo se sei sicuro; altrimenti annulla e copia prima i file altrove |
-| Rinomina, elimina o nuova cartella vengono rifiutate dentro un archivio | Gli archivi sono di sola lettura | Estrai, modifica e comprimi di nuovo |
+| "Questo archivio si può solo leggere…" | Dentro un archivio non si può rinominare né creare nulla, e non si può cambiare nulla in un `.rar`, `.cpio`, `.tar.zst`, `.jar` o `.tbz2`, in un archivio dentro un altro, o nella copia dell'archivio di un server | Estrai, modifica e comprimi di nuovo |
 | "formato non supportato" durante la compressione | Quell'estensione non si può scrivere | Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z |
 | Un programma interattivo (vim, top, ssh) si blocca o non stampa nulla | La riga di comando non ha un terminale e ha l'input vuoto | Premi Ctrl+C, poi eseguilo con Maiusc+Invio |
 | Un comando non fa nulla con Invio | Un altro comando è ancora in corso | Aspetta, o fermalo con Ctrl+C |
@@ -1318,7 +1339,7 @@ La maggior parte dei problemi viene dai permessi di macOS, da `git` mancante o d
 | "Mostrati i primi 20000 risultati" | La ricerca ha raggiunto il limite | Restringi nome, cartella, dimensione o data |
 | La cronologia mostra "I 2000 commit più recenti" | La cronologia elenca al massimo 2.000 commit | Per quelli più vecchi usa `git log` dalla riga di comando |
 | Una differenza termina con "il resto è stato tagliato" | Le patch molto lunghe vengono tagliate per mantenere reattiva la finestra | Esegui `git diff` dalla riga di comando |
-| Il push fallisce: "invialo la prima volta dalla riga di comando" | Il branch non segue un branch remoto e i remote sono più di uno | Esegui una volta `git push -u <remote> <branch>` |
+| Il push fallisce: "invialo la prima volta dalla riga di comando" | Il branch non segue un branch remoto, e i remote sono più di uno e nessuno si chiama `origin` | Esegui una volta `git push -u <remote> <branch>` |
 | Una copia si ferma con un errore a metà | Il disco è pieno o una condivisione è scomparsa | Libera spazio o ricollegati, poi copia di nuovo; scegli Salta tutti per i file già presenti |
 | La lingua non è cambiata | Vale dal prossimo avvio | Fai clic su Riavvia ora in Impostazioni → Lingua |
 | Uscendo, Bifora chiede delle operazioni in corso | Ci sono ancora operazioni in secondo piano | Aspetta, o scegli Interrompi ed esci; il lavoro già fatto resta |

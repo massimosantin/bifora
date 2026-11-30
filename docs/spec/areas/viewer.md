@@ -234,16 +234,15 @@ as described in `git.md`.
 
 ## Acceptance
 
-- Manual cases of section 12c of TESTING.md: V-01 to V-09 (with V-03b) and
-  C-01 to C-05; of 12f: E-00 to E-06; of 12w: W-01 to W-05; the right-click
-  menus of the viewer and the comparison: R-09 (12t). The IDs V-, C- and
-  W- are also used by other sections of TESTING.md.
-  - VIEW-02: V-01; VIEW-31: V-02, V-03; VIEW-32: V-03b; VIEW-30: V-04;
-    VIEW-20, VIEW-41, VIEW-42: V-05; VIEW-13, VIEW-14, VIEW-11: V-06;
-    VIEW-50: V-07; VIEW-05: V-08; VIEW-04 inside an archive: V-09.
-  - VIEW-70 to VIEW-74: C-01 to C-05; VIEW-75: E-05, R-09.
+- Manual cases of section 12c of TESTING.md: VW-01 to VW-15; of 12f: E-00
+  to E-06; of 12w: QV-01 to QV-05; the right-click menus of the viewer and
+  the comparison: RM-09 (12t).
+  - VIEW-02: VW-01; VIEW-31: VW-02, VW-03; VIEW-32: VW-04; VIEW-30: VW-05;
+    VIEW-20, VIEW-41, VIEW-42: VW-06; VIEW-13, VIEW-14, VIEW-11: VW-07;
+    VIEW-50: VW-08; VIEW-05: VW-09; VIEW-04 inside an archive: VW-10.
+  - VIEW-70 to VIEW-74: VW-11 to VW-15; VIEW-75: E-05, RM-09.
   - VIEW-80 to VIEW-83: E-01 to E-06; VIEW-43: E-04.
-  - VIEW-60 to VIEW-63: W-01 to W-05.
+  - VIEW-60 to VIEW-63: QV-01 to QV-05.
 - Automated tests: Viewer and comparison of files (text told from binary,
   encodings, line endings, the index of the lines of a large file,
   languages and colours, JSON and property lists laid out, Markdown,
@@ -251,7 +250,7 @@ as described in `git.md`.
   Editors (how each kind of editor opens a file at a line) in TESTING.md.
 - Not covered by a case: VIEW-01 (Quick Look moving with the cursor),
   VIEW-03 on a folder, VIEW-06 for a binary property list, VIEW-12 beyond
-  V-01, VIEW-15, VIEW-21 on a large file, VIEW-41 in Hex, VIEW-42 in Hex,
+  VW-01, VIEW-15, VIEW-21 on a large file, VIEW-41 in Hex, VIEW-42 in Hex,
   VIEW-44 in Hex and Formatted, VIEW-51, VIEW-76.
 
 ## In Bifora

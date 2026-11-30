@@ -1,6 +1,6 @@
 # Bifora User Manual
 
-*Last updated: 29 November 2026*
+*Last updated: 1 December 2026*
 
 ## 1. Introduction
 
@@ -48,6 +48,12 @@ Because the signature is ad hoc, macOS asks again for the permissions it granted
 
 **Bifora → Check for Updates…** looks for a new version. At the second launch Bifora asks whether to look by itself from then on; Settings → Updates changes that answer, and can let it download and install updates without asking. A new version is shown with its notes; **Install Update** downloads it, checks that it carries Bifora's signature, and relaunches Bifora on it. A version without that signature is never installed.
 
+A copy downloaded from GitHub has an ad hoc signature and is not notarized by Apple, so macOS blocks its first launch. Open it once, then choose **Open Anyway** in System Settings → Privacy & Security; or remove the quarantine flag in Terminal:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Bifora.app
+```
+
 A copy you build yourself from source updates in the same way; a build run from the terminal (`swift run`) does not.
 
 ### Where Bifora keeps its state
@@ -70,7 +76,7 @@ From top to bottom the window holds:
 4. **Status line** (one per panel) – how many files and folders the folder holds and their total size, or, while files are marked, "*n* of *m* selected — *size* of *size*". It also shows the free space on the volume.
 5. **Terminal** – a real terminal under the panels, where the command line runs (Ctrl+O shows or hides it); the output of project and own commands has a pane of its own (Ctrl+Shift+O).
 6. **Command line** – a `zsh` prompt in the folder of the active panel (section 9).
-7. **Function-key bar** – F2 Refresh, F3 View, F4 Edit, F5 Copy, F6 Move, F7 New Folder, F8 Delete. Each one is also a button you can click. A right click (or Control-click) on a button lists what its key does alone and with Shift, Option and Control, for example Rename (Shift+F6) and Sort by Size (Control+F6) on F6; choose an item to run it. While you hold Shift or Option the buttons show what the keys do with it (F6 Rename, F8 Delete Permanently…), and clicking runs that; keys that do nothing with it are dimmed.
+7. **Function-key bar** – F2 Refresh, F3 View, F4 Edit, F5 Copy, F6 Move, F7 New Folder, F8 Delete. Each one is also a button you can click. A right click (or Control-click) on a button lists what its key does alone and with Shift, Option, Control and Command, for example Rename (Shift+F6) and Sort by Size (Control+F6) on F6; choose an item to run it. While you hold Shift or Option the buttons show what the keys do with it (F6 Rename, F8 Delete Permanently…), and clicking runs that; keys that do nothing with it are dimmed.
 
 ### Active and inactive panel
 
@@ -111,7 +117,7 @@ Every command is in the menu bar with its shortcut:
 | Window | Minimize, Zoom, Operations in Progress, Bring All to Front |
 | Help | The manual (Cmd+?), Keyboard Shortcuts, What's New in This Version, Bifora on GitHub, Report a Problem, Acknowledgements (the licences of what Bifora uses) |
 
-**Help → Keyboard Shortcuts** lists every key of the menus, with the menu it is in, and those of the file list; type in its field to find a command or a key. **Help → Bifora Manual** opens this manual inside the app, in the language of the interface. The search field at the top of the Help menu, added by macOS, finds any menu item by name.
+**Help → Keyboard Shortcuts** lists every key of the menus, with the menu it is in, and those of the file list; type in its field to find a command or a key. **Help → Bifora Manual** opens this manual, the PDF that comes inside the app, in the language of the interface, with the app that opens PDFs (Preview unless changed); a copy without the PDF opens the manual on GitHub instead. The search field at the top of the Help menu, added by macOS, finds any menu item by name.
 
 ### Right-click menus
 
@@ -132,7 +138,7 @@ The right click (or Control-click) opens a menu of what fits where you click:
 | Search in Files | Open in Editor, View, Show in Panel, Copy Path, Copy Path and Line |
 | Find Files | Go to File, View, Edit, Show in Finder, Copy Path |
 | The Git Status window | Go to File, Stage, Unstage, Copy Path |
-| A key of the F-key bar | What the key does alone and with Shift, Option and Control |
+| A key of the F-key bar | What the key does alone and with Shift, Option, Control and Command |
 | A column header | The columns to show |
 
 In the viewer and in Compare Files the right click first moves the cursor where you clicked, so "this line" is the line under the pointer.
@@ -351,13 +357,13 @@ File → **Multi-Rename…** renames the marked files together, or every file of
 | `[Y]-[M]-[D]` | The date the file was modified |
 | `[h].[m].[s]` | The time it was modified |
 
-The **Placeholders** menu inserts them. Below, **Find** and **Replace with** change a text in every name, also as a regular expression (`$1` in the replacement stands for the first group), and **Letters** sets the capitals: As they are, all small, ALL CAPITALS, First letter capital or Capitals For Each Word.
+The **Placeholders** menu inserts them. Below, **Find** and **Replace with** change a text in every name, also as a regular expression (`$1` in the replacement stands for the first group) and with **Match case**, and **Letters** sets the capitals: As they are, all small, ALL CAPITALS, First letter capital or Capitals For Each Word.
 
 ![The Multi-Rename sheet renaming six photos to Venice-001.JPG and on](images/en/multi-rename.png)
 
 *Multi-Rename: six photos renamed with the mask `Venice-[C]` and a counter of three digits.*
 
-The list shows every old and new name as you type. Names that would clash, or that a file cannot have, are shown in red with the reason, and **Rename** stays dimmed until there are none. Names swapped between files are handled. After renaming, **Undo Renaming** puts the old names back while the sheet is open.
+The list shows every old and new name as you type. Names that would clash, or that a file cannot have, are shown in red with the reason, and **Rename** stays dimmed until there are none. Names swapped between files are handled. After renaming, **Undo Renaming** puts the old names back while the sheet is open and, once they all are, closes the sheet.
 
 ### Dates, permissions, owner and tags (Cmd+I)
 
@@ -407,7 +413,7 @@ Tools → **Synchronize Folders…** opens a window that compares the folders of
 
 *Synchronize Folders: left to right, deleting from the right what the left lacks.*
 
-The two folders are compared as soon as the window opens; **Compare** does it again, and so does any change of the options:
+The two folders are compared as soon as the window opens; **Compare** does it again, and so does any change of the options below. While they are compared, Compare becomes **Stop**, and Stop or Esc ends the comparison; with nothing running, Esc closes the window.
 
 | Option | What it does |
 | --- | --- |
@@ -419,7 +425,7 @@ The two folders are compared as soon as the window opens; **Compare** does it ag
 | Hidden files | Include hidden files and folders |
 | Files | Compare only the files matching these patterns, as `*.jpg; *.png`. Folders are always compared |
 
-Every row is a file or folder that is on one side only, or on both sides; folders on both sides have no row of their own, only what they hold does. The name is coloured by what was found: blue where the left one is alone or newer, green for the right one, red when the two differ with nothing to tell which is newer (same date, different size) or when a file faces a folder, grey when equal. The column in the middle shows what synchronizing will do:
+Every row is a file or folder that is on one side only, or on both sides; folders on both sides have no row of their own, only what they hold does. The name is coloured by what was found: blue where the left one is alone or newer, green for the right one, red when the two differ with nothing to tell which is newer (same date, different size) or when a file faces a folder, grey when equal, orange for a folder that cannot be read on one side (its tooltip says so), which is left alone. The column in the middle shows what synchronizing will do:
 
 | Mark | Action |
 | --- | --- |
@@ -428,11 +434,12 @@ Every row is a file or folder that is on one side only, or on both sides; folder
 | ✕ | Move to the Trash; the side that goes is struck through in red |
 | = | Nothing: the files are equal |
 | ≠ | Nothing, although the files differ |
+| ! | Nothing: the folder cannot be read |
 
 The **Direction** sets the action each row starts with:
 
 - **Both ways**: what is on one side only, or newer, is copied to the other side. Files that differ with the same date are left alone.
-- **Left to right** or **Right to left**: what is missing or older at the destination is copied there; what is newer at the destination, and what only the destination has, is left alone.
+- **Left to right** or **Right to left**: what is missing or older at the destination, or differs from the source with the same date, is copied there; what is newer at the destination, and what only the destination has, is left alone.
 - With **Delete from the destination what the source lacks**, one way only, the destination becomes an exact copy of the source: extra files go to the Trash, and every file that differs is replaced, even a newer one.
 
 **Show** hides or shows the rows on the left only, on the right only, different and equal (equal ones are hidden at first).
@@ -447,8 +454,10 @@ To change what happens to some rows, select them (Cmd-click and Shift-click sele
 | Backspace | Move to the Trash, for files on one side only |
 | Space | Back to the action the direction proposes |
 | Click on the middle column | Next action: →, ←, none |
-| Right-click | All of these, Delete on the Left and Delete on the Right included |
-| Return, double-click | Show the file in both panels |
+| Right-click | All of these, Delete on the Left and Delete on the Right included, then Proposed Action and Show in Panels |
+| Double-click | Show the file in both panels |
+
+**Return** belongs to **Synchronize…**, the default button of the window: in the list too, whenever there is something to synchronize, Return does what Synchronize… does (below). Only while Synchronize… is dimmed does Return show the selected file in both panels.
 
 An action given to a folder also goes to all it holds. Changing the direction gives every row its proposed action again.
 
@@ -492,15 +501,15 @@ Archives open like folders: press Return on one to walk around inside it. Bifora
 
 ### Changing what an archive holds
 
-In the archives Bifora can make (zip, tar, tar.gz, tar.bz2, tar.xz, 7z) files can be added, removed and replaced:
+In the archives of this Mac whose format Bifora can make (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tbz`, `.tar.xz`, `.txz`, `.7z`) files can be added, removed and replaced:
 
-- **F5** with an archive open in the other panel copies the files into it, into the folder of the archive shown; **F6** moves them there. Cmd+V and dragging onto the archive's panel work too. When a file of the same name is already in the archive, Bifora asks before replacing it.
+- **F5** with an archive open in the other panel copies the files into it, into the folder of the archive shown; **F6** moves them there: once the archive has been written, the originals are deleted for good, not moved to the Trash. Cmd+V and dragging onto the archive's panel work too. When a file of the same name is already in the archive, Bifora asks before replacing it.
 - **F8** (or Cmd+Backspace) inside an archive deletes the marked files. Archives have no Trash, so the deletion is for good, and the confirmation says so.
 - **F6** inside an archive moves files out: they are extracted to the other panel, then taken out of the archive. Those skipped over a conflict stay in the archive.
 
 Bifora unpacks the archive into a temporary folder next to it, makes the change and packs it again in the same format; the real archive is replaced only when the new one is complete, so a cancelled or failed operation leaves it as it was. A big archive takes the time of unpacking and packing it whole. A zip protected by a password stays protected, with the same password.
 
-Renaming and creating folders inside an archive is not possible, nor changing a read-only archive (rar, cpio, tar.zst, jar) or an archive opened inside another archive: Bifora says so with "This archive can only be read…". There, unpack, edit and pack again.
+Renaming and creating folders inside an archive is not possible, nor changing an archive that can only be read: a `.rar`, `.cpio`, `.tar.zst`, `.jar` or `.tbz2`, an archive opened inside another archive, or the copy of an archive taken from a server, a container or a pod (section 10). Bifora says so with "This archive can only be read…". There, unpack, edit and pack again.
 
 ### Extracting
 
@@ -543,25 +552,27 @@ The viewer shows:
 
 - **Text**, with syntax colours and line numbers for source code (Swift, C, C++, Objective-C, C#, Java, Kotlin, JavaScript, TypeScript, Go, Rust, Python, Ruby, PHP, shell scripts, SQL, JSON, YAML, TOML, XML, HTML, CSS, Markdown, Makefiles and Dockerfiles), and the encoding chosen by itself or from the menu.
 - **Hex**, any file as bytes in hexadecimal and as text.
-- **Formatted**, JSON and property lists (binary ones too) laid out with indentation, and Markdown shown as it reads: headings, bold and italic, lists, quotes, code, tables and links that open in the browser. Text shows the same Markdown as source, with its marks coloured.
+- **Formatted**, JSON and property lists (binary ones too) laid out with indentation, and Markdown shown as it reads: headings, bold and italic, lists, quotes, code, tables and links that open in the browser. Text shows the same Markdown as source, with its marks coloured. JSON over 16 MB is not laid out: Formatted stays dimmed.
 
-Texts up to 16 MB are read whole; larger ones, such as long logs, open at once and are shown a line at a time. **Follow** keeps showing what is added at the end of the file as it grows, as `tail -f` does, and reads the file again when a log is rotated.
+Texts up to 16 MB are read whole; larger ones, such as long logs, open at once and are shown a line at a time. **Follow** keeps showing what is added at the end of the file as it grows, as `tail -f` does, and reads the file again when a log is rotated. Follow is dimmed in Formatted, and choosing Formatted turns it off.
 
 | Key | In the viewer |
 | --- | --- |
 | Cmd+1 / Cmd+2 / Cmd+3 | Text / Hex / Formatted |
 | Cmd+F | Find; Cmd+G and Shift+Cmd+G find the next and previous |
-| Cmd+L | Go to a line |
+| Cmd+L | Go to a line; in Hex, to an offset |
 | Cmd+R | Read the file again |
 | Cmd+= / Cmd+− / Cmd+0 | Larger / smaller text / the usual size |
 | F4 | Open the file in your editor at the line you are reading |
 | Cmd+W | Close |
 
+In Hex, and in a large file shown a line at a time, **Cmd+F** asks for the text in a dialog and looks for it in the bytes of the file from the selected row on, ignoring capitals; **Cmd+G** finds the next one, while **Shift+Cmd+G** only beeps there. In Hex, **Cmd+L** asks for an offset in hexadecimal (with or without `0x`) and goes to its row.
+
 **Colours**, **Line numbers** and **Wrap** are switches at the top of the window; their defaults are in Settings → For Developers → Viewer.
 
 ### Quick view beside the list (Ctrl+Q)
 
-View → **Quick View in the Other Panel** (**Ctrl+Q**) turns the other panel into a preview of the file under the cursor, which follows the cursor as you move: text and source code with colours and line numbers (up to 1 MB), anything else (pictures, PDFs, documents, media, folders) through Quick Look. The other panel keeps its folder underneath: Ctrl+Q again, or Tab to it, brings it back.
+View → **Quick View in the Other Panel** (**Ctrl+Q**) turns the other panel into a preview of the file under the cursor, which follows the cursor as you move: text and source code, its first megabyte, with line numbers and with colours up to 512 KB; anything else (pictures, PDFs, documents, media, folders) through Quick Look. The other panel keeps its folder underneath: Ctrl+Q again, or Tab to it, brings it back.
 
 ### Comparing files (Shift+F3)
 
@@ -571,15 +582,15 @@ File → **Compare Files** (**Shift+F3**) shows two files side by side: the two 
 
 *Compare Files: changed lines in yellow with the changed words marked, lines only one side has in red or green facing a gap.*
 
-Lines that only one file has face a gap in the other, so both sides scroll together. **Cmd+Down** and **Cmd+Up** go to the next and previous difference, and the title says which one you are at. **Ignore whitespace** leaves out changes of spaces only. **Reload** (**Cmd+R**) reads both files again. **F4** opens the side with the keyboard in your editor, at the line of the cursor.
+Lines that only one file has face a gap in the other, so both sides scroll together. **Cmd+Down** and **Cmd+Up** go to the next and previous difference, and the title says which one you are at. **Ignore whitespace** leaves out changes of spaces only. **Reload** (**Cmd+R**) reads both files again. **F4** opens the side with the keyboard in your editor, at the line of the cursor. The right click on a side offers **Swap Sides**, which opens the comparison again with the left and right files exchanged.
 
 The comparison shows the differences; it does not change the files. Files larger than 16 MB, and binary files, are compared byte by byte: the window says whether they are the same and where they first differ.
 
 ### Editing (F4)
 
-**F4** opens the marked files, or the file under the cursor, in your editor. Choose it in Settings → For Developers → Editor and Agent: Visual Studio Code, Cursor, Zed, Xcode, TextMate, Sublime Text, BBEdit, the JetBrains IDEs and any other application. Without a choice, F4 uses the app macOS uses for plain text, or TextEdit.
+**F4** opens the marked files, or the file under the cursor, in your editor. Choose it in Settings → For Developers → Editor and Agent, which lists the editors it knows that are installed: Visual Studio Code (and its Insiders edition), VSCodium, Cursor, Windsurf, Zed, Sublime Text, Xcode, TextMate, BBEdit, Nova, CotEditor, the JetBrains IDEs (IntelliJ IDEA, PyCharm, WebStorm, GoLand, CLion, Rider, RubyMine, PhpStorm) and Android Studio, then **Other Application…** for any other. Without a choice, F4 uses the app macOS uses for plain text, or TextEdit.
 
-**Option+F4** (File → **Open Folder in Editor**) opens a folder as a project: the folder under the cursor, else the repository you are in, else the folder shown. From the viewer, from Compare Files and from Search in Files, F4 opens the file at the right line, in the editors that allow it.
+**Option+F4** (File → **Open Folder in Editor**) opens a folder as a project: the folder under the cursor, else the repository you are in, else the folder shown. From the viewer, from Compare Files and from Search in Files, F4 opens the file at the right line, in the editors that allow it: all those above but Nova and CotEditor.
 
 F4 does nothing on folders, inside archives or in a history list. On an SFTP server it edits a copy and sends every save back (section 10).
 
@@ -596,7 +607,7 @@ The Find Files window searches the active panel's folder by default. It is not m
 | Find | Names or patterns separated by `;`. A word without `*` or `?` matches anywhere in the name: `rel` finds `report-final.txt`. Empty finds every file. |
 | In | The folder to search from |
 | Containing text | Optional text the file must contain. Files are read in pieces, as UTF-8 or UTF-16 |
-| Size | Any size, At least or At most, in bytes, KB, MB or GB |
+| Size | Any size, At least or At most, in bytes, KB, MB or GB; 1 KB is 1,000 bytes, 1 MB a million |
 | Modified | Any date, Today, Last 7 days, Last 30 days, Last year, or Between two dates |
 | Subfolders | Search the whole tree, or only the folder itself |
 | Hidden files | Include hidden files and folders |
@@ -626,7 +637,7 @@ Tools → **Search in Files…** looks for a text in the files of the active pan
 - **Lines around** shows that many lines before and after each match.
 - **Skip the files git ignores** leaves out what `.gitignore` names; outside a repository, hidden files and the folders of dependencies and builds.
 
-The results come grouped by file, with each match marked. **Return** (Open in Editor) opens the file in your editor at the line, **F3** shows it in the viewer at the line, and **Show in Panel** lists the files found in the active panel.
+The results come grouped by file, with each match marked. **Return** (Open in Editor) opens the file in your editor at the line, **F3** shows it in the viewer at the line, and **Show in Panel** takes the active panel to the folder of the selected file, with the cursor on it.
 
 ### Go to File (Cmd+P)
 
@@ -661,7 +672,7 @@ The **Git** column marks each file with the letters of `git status`:
 | `●` on a folder | Changes inside: red with conflicts, orange with unstaged changes, green with staged ones only |
 | Dimmed name | Ignored by git |
 
-Hover over a mark for its meaning in words. The marks follow the repository as it changes, including changes made outside Bifora. Settings → Git turns them off.
+Hover over a mark for its meaning in words. The marks follow the repository as it changes, including changes made outside Bifora. Settings → Git turns them off, and dims the Git commands that need a repository too.
 
 ![A repository in the left panel with the Git column, and the history of style.css in the right panel](images/en/git-panel.png)
 
@@ -733,7 +744,7 @@ Then commit as usual to complete the merge.
 | Pull | Downloads what is new and updates the branch |
 | Push | Sends the branch's commits to the remote |
 
-Each shows a sheet with a Stop button while it runs; git's messages go to the output pane. If the branch tracks no remote branch and there is more than one remote, push it the first time from the command line.
+Each shows a sheet with a Stop button while it runs; git's messages go to the output pane. A branch that tracks no remote branch is pushed to `origin`, or to the only remote there is, and tracks it from then on. Only when there are several remotes and none is called `origin` does Push refuse: push the branch the first time from the command line.
 
 ### Branches, stash and remotes
 
@@ -745,7 +756,7 @@ The **Stash** submenu puts changes aside and takes them back:
 - **Pop the Latest Stash** brings back the most recent one.
 - Each stash has **Apply and Keep**, **Pop**, **Show Diff** and **Delete…**. A deleted stash is lost.
 
-The **Remote** submenu adds a remote, changes its address, or removes it. Removing a remote only makes the repository forget it.
+The **Remotes** submenu adds a remote, changes its address, or removes it. Removing a remote only makes the repository forget it.
 
 ### Worktrees
 
@@ -767,7 +778,7 @@ The line under the panels runs commands in a real `zsh`, in the folder of the ac
 
 ### Typing a command
 
-You do not need to click the command line. With **Type into the Command Line from the Panels** on (Commands menu, on by default), any printable key typed in a file list goes to the command line while the list keeps the focus. Space and the keypad marking keys still mark files while the line is empty.
+You do not need to click the command line. With **Type into the Command Line from the Panels** on (Commands menu, on by default), any printable key typed in a file list goes to the command line while the list keeps the focus. Space still marks files while the line is empty, and the keypad marking keys (+, − and \*) always go to the list, also with text on the line.
 
 | Key | In the file list, with text on the line |
 | --- | --- |
@@ -825,9 +836,9 @@ The font is the one of the command line, and the colours those of the output of 
 
 ### On a server or in a container
 
-When the active panel is on an SFTP server or in a container, the terminal shows a shell there instead: `ssh` with a terminal over the connection the panel already has, started in the panel's folder (for a container, `docker exec -it`, with bash when there is one). Each place keeps its own shell while it runs, and the terminal shows the one of the active panel. Bifora cannot tell when a shell on a server waits at its prompt, so a line sent there gives the keyboard to the terminal at once, and the panel does not follow a `cd` made there.
+When the active panel is on an SFTP server, in a container or in a Kubernetes pod, the terminal shows a shell there instead: `ssh` with a terminal over the connection the panel already has, started in the panel's folder (for a container, `docker exec -it`; for a pod, `kubectl exec -it` with the context, namespace and container of the panel; in both, with bash when there is one). Each place keeps its own shell while it runs, and the terminal shows the one of the active panel. Bifora cannot tell when a shell on a server, in a container or in a pod waits at its prompt, so a line sent there gives the keyboard to the terminal at once, and the panel does not follow a `cd` made there.
 
-A server that offers only SFTP, with no shell, takes no commands, in either way: the command line is dimmed and says so, and the terminal shows the shell of this Mac. It comes back as soon as the active panel is somewhere else.
+A server that offers only SFTP, with no shell, takes no commands, in either way, and neither do the ConfigMaps and Secrets of a namespace (section 10): the command line is dimmed and says why ("This server offers only SFTP: no commands", "No commands run here"), Open Terminal Here is dimmed, and the terminal shows the shell of this Mac. They come back as soon as the active panel is somewhere else.
 
 ### The command output
 
@@ -838,7 +849,7 @@ With the command output chosen, each line of the command line runs on its own:
 - When the command ends, the panel follows the shell to the folder it ended in, so `cd`, `cd .. && make`, `pushd` or a `zoxide` jump move the panel.
 - Inside an archive, commands run in the folder that holds the archive.
 - One command runs at a time; **Ctrl+C** (Commands → Stop Command) interrupts it.
-- On an SFTP server or in a container the command runs there, with `sh` in the panel's folder, over the connection the panel already has (for a container, with `docker exec`); a `cd` moves the panel on the server. Your login shell's aliases do not apply there, since the command is run by `sh`. Stop closes the connection of the command; a program on the server that writes nothing may go on until it ends.
+- On an SFTP server, in a container or in a pod the command runs there, with `sh` in the panel's folder, over the connection the panel already has (for a container, with `docker exec`; for a pod, with `kubectl exec`); a `cd` moves the panel on the server. Your login shell's aliases do not apply there, since the command is run by `sh`. Stop closes the connection of the command; a program on the server that writes nothing may go on until it ends.
 
 The output pane, where also the project commands and your own commands write, keeps the output of earlier commands, with the exit code of each and a button to stop the running one. Colours and escape sequences are stripped. It shows the last lines as they come, also after it opens or grows; scrolling back to read stops that, and scrolling to the end starts it again.
 
@@ -857,9 +868,9 @@ The output pane, where also the project commands and your own commands write, ke
 
 - **Shift+Return** runs the command line in a new terminal window, in the active panel's folder.
 - **Open Terminal Here** (**Option+Cmd+T**) opens a terminal in that folder.
-- On a server or in a container, both open `ssh` (or `docker exec -it`) in the panel's folder.
+- On a server, in a container or in a pod, both open `ssh` (or `docker exec -it`, or `kubectl exec -it`) in the panel's folder.
 
-Both use the terminal chosen in Settings → Terminal: Terminal, iTerm2, Ghostty, kitty, WezTerm or Alacritty when installed, or any other app picked with **Other Application…**. An app Bifora does not know is given a script to open, as when you open one from Finder. If the chosen terminal is uninstalled, Terminal is used and Settings says so.
+Both use the terminal chosen in Settings → Terminal → **External terminal**: Terminal, iTerm2, Ghostty, kitty, WezTerm or Alacritty when installed, or any other app picked with **Other Application…**. An app Bifora does not know is given a script to open, as when you open one from Finder. If the chosen terminal is uninstalled, Terminal is used and Settings says so.
 
 ### Opening Bifora from a terminal
 
@@ -873,9 +884,11 @@ Settings → Terminal → **Install the bifora Command…** puts a link called `
 | `bifora -s -l ..` | The tab shown on the left moves there, instead of a new tab |
 | `bifora --view main.swift:42` | The viewer, at line 42 |
 | `bifora --compare old.txt new.txt` | Compare Files on the two |
-| `bifora --help`, `bifora --version` | The options; the version |
+| `bifora --left=~/a --right=~/b` | A folder on each side, in new tabs |
+| `bifora -- -draft.txt` | After `--` every argument is a path, even one starting with `-` |
+| `bifora -h` or `--help`, `bifora -v` or `--version` | The options; the version |
 
-Paths are taken from the folder of the terminal; `sftp://` addresses work too. The request goes to the Bifora in front; if none is, to the one used last; if none is running, Bifora opens with it, not tied to the terminal. The command passes the request and ends at once: no other process stays running. A path that does not exist gives an error and exit code 1.
+Paths are taken from the folder of the terminal; `sftp://`, `docker://` and `k8s://` addresses work too. The request goes to the Bifora in front; if none is, to the one used last; if none is running, Bifora opens with it, not tied to the terminal. The command passes the request and ends at once: no other process stays running. A path that does not exist gives an error and exit code 1.
 
 Folders dropped on the icon of Bifora in the Dock, or given to `open -a Bifora`, open in new tabs of the active panel too.
 
@@ -1021,7 +1034,7 @@ With Settings → For Developers → File → **Highlight files changed lately**
 
 ### Secrets
 
-Files that usually hold secrets have their name in purple: `.env` and its variants (not `.env.example`), private SSH keys, certificates and keys (`.pem`, `.p12`…), password databases, and credentials such as `.npmrc`, `.netrc` or `credentials.json`. Before such files are copied as context, sent to an SFTP server, packed into an archive or staged in git, Bifora names them and asks; in small files it also recognises keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google and Stripe. Copy as Context offers **Leave Them Out**; the other commands **Go On Anyway** or Cancel. Settings → For Developers → File turns this off.
+Files that usually hold secrets have their name in purple: `.env` and its variants (not `.env.example`), private SSH keys, certificates and keys (`.pem`, `.p12`…), password databases, and credentials such as `.npmrc`, `.netrc` or `credentials.json`. Before such files are copied as context, sent to an SFTP server, packed into an archive or staged in git, Bifora names them and asks; in small files it also recognises keys and tokens of AWS, GitHub, OpenAI, Anthropic, Slack, Google and Stripe. Copy as Context offers **Leave Them Out** (the other files are copied), **Include Them Anyway** or Cancel; the other commands **Go On Anyway** or Cancel. Settings → For Developers → File turns this off.
 
 ### Launch Agent Here (Ctrl+Cmd+A)
 
@@ -1044,9 +1057,9 @@ The agent starts Bifora's own program with `--mcp`, which passes each request to
 | Tool | What it does |
 | --- | --- |
 | `get_selection` | The marked files of a panel, or the file under the cursor |
-| `get_state` | Both panels: folder, kind (folder, archive, server, list), active side, cursor and marked files |
-| `show_path` | Shows a folder, or a file with the cursor on it, in a panel |
-| `mark_files` | Marks files of one folder in a panel |
+| `get_state` | Both panels: location, kind (`folder`, `archive`, `list of files`, `git history`, or the scheme of a remote place: `sftp`, `docker`, `k8s`, or `k8scfg` for ConfigMaps and Secrets), active side, cursor and marked files |
+| `show_path` | Shows a folder, or a file with the cursor on it, in a panel, showing hidden files when the item is hidden; the address of a server, container or pod (`sftp://`, `docker://`, `k8s://`) opens it |
+| `mark_files` | Marks files of one folder in a panel, showing hidden files when one of them is hidden |
 | `show_files` | Lists files from any folders in the active panel, for example those the agent changed |
 | `view_file` | Opens a file in the viewer, at a line |
 | `compare_files` | Opens the comparison of two files |
@@ -1062,13 +1075,15 @@ Commands → **Project Commands** lists, each time it opens, the commands of the
 | Project file | Commands |
 | --- | --- |
 | `package.json` | Its scripts, run with npm, pnpm, yarn or bun as the project uses (its `packageManager`, or its lock file) |
-| `deno.json` | Its tasks |
-| Makefile | Its targets; a `## comment` on the line becomes the tooltip |
-| justfile | Its recipes that need no arguments |
-| `Package.swift` | build, test, build (release), run |
+| `deno.json`, `deno.jsonc` | Its tasks |
+| `GNUmakefile`, `makefile` or `Makefile` (the first one found, as make does) | Its targets; a `## comment` on the line becomes the tooltip |
+| `justfile`, `Justfile` or `.justfile` | Its recipes that need no arguments, private ones left out; the comment above a recipe becomes the tooltip |
+| `Package.swift` | build, test, build (release), and run for an executable: with several executables, one run for each, named after it |
 | `Cargo.toml` | build, check, test, run |
 | `go.mod` | build, test, vet, and run with a `main.go` |
-| `.csproj`, `.sln` | build, test, run |
+| `.csproj`, `.fsproj`, `.vbproj`, `.sln`, `.slnx` | build, test, and run for a project; with more than one of these files in the folder, a build and a test for each file and a run for each project |
+
+Each section of the menu shows at most 60 commands. The tooltip of a command shows the line it runs and, when the file says, what it does: the body of a script or a task, the comment of a target or a recipe.
 
 A command runs in the folder of its project file, with the output in the output pane, as from the command line; **Ctrl+C** stops it. Hold **Option** while the menu is open to run it in the terminal instead. **Repeat Last Project Command** (**Ctrl+Cmd+R**) runs the last one again.
 
@@ -1103,14 +1118,14 @@ A command runs:
 
 ## 14. Settings
 
-Open Settings with **Cmd+,** (Bifora → Settings…). It has ten sections, listed alphabetically in the interface language. Changes apply at once, except the language.
+Open Settings with **Cmd+,** (Bifora → Settings…). It has eleven sections, listed alphabetically in the interface language: Appearance, Bookmarks, Columns, Commands, Containers, For Developers, Formats, Git, Language, Terminal and Updates. Changes apply at once, except the language.
 
 ### Appearance
 
 **Appearance** chooses how Bifora looks, in four pages chosen at the top: **Theme**, **Colours**, **Name Colours** and **Fonts**. Each shows a small preview drawn with what is chosen.
 
 - **Appearance** (Theme page): As the System, Light or Dark, for Bifora alone.
-- **Theme** (Theme page): the colours of the panels (background, names, folders, hidden and ignored files, selected files, secrets, broken links, the cursor in the active and in the inactive panel, files changed lately), of the bar above each panel, of the Git letters, of the command line and its output, and of the viewer and its code. Four come ready: **System** (the colours of macOS, as before themes), **Classic Blue** (blue background and cyan names, as on the commanders of DOS), **Solarized** and **High Contrast**, each with a light and a dark version. Ready-made themes stay as they are: the first colour or rule you change in one makes a copy of your own, named "(custom)", and puts it in use; **Duplicate** makes a copy at any time. Your themes can be renamed and deleted. **Export…** writes a theme to a JSON file and **Import…** reads one, to share themes between Macs and people.
+- **Theme** (Theme page): the colours of the panels (background, names, folders, hidden and ignored files, selected files, secrets, broken links, the cursor in the active and in the inactive panel, files changed lately), of the bar above each panel, of the Git letters, of the command line and its output, and of the viewer and its code. Four come ready: **System** (the colours of macOS, as before themes), **Classic Blue** (blue background and cyan names, as on the commanders of DOS, with the same colours in light and dark), **Solarized** and **High Contrast**, these two with a light and a dark version. Classic Blue and Solarized also have rules that colour the names of archives, scripts and pictures; System and High Contrast have no rules for the colours of names. Ready-made themes stay as they are: the first colour or rule you change in one makes a copy of your own, named "(custom)", and puts it in use; **Duplicate** makes a copy at any time. Your themes can be renamed and deleted. **Export…** writes a theme to a JSON file and **Import…** reads one, to share themes between Macs and people.
 - **Colours** (Colours page): the list of the parts of Bifora, in groups (panels, header, Git, command line, viewer, code colours), each with a well for the **Light** appearance and one for the **Dark**; click a well to choose its colour. ↺ goes back to the colour macOS uses there.
 - **Rules** (Name Colours page): rules that give a colour to files by their name. Each rule has its patterns (as in Select Group, such as `*.zip;*.7z`, typed in the field and confirmed with Return) and a light and a dark colour; the first rule that matches wins, and selected, hidden and secret files keep their own colours. **Add Rule** adds one, with a colour that reads well on the theme's background; − removes it.
 - **Panels**, **Command line** and **Viewer** (Fonts page): the font family (the system's, or any installed; fixed-width families only for the command line and the viewer) and the size; the rows of the panels grow and shrink with their font. The size of the viewer is also changed in the viewer with Cmd+= and Cmd+−.
@@ -1128,6 +1143,10 @@ Which columns each panel shows, and in what order: tick the columns and drag the
 ### Commands
 
 Your own commands (section 13).
+
+### Containers
+
+**Docker and Podman containers** (on unless turned off) and **Kubernetes pods** (off unless turned on) choose whether the running containers and pods are offered in the Locations dropdown and in the Go menu (section 10); a note under them says where kubectl was found, or how to install it. **Production contexts** lists the Kubernetes contexts where every write asks first.
 
 ### For Developers
 
@@ -1156,7 +1175,7 @@ How dates, numbers and file sizes are written, independently of the interface la
 
 ### Git
 
-**Show git status in the panels** turns on or off the branch in the panel header, the Git column and the dimming of ignored files. When `git` is missing, this section says so: Xcode and Apple's Command Line Tools install it.
+**Show git status in the panels** turns on or off the branch in the panel header, the Git column and the dimming of ignored files; while it is off, the Git commands that need a repository are dimmed too. When `git` is missing, this section says so: Xcode and Apple's Command Line Tools install it.
 
 ### Language
 
@@ -1168,7 +1187,9 @@ How dates, numbers and file sizes are written, independently of the interface la
 
 ### Terminal
 
-**Terminal** chooses the app used by Shift+Return on the command line and by Open Terminal Here (Option+Cmd+T). It lists the known terminals that are installed, plus **Other Application…** for any other app (section 9).
+**Command line** chooses how the command line runs a line: **In the built-in terminal** (the default) or **In the command output** (section 9).
+
+**External terminal** chooses the app used by Shift+Return on the command line and by Open Terminal Here (Option+Cmd+T). It lists the known terminals that are installed, plus **Other Application…** for any other app (section 9).
 
 **Install the bifora Command…** puts the `bifora` command in a folder of your PATH; the note under it says where it is and whether it leads to this copy of Bifora (section 9).
 
@@ -1303,10 +1324,10 @@ Most problems come from macOS permissions, a missing `git`, or a limit Bifora se
 | --- | --- | --- |
 | macOS asks again for access to Desktop, Documents or the local network | The app was rebuilt; its ad hoc signature changed | Allow access again. It happens after every rebuild |
 | A folder shows as empty or cannot be opened | macOS privacy protection denied access | Allow it in System Settings → Privacy & Security → Files and Folders (or Full Disk Access) |
-| The Git menu is greyed out | The active panel is not inside a repository | Go into the repository, or use Create Repository… / Clone Repository… |
+| The Git commands are dimmed, all but Create Repository… and Clone Repository… | The active panel is not inside a repository, or Settings → Git is off | Go into the repository, or tick Settings → Git → Show git status in the panels |
 | No branch or Git column appears | `git` is not installed, or the option is off | Install Xcode or the Command Line Tools (`xcode-select --install`), then check Settings → Git |
 | F8 asks to delete permanently | The volume has no Trash, as on most network shares | Confirm only if you mean it; otherwise Cancel and copy the files elsewhere first |
-| Rename, delete or new folder is refused inside an archive | Archives are read-only | Unpack, edit, and pack again |
+| "This archive can only be read…" | Nothing can be renamed or made inside an archive, and nothing changed in a `.rar`, `.cpio`, `.tar.zst`, `.jar` or `.tbz2`, in an archive inside another, or in the copy of a server's archive | Unpack, edit, and pack again |
 | "unsupported format" when packing | The extension cannot be written | Use .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz or .7z |
 | An interactive program (vim, top, ssh) hangs or prints nothing | The command line has no terminal and empty input | Press Ctrl+C, then run it with Shift+Return |
 | A command does nothing on Return | Another command is still running | Wait, or stop it with Ctrl+C |
@@ -1314,7 +1335,7 @@ Most problems come from macOS permissions, a missing `git`, or a limit Bifora se
 | "Showing the first 20000 results" | The search hit its limit | Narrow the name, folder, size or date |
 | History shows "The 2000 most recent commits" | History lists at most 2,000 commits | Use `git log` on the command line for older ones |
 | A diff ends with "the rest was cut" | Very long patches are cut to keep the window responsive | Run `git diff` on the command line |
-| Push fails: "push it the first time from the command line" | The branch tracks no remote branch and there are several remotes | Run `git push -u <remote> <branch>` once |
+| Push fails: "push it the first time from the command line" | The branch tracks no remote branch, and there are several remotes, none called `origin` | Run `git push -u <remote> <branch>` once |
 | A copy stops with an error part-way | The disk is full or a share went away | Free space or reconnect, then copy again; choose Skip All for files already there |
 | The language did not change | It applies at the next launch | Click Restart Now in Settings → Language |
 | Quitting asks about running operations | Background operations are still running | Wait, or choose Stop and Quit; completed work stays |

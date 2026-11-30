@@ -365,20 +365,20 @@ Copying files as context and the questions about secrets are in
 ## Acceptance
 
 - GIT-01 to GIT-08: G-01 to G-14, G-26 (section 17); GIT-07: G-41 and the
-  right click on the branch, 12t R-05.
+  right click on the branch, 12t RM-05.
 - GIT-10 to GIT-16: G-15, G-49 to G-57; the Git submenu of a file: 12t
-  R-01 and MC-01; the toolbar: 9 B-01.
+  RM-01 and MC-01; the toolbar: 9 B-01.
 - GIT-20 to GIT-26: G-16 to G-18, G-22 to G-25; GIT-23: Z-03 (12m).
 - GIT-30 to GIT-35: G-19 to G-21, G-58 to G-63; the right click on a row
-  of Status: 12t R-10.
-- GIT-40 to GIT-46: G-27 to G-36; the right click on a commit: 12t R-08;
+  of Status: 12t RM-10.
+- GIT-40 to GIT-46: G-27 to G-36; the right click on a commit: 12t RM-08;
   the columns of a history: V-09.
-- GIT-50 to GIT-53: 12z B-01 to B-05.
+- GIT-50 to GIT-53: 12z CB-01 to CB-05.
 - GIT-60 to GIT-64: MC-01 to MC-07 (12za).
 - GIT-70 to GIT-74: G-37 to G-40, G-48.
 - GIT-80 to GIT-85: G-41 to G-47.
-- GIT-90 to GIT-93: W-01 to W-05 (12d).
-- GIT-100 to GIT-102: 12d R-01 to R-04.
+- GIT-90 to GIT-93: RC-05 to RC-09 (12d).
+- GIT-100 to GIT-102: 12d RC-01 to RC-04.
 - Automated tests: Git, Git compare, Merge conflicts and Recent changes in
   TESTING.md, on real repositories made by the tests.
 - Not covered: GIT-08 (commands dimmed while the setting is off, and the
