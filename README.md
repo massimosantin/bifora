@@ -501,6 +501,8 @@ Every command is also in the menu bar, with its shortcut.
 | `Scripts/release.sh` | Builds, zips and signs a release and adds it to `appcast.xml`. |
 | `appcast.xml` | The versions installed copies can update to. |
 | `CHANGELOG.md` | What each release added. |
+| `docs/spec` | The specification: what Bifora does, area by area, as numbered requirements, and the principles they follow. |
+| `docs/manual` | The user manual in English and Italian, as Markdown and PDF. |
 | `Scripts/make-icon.sh` | Rebuilds `AppIcon.icns` after a change to the drawing. |
 
 Interface texts are written in Italian in the code and looked up in
@@ -521,6 +523,10 @@ runs the unit tests of the core module (set
 LLM agent. It also says which behaviours have been exercised so far and
 which have not: in particular, most of the interaction with a real mouse and
 keyboard has still to be checked by hand.
+
+[docs/spec](docs/spec/README.md) is the specification the test plan checks:
+the principles of Bifora and, area by area, what it must do. It changes in
+the same commit as the code it describes.
 
 ## How it was made
 
