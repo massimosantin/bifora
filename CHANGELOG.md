@@ -4,6 +4,25 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## 0.7.0 — 2026-11-30
+
+- **Settings → Containers**: Docker and Podman containers (on, as before),
+  Kubernetes pods (off unless turned on) and the production contexts.
+- **Kubernetes pods in a panel**: the running pods of kubectl's current
+  context in the locations dropdown, one item per container, and Go →
+  Open a Kubernetes Pod for any context. Their files are browsed, viewed,
+  edited and copied both ways through `kubectl exec`, with no `tar` needed;
+  the terminal and the command line run `kubectl exec -it` there.
+- **Production contexts** (`*prod*` unless changed): a red panel bar, and
+  every write asks first.
+- **Commands → Kubernetes**: a container's log followed in the viewer, or
+  the previous one of a crash; ConfigMaps and Secrets as read-only
+  folders; render with Kustomize or Helm; compare with the cluster and
+  apply after a question; port-forwards, listed in the Dock menu.
+- Fixed: a folder of a remote panel could show the icon of a file.
+- Recent folders show servers, containers and pods by their readable
+  address.
+
 ## 0.6.9 — 2026-11-30
 
 - Fixed: an archive entered from an SFTP server or a container left you,
