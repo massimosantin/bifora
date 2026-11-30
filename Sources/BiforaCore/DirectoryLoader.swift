@@ -55,7 +55,7 @@ public enum DirectoryLoader {
                 url: url,
                 name: name,
                 isDirectory: isDirectory,
-                isPackage: values?.isPackage ?? false,
+                isPackage: PackageCheck.isPackage(url, systemSays: values?.isPackage ?? false),
                 isSymlink: isSymlink,
                 isHidden: hidden,
                 size: isDirectory ? 0 : Int64(values?.fileSize ?? 0),

@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 /// What a panel can show of a file besides name, size and date: read only
 /// when a column asks for it, so that the plain lists stay quick.
@@ -88,6 +89,9 @@ public struct FileDetails: Hashable, Sendable {
             // URL keeps what it read once: ask a fresh one.
             let values = try? URL(fileURLWithPath: path).resourceValues(forKeys: keys)
             details.kind = values?.localizedTypeDescription
+            if columns.contains(.kind), PackageCheck.isFolderNamedLikeBundle(url) {
+                details.kind = UTType.folder.localizedDescription
+            }
             details.added = values?.addedToDirectoryDate
             details.tags = values?.tagNames ?? []
         }

@@ -1639,7 +1639,14 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             if item.isDirectory { return NSImage(named: NSImage.folderName) }
             return NSWorkspace.shared.icon(for: UTType(filenameExtension: item.ext) ?? .data)
         }
-        return NSWorkspace.shared.icon(forFile: item.url.path)
+        return Self.icon(forFile: item.url)
+    }
+
+    /// The icon the system gives a file, except for a folder named like an
+    /// application: the system would draw a broken application.
+    static func icon(forFile url: URL) -> NSImage {
+        if PackageCheck.isFolderNamedLikeBundle(url) { return NSWorkspace.shared.icon(for: .folder) }
+        return NSWorkspace.shared.icon(forFile: url.path)
     }
 
     private func sizeText(for item: FileItem) -> String {

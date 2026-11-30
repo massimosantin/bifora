@@ -271,7 +271,7 @@ final class QuickOpenController: NSObject, NSWindowDelegate, NSTextFieldDelegate
         let folder = NSTextField(labelWithAttributedString: text(
             0..<max(0, nameStart - 1), size: 11, color: .secondaryLabelColor, weight: .regular))
         for label in [name, folder] { label.lineBreakMode = .byTruncatingMiddle }
-        let icon = NSImageView(image: NSWorkspace.shared.icon(forFile: root.appendingPathComponent(result.path).path))
+        let icon = NSImageView(image: PanelViewController.icon(forFile: root.appendingPathComponent(result.path)))
         icon.imageScaling = .scaleProportionallyUpOrDown
         icon.widthAnchor.constraint(equalToConstant: 22).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 22).isActive = true

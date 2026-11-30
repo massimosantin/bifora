@@ -651,7 +651,7 @@ final class SyncWindowController: NSWindowController, NSTableViewDataSource, NST
         switch column {
         case .name:
             let item = entry.left ?? entry.right
-            cell.imageView?.image = item.map { NSWorkspace.shared.icon(forFile: $0.url.path) }
+            cell.imageView?.image = item.map { PanelViewController.icon(forFile: $0.url) }
             field.stringValue = entry.path
             field.textColor = Self.color(of: entry.state)
             field.toolTip = Self.describe(entry.state)

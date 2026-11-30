@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 /// One row of a panel: a file, a directory, or the ".." entry.
 public struct FileItem: Hashable, Sendable {
@@ -66,5 +67,39 @@ public struct FileItem: Hashable, Sendable {
         let ext = String(name[name.index(after: dot)...])
         if ext.isEmpty { return (name, "") }
         return (String(name[..<dot]), ext)
+    }
+}
+
+/// Whether a directory is a package, opened like a file.
+public enum PackageCheck {
+    /// The system calls a directory a package from its extension alone:
+    /// a repository cloned as "Nuwa.Lindale.App" becomes an application.
+    /// When the extension names a bundle (application, framework, plug-in…),
+    /// the directory is one only if it is laid out like one; packages of
+    /// other kinds (rtfd, xcodeproj…) and those with the bundle flag set
+    /// are taken as the system says.
+    public static func isPackage(_ url: URL, systemSays: Bool) -> Bool {
+        guard systemSays else { return false }
+        let ext = url.pathExtension
+        guard !ext.isEmpty, let type = UTType(filenameExtension: ext, conformingTo: .directory), type.conforms(to: .bundle) else { return true }
+        return hasBundleLayout(url)
+    }
+
+    /// A plain folder named like a bundle: the system would show it with
+    /// the icon and the kind of an application, broken.
+    public static func isFolderNamedLikeBundle(_ url: URL) -> Bool {
+        let ext = url.pathExtension
+        guard !ext.isEmpty, let type = UTType(filenameExtension: ext, conformingTo: .directory), type.conforms(to: .bundle) else { return false }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue else { return false }
+        return !hasBundleLayout(url)
+    }
+
+    /// The files every bundle has: Contents/Info.plist on macOS, Info.plist
+    /// at the top on iOS, Versions/ for a framework.
+    static func hasBundleLayout(_ url: URL) -> Bool {
+        let fm = FileManager.default
+        return ["Contents/Info.plist", "Contents/MacOS", "Info.plist", "Versions/Current", "Resources/Info.plist"]
+            .contains { fm.fileExists(atPath: url.appendingPathComponent($0).path) }
     }
 }

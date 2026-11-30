@@ -99,7 +99,8 @@ public final class FileSearch: @unchecked Sendable {
         var summary = Summary()
         var options: FileManager.DirectoryEnumerationOptions = []
         if !criteria.includeHidden { options.insert(.skipsHiddenFiles) }
-        if !criteria.searchPackages { options.insert(.skipsPackageDescendants) }
+        // Packages are skipped by hand: the system takes for one any folder
+        // named like a bundle.
         if !criteria.includeSubfolders { options.insert(.skipsSubdirectoryDescendants) }
         // A directory that cannot be read is skipped, not the end of the search.
         guard let enumerator = FileManager.default.enumerator(
@@ -126,6 +127,8 @@ public final class FileSearch: @unchecked Sendable {
             }
             let values = try? url.resourceValues(forKeys: keySet)
             let isDirectory = values?.isDirectory ?? false
+            let isPackage = isDirectory && PackageCheck.isPackage(url, systemSays: values?.isPackage ?? false)
+            if isPackage && !criteria.searchPackages { enumerator.skipDescendants() }
             if isDirectory, Date().timeIntervalSince(lastDirectory) > 0.15 {
                 lastDirectory = Date()
                 onDirectory?(url)
@@ -151,7 +154,7 @@ public final class FileSearch: @unchecked Sendable {
             }
             batch.append(FileItem(
                 url: url, name: name, isDirectory: isDirectory,
-                isPackage: values?.isPackage ?? false, isSymlink: isSymlink,
+                isPackage: isPackage, isSymlink: isSymlink,
                 isHidden: values?.isHidden ?? name.hasPrefix("."),
                 size: isDirectory ? 0 : size,
                 modified: values?.contentModificationDate))
