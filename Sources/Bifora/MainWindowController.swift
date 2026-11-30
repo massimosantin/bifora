@@ -588,7 +588,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         }
     }
 
-    /// File → Checksums: of the marked files, or of the one under the
+    /// Tools → Checksums: of the marked files, or of the one under the
     /// cursor; on a file of checksums, the files it lists are checked.
     @objc func showChecksums(_ sender: Any?) {
         let panel = active
@@ -613,21 +613,21 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         active.computeAllSizes()
     }
 
-    /// Commands → What Takes Space: the folder of the active panel, read
+    /// Tools → What Takes Space: the folder of the active panel, read
     /// once, shown largest first.
     @objc func showDiskUsage(_ sender: Any?) {
         guard !active.isRemote else { return NSSound.beep() }
         DiskUsageWindowController.show(active.workingDirectory) { [weak self] url in self?.reveal(url) }
     }
 
-    /// Commands → Clean Up Build Folders: `node_modules`, `.build`,
+    /// Tools → Clean Up Build Folders: `node_modules`, `.build`,
     /// `target`, `bin` and `obj`… under the folder of the active panel.
     @objc func cleanUpBuildFolders(_ sender: Any?) {
         guard !active.isRemote else { return NSSound.beep() }
         CleanupWindowController.show(active.workingDirectory) { [weak self] url in self?.reveal(url) }
     }
 
-    /// File → Make Symbolic Link (Ctrl+Shift+F5): a link to the file or
+    /// Tools → Make Symbolic Link (Ctrl+Shift+F5): a link to the file or
     /// folder under the cursor, in the folder of the other panel.
     @objc func makeSymbolicLink(_ sender: Any?) {
         let panel = active, opposite = other
@@ -650,7 +650,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         refresh(nil)
     }
 
-    /// File → Make Executable or Not: the executable bits of the marked
+    /// Tools → Make Executable or Not: the executable bits of the marked
     /// files, or of the one under the cursor, added where they can read, or
     /// taken away when all of them already are executable.
     @objc func toggleExecutable(_ sender: Any?) {
@@ -1387,7 +1387,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         quick.show(root: root, over: window)
     }
 
-    /// Commands → Search in Files (Shift+Cmd+F): lines with a text or a
+    /// Tools → Search in Files (Shift+Cmd+F): lines with a text or a
     /// regular expression, in the folder of the active panel.
     @objc func searchInFiles(_ sender: Any?) {
         let search = CodeSearchWindowController.shared

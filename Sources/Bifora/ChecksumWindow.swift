@@ -1,7 +1,7 @@
 import AppKit
 import BiforaCore
 
-/// File → Checksums: the MD5, SHA-1, SHA-256 and SHA-512 of the marked
+/// Tools → Checksums: the MD5, SHA-1, SHA-256 and SHA-512 of the marked
 /// files, compared with a value pasted in; or, on a file of checksums
 /// (`.sha256`, `SHA256SUMS`…), the files it lists checked against it.
 @MainActor

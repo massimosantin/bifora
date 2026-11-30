@@ -1,7 +1,7 @@
 import AppKit
 import BiforaCore
 
-/// Commands → Search in Files (Shift+Cmd+F): a text or a regular
+/// Tools → Search in Files (Shift+Cmd+F): a text or a regular
 /// expression looked for line by line in the files of a folder, as `grep`
 /// does. The results are grouped by file; Return opens the editor at the
 /// line, F3 the viewer there.

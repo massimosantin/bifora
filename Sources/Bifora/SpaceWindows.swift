@@ -76,7 +76,7 @@ private func number(_ value: Int) -> String {
 
 // MARK: - What takes space
 
-/// Commands → What Takes Space: the folder of the panel read once, then
+/// Tools → What Takes Space: the folder of the panel read once, then
 /// shown a level at a time, largest first, down into any folder.
 @MainActor
 final class DiskUsageWindowController: NSWindowController, NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate {
@@ -317,7 +317,7 @@ final class DiskUsageWindowController: NSWindowController, NSWindowDelegate, NST
 
 // MARK: - Build folders
 
-/// Commands → Clean Up Build Folders: the folders that build tools and
+/// Tools → Clean Up Build Folders: the folders that build tools and
 /// package managers make again by themselves, under the folder of the
 /// panel (and Xcode's DerivedData, if asked), to move to the Trash.
 @MainActor
