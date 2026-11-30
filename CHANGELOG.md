@@ -4,7 +4,7 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
-## Unreleased
+## 0.6.8 — 2026-11-30
 
 - **Change what an archive holds**: F5 or F6 into a zip, tar or 7z open in
   the other panel adds files to it (Cmd+V and dragging too), F8 inside it
