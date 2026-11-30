@@ -370,6 +370,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         commandLine.directory = Self.describe(remote)
+        if remote.isKubernetesConfig {
+            commandLine.setAvailable(false, placeholder: L("Qui non si eseguono comandi"))
+            return
+        }
         let accepts = RemoteSessions.shared.connection(for: remote).acceptsCommands != false
         let output = Preferences.shared.commandLineMode == .output
         commandLine.setAvailable(accepts, placeholder: !accepts ? L("Questo server offre solo SFTP: niente comandi")
@@ -400,6 +404,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return activePane.canCloseTab
         case #selector(runCommandLine(_:)), #selector(runCommandLineInTerminal(_:)):
             return !commandLine.isEmpty
+        case #selector(startPortForward(_:)): return activePod != nil
+        case #selector(renderKustomize(_:)), #selector(renderHelm(_:)), #selector(diffWithCluster(_:)), #selector(applyToCluster(_:)):
+            return !active.isRemote && !active.isShowingHistory
         case #selector(stopCommand(_:)): return runningCommand != nil
         case #selector(runCommandLine(_:)), #selector(runCommandLineInTerminal(_:)), #selector(openTerminalHere(_:)):
             return active.remote.map { RemoteSessions.shared.connection(for: $0).acceptsCommands != false } ?? true

@@ -21,7 +21,7 @@ final class DockMenu: NSObject {
         // Ready for the next time: `docker ps` may take a moment.
         DockerContainers.shared.refresh()
 
-        let news = happenings()
+        let news = happenings() + KubePortForwards.shared.menuItems()
         if !news.isEmpty {
             menu.addItem(.sectionHeader(title: L("Cosa succede")))
             news.forEach(menu.addItem)
@@ -108,7 +108,8 @@ final class DockMenu: NSObject {
     private func recentFolders() -> [NSMenuItem] {
         RecentFolders.shared.entries.prefix(10).flatMap { entry -> [NSMenuItem] in
             guard let url = FolderHistory.url(of: entry) else { return [] }
-            let title = url.isFileURL ? (entry as NSString).abbreviatingWithTildeInPath : (entry.removingPercentEncoding ?? entry)
+            let title = url.isFileURL ? (entry as NSString).abbreviatingWithTildeInPath
+                : RemoteLocation(url: url)?.displayAddress ?? (entry.removingPercentEncoding ?? entry)
             return folder(title, url)
         }
     }

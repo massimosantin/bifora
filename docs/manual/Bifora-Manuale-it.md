@@ -952,6 +952,17 @@ Con **Pod di Kubernetes** attivo in Impostazioni → **Contenitori** (è spento 
 
 **Contesti di produzione.** In Impostazioni → Contenitori, **Contesti di produzione** elenca nomi di contesti con `*` e `?`, separati da punto e virgola (`*prod*` finché non lo cambi). Su un pod di uno di questi la barra del pannello è rossa, e ogni scrittura chiede conferma nominando il contesto: copiare o spostare nel pod, spostare fuori da esso, Nuova cartella, Rinomina, Elimina, e F4 prima che il file si apra nell'editor.
 
+### Kubernetes: log, configurazione, manifesti, port-forward
+
+Comandi → **Kubernetes**, presente quando i pod di Kubernetes sono attivi in Impostazioni → Contenitori, ha il resto:
+
+- **Log del contenitore** apre nel visualizzatore il log del contenitore del pannello attivo, le ultime 5.000 righe e poi ogni nuova man mano che arriva (Segui è attivo); chiudere il visualizzatore, o Bifora, lo ferma. **Log del contenitore precedente** mostra il log del contenitore prima dell'ultimo riavvio, quello andato in crash. Con il pannello altrove, entrambi chiedono un contenitore di qualsiasi pod del contesto attuale, in esecuzione o no.
+- **ConfigMap e Secret…** apre nel pannello attivo il namespace del suo pod (o uno scelto) come due cartelle, `configmaps` e `secrets`, con una cartella per oggetto e un file per chiave, che contiene il suo valore; quello di un Secret è decodificato. Si possono vedere e copiare, non cambiare: la riga di stato dice Sola lettura, e la riga di comando è disattivata. La cartella in cima viene riletta ogni volta che viene mostrata.
+- **Render con Kustomize** mostra nel visualizzatore i manifesti che una kustomization costruisce (`kubectl kustomize`), per la cartella sotto il cursore, o quella mostrata quando il cursore è su `..`. **Render con Helm** fa lo stesso per un chart con `helm template`, se helm è installato.
+- **Confronta col cluster** mostra nel visualizzatore ciò che `kubectl diff` trova tra i manifesti segnati (o una kustomization) e il contesto attuale, o dice che non ci sono differenze.
+- **Applica al cluster…** chiede prima, nominando il contesto (e ancora una volta su un contesto di produzione), poi esegue `kubectl apply` nel pannello dell'output, con il codice di uscita.
+- **Port-forward…**, su un pod, chiede una porta di questo Mac e una del pod (`8080:80`) ed esegue `kubectl port-forward` finché non lo si ferma: **Port-forward attivi** nello stesso menu, e Cosa succede nel menu del Dock, li elencano, ognuno con una voce che lo ferma. Chiudere Bifora li ferma tutti.
+
 ## 11. Spazio su disco
 
 Tre comandi mostrano dove va lo spazio e restituiscono quello che gli strumenti di build sanno rifare.

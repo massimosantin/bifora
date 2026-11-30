@@ -948,6 +948,17 @@ With **Kubernetes pods** on in Settings → **Containers** (it is off unless tur
 
 **Production contexts.** In Settings → Containers, **Production contexts** lists names of contexts with `*` and `?`, separated by semicolons (`*prod*` unless changed). On a pod of one of them the bar of the panel is red, and every write asks first, naming the context: copying or moving into the pod, moving out of it, New Folder, Rename, Delete, and F4 before the file opens in the editor.
 
+### Kubernetes: logs, configuration, manifests, port-forwards
+
+Commands → **Kubernetes**, there when Kubernetes pods are on in Settings → Containers, has the rest:
+
+- **Container Log** opens the log of the container of the active panel in the viewer, the last 5,000 lines and then each new one as it comes (Follow is on); closing the viewer, or quitting Bifora, stops it. **Previous Container Log** shows the log of the container before its last restart, the one that crashed. With the panel elsewhere, both ask for a container of any pod of the current context, running or not.
+- **ConfigMaps and Secrets…** opens, in the active panel, the namespace of its pod (or one chosen) as two folders, `configmaps` and `secrets`, with a folder for each object and a file for each key, holding its value; a Secret's is decoded. They can be viewed and copied, not changed: the status line says Read only, and the command line is dimmed. The folder at the top is read again each time it is shown.
+- **Render with Kustomize** shows in the viewer the manifests a kustomization builds (`kubectl kustomize`), for the folder under the cursor, or the folder shown when the cursor is on `..`. **Render with Helm** does the same for a chart with `helm template`, when helm is installed.
+- **Compare with the Cluster** shows in the viewer what `kubectl diff` finds between the marked manifests (or a kustomization) and the current context, or says there are no differences.
+- **Apply to the Cluster…** asks first, naming the context (and once more on a production context), then runs `kubectl apply` in the output pane, with its exit code.
+- **Port-forward…**, on a pod, asks for a port of this Mac and one of the pod (`8080:80`) and runs `kubectl port-forward` until stopped: **Running Port-forwards** in the same menu, and What Is Going On in the Dock menu, list them, each with an item that stops it. Quitting Bifora stops them all.
+
 ## 11. Disk space
 
 Three commands show where the space goes and give back what build tools can make again.

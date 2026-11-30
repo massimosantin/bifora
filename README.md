@@ -135,7 +135,11 @@ from, and the measure of the two lights.
   the terminal under the panels as `kubectl exec -it` in the container.
   It uses your `kubectl` and `~/.kube/config`. On a context named as
   production (`*prod*` unless changed) the panel's bar is red and every
-  write asks first.
+  write asks first. Commands → Kubernetes shows a container's log in the viewer as
+  it grows (or the previous one, of a crash), the ConfigMaps and Secrets
+  of a namespace as read-only folders, renders Kustomize and Helm, compares
+  manifests with the cluster, applies them after a question, and runs
+  port-forwards, listed in the Dock menu.
 - **Quick filter.** View → Quick Filter (Option+Cmd+F) opens a field above
   the list: what you type keeps only the names that contain it (or match
   it, with `*` and `?`), and the status line says how many are hidden.

@@ -29,6 +29,11 @@ final class RemoteSessions {
         let server = location.server
         let key = server.url.absoluteString
         if let known = connections[key] { return known }
+        if server.isKubernetesConfig {
+            let connection = KubeConfigDataConnection(location: server)
+            connections[key] = connection
+            return connection
+        }
         if server.isKubernetes {
             let connection = KubernetesConnection(pod: server)
             connections[key] = connection

@@ -22,6 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppTheme.shared.applyMode()
         NSApp.mainMenu = MainMenu.build()
         MainMenu.applyCommandLineMode()
+        MainMenu.applyContainers()
+        NotificationCenter.default.addObserver(forName: Preferences.containersDidChange, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { MainMenu.applyContainers() }
+        }
         NotificationCenter.default.addObserver(forName: Preferences.commandLineModeDidChange, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { MainMenu.applyCommandLineMode() }
         }
@@ -114,6 +118,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // A command still running would otherwise outlive the app.
         mainWindowController?.stopCommand(nil)
+        KubePortForwards.shared.stopAll()
+        KubeLogs.stopAll()
         MCPService.shared.stop()
         LaunchControl.shared.stop()
         mainWindowController?.cleanUp()

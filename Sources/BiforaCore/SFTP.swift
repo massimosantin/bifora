@@ -28,7 +28,9 @@ public struct RemoteLocation: Hashable, Sendable {
     public static let scheme = "sftp"
     public static let dockerScheme = "docker"
     public static let kubernetesScheme = "k8s"
-    public static let schemes: Set<String> = [scheme, dockerScheme, kubernetesScheme]
+    /// The ConfigMaps and Secrets of a namespace, read only.
+    public static let kubernetesConfigScheme = "k8scfg"
+    public static let schemes: Set<String> = [scheme, dockerScheme, kubernetesScheme, kubernetesConfigScheme]
 
     /// Whether a typed text is the address of a server or of a container.
     public static func isAddress(_ text: String) -> Bool {
@@ -36,16 +38,23 @@ public struct RemoteLocation: Hashable, Sendable {
     }
 
     /// A container of Docker, Podman or Kubernetes: no user, no port.
-    public var isContainer: Bool { scheme == Self.dockerScheme || scheme == Self.kubernetesScheme }
-    public var isKubernetes: Bool { scheme == Self.kubernetesScheme }
+    public var isContainer: Bool { scheme == Self.dockerScheme || isKubernetes }
+    /// A pod, or the configuration of a namespace.
+    public var isKubernetes: Bool { scheme == Self.kubernetesScheme || scheme == Self.kubernetesConfigScheme }
+    public var isKubernetesConfig: Bool { scheme == Self.kubernetesConfigScheme }
+
+    /// The ConfigMaps and Secrets of the namespace of `context`.
+    public static func kubernetesConfig(context: String, namespace: String) -> RemoteLocation {
+        RemoteLocation(scheme: kubernetesConfigScheme, host: namespace, kube: KubeTarget(context: context, namespace: namespace))
+    }
 
     public init?(url: URL) {
         guard let scheme = url.scheme?.lowercased(), Self.schemes.contains(scheme),
               let host = url.host, !host.isEmpty else { return nil }
         let path = url.path
-        let isContainer = scheme == Self.dockerScheme || scheme == Self.kubernetesScheme
+        let isContainer = scheme != Self.scheme
         var kube: KubeTarget?
-        if scheme == Self.kubernetesScheme {
+        if scheme == Self.kubernetesScheme || scheme == Self.kubernetesConfigScheme {
             let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
             func value(_ name: String) -> String { items.first { $0.name == name }?.value ?? "" }
             kube = KubeTarget(context: value("context"), namespace: value("namespace"), container: value("container"))
@@ -113,6 +122,7 @@ public struct RemoteLocation: Hashable, Sendable {
     /// The server as a person reads it: `user@host` or `user@host:2222`;
     /// a pod as `namespace/pod`, with its container when one is named.
     public var title: String {
+        if isKubernetesConfig { return host + " — ConfigMap, Secret" }
         if let kube {
             return (kube.namespace.isEmpty ? "" : kube.namespace + "/") + host + (kube.container.isEmpty ? "" : " › " + kube.container)
         }
@@ -123,6 +133,9 @@ public struct RemoteLocation: Hashable, Sendable {
     /// as `k8s://context/namespace/pod/container` and its folder.
     public var displayAddress: String {
         guard let kube else { return url.absoluteString.removingPercentEncoding ?? url.absoluteString }
+        if isKubernetesConfig {
+            return "k8s://" + [kube.context, kube.namespace].filter { !$0.isEmpty }.joined(separator: "/") + " (ConfigMap, Secret):" + (path.isEmpty ? "/" : path)
+        }
         let parts = [kube.context, kube.namespace, host, kube.container].filter { !$0.isEmpty }
         return "k8s://" + parts.joined(separator: "/") + ":" + (path.isEmpty ? "~" : path)
     }
@@ -423,7 +436,7 @@ public final class SFTPConnection: @unchecked Sendable {
     }
 
     /// The useful line of what ssh or sftp wrote on failing.
-    static func reason(_ errors: String) -> String {
+    public static func reason(_ errors: String) -> String {
         let lines = errors.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty && !$0.hasPrefix("Warning: Permanently added") && !$0.hasPrefix("sftp>") }
         return lines.last ?? ""

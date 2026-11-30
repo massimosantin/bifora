@@ -6,6 +6,34 @@ import BiforaCore
 /// button bar all share one implementation.
 @MainActor
 enum MainMenu {
+    /// Commands → Kubernetes, shown when turned on in Settings → Containers.
+    static let kubernetesHolder: NSMenuItem = {
+        let holder = NSMenuItem(title: "Kubernetes", action: nil, keyEquivalent: "")
+        let menu = NSMenu(title: "Kubernetes")
+        menu.addItem(item(L("Log del contenitore"), #selector(MainWindowController.showPodLog(_:)), "", []))
+        menu.addItem(item(L("Log del contenitore precedente"), #selector(MainWindowController.showPreviousPodLog(_:)), "", []))
+        menu.addItem(item(L("ConfigMap e Secret…"), #selector(MainWindowController.openConfigData(_:)), "", []))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Render con Kustomize"), #selector(MainWindowController.renderKustomize(_:)), "", []))
+        menu.addItem(item(L("Render con Helm"), #selector(MainWindowController.renderHelm(_:)), "", []))
+        menu.addItem(item(L("Confronta col cluster"), #selector(MainWindowController.diffWithCluster(_:)), "", []))
+        menu.addItem(item(L("Applica al cluster…"), #selector(MainWindowController.applyToCluster(_:)), "", []))
+        menu.addItem(.separator())
+        menu.addItem(item(L("Port-forward…"), #selector(MainWindowController.startPortForward(_:)), "", []))
+        let running = NSMenuItem(title: L("Port-forward attivi"), action: nil, keyEquivalent: "")
+        let runningMenu = NSMenu(title: L("Port-forward attivi"))
+        runningMenu.delegate = PortForwardsMenu.shared
+        running.submenu = runningMenu
+        menu.addItem(running)
+        holder.submenu = menu
+        return holder
+    }()
+
+    /// Shows or hides what Settings → Containers turns on or off.
+    static func applyContainers() {
+        kubernetesHolder.isHidden = !Preferences.shared.showsKubernetes
+    }
+
     /// Ctrl+O for the pane the command line writes into (the terminal or
     /// the output), Ctrl+Shift+O for the other one.
     static func applyCommandLineMode() {
@@ -196,6 +224,7 @@ enum MainMenu {
         menu.addItem(item(L("Mostra output dei comandi"), #selector(MainWindowController.toggleConsole(_:)), "o", [.control, .shift]))
         menu.addItem(item(L("Cancella output"), #selector(MainWindowController.clearConsole(_:)), "k"))
         menu.addItem(.separator())
+        menu.addItem(kubernetesHolder)
         let userHolder = NSMenuItem(title: L("Comandi personali"), action: nil, keyEquivalent: "")
         let userMenu = NSMenu(title: L("Comandi personali"))
         UserCommandsMenu.shared.attach(userMenu)

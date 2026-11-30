@@ -25,7 +25,8 @@ final class RecentFolders: NSObject {
         let here = current.map(FolderHistory.entry(for:))
         for entry in history.entries {
             guard let url = FolderHistory.url(of: entry) else { continue }
-            let title = url.isFileURL ? (entry as NSString).abbreviatingWithTildeInPath : (entry.removingPercentEncoding ?? entry)
+            let title = url.isFileURL ? (entry as NSString).abbreviatingWithTildeInPath
+                : RemoteLocation(url: url)?.displayAddress ?? (entry.removingPercentEncoding ?? entry)
             let item = NSMenuItem(title: title, action: #selector(MainWindowController.openRecentFolder(_:)), keyEquivalent: "")
             item.representedObject = url
             item.state = entry == here ? .on : .off

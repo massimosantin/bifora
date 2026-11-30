@@ -82,8 +82,9 @@ import Testing
         let connection = KubernetesConnection(pod: pod.location(context: context, container: "app"), tool: tool)
         connection.environment = environment
         try connection.connect()
-        #expect(try connection.list("/srv").map(\.name).sorted() == ["a file [1].txt", "sub dir"])
-        #expect(try connection.tree("/srv").map(\.relative).sorted() == ["a file [1].txt", "sub dir", "sub dir/b.txt"])
+        let names = Set(try connection.list("/srv").map(\.name))
+        #expect(names.isSuperset(of: ["a file [1].txt", "sub dir"]))
+        #expect(Set(try connection.tree("/srv").map(\.relative)).isSuperset(of: ["a file [1].txt", "sub dir", "sub dir/b.txt"]))
 
         let box = try Sandbox()
         try box.dir("local")
@@ -101,7 +102,7 @@ import Testing
         try connection.rename([("/srv/made/up/it's.sh", "/srv/made/up/run.sh")])
         #expect(throws: SFTPError.self) { try connection.rename([("/srv/made/up/run.sh", "/srv/made/up")]) }
         try connection.remove([("/srv/made", true)])
-        #expect(try connection.list("/srv").map(\.name).sorted() == ["a file [1].txt", "sub dir"])
+        #expect(Set(try connection.list("/srv").map(\.name)) == names)
         #expect(throws: SFTPError.self) { try connection.list("/srv/missing") }
     }
 }

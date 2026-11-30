@@ -31,16 +31,28 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     /// an archive is read from a copy).
     /// With `line`, the viewer opens on that line, selected.
     /// With `formatted`, it opens laid out (Markdown as it reads).
-    static func show(_ url: URL, displayPath: String? = nil, line: Int? = nil, formatted: Bool = false) {
+    /// With `follow`, it follows the end of the file as it grows, and
+    /// `onClose` runs when its window closes (a log written meanwhile).
+    static func show(_ url: URL, displayPath: String? = nil, line: Int? = nil, formatted: Bool = false,
+                     follow: Bool = false, onClose: (() -> Void)? = nil) {
         if let viewer = open.first(where: { $0.url == url }) {
             viewer.reload()
             if formatted { viewer.setMode(.formatted) }
+            if let onClose {
+                let previous = viewer.onClose
+                viewer.onClose = { previous?(); onClose() }
+            }
             viewer.window?.makeKeyAndOrderFront(nil)
             if let line { viewer.reveal(line: line) }
             return
         }
         let viewer = ViewerWindowController(url: url, displayPath: displayPath ?? url.path)
         if formatted { viewer.setMode(.formatted) }
+        viewer.onClose = onClose
+        if follow {
+            viewer.followBox.state = .on
+            viewer.setFollowing(true)
+        }
         open.append(viewer)
         viewer.showWindow(nil)
         viewer.window?.makeKeyAndOrderFront(nil)
@@ -1007,7 +1019,12 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
 
     // MARK: - Window
 
+    /// Runs when the window closes.
+    private var onClose: (() -> Void)?
+
     func windowWillClose(_ notification: Notification) {
+        onClose?()
+        onClose = nil
         setFollowing(false)
         indexing?.stop()
         searching?.stop()
