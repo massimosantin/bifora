@@ -459,13 +459,11 @@ Per cambiare cosa succede ad alcune righe, selezionale (Cmd-clic e Maiusc-clic n
 | Spazio | Torna all'azione proposta dalla direzione |
 | Clic sulla colonna in mezzo | Azione successiva: →, ←, nessuna |
 | Clic destro | Tutte queste, comprese Elimina a sinistra ed Elimina a destra, poi Azione proposta e Mostra nei pannelli |
-| Doppio clic | Mostra il file nei due pannelli |
-
-**Invio** appartiene a **Sincronizza…**, il pulsante predefinito della finestra: anche nell'elenco, ogni volta che c'è qualcosa da sincronizzare, Invio fa ciò che fa Sincronizza… (più sotto). Solo mentre Sincronizza… è disattivato Invio mostra il file selezionato nei due pannelli.
+| Doppio clic, Invio | Mostra il file nei due pannelli |
 
 L'azione data a una cartella va anche a tutto ciò che contiene. Cambiare la direzione ridà a ogni riga l'azione proposta.
 
-La riga di stato conta le righe e riassume cosa succederà. **Sincronizza…** (Invio) mostra lo stesso riepilogo e chiede prima di cominciare; quando c'è qualcosa da eliminare la domanda lo dice. Poi i file vengono copiati, le cartelle copiate solo in parte vengono create, e le eliminazioni vanno nel Cestino (dove non c'è, come sui volumi di rete, Bifora chiede prima di eliminare definitivamente). Una barra di avanzamento e **Interrompi** (o Esc) accompagnano il lavoro, e nel frattempo la finestra non si può chiudere. Alla fine le cartelle vengono confrontate di nuovo e i due pannelli aggiornati.
+La riga di stato conta le righe e riassume cosa succederà. **Sincronizza…** (Cmd+Invio) mostra lo stesso riepilogo e chiede prima di cominciare; quando c'è qualcosa da eliminare la domanda lo dice. Poi i file vengono copiati, le cartelle copiate solo in parte vengono create, e le eliminazioni vanno nel Cestino (dove non c'è, come sui volumi di rete, Bifora chiede prima di eliminare definitivamente). Una barra di avanzamento e **Interrompi** (o Esc) accompagnano il lavoro, e nel frattempo la finestra non si può chiudere. Alla fine le cartelle vengono confrontate di nuovo e i due pannelli aggiornati.
 
 ### Errori e dischi pieni
 

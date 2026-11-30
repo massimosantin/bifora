@@ -455,13 +455,11 @@ To change what happens to some rows, select them (Cmd-click and Shift-click sele
 | Space | Back to the action the direction proposes |
 | Click on the middle column | Next action: →, ←, none |
 | Right-click | All of these, Delete on the Left and Delete on the Right included, then Proposed Action and Show in Panels |
-| Double-click | Show the file in both panels |
-
-**Return** belongs to **Synchronize…**, the default button of the window: in the list too, whenever there is something to synchronize, Return does what Synchronize… does (below). Only while Synchronize… is dimmed does Return show the selected file in both panels.
+| Double-click, Return | Show the file in both panels |
 
 An action given to a folder also goes to all it holds. Changing the direction gives every row its proposed action again.
 
-The status line counts the rows and sums up what will happen. **Synchronize…** (Return) shows the same summary and asks before starting; when something is to be deleted the question says so. Then the files are copied, the folders that are partly copied are made, and the deletions go to the Trash (where there is none, as on network shares, Bifora asks before deleting for good). A progress bar and **Stop** (or Esc) follow the work, and the window cannot be closed meanwhile. At the end the folders are compared again and both panels are refreshed.
+The status line counts the rows and sums up what will happen. **Synchronize…** (Cmd+Return) shows the same summary and asks before starting; when something is to be deleted the question says so. Then the files are copied, the folders that are partly copied are made, and the deletions go to the Trash (where there is none, as on network shares, Bifora asks before deleting for good). A progress bar and **Stop** (or Esc) follow the work, and the window cannot be closed meanwhile. At the end the folders are compared again and both panels are refreshed.
 
 ### Errors and full disks
 

@@ -7,13 +7,7 @@ is the one that is wrong (section 1).
 
 ## 1. To decide
 
-- **Return in the list of Synchronize Folders.** SYNC-26 and the case 12b
-  Y-09 say Return shows the row in both panels, and the list handles Return
-  that way; but Return is also the key of the Synchronize… button, which
-  macOS serves first, so Return synchronises whenever there is something to
-  synchronise and shows the row only while the button is dimmed. The manual
-  now describes this. Either the button gives up Return (and the
-  requirement stands) or the requirement changes. Not tried in the app.
+Nothing at present.
 
 ## 2. Minor
 

@@ -225,7 +225,11 @@ final class SyncWindowController: NSWindowController, NSTableViewDataSource, NST
         syncButton.bezelStyle = .rounded
         syncButton.target = self
         syncButton.action = #selector(synchronizeOrStop(_:))
+        // Cmd+Return: Return belongs to the list, where it shows the row
+        // in the panels.
         syncButton.keyEquivalent = "\r"
+        syncButton.keyEquivalentModifierMask = [.command]
+        syncButton.toolTip = L("Sincronizza le cartelle, dopo una conferma (⌘↩)")
 
         let bottom = NSStackView(views: [status, bar, compareButton, syncButton])
         bottom.orientation = .horizontal

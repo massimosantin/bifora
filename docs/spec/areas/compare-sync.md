@@ -120,12 +120,13 @@ PAN-36 in [panels.md](panels.md).
 - **SYNC-25** An action given to a folder must go to everything it holds.
 - **SYNC-26** Return or a double click on a row must show it in both panels:
   each panel goes to the folder of the row on its side (or the nearest one
-  that exists), with the cursor on the file where it exists.
+  that exists), with the cursor on the file where it exists. Return must
+  never start the synchronization.
 
 ### Synchronizing
 
-- **SYNC-30** Synchronize… must be available only when there is something to
-  do and no comparison runs. It must show the summary (files and bytes to
+- **SYNC-30** Synchronize… (the button, or Cmd+Return) must be available
+  only when there is something to do and no comparison runs. It must show the summary (files and bytes to
   copy each way, items to move to the Trash on each side, and that files
   already at a destination are replaced) and ask before starting; the
   question is marked as destructive when something is to be deleted.

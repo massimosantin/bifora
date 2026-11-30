@@ -890,7 +890,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func pressKey(code: UInt16, characters: String, flags: NSEvent.ModifierFlags = []) {
-        guard let window = mainWindowController?.window,
+        // To the window in front, as a real key goes.
+        guard let window = NSApp.keyWindow ?? mainWindowController?.window,
               let event = NSEvent.keyEvent(
                 with: .keyDown, location: .zero, modifierFlags: flags,
                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
