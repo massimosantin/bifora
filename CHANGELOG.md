@@ -4,6 +4,15 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## 0.7.3 — 2026-12-01
+
+- **Cut values show whole.** A name or value too long for its column, ending
+  in `…`, shows whole over its cell while the mouse rests on it, as in the
+  list view of the Finder: in the panels and in every other list of the app.
+- In Synchronize Folders, Return shows the row in both panels and
+  Cmd+Return synchronizes; before, Return synchronized whenever there was
+  something to do.
+
 ## 0.7.2 — 2026-12-01
 
 - **Open as Archive** (Shift+Cmd+Down, or Ctrl+Page Down as in Total
