@@ -76,7 +76,7 @@ Dall'alto in basso la finestra contiene:
 
 1. **Barra strumenti** – pulsanti per i comandi più usati. Vista → Mostra barra strumenti la nasconde; Vista → Personalizza barra strumenti… la modifica.
 2. **Intestazione del pannello** (una per pannello) – il menu dei luoghi, la stella dei segnalibri, la fila delle schede con il pulsante **+** e il percorso della cartella mostrata. Dentro un repository git l'intestazione mostra anche il branch, con i commit da inviare e da ricevere.
-3. **Elenco dei file** – una riga per elemento, con le colonne Nome, Est., Dimensione e Modificato, più una colonna Git dentro un repository. La prima riga, `..`, porta alla cartella superiore.
+3. **Elenco dei file** – una riga per elemento, con le colonne Nome, Est., Dimensione e Modificato, più una colonna Git dentro un repository. La prima riga, `..`, porta alla cartella superiore. Un valore troppo lungo per la sua colonna finisce con `…`: fermaci sopra il mouse per leggerlo intero.
 4. **Riga di stato** (una per pannello) – quanti file e cartelle contiene la cartella e la loro dimensione totale, oppure, se ci sono file selezionati, "Selezionati *n* di *m* — *dimensione* di *dimensione*". Mostra anche lo spazio libero sul volume.
 5. **Terminale** – un vero terminale sotto i pannelli, dove gira la riga di comando (Ctrl+O lo mostra o lo nasconde); l'output dei comandi di progetto e personali ha un pannello a parte (Ctrl+Maiusc+O).
 6. **Riga di comando** – un prompt `zsh` nella cartella del pannello attivo (sezione 9).

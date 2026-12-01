@@ -72,7 +72,7 @@ From top to bottom the window holds:
 
 1. **Toolbar** – buttons for the common commands. View → Show Toolbar hides it; View → Customize Toolbar… changes it.
 2. **Panel header** (one per panel) – the Locations dropdown, the bookmark star, the tab strip with a **+** button, and the path of the folder shown. Inside a git repository the header also shows the branch with the commits to push and to pull.
-3. **File list** – one row per item, with the columns Name, Ext., Size and Date, plus a git status column inside a repository. The first row, `..`, goes to the enclosing folder.
+3. **File list** – one row per item, with the columns Name, Ext., Size and Modified, plus a git status column inside a repository. The first row, `..`, goes to the enclosing folder. A value too long for its column ends in `…`: rest the mouse on it to read it whole.
 4. **Status line** (one per panel) – how many files and folders the folder holds and their total size, or, while files are marked, "*n* of *m* selected — *size* of *size*". It also shows the free space on the volume.
 5. **Terminal** – a real terminal under the panels, where the command line runs (Ctrl+O shows or hides it); the output of project and own commands has a pane of its own (Ctrl+Shift+O).
 6. **Command line** – a `zsh` prompt in the folder of the active panel (section 9).
