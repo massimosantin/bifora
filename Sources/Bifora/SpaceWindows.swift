@@ -272,6 +272,7 @@ final class DiskUsageWindowController: NSWindowController, NSWindowDelegate, NST
         let field = tableView.makeView(withIdentifier: identifier, owner: self) as? NSTextField ?? {
             let field = NSTextField(labelWithString: "")
             field.identifier = identifier
+            field.allowsExpansionToolTips = true
             field.lineBreakMode = .byTruncatingMiddle
             field.font = .systemFont(ofSize: 12)
             if identifier.rawValue == "size" { field.alignment = .right }
@@ -581,6 +582,7 @@ final class CleanupWindowController: NSWindowController, NSWindowDelegate, NSTab
         let field = tableView.makeView(withIdentifier: identifier, owner: self) as? NSTextField ?? {
             let field = NSTextField(labelWithString: "")
             field.identifier = identifier
+            field.allowsExpansionToolTips = true
             field.lineBreakMode = identifier.rawValue == "project" ? .byTruncatingHead : .byTruncatingTail
             field.font = .systemFont(ofSize: 12)
             if identifier.rawValue == "size" { field.alignment = .right }

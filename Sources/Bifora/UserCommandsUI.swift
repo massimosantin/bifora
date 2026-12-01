@@ -471,6 +471,7 @@ final class UserCommandsSettingsViewController: NSViewController, NSTableViewDat
         let field = tableView.makeView(withIdentifier: identifier, owner: self) as? NSTextField ?? {
             let field = NSTextField(labelWithString: "")
             field.identifier = identifier
+            field.allowsExpansionToolTips = true
             field.lineBreakMode = .byTruncatingTail
             return field
         }()

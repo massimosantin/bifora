@@ -127,6 +127,9 @@ final class FileCellView: NSTableCellView {
             ? .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
             : .systemFont(ofSize: 12)
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        // Text cut short by the width of the column shows whole, over the
+        // cell, while the mouse rests on it, as in the list of the Finder.
+        label.allowsExpansionToolTips = true
         addSubview(label)
         textField = label
 

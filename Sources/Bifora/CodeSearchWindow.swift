@@ -311,6 +311,7 @@ final class CodeSearchWindowController: NSWindowController, NSTableViewDataSourc
             ?? {
                 let field = NSTextField(labelWithString: "")
                 field.identifier = NSUserInterfaceItemIdentifier("cell")
+                field.allowsExpansionToolTips = true
                 field.lineBreakMode = .byTruncatingTail
                 return field
             }()

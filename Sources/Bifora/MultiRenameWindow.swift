@@ -255,6 +255,7 @@ final class MultiRenameController: NSWindowController, NSWindowDelegate, NSTable
         let field = tableView.makeView(withIdentifier: column.identifier, owner: self) as? NSTextField
             ?? NSTextField(labelWithString: "")
         field.identifier = column.identifier
+        field.allowsExpansionToolTips = true
         field.lineBreakMode = .byTruncatingMiddle
         let isNew = column.identifier.rawValue == "new"
         // In a list of search results the folder tells files apart.

@@ -296,6 +296,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | V-07 | Drag a header to another place; widen a column; quit and relaunch. | Order and widths are kept for that side. Name and Git cannot be moved, and nothing can be dropped before them. | never |
 | V-08 | Header menu → Copy to the Other Panel; then Restore Default Columns. | The other side gets the same columns and widths; the defaults are Extension, Size and Modified again. | never |
 | V-09 | Open a git history (or an archive) with extra columns shown. | A history shows only subject and date; in an archive the extra columns stay empty. | never |
+| V-10 | Narrow a column until its values are cut (`…`), then rest the mouse on one; do the same on a value that fits. | The cut value shows whole over its cell, in the same colour; one that fits shows nothing. The same in Find Files, Synchronize Folders, Git Status and the other lists of the app. | never |
 
 ### 5. File operations
 

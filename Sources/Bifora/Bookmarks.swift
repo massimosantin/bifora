@@ -134,6 +134,7 @@ final class BookmarksSettingsViewController: NSViewController, NSTableViewDataSo
         let field = tableView.makeView(withIdentifier: tableColumn.identifier, owner: nil) as? NSTextField ?? {
             let field = NSTextField()
             field.identifier = tableColumn.identifier
+            field.allowsExpansionToolTips = true
             field.isBordered = false
             field.drawsBackground = false
             field.isEditable = true

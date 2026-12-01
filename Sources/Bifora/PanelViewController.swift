@@ -1625,12 +1625,9 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             cell.textField?.textColor = AppTheme.shared.color(.secret)
             cell.toolTip = L("Probabilmente contiene segreti: %@", kind)
         }
-        // Long values are cut: the tooltip has them whole.
-        switch key {
-        case .linkTarget: cell.toolTip = broken ? L("Link interrotto: %@", text) : (text.isEmpty ? nil : text)
-        case .kind, .tags: cell.toolTip = text.isEmpty ? nil : text
-        default: break
-        }
+        // A value cut short shows whole under the mouse (see FileCellView):
+        // the tooltip is left for what the text itself does not say.
+        if key == .linkTarget, broken { cell.toolTip = L("Link interrotto: %@", text) }
         return cell
     }
 

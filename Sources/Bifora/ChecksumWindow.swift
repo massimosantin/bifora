@@ -248,6 +248,7 @@ final class ChecksumWindowController: NSWindowController, NSWindowDelegate, NSTa
         let field = tableView.makeView(withIdentifier: identifier, owner: self) as? NSTextField ?? {
             let field = NSTextField(labelWithString: "")
             field.identifier = identifier
+            field.allowsExpansionToolTips = true
             field.lineBreakMode = identifier.rawValue == "name" ? .byTruncatingMiddle : .byTruncatingTail
             field.isSelectable = identifier.rawValue == "hash"
             return field
