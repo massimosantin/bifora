@@ -215,6 +215,7 @@ I segnalibri sono un elenco di cartelle condiviso dai due pannelli.
 
 - **Ctrl+D**, o un clic sulla stella nell'intestazione del pannello, mostra l'elenco. Scegline uno per andarci.
 - **Cmd+D** aggiunge ai segnalibri la cartella del pannello attivo. La stella piena indica che la cartella mostrata è già un segnalibro; lo stesso menu permette di rimuoverla.
+- **Rinomina «nome»…** nello stesso menu dà un altro nome al segnalibro della cartella mostrata; tenendo premuto **Opzione** ogni segnalibro del menu diventa Rinomina, così da lì si può rinominare uno qualsiasi. Un nome vuoto riporta il nome della cartella.
 - **Gestisci segnalibri…** (anche in Impostazioni → Segnalibri) aggiunge, rimuove, rinomina e riordina con Sposta su / Sposta giù.
 
 ### Lavorare con i due pannelli

@@ -940,13 +940,14 @@ Setup: a repository where `main` and `feature` both changed lines 2 and 18 of `a
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| BM-01 | Click the star next to the locations dropdown, or press Ctrl+D. | A menu with the bookmarks, then Add/Remove for the current folder and Manage Bookmarks…. Empty at first. | scripted (content only) |
+| BM-01 | Click the star next to the locations dropdown, or press Ctrl+D. | A menu with the bookmarks, then Add/Remove for the current folder, Rename… when it is a bookmark, and Manage Bookmarks…. Empty at first. | scripted (content only) |
 | BM-02 | Cmd+D in two different folders; Cmd+D again in the same one. | Both are added; the repeat only beeps. The star is filled while the current folder is a bookmark. | scripted |
 | BM-03 | Pick a bookmark from the menu in each panel. | That panel goes to the folder. The bookmark of the current folder has a check. | scripted |
 | BM-04 | Remove the current folder from the menu. | It leaves the list; the star empties. | scripted |
 | BM-05 | Manage Bookmarks…: rename one, change a path, reorder, remove, add with the folder chooser. | The Bookmarks section of the settings opens; every change shows at once in the menus. | never |
 | BM-06 | Quit and relaunch. | Bookmarks are still there, in the same order. | scripted |
 | BM-07 | Pick a bookmark whose folder no longer exists. | An error message; the panel stays put. | never |
+| BM-08 | In a bookmarked folder, Rename “name”… in the bookmarks menu, type a new name; then again with the name left empty. Open the menu holding Option. | The bookmark takes the new name in the menu and in Settings → Bookmarks; the empty name gives back the folder's. With Option each bookmark reads Rename “name”… and renames that one. | scripted (Option never) |
 
 ### 14. Settings
 

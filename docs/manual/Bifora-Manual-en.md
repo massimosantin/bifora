@@ -211,6 +211,7 @@ Bookmarks are a list of folders shared by both panels.
 
 - **Ctrl+D**, or a click on the star in the panel header, shows the list. Pick one to go there.
 - **Cmd+D** bookmarks the folder of the active panel. A full star means the folder shown is already a bookmark; the same menu can remove it.
+- **Rename “name”…** in the same menu gives the bookmark of the folder shown another name; with **Option** held, every bookmark of the menu turns into Rename, so any of them can be renamed from there. An empty name gives back the name of the folder.
 - **Manage Bookmarks…** (also in Settings → Bookmarks) adds, removes, renames and reorders them with Move Up / Move Down.
 
 ### Working with both panels

@@ -815,6 +815,16 @@ final class PaneController: NSViewController, PanelDelegate {
             icon.size = NSSize(width: 16, height: 16)
             item.image = icon
             menu.addItem(item)
+            // With Option held, each bookmark offers to be renamed.
+            let rename = NSMenuItem(
+                title: L("Rinomina «%@»…", bookmark.title), action: #selector(renameBookmark(_:)), keyEquivalent: "")
+            rename.target = self
+            rename.representedObject = BookmarkBox(bookmark)
+            rename.toolTip = item.toolTip
+            rename.image = icon
+            rename.keyEquivalentModifierMask = .option
+            rename.isAlternate = true
+            menu.addItem(rename)
         }
         if list.items.isEmpty {
             let empty = NSMenuItem(title: L("Nessun segnalibro"), action: nil, keyEquivalent: "")
@@ -829,6 +839,14 @@ final class PaneController: NSViewController, PanelDelegate {
             : NSMenuItem(title: L("Rimuovi «%@»", name), action: #selector(removeCurrentFromBookmarks(_:)), keyEquivalent: "")
         toggle.target = self
         menu.addItem(toggle)
+        if let currentIndex {
+            let bookmark = list.items[currentIndex]
+            let rename = NSMenuItem(
+                title: L("Rinomina «%@»…", bookmark.title), action: #selector(renameBookmark(_:)), keyEquivalent: "")
+            rename.target = self
+            rename.representedObject = BookmarkBox(bookmark)
+            menu.addItem(rename)
+        }
         let manage = NSMenuItem(title: L("Gestisci segnalibri…"), action: #selector(manageBookmarks(_:)), keyEquivalent: "")
         manage.target = self
         menu.addItem(manage)
@@ -864,6 +882,22 @@ final class PaneController: NSViewController, PanelDelegate {
         }
     }
 
+    /// Asks for the new name of a bookmark; an empty one gives it back the
+    /// name of its folder.
+    @objc private func renameBookmark(_ sender: NSMenuItem) {
+        guard let bookmark = (sender.representedObject as? BookmarkBox)?.bookmark else { return }
+        guard let title = Prompt.text(
+            title: L("Rinomina segnalibro"),
+            message: L("Il nome con cui %@ compare tra i segnalibri. Lasciato vuoto, torna il nome della cartella.",
+                       (bookmark.path as NSString).abbreviatingWithTildeInPath),
+            defaultValue: bookmark.title, okTitle: L("Rinomina"))
+        else { return }
+        // Found again by its folder: the list may have changed meanwhile.
+        BookmarkStore.shared.update { list in
+            if let index = list.index(of: bookmark.url) { list.rename(at: index, to: title) }
+        }
+    }
+
     @objc private func manageBookmarks(_ sender: Any?) {
         SettingsWindowController.shared.show()
         SettingsWindowController.shared.select("bookmarks")
@@ -873,7 +907,7 @@ final class PaneController: NSViewController, PanelDelegate {
     /// For the scripted checks: the bookmarks menu as text.
     func debugBookmarks() -> String {
         bookmarksMenu().items.map { item in
-            item.isSeparatorItem ? "---" : (item.state == .on ? "✓ " : "  ") + item.title
+            item.isSeparatorItem ? "---" : (item.isAlternate ? "⌥ " : item.state == .on ? "✓ " : "  ") + item.title
         }.joined(separator: "\n")
     }
 

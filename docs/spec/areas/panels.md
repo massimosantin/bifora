@@ -152,6 +152,10 @@ reached. What is done with the items picked is in
   active folder, Ctrl+D (or the star) shows the list, and they can be
   renamed, removed and reordered. The star is full when the folder shown is
   a bookmark.
+- **PAN-54** A bookmark must be renamable from its menu: Rename "name"… for
+  the bookmark of the folder shown, and, with Option held, for any
+  bookmark of the menu. It asks for the name; an empty one gives back the
+  name of the folder, Cancel leaves it as it was.
 
 ### The Dock icon
 
@@ -176,8 +180,8 @@ Each case is given with its section of TESTING.md.
   V-09, 6 T-01 to T-10, 7 D-01 to D-08.
 - PAN-36: 12b Y-01 and Y-02; its rules (two seconds, capitals) by the
   automated tests of comparing folders.
-- PAN-37: 12u (quick filter); PAN-26: 12v (recent folders); PAN-53: 13
-  (bookmarks); the right-click menus: 12t Right-click menus.
+- PAN-37: 12u (quick filter); PAN-26: 12v (recent folders); PAN-53 and
+  PAN-54: 13 (bookmarks); the right-click menus: 12t Right-click menus.
 - Checked by hand only: PAN-03 and PAN-04 (1 L-02, L-04).
 
 ## In Bifora
