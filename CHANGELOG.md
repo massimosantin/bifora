@@ -4,6 +4,16 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## 0.7.4 — 2026-12-02
+
+- **Rename in place.** Hold the mouse button still on a file or folder for
+  a moment and its name opens in a field over the row, the base name
+  selected: Return renames, Esc or a click elsewhere leaves it as it was.
+  A click or a drag works as before. On servers, containers and pods too.
+- **Rename a bookmark from its menu.** The bookmarks menu (the star, Ctrl+D)
+  offers Rename for the bookmark of the folder shown, and, with Option
+  held, for any of them; an empty name gives back the name of the folder.
+
 ## 0.7.3 — 2026-12-01
 
 - **Cut values show whole.** A name or value too long for its column, ending
