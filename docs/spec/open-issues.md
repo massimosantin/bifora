@@ -11,4 +11,7 @@ Nothing at present.
 
 ## 2. Minor
 
-Nothing at present.
+- **Links inside a folder moved to a server** (REM-22). Links inside a
+  folder are not sent, but once the rest of the folder is, a move puts the
+  whole folder in the Trash, links included: REM-22 says that only what was
+  copied leaves the source.

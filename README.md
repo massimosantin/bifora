@@ -385,6 +385,8 @@ with Sparkle's `generate_keys`; the public half is `SUPublicEDKey` in
    two manuals, as the script suggests when it ends:
    `gh release create v<version> build/Bifora-<version>-macOS.zip docs/manual/*.pdf --title "Bifora <version>" --notes-file <note>`.
 4. Commit and push `appcast.xml`: from then on, installed copies see the update.
+5. Keep the two latest releases: take the older one out of `appcast.xml`,
+   commit and push, then delete its GitHub release, for good, but not its tag.
 
 Without the private key no update can be published: keep a copy of it
 (`generate_keys -x <file>` exports it) somewhere safe.

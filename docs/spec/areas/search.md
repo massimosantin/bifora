@@ -94,6 +94,11 @@ here.
   there.
 - **FIND-17** Find Files must be dimmed while the active panel is on a
   remote location (REM-25).
+- **FIND-18** The folder searched may be a link (PAN-27), the results then
+  having the path of the link. Links inside it must not be followed; one
+  found that leads to a folder must be listed as a folder, and in a results
+  list Return enters it. The same folders can be searched by Search in
+  Files and Go to File.
 
 ### Find Files with Spotlight
 
@@ -208,6 +213,8 @@ here.
   size and date filters, cancellation), Spotlight (the query of the form,
   nothing to find refused, folder or whole Mac, hidden paths and subfolders
   filtered), Search in files, and Go to file.
+- FIND-18: the automated tests of linked folders; Return on such a result
+  is not covered.
 - Not covered by a case: FIND-12 and the limit of FIND-36 beyond the
   automated tests, FIND-17, FIND-34 (files over 8 MB), FIND-44.
 

@@ -90,6 +90,8 @@ import Testing
     @Test func readsASelectedLinkForTheOtherUses() throws {
         let box = try makeBox()
         #expect(Set(ContextExport.collect([box.url("link")], base: box.root, gitRoot: nil).map(\.url.lastPathComponent)) == ["a.txt", "b.txt"])
+        try box.file("real/sub/.env", "PASSWORD=x")
+        #expect(Secrets.scan([box.url("link")]).map(\.url.lastPathComponent) == [".env"])
         let steps = SFTPTransfer.uploadSteps([box.url("link")], into: "/srv")
         #expect(steps.contains { $0.target == "/srv/link/sub/b.txt" })
     }

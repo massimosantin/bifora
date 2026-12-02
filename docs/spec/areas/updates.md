@@ -96,6 +96,10 @@ receive comes out of that process.
   the PDFs of the two manuals, and notes for that version.
 - **UPD-33** The feed must be committed and pushed only after the release
   holds the zip: from then on installed copies see the new version.
+- **UPD-35** GitHub and the feed must keep the two latest releases only. An
+  older one must leave the feed, and the feed be pushed, before its release
+  is deleted, and only once the author has confirmed it, since it cannot be
+  undone. Its tag, with the source, and its entry in CHANGELOG.md stay.
 - **UPD-34** The private key must never be in the repository; a copy of it
   must be kept somewhere safe, since without it no update can be published
   to the installed copies.
@@ -115,7 +119,7 @@ receive comes out of that process.
 - Manual cases: 12l3 U-01 to U-07.
 - I-05 (15) for the explanations of UPD-22.
 - Not covered: UPD-02, UPD-05, UPD-13, UPD-20, UPD-21, the rest of UPD-22,
-  UPD-30, UPD-32 to UPD-34 (checked at each release by following README.md,
+  UPD-30, UPD-32 to UPD-35 (checked at each release by following README.md,
   not by a case).
 
 ## In Bifora

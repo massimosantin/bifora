@@ -40,7 +40,8 @@ is in [git.md](git.md) (GIT-100 to GIT-102).
   the folders of dependencies and builds (`.git`, `node_modules`, `.build`,
   `DerivedData`, `Pods`, `.venv`, `venv`, `__pycache__`, `target`, `dist`,
   `build`, `.gradle`, `.idea`, `.swiftpm`). A file chosen by itself is
-  copied even when git ignores it or it is hidden.
+  copied even when git ignores it or it is hidden. A link to a folder among
+  the targets counts as the folder; links inside a folder are not followed.
 - **AGT-03** Binary files and files over 256 KB must stay out, and the text
   must stop growing at 1 MB, the files past it left out. The status line
   must say how many files were copied, about how many tokens they make
@@ -76,8 +77,8 @@ is in [git.md](git.md) (GIT-100 to GIT-102).
   Mac to a remote location ([remote.md](remote.md)), packed into an archive
   (`archives.md`) or put into the Git index by Stage, Stage All or a commit
   of every change ([git.md](git.md)), Bifora must look through them
-  (folders searched through, `.git` and the folders of dependencies left
-  out) and, when some probably hold secrets, name them with their reasons
+  (folders, and links to folders among the targets, searched through,
+  `.git` and the folders of dependencies left out) and, when some probably hold secrets, name them with their reasons
   (the first eight, then how many more) and ask.
 - **AGT-12** Besides names, files up to 256 KB must be searched for keys and
   tokens: private keys, AWS access keys, GitHub tokens, Anthropic and

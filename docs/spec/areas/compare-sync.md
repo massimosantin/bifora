@@ -68,7 +68,8 @@ PAN-36 in [panels.md](panels.md).
 - **SYNC-05** Items must be matched by name whatever the Unicode form of
   their accents, and without regard to capitals on a volume that ignores
   them. Dates less than two seconds apart must count as equal. A symbolic
-  link must be compared as a link, by its target, and never followed.
+  link inside the folders must be compared as a link, by its target, and
+  never followed; a folder to compare may itself be a link (PAN-27).
 
 ### Rows
 

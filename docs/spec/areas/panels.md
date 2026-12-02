@@ -41,6 +41,10 @@ reached. What is done with the items picked is in
   divider between the panels across launches.
 - **PAN-04** A long address must be cut at its start, and long names and tab
   titles truncated, without moving the divider or overlapping.
+- **PAN-05** A name or value cut short by the width of its column, in the
+  panels and in the other lists of the app, must show whole over its cell
+  while the mouse rests on it; one that fits shows nothing. The tooltips of
+  a list are for what the text itself does not say.
 
 ### Lists
 
@@ -103,6 +107,7 @@ reached. What is done with the items picked is in
   a link is shown under the path of the link, and its enclosing location is
   the one that holds the link. Everything done in such a folder (listing,
   searching, comparing, measuring, copying) must work as in the folder itself.
+  What a command does with a link among its targets is in its own area.
 
 ### Both panels
 
@@ -202,6 +207,7 @@ Each case is given with its section of TESTING.md.
 - Manual cases: 1 L-01 to L-04, 2 N-01 to N-18, 3 M-01 to M-07, 4 V-01 to
   V-13, 6 T-01 to T-10, 7 D-01 to D-08.
 - PAN-18 and PAN-19: 4 V-11 to V-13 and the automated tests of cloud files.
+- PAN-05: 4 V-10 (by hand only).
 - PAN-27: 2 N-18 and the automated tests of linked folders.
 - PAN-36: 12b Y-01 and Y-02; its rules (two seconds, capitals) by the
   automated tests of comparing folders.
@@ -216,6 +222,7 @@ The window and the two panes are `MainWindowController` and
 `PanelViewController` with its views in `PanelViews.swift`. Folders are read
 by `DirectoryLoader` and items are `FileItem` (BiforaCore); columns are
 `FileColumns`; the state of cloud files is `CloudFiles` (BiforaCore, from the
-`SF_DATALESS` flag) and its mark `CloudBadge`; recent folders are `RecentFolders.swift`; places and cloud
-drives `Places.swift`; bookmarks `Bookmarks.swift`; the Dock menu
-`DockMenu.swift`.
+`SF_DATALESS` flag) and its mark `CloudBadge`; links to folders are
+`LinkedFolder` (BiforaCore); recent folders are `RecentFolders.swift`;
+places and cloud drives `Places.swift`; bookmarks `Bookmarks.swift`; the
+Dock menu `DockMenu.swift`.

@@ -37,8 +37,9 @@ and Finder tags. Folder sizes in the panel are PAN-34 in
 - **UTL-02** Tools → What Takes Space… must read the folder of the active
   panel once, all the way down, saying how many folders it has read while it
   reads, and then show what the folder holds, largest first, with the size
-  on disk of each item and a bar of its share. Links must not be followed
-  and other volumes must not be entered.
+  on disk of each item and a bar of its share. Links inside it must not be
+  followed and other volumes must not be entered; the folder itself may be
+  a link, even to another volume (PAN-27).
 - **UTL-03** In that window Return or a double click must go into a folder,
   and Backspace or the arrow at the top come back up with the selection on
   the folder left, without reading the disk again.
@@ -73,7 +74,8 @@ and Finder tags. Folder sizes in the panel are PAN-34 in
 
   A folder with one of these names elsewhere must be left alone.
 - **UTL-11** The search must not look inside a build folder found, nor
-  inside `.git`; it must not follow links nor enter other volumes.
+  inside `.git`; it must not follow the links it finds nor enter other
+  volumes.
 - **UTL-12** The list must show for each folder its project, its name, the
   tool, its size on disk and the date it was last changed, largest first,
   all ticked; the status line gives the number and total size of the

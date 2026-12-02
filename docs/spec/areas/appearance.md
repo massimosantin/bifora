@@ -35,6 +35,8 @@ once.
   them, such as the viewer, take the new theme the next time they open.
 - **LOOK-03** The appearance, the theme in use, the own themes and the fonts
   must be kept across launches.
+- **LOOK-04** The Theme page must also hold the choice of marking the files
+  of the cloud on their icons ([panels.md](panels.md), PAN-18 and PAN-19).
 
 ### Light and dark
 
@@ -138,6 +140,7 @@ once.
 ## Acceptance
 
 - Manual cases: 12l4 TH-01 to TH-09; 16 (robustness) RB-06 for LOOK-11.
+- LOOK-04: 4 V-13.
 - Automated tests: Themes in TESTING.md (colours read and written, the
   ready-made themes, the role of each kind of code, the first matching rule
   and folders never, own themes kept as JSON, import, free names).

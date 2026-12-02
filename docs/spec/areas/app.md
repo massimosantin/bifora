@@ -35,8 +35,8 @@ of the Dock icon is PAN-60 in [panels.md](panels.md).
 
   | Section | Configures | Described in |
   |---|---|---|
-  | Appearance | themes, colours, name colours, fonts | [appearance.md](appearance.md) |
-  | Bookmarks | the list of bookmarks | [panels.md](panels.md), PAN-53 |
+  | Appearance | themes, colours, name colours, fonts, the marks of cloud files | [appearance.md](appearance.md); [panels.md](panels.md), PAN-18, PAN-19 |
+  | Bookmarks | the list of bookmarks, their names on tabs | [panels.md](panels.md), PAN-44, PAN-53, PAN-54 |
   | Columns | the columns of each panel | [panels.md](panels.md), PAN-14 |
   | Commands | the user's own commands | `commands.md` |
   | Containers | Docker, Podman and Kubernetes on or off, production contexts | [remote.md](remote.md), REM-40, REM-60 |
