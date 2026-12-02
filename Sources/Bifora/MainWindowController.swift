@@ -327,6 +327,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         target.debugTabBar.drop(from: source.debugTabBar, index: index, at: position, copy: fields.last == "copy")
         return "tabs: L[\(leftPane.debugTabs)]  R[\(rightPane.debugTabs)]"
     }
+
+    /// The tabs of both panes as their bars show them, title and tooltip.
+    var debugTabLabels: String {
+        "schede: L[\(leftPane.debugTabLabels)]  R[\(rightPane.debugTabLabels)]"
+    }
     #endif
 
     /// Panels → Reopen Closed Tab (Shift+Cmd+T).

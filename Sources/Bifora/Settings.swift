@@ -104,6 +104,10 @@ final class SettingsWindowController: NSWindowController {
 
     /// Shows the columns of one side.
     #if DEBUG
+    var debugBookmarks: BookmarksSettingsViewController? {
+        tabs.tabViewItems.first { $0.identifier as? String == "bookmarks" }?.viewController as? BookmarksSettingsViewController
+    }
+
     var debugAppearance: AppearanceSettingsViewController? {
         tabs.tabViewItems.first { $0.identifier as? String == "appearance" }?.viewController as? AppearanceSettingsViewController
     }

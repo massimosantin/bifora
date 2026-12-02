@@ -88,7 +88,7 @@ I comandi agiscono sul pannello **attivo**: sui file selezionati o, se non ce ne
 
 ### Schede
 
-Ogni pannello può contenere più schede. Una scheda ricorda la propria cartella, il cursore, la selezione, l'ordinamento e la cronologia avanti/indietro, e legge la sua cartella solo la prima volta che viene mostrata.
+Ogni pannello può contenere più schede. Una scheda ricorda la propria cartella, il cursore, la selezione, l'ordinamento e la cronologia avanti/indietro, e legge la sua cartella solo la prima volta che viene mostrata. Il titolo di una scheda è il nome della sua cartella o, su una cartella nei segnalibri, il nome del segnalibro (salvo disattivarlo in Impostazioni → Segnalibri); il suggerimento mostra sempre il percorso completo.
 
 | Azione | Tasto |
 | --- | --- |
@@ -217,6 +217,7 @@ I segnalibri sono un elenco di cartelle condiviso dai due pannelli.
 - **Cmd+D** aggiunge ai segnalibri la cartella del pannello attivo. La stella piena indica che la cartella mostrata è già un segnalibro; lo stesso menu permette di rimuoverla.
 - **Rinomina «nome»…** nello stesso menu dà un altro nome al segnalibro della cartella mostrata; tenendo premuto **Opzione** ogni segnalibro del menu diventa Rinomina, così da lì si può rinominare uno qualsiasi. Un nome vuoto riporta il nome della cartella.
 - **Gestisci segnalibri…** (anche in Impostazioni → Segnalibri) aggiunge, rimuove, rinomina e riordina con Sposta su / Sposta giù.
+- Una scheda su una cartella nei segnalibri mostra il nome del segnalibro; il suggerimento mostra comunque il percorso completo.
 
 ### Lavorare con i due pannelli
 
@@ -1184,7 +1185,7 @@ Tieni il puntatore su un'opzione per saperne di più.
 
 ### Segnalibri
 
-L'elenco delle cartelle nei segnalibri, con le colonne Nome e Percorso. **Aggiungi…** sceglie una cartella; **Rimuovi**, **Sposta su** e **Sposta giù** modificano l'elenco. Lo stesso elenco si apre dalla stella di ogni pannello (Ctrl+D), e Cmd+D aggiunge la cartella del pannello attivo.
+L'elenco delle cartelle nei segnalibri, con le colonne Nome e Percorso. **Aggiungi…** sceglie una cartella; **Rinomina** modifica nella sua riga il nome del segnalibro selezionato (Invio lo conferma, Esc lo lascia com'era; nome e percorso si modificano anche con un clic); **Rimuovi**, **Sposta su** e **Sposta giù** modificano l'elenco. **Sulle schede, il nome del segnalibro al posto di quello della cartella** (attiva in partenza) dà a una scheda su una cartella nei segnalibri il nome del segnalibro; disattivata, le schede mostrano il nome della cartella. Il suggerimento della scheda mostra in ogni caso il percorso completo. Lo stesso elenco si apre dalla stella di ogni pannello (Ctrl+D), e Cmd+D aggiunge la cartella del pannello attivo.
 
 ### Aggiornamenti
 

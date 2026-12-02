@@ -326,6 +326,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action == "renameField:" {
                 let text = mainWindowController?.debugRenameField.map { "«\($0)»" } ?? "nessuno"
                 FileHandle.standardError.write(Data("campo di rinomina: \(text)\n".utf8))
+            } else if action == "tabs:" {
+                // Prints the tabs of both panes as their bars show them.
+                FileHandle.standardError.write(Data("\(mainWindowController?.debugTabLabels ?? "")\n".utf8))
+            } else if action == "bookmarkSettings:" {
+                FileHandle.standardError.write(
+                    Data("\(SettingsWindowController.shared.debugBookmarks?.debugText ?? "(sezione non aperta)")\n".utf8))
+            } else if action.hasPrefix("bookmarkSettingsRename:") {
+                // bookmarkSettingsRename:1 selects that row and presses Rename.
+                SettingsWindowController.shared.debugBookmarks?.debugRename(row: Int(action.dropFirst(23)) ?? 0)
+            } else if action == "bookmarkSettingsTabTitles:" {
+                SettingsWindowController.shared.debugBookmarks?.debugToggleTabTitles()
             } else if action == "bookmarks:" {
                 // Prints the bookmarks menu of the active pane.
                 FileHandle.standardError.write(Data("\(mainWindowController?.debugBookmarks() ?? "")\n".utf8))

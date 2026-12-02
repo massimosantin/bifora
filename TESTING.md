@@ -114,6 +114,8 @@ Steps:
 | `drop:<copy\|move>:<row name or empty>:<path>\|<path>` | Drops files on the active list or on one of its rows. |
 | `locations:` / `location:<title>` | Prints the locations dropdown / picks one of its items. |
 | `bookmarks:` / `bookmark:<title>` | Prints the bookmarks menu / picks one of its items. |
+| `tabs:` | Prints the tabs of both panels as their bars show them, each with its tooltip. |
+| `bookmarkSettings:` / `bookmarkSettingsRename:<row>` / `bookmarkSettingsTabTitles:` | With Settings → Bookmarks open (`settingsTab:bookmarks`): prints its rows and option / selects a row and clicks Rename / clicks the option of the tab titles. |
 | `longPress:<name>` / `renameField:` | Holds the mouse button on a row until its name opens in a field / prints the text of that field. |
 | `search:<name>\|<text>\|<size>\|<date>` | Fills the Find files window and starts. Size is `mode:value:unit` by menu position (`1:1.5:1` = at least 1.5 KB); date is the position in the date menu. |
 | `searchGo:<row>` / `searchFeed:` | Shows one result in the panel / shows all of them in the panel. |
@@ -950,6 +952,8 @@ Setup: a repository where `main` and `feature` both changed lines 2 and 18 of `a
 | BM-06 | Quit and relaunch. | Bookmarks are still there, in the same order. | scripted |
 | BM-07 | Pick a bookmark whose folder no longer exists. | An error message; the panel stays put. | never |
 | BM-08 | In a bookmarked folder, Rename “name”… in the bookmarks menu, type a new name; then again with the name left empty. Open the menu holding Option. | The bookmark takes the new name in the menu and in Settings → Bookmarks; the empty name gives back the folder's. With Option each bookmark reads Rename “name”… and renames that one. | scripted (Option never) |
+| BM-09 | Settings → Bookmarks: select a bookmark, click Rename, type a new name and press Return; then Rename again, type something and press Esc. | Return keeps the new name in the list, in the menu and on any tab of that folder; Esc leaves the name as it was. | scripted |
+| BM-10 | Open a tab on a bookmarked folder; enter a subfolder and come back; rename the bookmark; hover the tab. Then turn off "On tabs, the name of the bookmark instead of the folder's" in Settings → Bookmarks. | The tab reads the bookmark's name only on the bookmarked folder and follows the rename at once; the tooltip shows the full path. Turned off, the tab reads the folder's name. | scripted |
 
 ### 14. Settings
 

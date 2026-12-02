@@ -38,6 +38,7 @@ final class Preferences {
         static let numberStyle = "numberStyle"
         static let sizeStyle = "sizeStyle"
         static let showsGitStatus = "showsGitStatus"
+        static let bookmarkTabTitles = "bookmarkTabTitles"
         static let terminalApp = "terminalApp"
         static let commandLineMode = "commandLineMode"
         static let showsDocker = "showsDocker"
@@ -121,6 +122,20 @@ final class Preferences {
             guard newValue != showsGitStatus else { return }
             defaults.set(newValue, forKey: Key.showsGitStatus)
             NotificationCenter.default.post(name: Self.gitDidChange, object: self)
+        }
+    }
+
+    // MARK: - Bookmarks
+
+    /// Whether a tab on a bookmarked folder shows the name of the bookmark
+    /// instead of the name of the folder. On unless turned off.
+    var bookmarkTabTitles: Bool {
+        get { defaults.object(forKey: Key.bookmarkTabTitles) as? Bool ?? true }
+        set {
+            guard newValue != bookmarkTabTitles else { return }
+            defaults.set(newValue, forKey: Key.bookmarkTabTitles)
+            // The tabs listen to the bookmarks for their titles.
+            NotificationCenter.default.post(name: BookmarkStore.didChangeNotification, object: self)
         }
     }
 

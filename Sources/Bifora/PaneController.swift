@@ -197,7 +197,7 @@ final class PaneController: NSViewController, PanelDelegate {
         NotificationCenter.default.addObserver(
             self, selector: #selector(volumesChanged(_:)), name: Preferences.containersDidChange, object: nil)
         NotificationCenter.default.addObserver(
-            self, selector: #selector(updateBookmarksButton), name: BookmarkStore.didChangeNotification, object: nil)
+            self, selector: #selector(bookmarksChanged), name: BookmarkStore.didChangeNotification, object: nil)
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(
             self, selector: #selector(volumeMounted(_:)), name: NSWorkspace.didMountNotification, object: nil)
@@ -417,6 +417,11 @@ final class PaneController: NSViewController, PanelDelegate {
 
     #if DEBUG
     var debugTabBar: TabBarView { tabBar }
+
+    /// The tabs as the bar shows them: title and tooltip.
+    var debugTabLabels: String {
+        tabBar.debugLabels.joined(separator: " | ")
+    }
 
     var debugTabs: String {
         tabs.enumerated().map { "\($0.offset == selectedIndex ? ">" : " ")\($0.element.tabTitle)" }.joined(separator: " | ")
@@ -675,6 +680,13 @@ final class PaneController: NSViewController, PanelDelegate {
     }
 
     /// A full star when the directory shown is one of the bookmarks.
+    /// A bookmark was added, removed or renamed: the star and the tab
+    /// titles may change.
+    @objc private func bookmarksChanged() {
+        updateBookmarksButton()
+        reloadTabBar()
+    }
+
     @objc private func updateBookmarksButton() {
         let bookmarked = !current.isRemote && BookmarkStore.shared.list.index(of: current.workingDirectory) != nil
         bookmarksButton.image = NSImage(
@@ -1042,6 +1054,15 @@ final class TabBarView: NSView, NSDraggingSource {
     @objc private func addClicked(_ sender: Any?) {
         onNew?()
     }
+
+    #if DEBUG
+    var debugLabels: [String] {
+        stack.arrangedSubviews.compactMap { item in
+            guard let label = item.subviews.compactMap({ $0 as? NSTextField }).first else { return nil }
+            return "\(label.stringValue) (\(item.toolTip ?? ""))"
+        }
+    }
+    #endif
 
     // MARK: - Dragging a tab
 

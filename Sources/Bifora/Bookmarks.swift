@@ -31,9 +31,11 @@ final class BookmarkStore {
 /// add to and remove from. Names and paths are edited in place.
 final class BookmarksSettingsViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate {
     private let table = NSTableView()
+    private let renameButton = NSButton(title: "", target: nil, action: nil)
     private let removeButton = NSButton(title: "", target: nil, action: nil)
     private let upButton = NSButton(title: "", target: nil, action: nil)
     private let downButton = NSButton(title: "", target: nil, action: nil)
+    private var tabTitlesBox: NSButton?
 
     private var bookmarks: [Bookmark] { BookmarkStore.shared.list.items }
 
@@ -66,13 +68,22 @@ final class BookmarksSettingsViewController: NSViewController, NSTableViewDataSo
         }
         let addButton = button(NSButton(title: "", target: nil, action: nil), L("Aggiungi…"), #selector(add(_:)))
         let buttons = NSStackView(views: [
-            addButton, button(removeButton, L("Rimuovi"), #selector(remove(_:))),
+            addButton, button(renameButton, L("Rinomina"), #selector(rename(_:))),
+            button(removeButton, L("Rimuovi"), #selector(remove(_:))),
             button(upButton, L("Sposta su"), #selector(moveBookmarkUp(_:))),
             button(downButton, L("Sposta giù"), #selector(moveBookmarkDown(_:))),
         ])
         buttons.orientation = .horizontal
         buttons.spacing = 8
         buttons.translatesAutoresizingMaskIntoConstraints = false
+
+        let tabTitles = NSButton(
+            checkboxWithTitle: L("Sulle schede, il nome del segnalibro al posto di quello della cartella"),
+            target: self, action: #selector(tabTitlesChanged(_:)))
+        tabTitles.state = Preferences.shared.bookmarkTabTitles ? .on : .off
+        tabTitles.toolTip = L("Il suggerimento della scheda mostra comunque il percorso completo.")
+        tabTitles.translatesAutoresizingMaskIntoConstraints = false
+        tabTitlesBox = tabTitles
 
         let note = NSTextField(wrappingLabelWithString: L(
             "I segnalibri si aprono con la stella di ogni pannello o con ⌃D. ⌘D aggiunge la cartella del pannello attivo."))
@@ -81,7 +92,7 @@ final class BookmarksSettingsViewController: NSViewController, NSTableViewDataSo
         note.translatesAutoresizingMaskIntoConstraints = false
 
         let root = NSView()
-        for view in [scroll, buttons, note] { root.addSubview(view) }
+        for view in [scroll, buttons, tabTitles, note] { root.addSubview(view) }
         NSLayoutConstraint.activate([
             root.widthAnchor.constraint(equalToConstant: 560),
             scroll.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
@@ -90,7 +101,10 @@ final class BookmarksSettingsViewController: NSViewController, NSTableViewDataSo
             scroll.heightAnchor.constraint(equalToConstant: 220),
             buttons.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: 10),
             buttons.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
-            note.topAnchor.constraint(equalTo: buttons.bottomAnchor, constant: 10),
+            tabTitles.topAnchor.constraint(equalTo: buttons.bottomAnchor, constant: 14),
+            tabTitles.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
+            tabTitles.trailingAnchor.constraint(lessThanOrEqualTo: scroll.trailingAnchor),
+            note.topAnchor.constraint(equalTo: tabTitles.bottomAnchor, constant: 10),
             note.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
             note.trailingAnchor.constraint(equalTo: scroll.trailingAnchor),
             note.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -20),
@@ -120,6 +134,7 @@ final class BookmarksSettingsViewController: NSViewController, NSTableViewDataSo
 
     private func updateButtons() {
         let row = table.selectedRow
+        renameButton.isEnabled = bookmarks.indices.contains(row)
         removeButton.isEnabled = bookmarks.indices.contains(row)
         upButton.isEnabled = row > 0
         downButton.isEnabled = row >= 0 && row < bookmarks.count - 1
@@ -186,10 +201,45 @@ final class BookmarksSettingsViewController: NSViewController, NSTableViewDataSo
         }
     }
 
+    /// Edits the name of the selected bookmark in its row; Return keeps
+    /// it, Esc leaves it as it was.
+    @objc private func rename(_ sender: Any?) {
+        let row = table.selectedRow
+        guard bookmarks.indices.contains(row) else { return }
+        table.editColumn(table.column(withIdentifier: NSUserInterfaceItemIdentifier("title")), row: row, with: nil, select: true)
+    }
+
+    @objc private func tabTitlesChanged(_ sender: NSButton) {
+        Preferences.shared.bookmarkTabTitles = sender.state == .on
+    }
+
     @objc private func remove(_ sender: Any?) {
         let row = table.selectedRow
         BookmarkStore.shared.update { $0.remove(at: row) }
     }
+
+    #if DEBUG
+    /// The rows and the option, as the section shows them.
+    var debugText: String {
+        let rows = bookmarks.indices.map { row -> String in
+            let field = table.view(atColumn: 0, row: row, makeIfNecessary: true) as? NSTextField
+            return "  \(row == table.selectedRow ? ">" : " ")\(field?.stringValue ?? "?") — \(bookmarks[row].path)"
+        }
+        let option = tabTitlesBox?.state == .on ? "on" : "off"
+        return (["segnalibri (impostazioni), nome sulle schede: \(option)"] + rows).joined(separator: "\n")
+    }
+
+    /// Selects a row and presses Rename.
+    func debugRename(row: Int) {
+        select(row)
+        renameButton.performClick(nil)
+    }
+
+    /// Clicks the option of the tab titles.
+    func debugToggleTabTitles() {
+        tabTitlesBox?.performClick(nil)
+    }
+    #endif
 
     @objc private func moveBookmarkUp(_ sender: Any?) { move(by: -1) }
     @objc private func moveBookmarkDown(_ sender: Any?) { move(by: 1) }

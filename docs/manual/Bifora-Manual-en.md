@@ -84,7 +84,7 @@ Commands act on the **active** panel: its marked files, or the file under the cu
 
 ### Tabs
 
-Each panel can hold several tabs. A tab keeps its own folder, cursor, marks, sort order and back/forward history, and reads its folder only the first time it is shown.
+Each panel can hold several tabs. A tab keeps its own folder, cursor, marks, sort order and back/forward history, and reads its folder only the first time it is shown. A tab is titled with the name of its folder or, on a bookmarked folder, with the name of the bookmark (unless turned off in Settings → Bookmarks); its tooltip always shows the full path.
 
 | Action | Key |
 | --- | --- |
@@ -213,6 +213,7 @@ Bookmarks are a list of folders shared by both panels.
 - **Cmd+D** bookmarks the folder of the active panel. A full star means the folder shown is already a bookmark; the same menu can remove it.
 - **Rename “name”…** in the same menu gives the bookmark of the folder shown another name; with **Option** held, every bookmark of the menu turns into Rename, so any of them can be renamed from there. An empty name gives back the name of the folder.
 - **Manage Bookmarks…** (also in Settings → Bookmarks) adds, removes, renames and reorders them with Move Up / Move Down.
+- A tab on a bookmarked folder shows the name of the bookmark; the tooltip still shows the full path.
 
 ### Working with both panels
 
@@ -1135,7 +1136,7 @@ Everything applies at once. Windows already open with text in them, such as the 
 
 ### Bookmarks
 
-The list of bookmarked folders, with Name and Path columns. **Add…** picks a folder; **Remove**, **Move Up** and **Move Down** edit the list. The same list opens from the star in each panel (Ctrl+D), and Cmd+D adds the active panel's folder.
+The list of bookmarked folders, with Name and Path columns. **Add…** picks a folder; **Rename** edits the name of the selected bookmark in its row (Return keeps it, Esc leaves it as it was; a name or a path can also be edited by clicking it); **Remove**, **Move Up** and **Move Down** edit the list. **On tabs, the name of the bookmark instead of the folder's** (on by default) titles a tab on a bookmarked folder with the name of the bookmark; turned off, tabs show the name of the folder. The tooltip of a tab shows the full path either way. The same list opens from the star in each panel (Ctrl+D), and Cmd+D adds the active panel's folder.
 
 ### Columns
 
