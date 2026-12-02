@@ -101,6 +101,8 @@ from, and the measure of the two lights.
 - **Locations.** A dropdown per panel with volumes, cloud drives (iCloud
   Drive, OneDrive, Proton Drive…), favourite folders and the file servers on
   the local network.
+- **Cloud marks.** In cloud folders the icons tell the files that are only
+  in the cloud from those on this Mac, without downloading anything.
 - **SFTP panels.** A panel can show a folder of a server (Go → Connect to
   SFTP Server, Ctrl+Cmd+K, or the SFTP section of the locations dropdown,
   with the hosts of `~/.ssh/config`). The SFTP Servers window keeps

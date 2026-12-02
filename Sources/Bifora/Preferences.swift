@@ -18,6 +18,7 @@ final class Preferences {
     static let formatsDidChange = Notification.Name("Bifora.FormatsDidChange")
     /// Posted when the git state must be shown or hidden in the panels.
     static let gitDidChange = Notification.Name("Bifora.GitPreferenceDidChange")
+    static let cloudStateDidChange = Notification.Name("Bifora.CloudStateDidChange")
     static let commandLineModeDidChange = Notification.Name("Bifora.CommandLineModeDidChange")
     static let containersDidChange = Notification.Name("Bifora.ContainersDidChange")
     /// Posted when the columns of a side change; the side is the
@@ -39,6 +40,7 @@ final class Preferences {
         static let sizeStyle = "sizeStyle"
         static let showsGitStatus = "showsGitStatus"
         static let bookmarkTabTitles = "bookmarkTabTitles"
+        static let showsCloudState = "showsCloudState"
         static let terminalApp = "terminalApp"
         static let commandLineMode = "commandLineMode"
         static let showsDocker = "showsDocker"
@@ -136,6 +138,19 @@ final class Preferences {
             defaults.set(newValue, forKey: Key.bookmarkTabTitles)
             // The tabs listen to the bookmarks for their titles.
             NotificationCenter.default.post(name: BookmarkStore.didChangeNotification, object: self)
+        }
+    }
+
+    // MARK: - Cloud
+
+    /// Whether the icons of the files of a cloud folder tell if they are
+    /// only in the cloud or on this Mac. On unless turned off.
+    var showsCloudState: Bool {
+        get { defaults.object(forKey: Key.showsCloudState) as? Bool ?? true }
+        set {
+            guard newValue != showsCloudState else { return }
+            defaults.set(newValue, forKey: Key.showsCloudState)
+            NotificationCenter.default.post(name: Self.cloudStateDidChange, object: self)
         }
     }
 

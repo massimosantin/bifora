@@ -205,6 +205,15 @@ The dropdown at the left of each panel header lists, the way Finder's sidebar do
 
 Picking a volume or cloud drive returns to the last folder you viewed on it. **Connect to Server…** asks for an address such as `smb://server/share`; macOS asks for the password and mounts the share, which then opens in that panel.
 
+In the folders of a cloud service, icons tell where a file is:
+
+| Mark | Meaning |
+| --- | --- |
+| Blue cloud | Only in the cloud: macOS downloads the file when something opens it. On a folder: its list has never been read on this Mac |
+| Green tick | The file is available on this Mac |
+
+A folder already read has no mark, since what is inside may be in either place. Rest the mouse on the icon to read the state. The marks follow downloads within a couple of seconds, and showing them downloads nothing. "Always keep on this device" of OneDrive looks like any file available on this Mac. Settings → Appearance (Theme page) turns the marks off.
+
 ### Bookmarks
 
 Bookmarks are a list of folders shared by both panels.
@@ -1128,6 +1137,7 @@ Open Settings with **Cmd+,** (Bifora → Settings…). It has eleven sections, l
 
 - **Appearance** (Theme page): As the System, Light or Dark, for Bifora alone.
 - **Theme** (Theme page): the colours of the panels (background, names, folders, hidden and ignored files, selected files, secrets, broken links, the cursor in the active and in the inactive panel, files changed lately), of the bar above each panel, of the Git letters, of the command line and its output, and of the viewer and its code. Four come ready: **System** (the colours of macOS, as before themes), **Classic Blue** (blue background and cyan names, as on the commanders of DOS, with the same colours in light and dark), **Solarized** and **High Contrast**, these two with a light and a dark version. Classic Blue and Solarized also have rules that colour the names of archives, scripts and pictures; System and High Contrast have no rules for the colours of names. Ready-made themes stay as they are: the first colour or rule you change in one makes a copy of your own, named "(custom)", and puts it in use; **Duplicate** makes a copy at any time. Your themes can be renamed and deleted. **Export…** writes a theme to a JSON file and **Import…** reads one, to share themes between Macs and people.
+- **Cloud** (Theme page): marks on the icons the files only in the cloud and those on this Mac (see "Locations dropdown"); on unless turned off.
 - **Colours** (Colours page): the list of the parts of Bifora, in groups (panels, header, Git, command line, viewer, code colours), each with a well for the **Light** appearance and one for the **Dark**; click a well to choose its colour. ↺ goes back to the colour macOS uses there.
 - **Rules** (Name Colours page): rules that give a colour to files by their name. Each rule has its patterns (as in Select Group, such as `*.zip;*.7z`, typed in the field and confirmed with Return) and a light and a dark colour; the first rule that matches wins, and selected, hidden and secret files keep their own colours. **Add Rule** adds one, with a colour that reads well on the theme's background; − removes it.
 - **Panels**, **Command line** and **Viewer** (Fonts page): the font family (the system's, or any installed; fixed-width families only for the command line and the viewer) and the size; the rows of the panels grow and shrink with their font. The size of the viewer is also changed in the viewer with Cmd+= and Cmd+−.

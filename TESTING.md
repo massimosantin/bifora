@@ -116,6 +116,7 @@ Steps:
 | `bookmarks:` / `bookmark:<title>` | Prints the bookmarks menu / picks one of its items. |
 | `tabs:` | Prints the tabs of both panels as their bars show them, each with its tooltip. |
 | `bookmarkSettings:` / `bookmarkSettingsRename:<row>` / `bookmarkSettingsTabTitles:` | With Settings → Bookmarks open (`settingsTab:bookmarks`): prints its rows and option / selects a row and clicks Rename / clicks the option of the tab titles. |
+| `cloud:` / `cloud=<name>:<online\|local>` / `cloud=<on\|off>` | Prints the cloud mark of each row / gives a made-up state to the files of that name / the setting. |
 | `longPress:<name>` / `renameField:` | Holds the mouse button on a row until its name opens in a field / prints the text of that field. |
 | `search:<name>\|<text>\|<size>\|<date>` | Fills the Find files window and starts. Size is `mode:value:unit` by menu position (`1:1.5:1` = at least 1.5 KB); date is the position in the date menu. |
 | `searchGo:<row>` / `searchFeed:` | Shows one result in the panel / shows all of them in the panel. |
@@ -204,6 +205,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Shell | Quoting of names, plain text from terminal output, running a command, exit codes, `cd` tracking, syntax errors, empty standard input, large and non-ASCII output, stopping a command, ending it at once (when Bifora quits) even if it ignores Ctrl+C, background jobs, command history, the script for "run in Terminal" and how each known terminal is started on it. |
 | Archives | Recognising archives, parsing listings, missing folders, create/list/extract for zip, tar, tar.gz and 7z with awkward names, path inside an archive, cache refresh, failures and cancellation; a zip encrypted with AES-256 by Bifora, its names listed without the password and its contents not stored in clear, extraction refused without the password and with a wrong one, done with the right one, a plain zip not minding a password, encryption refused for a 7z. Members added, replaced and removed in zip, tar, tar.gz and 7z (an empty archive when nothing is left), the archive unchanged after a failure or a cancel and nothing left behind, read-only formats refused, a protected zip still protected after a change. |
 | Places | Names of cloud folders, finding them, which drive a folder is in, network server addresses, typed server addresses. |
+| Cloud files | Only in the cloud, on this Mac, nothing to say (folders, links, files elsewhere); which folders are of the cloud, through links too. |
 | Localisation and formats | Language choice, every text has an English translation with the same arguments, date styles, thousands separators, sizes abbreviated and in bytes. |
 | Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
 | Comparing and synchronizing folders | Rows on one side, newer, equal, of different size, a file against a folder, folders on one side with what they hold, without subfolders, by content, dates ignored, two seconds and one hour apart, hidden files and name patterns, symbolic links by target, names in either Unicode form and with other capitals, cancellation. Actions proposed for each direction and for a mirror, which actions a row allows, a whole folder as one step and a partial one made at the destination, copies both ways with deletions, a file replacing a folder. The marks of Compare Folders between two panels. |
@@ -300,6 +302,9 @@ Expected: every test passes. They cover the core module (no user interface):
 | V-08 | Header menu → Copy to the Other Panel; then Restore Default Columns. | The other side gets the same columns and widths; the defaults are Extension, Size and Modified again. | never |
 | V-09 | Open a git history (or an archive) with extra columns shown. | A history shows only subject and date; in an archive the extra columns stay empty. | never |
 | V-10 | Narrow a column until its values are cut (`…`), then rest the mouse on one; do the same on a value that fits. | The cut value shows whole over its cell, in the same colour; one that fits shows nothing. The same in Find Files, Synchronize Folders, Git Status and the other lists of the app. | never |
+| V-11 | Open a folder of iCloud Drive with files downloaded and not; the same in OneDrive or another service. Rest the mouse on the icons. | Blue cloud on files only in the cloud and on folders never opened, green tick on files on this Mac, nothing on other folders; the tooltip of the icon says so. Nothing is downloaded. | scripted (iCloud only) |
+| V-12 | In such a folder, download a file from the Finder, then remove the download. | The mark changes by itself within a few seconds, the cursor stays. | scripted (made-up states) |
+| V-13 | Settings → Appearance, Theme: turn the marks off and on. | They go and come back at once in both panels. | scripted |
 
 ### 5. File operations
 

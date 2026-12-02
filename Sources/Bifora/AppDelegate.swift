@@ -525,6 +525,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if fields.count == 3, let origin = URL(string: fields[1]) {
                     mainWindowController?.debugEnterArchiveCopy(URL(fileURLWithPath: fields[0]), from: origin, name: fields[2])
                 }
+            } else if action == "cloud:" {
+                // Prints the cloud mark of each row of the active panel.
+                FileHandle.standardError.write(Data("\(mainWindowController?.debugCloudRows() ?? "")\n".utf8))
+            } else if action.hasPrefix("cloud=") {
+                // cloud=on / off: the setting. cloud=name:online, cloud=name:local
+                // give that state to the files of that name.
+                let fields = action.dropFirst(6).split(separator: ":").map(String.init)
+                if fields.count == 2 {
+                    PanelViewController.debugCloud[fields[0]] = fields[1] == "online" ? .onlineOnly : .local
+                } else {
+                    Preferences.shared.showsCloudState = fields.first == "on"
+                }
             } else if action == "rows:" {
                 // Prints header, rows and status line of the active panel.
                 FileHandle.standardError.write(Data("\(mainWindowController?.debugRows() ?? "")\n".utf8))

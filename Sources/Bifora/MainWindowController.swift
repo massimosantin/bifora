@@ -2429,6 +2429,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     func debugChooseLocation(titled title: String) -> Bool { activePane.debugChooseLocation(titled: title) }
     func debugGit() -> String { active.debugGit() }
     func debugRows() -> String { active.debugRows() }
+    func debugCloudRows() -> String { active.debugCloudRows() }
     var debugFooter: String { active.debugFooter }
     func debugEnterArchiveCopy(_ copy: URL, from origin: URL, name: String) {
         active.enterArchiveCopy(copy, from: origin, name: name)

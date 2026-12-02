@@ -36,7 +36,13 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     /// The directory shown. Inside an archive it is the URL of the archive
     /// followed by the path within it, which does not exist on disk.
-    private(set) var currentURL: URL
+    private(set) var currentURL: URL {
+        didSet {
+            guard currentURL != oldValue else { return }
+            cloudShown = [:]
+            cloudFolders = [:]
+        }
+    }
     /// Set while the panel shows the contents of an archive.
     private(set) var archive: ArchiveLocation?
     /// Set while the panel shows a folder of an SFTP server: `currentURL`
@@ -255,6 +261,8 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         NotificationCenter.default.addObserver(
             self, selector: #selector(recentPreferenceChanged(_:)), name: Preferences.recentChangesDidChange, object: nil)
         followRecentChanges()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(cloudPreferenceChanged(_:)), name: Preferences.cloudStateDidChange, object: nil)
     }
 
     /// A real directory for whatever needs one (running commands, opening
@@ -1628,6 +1636,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         cell.toolTip = nil
         if history != nil, !item.isParentEntry {
             // A commit: its short name and subject, and its date.
+            cell.showCloud(nil, isDirectory: false, dimmed: false)
             cell.imageView?.image = Self.commitIcon
             cell.imageView?.alphaValue = 1
             cell.textField?.font = AppTheme.shared.panelFont()
@@ -1649,6 +1658,10 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         if key == .name {
             cell.imageView?.image = icon(for: item)
             cell.imageView?.alphaValue = dimmed ? 0.5 : 1
+            let state = cloudState(of: item)
+            cloudShown[item.url.path] = state
+            cell.showCloud(state, isDirectory: item.isDirectory, dimmed: dimmed)
+            if state != nil { followCloud() }
         }
         let text = self.text(of: key, for: item)
         cell.textField?.stringValue = text
@@ -1778,6 +1791,85 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     private func size(of item: FileItem) -> Int64 {
         item.isDirectory ? (computedSizes[item.name] ?? 0) : item.size
     }
+
+    // MARK: - Cloud
+
+    /// The states the rows show, by path: only of the rows drawn.
+    private var cloudShown: [String: CloudState] = [:]
+    /// Which folders are of the cloud, as found while drawing.
+    private var cloudFolders: [String: Bool] = [:]
+    private var cloudTimer: Timer?
+
+    /// Where the content of a row is, if it is in a cloud folder. Read as
+    /// the row is drawn: it costs a few microseconds.
+    private func cloudState(of item: FileItem) -> CloudState? {
+        guard Preferences.shared.showsCloudState, !item.isParentEntry,
+              archive == nil, remote == nil, history == nil else { return nil }
+        #if DEBUG
+        if let state = Self.debugCloud[item.name] { return state }
+        #endif
+        let folder = item.url.deletingLastPathComponent()
+        let inCloud = cloudFolders[folder.path] ?? CloudFiles.isCloudFolder(folder)
+        cloudFolders[folder.path] = inCloud
+        return CloudFiles.state(of: item.url, inCloudFolder: inCloud)
+    }
+
+    /// While rows of the cloud are shown, every two seconds: a download
+    /// changes the file alone, and its folder does not tell.
+    private func followCloud() {
+        guard cloudTimer == nil else { return }
+        cloudTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
+            MainActor.assumeIsolated {
+                guard let self else { return timer.invalidate() }
+                self.checkCloud()
+            }
+        }
+    }
+
+    private func checkCloud() {
+        guard !cloudShown.isEmpty else {
+            cloudTimer?.invalidate()
+            cloudTimer = nil
+            return
+        }
+        // Only the panel on show; a tab behind another waits.
+        guard let window = view.window, window.occlusionState.contains(.visible) else { return }
+        let rows = table.rows(in: table.visibleRect)
+        guard rows.length > 0, let range = Range(rows) else { return }
+        let changed = range.clamped(to: 0..<items.count).filter { row in
+            cloudState(of: items[row]) != cloudShown[items[row].url.path]
+        }
+        reloadNames(IndexSet(changed))
+    }
+
+    /// Draws the names of some rows again; cursor and marks stay.
+    private func reloadNames(_ rows: IndexSet) {
+        let column = table.column(withIdentifier: NSUserInterfaceItemIdentifier(SortKey.name.rawValue))
+        guard !rows.isEmpty, column >= 0 else { return }
+        table.reloadData(forRowIndexes: rows, columnIndexes: [column])
+    }
+
+    @objc private func cloudPreferenceChanged(_ notification: Notification) {
+        cloudFolders = [:]
+        reloadNames(IndexSet(integersIn: 0..<items.count))
+    }
+
+    #if DEBUG
+    /// States given to names, for the scripted checks: only macOS can make
+    /// a file of the cloud.
+    static var debugCloud: [String: CloudState] = [:]
+
+    /// The rows as drawn, with the mark over their icons.
+    func debugCloudRows() -> String {
+        let column = table.column(withIdentifier: NSUserInterfaceItemIdentifier(SortKey.name.rawValue))
+        let lines = items.indices.prefix(40).map { row -> String in
+            let cell = table.view(atColumn: column, row: row, makeIfNecessary: true) as? FileCellView
+            let shown = cell?.badgeView?.isHidden == false
+            return "  \(shown ? cell?.badgeView?.toolTip ?? "?" : "-")\t\(items[row].name)"
+        }
+        return "cloud:\n" + lines.joined(separator: "\n")
+    }
+    #endif
 
     // MARK: - Recent changes
 

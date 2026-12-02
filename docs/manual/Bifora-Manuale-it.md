@@ -209,6 +209,15 @@ Il menu a sinistra nell'intestazione di ogni pannello elenca, come la barra late
 
 Scegliendo un volume o un'unità cloud si torna all'ultima cartella vista su di esso. **Connetti al server…** chiede un indirizzo come `smb://server/condivisione`; macOS chiede la password e monta la condivisione, che si apre in quel pannello.
 
+Nelle cartelle di un servizio cloud, le icone dicono dove si trova un file:
+
+| Segno | Significato |
+| --- | --- |
+| Nuvoletta blu | Solo nel cloud: macOS scarica il file quando qualcosa lo apre. Su una cartella: il suo elenco non è mai stato letto su questo Mac |
+| Spunta verde | Il file è disponibile su questo Mac |
+
+Una cartella già letta non ha segni, perché il contenuto può essere da una parte o dall'altra. Ferma il mouse sull'icona per leggere lo stato. I segni seguono i download entro un paio di secondi, e mostrarli non scarica nulla. «Conserva sempre su questo dispositivo» di OneDrive appare come un qualsiasi file disponibile su questo Mac. Impostazioni → Aspetto (pagina Tema) disattiva i segni.
+
 ### Segnalibri
 
 I segnalibri sono un elenco di cartelle condiviso dai due pannelli.
@@ -1132,6 +1141,7 @@ Apri le Impostazioni con **Cmd+,** (Bifora → Impostazioni…). Hanno undici se
 
 - **Aspetto** (pagina Tema): Come il sistema, Chiaro o Scuro, solo per Bifora.
 - **Tema** (pagina Tema): i colori dei pannelli (sfondo, nomi, cartelle, file nascosti e ignorati, file selezionati, segreti, link interrotti, il cursore nel pannello attivo e in quello inattivo, i file modificati da poco), della barra sopra ogni pannello, delle lettere di Git, della riga di comando e del suo output, e del visualizzatore e del suo codice. Quattro sono già pronti: **Sistema** (i colori di macOS, come prima dei temi), **Classico blu** (sfondo blu e nomi azzurri, come nei commander del DOS, con gli stessi colori in chiaro e in scuro), **Solarized** e **Alto contrasto**, questi due in versione chiara e scura. Classico blu e Solarized hanno anche regole che colorano i nomi di archivi, script e immagini; Sistema e Alto contrasto non hanno regole per i colori dei nomi. I temi già pronti restano come sono: il primo colore o la prima regola che cambi in uno di essi ne crea una copia tua, chiamata «(personalizzato)», e la mette in uso; **Duplica** fa una copia in qualsiasi momento. I temi tuoi si possono rinominare ed eliminare. **Esporta…** scrive un tema in un file JSON e **Importa…** ne legge uno, per passare i temi fra Mac e persone.
+- **Cloud** (pagina Tema): segna sulle icone i file solo nel cloud e quelli su questo Mac; attivo se non lo disattivi.
 - **Colori** (pagina Colori): l'elenco delle parti di Bifora, a gruppi (pannelli, intestazione, Git, riga di comando, visualizzatore, colori del codice), ognuna con un riquadro per l'aspetto **Chiaro** e uno per lo **Scuro**; un clic sul riquadro ne sceglie il colore. ↺ torna al colore che lì usa macOS.
 - **Regole** (pagina Colori dei nomi): regole che danno un colore ai file in base al nome. Ogni regola ha i suoi modelli (come in Seleziona gruppo, per esempio `*.zip;*.7z`, scritti nel campo e confermati con Invio) e un colore chiaro e uno scuro; vince la prima regola che corrisponde, e i file selezionati, nascosti e segreti tengono i loro colori. **Aggiungi regola** ne aggiunge una, con un colore leggibile sullo sfondo del tema; − la toglie.
 - **Pannelli**, **Riga di comando** e **Visualizzatore** (pagina Font): la famiglia del font (quella di sistema, o una qualsiasi installata; solo a larghezza fissa per la riga di comando e il visualizzatore) e la dimensione; le righe dei pannelli crescono e calano con il loro font. La dimensione del visualizzatore si cambia anche nel visualizzatore con Cmd+= e Cmd+−.

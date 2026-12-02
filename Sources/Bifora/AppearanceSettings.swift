@@ -232,6 +232,7 @@ final class AppearanceThemePage: AppearancePage {
     private let deleteButton = NSButton()
     private let importButton = NSButton()
     private let exportButton = NSButton()
+    private let cloudBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
 
     override func loadView() {
         for mode in AppTheme.Mode.allCases {
@@ -261,13 +262,23 @@ final class AppearanceThemePage: AppearancePage {
         addRow(nil, buttons)
         addRow(nil, themeNote)
         addRow(L("Anteprima:"), makePreview(height: 190))
+        cloudBox.title = L("Segna sulle icone i file solo nel cloud e quelli su questo Mac")
+        cloudBox.toolTip = L("Nelle cartelle di iCloud Drive, OneDrive e degli altri servizi: una nuvoletta o una spunta.")
+        cloudBox.target = self
+        cloudBox.action = #selector(cloudChanged(_:))
+        addRow(L("Cloud:"), cloudBox)
         finishLayout(width: 620)
         listen()
+    }
+
+    @objc private func cloudChanged(_ sender: Any?) {
+        Preferences.shared.showsCloudState = cloudBox.state == .on
     }
 
     override func refresh(rebuild: Bool) {
         super.refresh(rebuild: rebuild)
         let theme = AppTheme.shared
+        cloudBox.state = Preferences.shared.showsCloudState ? .on : .off
         modePopup.selectItem(at: AppTheme.Mode.allCases.firstIndex(of: theme.mode) ?? 0)
         themePopup.removeAllItems()
         for (index, item) in theme.allThemes.enumerated() {

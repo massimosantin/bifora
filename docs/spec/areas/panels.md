@@ -68,6 +68,15 @@ reached. What is done with the items picked is in
 - **PAN-17** The status line must show the number of files and folders and
   their total size, or, while items are marked, how many and how large they
   are out of the total; and the free space of the volume.
+- **PAN-18** In the folders of a cloud service (iCloud Drive, OneDrive and
+  the others the system knows) the icon of a file must carry a mark: a blue
+  cloud when its content is only in the cloud, a green tick when it is on
+  this Mac. A folder has the cloud when its list was never read, and no mark
+  otherwise. The tooltip of the icon says the state in words. Outside cloud
+  folders, in archives, on servers and in a Git history there are no marks.
+- **PAN-19** Showing the marks must never download anything, and they must
+  follow a change of state within a few seconds. The settings (Appearance,
+  Theme page) can turn them off at once; they are on by default.
 
 ### Moving around
 
@@ -177,6 +186,8 @@ reached. What is done with the items picked is in
 
 - The columns other than name, extension, size and date stay empty inside
   an archive.
+- The files a cloud service is told to always keep on the Mac are not told
+  apart from the others on this Mac.
 - A new language applies at the next launch.
 
 ## Acceptance
@@ -184,7 +195,8 @@ reached. What is done with the items picked is in
 Each case is given with its section of TESTING.md.
 
 - Manual cases: 1 L-01 to L-04, 2 N-01 to N-17, 3 M-01 to M-07, 4 V-01 to
-  V-09, 6 T-01 to T-10, 7 D-01 to D-08.
+  V-13, 6 T-01 to T-10, 7 D-01 to D-08.
+- PAN-18 and PAN-19: 4 V-11 to V-13 and the automated tests of cloud files.
 - PAN-36: 12b Y-01 and Y-02; its rules (two seconds, capitals) by the
   automated tests of comparing folders.
 - PAN-37: 12u (quick filter); PAN-26: 12v (recent folders); PAN-44, PAN-53
@@ -197,6 +209,7 @@ The window and the two panes are `MainWindowController` and
 `PaneController` (tabs, the locations dropdown); a list is a
 `PanelViewController` with its views in `PanelViews.swift`. Folders are read
 by `DirectoryLoader` and items are `FileItem` (BiforaCore); columns are
-`FileColumns`; recent folders are `RecentFolders.swift`; places and cloud
+`FileColumns`; the state of cloud files is `CloudFiles` (BiforaCore, from the
+`SF_DATALESS` flag) and its mark `CloudBadge`; recent folders are `RecentFolders.swift`; places and cloud
 drives `Places.swift`; bookmarks `Bookmarks.swift`; the Dock menu
 `DockMenu.swift`.

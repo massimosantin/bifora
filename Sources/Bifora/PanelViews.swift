@@ -155,7 +155,56 @@ final class CursorRowView: NSTableRowView {
     }
 }
 
+/// The mark over the icon of a file of a cloud folder: a cloud for what is
+/// only there, a tick for what is on this Mac. Both have a white edge, to
+/// stand out on any icon and background.
+@MainActor
+enum CloudBadge {
+    static let size = NSSize(width: 14, height: 12)
+
+    private static let blue = NSColor(srgbRed: 0, green: 0.47, blue: 0.95, alpha: 1)
+    private static let green = NSColor(srgbRed: 0.13, green: 0.62, blue: 0.27, alpha: 1)
+    private static let onlineOnly = make("cloud.fill", [blue], edge: "cloud.fill", inset: 1.2)
+    private static let local = make("checkmark.circle.fill", [.white, green], edge: "circle.fill", inset: 1.4)
+
+    static func image(for state: CloudState) -> NSImage {
+        let image = state == .onlineOnly ? onlineOnly : local
+        image.accessibilityDescription = description(of: state, isDirectory: false)
+        return image
+    }
+
+    static func description(of state: CloudState, isDirectory: Bool) -> String {
+        switch state {
+        case .onlineOnly where isDirectory: return L("Solo nel cloud: macOS ne legge l'elenco quando la apri")
+        case .onlineOnly: return L("Solo nel cloud: macOS lo scarica quando lo apri")
+        case .local: return L("Disponibile su questo Mac")
+        }
+    }
+
+    private static func make(_ name: String, _ colors: [NSColor], edge: String, inset: CGFloat) -> NSImage {
+        func symbol(_ name: String, _ colors: [NSColor]) -> NSImage? {
+            NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(
+                .init(pointSize: 24, weight: .semibold).applying(.init(paletteColors: colors)))
+        }
+        let back = symbol(edge, [.white]), front = symbol(name, colors)
+        return NSImage(size: size, flipped: false) { bounds in
+            func draw(_ image: NSImage?, in box: NSRect) {
+                guard let image else { return }
+                let scale = min(box.width / image.size.width, box.height / image.size.height)
+                let width = image.size.width * scale, height = image.size.height * scale
+                image.draw(in: NSRect(x: box.maxX - width, y: box.minY, width: width, height: height))
+            }
+            draw(back, in: bounds)
+            draw(front, in: bounds.insetBy(dx: inset, dy: inset))
+            return true
+        }
+    }
+}
+
 final class FileCellView: NSTableCellView {
+    /// The mark at the lower right corner of the icon, if the cell has one.
+    private(set) var badgeView: NSImageView?
+
     init(identifier: NSUserInterfaceItemIdentifier, showsIcon: Bool, alignment: NSTextAlignment) {
         super.init(frame: .zero)
         self.identifier = identifier
@@ -191,6 +240,18 @@ final class FileCellView: NSTableCellView {
                 icon.heightAnchor.constraint(equalToConstant: 16),
                 label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 5),
             ]
+            let badge = NSImageView()
+            badge.translatesAutoresizingMaskIntoConstraints = false
+            badge.imageScaling = .scaleNone
+            badge.isHidden = true
+            addSubview(badge)
+            badgeView = badge
+            constraints += [
+                badge.trailingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 3),
+                badge.bottomAnchor.constraint(equalTo: icon.bottomAnchor, constant: 2),
+                badge.widthAnchor.constraint(equalToConstant: CloudBadge.size.width),
+                badge.heightAnchor.constraint(equalToConstant: CloudBadge.size.height),
+            ]
         } else {
             constraints.append(label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2))
         }
@@ -199,6 +260,17 @@ final class FileCellView: NSTableCellView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    /// Shows where the content of a file of the cloud is; nil for any other.
+    /// The words are on the icon only: the name keeps its own tooltip.
+    func showCloud(_ state: CloudState?, isDirectory: Bool, dimmed: Bool) {
+        badgeView?.isHidden = state == nil
+        badgeView?.image = state.map { CloudBadge.image(for: $0) }
+        badgeView?.alphaValue = dimmed ? 0.5 : 1
+        let text = state.map { CloudBadge.description(of: $0, isDirectory: isDirectory) }
+        badgeView?.toolTip = text
+        imageView?.toolTip = text
+    }
 }
 
 /// A label that never asks for room: it takes the width its constraints give
