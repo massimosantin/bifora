@@ -78,7 +78,7 @@ public enum ContextExport {
     private static func walk(_ folder: URL) -> [URL] {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey]
         guard let walker = FileManager.default.enumerator(
-            at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            at: LinkedFolder.real(folder), includingPropertiesForKeys: keys, options: [.skipsHiddenFiles, .skipsPackageDescendants]
         ) else { return [] }
         var files: [URL] = []
         for case let url as URL in walker {

@@ -172,6 +172,7 @@ Move the cursor with the arrow keys and press Return to open what is under it; B
 ### Opening items
 
 - **Return** (or a double-click) on a folder enters it. On a file it opens it in its default app.
+- On a symbolic link it does what it would on what the link leads to. A folder entered through a link keeps the path of the link, so **Backspace** goes back to where the link is.
 - On an archive (zip, tar, 7z…) Return opens it like a folder (section 6).
 - On an app or another package, Return launches it. **Shift+Cmd+Down** or **Ctrl+Page Down** enters the package instead (File → Show Package Contents); on a file, the same keys open it as an archive (section 6).
 - **Backspace**, **Cmd+Up**, **Ctrl+Page Up** or Return on the `..` row goes to the enclosing folder, with the cursor on the folder you came from.

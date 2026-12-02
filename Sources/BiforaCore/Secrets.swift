@@ -102,7 +102,7 @@ public enum Secrets {
                 continue
             }
             guard let walker = FileManager.default.enumerator(
-                at: url, includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey], options: [.skipsPackageDescendants]) else { continue }
+                at: LinkedFolder.real(url), includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey], options: [.skipsPackageDescendants]) else { continue }
             for case let file as URL in walker {
                 if seen >= limit || shouldStop() { return found }
                 let values = try? file.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey])

@@ -32,30 +32,35 @@ public enum DirectoryLoader {
         _ directory: URL, showHidden: Bool, details: Set<SortKey> = []
     ) throws -> [FileItem] {
         let fm = FileManager.default
+        // A link to a folder is listed as the folder, its rows under the link.
+        let real = LinkedFolder.real(directory)
         let urls = try fm.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: keys, options: [])
+            at: real, includingPropertiesForKeys: keys, options: [])
 
         var result: [FileItem] = []
         result.reserveCapacity(urls.count)
-        for url in urls {
-            let name = url.lastPathComponent
-            let values = try? url.resourceValues(forKeys: keySet)
+        for found in urls {
+            let name = found.lastPathComponent
+            let values = try? found.resourceValues(forKeys: keySet)
+            let url = LinkedFolder.url(found, in: directory, real: real)
             let hidden = values?.isHidden ?? name.hasPrefix(".")
             if hidden && !showHidden { continue }
 
             let isSymlink = values?.isSymbolicLink ?? false
             var isDirectory = values?.isDirectory ?? false
+            var isPackage = values?.isPackage ?? false
             if isSymlink {
                 // Resource values describe the link itself: follow it to know
-                // whether Enter should navigate into it.
-                var flag: ObjCBool = false
-                isDirectory = fm.fileExists(atPath: url.path, isDirectory: &flag) && flag.boolValue
+                // whether Enter should navigate into it, or launch it.
+                isDirectory = LinkedFolder.isFolder(url)
+                isPackage = isDirectory
+                    && (try? LinkedFolder.real(url).resourceValues(forKeys: [.isPackageKey]))?.isPackage ?? false
             }
             result.append(FileItem(
                 url: url,
                 name: name,
                 isDirectory: isDirectory,
-                isPackage: PackageCheck.isPackage(url, systemSays: values?.isPackage ?? false),
+                isPackage: PackageCheck.isPackage(url, systemSays: isPackage),
                 isSymlink: isSymlink,
                 isHidden: hidden,
                 size: isDirectory ? 0 : Int64(values?.fileSize ?? 0),

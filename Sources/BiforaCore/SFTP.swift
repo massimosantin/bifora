@@ -741,7 +741,7 @@ public enum SFTPTransfer {
                 continue
             }
             steps.append(TransferStep(kind: .makeRemoteFolder, source: url.path, target: target))
-            guard let walker = fm.enumerator(at: url, includingPropertiesForKeys: keys, options: []) else { continue }
+            guard let walker = fm.enumerator(at: LinkedFolder.real(url), includingPropertiesForKeys: keys, options: []) else { continue }
             let base = url.standardizedFileURL.resolvingSymlinksInPath().path
             for case let file as URL in walker {
                 let path = file.standardizedFileURL.resolvingSymlinksInPath().path

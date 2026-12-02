@@ -317,13 +317,15 @@ public final class DirectoryComparison: @unchecked Sendable {
 
     /// The content of a folder that the options let in.
     private func read(_ directory: URL) throws -> [ComparedItem] {
+        let real = LinkedFolder.real(directory)
         let urls = try FileManager.default.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: Self.keys, options: [])
+            at: real, includingPropertiesForKeys: Self.keys, options: [])
         let wanted = Set(Self.keys)
         let pattern = options.pattern.trimmingCharacters(in: .whitespaces)
-        return urls.compactMap { url in
-            let name = url.lastPathComponent
-            let values = try? url.resourceValues(forKeys: wanted)
+        return urls.compactMap { found in
+            let name = found.lastPathComponent
+            let values = try? found.resourceValues(forKeys: wanted)
+            let url = LinkedFolder.url(found, in: directory, real: real)
             let hidden = values?.isHidden ?? name.hasPrefix(".")
             if hidden, !options.includeHidden { return nil }
             // The values describe a link itself, never what it points to.

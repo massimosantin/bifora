@@ -59,7 +59,8 @@ public enum DiskUsage {
         var sizes: [String: Int64] = [:]
         var count = 0
         var st = stat()
-        guard lstat(root.path, &st) == 0 else { return DiskUsageTree(root: root, sizes: [:], folders: 0) }
+        // The folder a link leads to, which may be on another disk.
+        guard stat(root.path, &st) == 0 else { return DiskUsageTree(root: root, sizes: [:], folders: 0) }
         let device = st.st_dev
         func walk(_ path: String, own: Int64) -> Int64 {
             var total = own

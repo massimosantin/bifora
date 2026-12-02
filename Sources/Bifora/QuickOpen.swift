@@ -160,7 +160,7 @@ final class QuickOpenController: NSObject, NSWindowDelegate, NSTextFieldDelegate
     nonisolated private static func walk(_ root: URL, limit: Int, stop: StopFlag) -> [String] {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey]
         guard let walker = FileManager.default.enumerator(
-            at: root, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return [] }
+            at: LinkedFolder.real(root), includingPropertiesForKeys: keys, options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return [] }
         var files: [String] = []
         for case let url as URL in walker {
             if stop.isStopped || files.count >= limit { break }

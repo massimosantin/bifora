@@ -103,8 +103,9 @@ public final class FileSearch: @unchecked Sendable {
         // named like a bundle.
         if !criteria.includeSubfolders { options.insert(.skipsSubdirectoryDescendants) }
         // A directory that cannot be read is skipped, not the end of the search.
+        let real = LinkedFolder.real(criteria.directory)
         guard let enumerator = FileManager.default.enumerator(
-            at: criteria.directory, includingPropertiesForKeys: Self.keys, options: options,
+            at: real, includingPropertiesForKeys: Self.keys, options: options,
             errorHandler: { _, _ in true }) else { return summary }
 
         let pattern = Self.pattern(fromTyped: criteria.name)
@@ -120,12 +121,13 @@ public final class FileSearch: @unchecked Sendable {
             lastDelivery = Date()
         }
 
-        for case let url as URL in enumerator {
+        for case let found as URL in enumerator {
             if isCancelled {
                 summary.cancelled = true
                 break
             }
-            let values = try? url.resourceValues(forKeys: keySet)
+            let values = try? found.resourceValues(forKeys: keySet)
+            let url = LinkedFolder.url(found, in: criteria.directory, real: real)
             let isDirectory = values?.isDirectory ?? false
             let isPackage = isDirectory && PackageCheck.isPackage(url, systemSays: values?.isPackage ?? false)
             if isPackage && !criteria.searchPackages { enumerator.skipDescendants() }
@@ -153,7 +155,7 @@ public final class FileSearch: @unchecked Sendable {
                                 shouldStop: { self.isCancelled }) else { continue }
             }
             batch.append(FileItem(
-                url: url, name: name, isDirectory: isDirectory,
+                url: url, name: name, isDirectory: isDirectory || isSymlink && LinkedFolder.isFolder(url),
                 isPackage: isPackage, isSymlink: isSymlink,
                 isHidden: values?.isHidden ?? name.hasPrefix("."),
                 size: isDirectory ? 0 : size,

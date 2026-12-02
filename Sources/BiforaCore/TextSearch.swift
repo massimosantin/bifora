@@ -157,7 +157,8 @@ public final class TextSearch: @unchecked Sendable {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey]
         var options: FileManager.DirectoryEnumerationOptions = [.skipsPackageDescendants]
         if query.skipsIgnored { options.insert(.skipsHiddenFiles) }
-        guard let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys, options: options) else { return [] }
+        let real = LinkedFolder.real(root)
+        guard let walker = FileManager.default.enumerator(at: real, includingPropertiesForKeys: keys, options: options) else { return [] }
         var files: [URL] = []
         for case let url as URL in walker {
             if isCancelled { break }
@@ -168,7 +169,7 @@ public final class TextSearch: @unchecked Sendable {
                     walker.skipDescendants()
                 }
             } else if values?.isRegularFile == true {
-                files.append(url)
+                files.append(LinkedFolder.url(url, in: root, real: real))
             }
         }
         return files

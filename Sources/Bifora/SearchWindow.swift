@@ -446,7 +446,7 @@ final class SearchWindowController: NSWindowController, NSTableViewDataSource, N
         let url = URL(fileURLWithPath: path)
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .isHiddenKey, .fileSizeKey, .contentModificationDateKey]
         guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
-        let isDirectory = values.isDirectory ?? false
+        let isDirectory = values.isDirectory ?? false || values.isSymbolicLink == true && LinkedFolder.isFolder(url)
         return FileItem(url: url, name: url.lastPathComponent, isDirectory: isDirectory, isPackage: PackageCheck.isPackage(url, systemSays: values.isPackage ?? false),
                         isSymlink: values.isSymbolicLink ?? false, isHidden: values.isHidden ?? false,
                         size: isDirectory ? 0 : Int64(values.fileSize ?? 0), modified: values.contentModificationDate)

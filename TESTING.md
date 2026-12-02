@@ -207,6 +207,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | Places | Names of cloud folders, finding them, which drive a folder is in, network server addresses, typed server addresses. |
 | Cloud files | Only in the cloud, on this Mac, nothing to say (folders, links, files elsewhere); which folders are of the cloud, through links too. |
 | Localisation and formats | Language choice, every text has an English translation with the same arguments, date styles, thousands separators, sizes abbreviated and in bytes. |
+| Linked folders | A folder opened through a link (and a link to a link) listed under the link, a link to an application, a broken link; searches, comparison and disk space in it; a selected link copied as context and uploaded. |
 | Search | Name patterns, whole tree, subfolders, hidden files, content (case, read boundaries, UTF-16), size and date filters, cancellation. |
 | Comparing and synchronizing folders | Rows on one side, newer, equal, of different size, a file against a folder, folders on one side with what they hold, without subfolders, by content, dates ignored, two seconds and one hour apart, hidden files and name patterns, symbolic links by target, names in either Unicode form and with other capitals, cancellation. Actions proposed for each direction and for a mirror, which actions a row allows, a whole folder as one step and a partial one made at the destination, copies both ways with deletions, a file replacing a folder. The marks of Compare Folders between two panels. |
 | Bookmarks | Naming, no duplicates, move, rename, change path, remove, saving and loading. |
@@ -275,6 +276,7 @@ Expected: every test passes. They cover the core module (no user interface):
 | N-15 | From the Dock menu: New Tab on the Right; a place; a place with Option; a recent folder. | A tab on the right on its folder, made active; the place in the active panel; with Option in the other one. | scripted |
 | N-16 | Folder of the Front Finder Window, with a Finder window open, with none, and with the permission refused. | The folder (or the Desktop) in a new tab; refused, a message points to Privacy & Security → Automation. | never |
 | N-17 | New Bifora Window. | Another Bifora opens beside this one. | never |
+| N-18 | Return on links to a folder (absolute, relative, to another link, to `/etc`); enter a subfolder; Backspace twice. In the linked folder: create a file from the Terminal, copy files in and out, New Folder. | The folder opens under the path of the link and follows changes; Backspace goes back to where the link is, with the cursor on it. | scripted |
 
 ### 3. Marking files
 

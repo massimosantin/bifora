@@ -176,6 +176,7 @@ Sposta il cursore con le frecce e premi Invio per aprire ciò che c'è sotto; Ba
 ### Aprire gli elementi
 
 - **Invio** (o doppio clic) su una cartella vi entra. Su un file lo apre con la sua app predefinita.
+- Su un link simbolico fa ciò che farebbe su quello a cui il link porta. Una cartella in cui si entra da un link mantiene il percorso del link, quindi **Backspace** torna dove si trova il link.
 - Su un archivio (zip, tar, 7z…) Invio lo apre come una cartella (sezione 6).
 - Su un'app o un altro pacchetto, Invio la avvia. **Maiusc+Cmd+Freccia giù** o **Ctrl+Pag↓** entra invece nel pacchetto (File → Mostra contenuto pacchetto); su un file, gli stessi tasti lo aprono come archivio (sezione 6).
 - **Backspace**, **Cmd+Freccia su**, **Ctrl+Pag↑** o Invio sulla riga `..` portano alla cartella superiore, con il cursore sulla cartella da cui si proveniva.
