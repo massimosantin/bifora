@@ -5,6 +5,14 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.7 — 2026-12-02
+
+- **Links to folders open.** A symbolic link to a folder refused to open: it
+  is now entered under its own path, and Backspace goes back to where the
+  link is. Searches, Go to File, comparisons and disk space work inside it,
+  and a link selected for Copy as Context, the check for secrets or an
+  upload is no longer read as empty. A link to an application launches it.
+
 ## 0.7.6 — 2026-12-02
 
 - **Cloud marks on the icons.** In the folders of iCloud Drive, OneDrive and
