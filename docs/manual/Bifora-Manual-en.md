@@ -202,7 +202,7 @@ Go to Folder… takes an absolute path, a path relative to the panel, or one sta
 
 ### Locations dropdown
 
-The dropdown at the left of each panel header lists, the way Finder's sidebar does: disks and volumes with their free space, cloud drives (iCloud Drive, OneDrive, Proton Drive, Google Drive, Dropbox…), favourite folders and the file servers found on the local network. **Option+F1** opens the one of the left panel, **Option+F2** the one of the right.
+The dropdown at the left of each panel header lists, the way Finder's sidebar does: disks and volumes with their free space, cloud drives (iCloud Drive, OneDrive, Proton Drive, Google Drive, Dropbox…), favourite folders and the file servers found on the local network. **Option+F1** opens the one of the left panel, **Option+F2** the one of the right. A cloud service goes by its name, with the account only when it has more than one, and is listed once even when a link to its folder is beside it (as OneDrive makes); the panels show the names on disk.
 
 Picking a volume or cloud drive returns to the last folder you viewed on it. **Connect to Server…** asks for an address such as `smb://server/share`; macOS asks for the password and mounts the share, which then opens in that panel.
 

@@ -19,9 +19,35 @@ import Testing
         try box.file("home/Library/CloudStorage/.DS_Store")
         try box.file("home/Library/CloudStorage/a-file")
         let drives = CloudDrives.find(home: box.url("home"))
-        #expect(drives.map(\.title) == ["iCloud Drive", "Dropbox", "OneDrive – Personal"])
+        #expect(drives.map(\.title) == ["iCloud Drive", "Dropbox", "OneDrive"])
         #expect(drives[2].url.path == box.url("home/Library/CloudStorage/OneDrive-Personal").path)
         #expect(CloudDrives.find(home: box.url("nobody")).isEmpty)
+    }
+
+    @Test func listsADriveOnceWhateverLeadsToIt() throws {
+        let box = try Sandbox()
+        let fm = FileManager.default
+        let storage = "home/Library/CloudStorage"
+        try box.dir(storage + "/OneDrive-Personal")
+        try box.dir("elsewhere")
+        // As OneDrive does: a link beside its own folder.
+        try fm.createSymbolicLink(at: box.url(storage + "/OneDrive"), withDestinationURL: box.url(storage + "/OneDrive-Personal"))
+        // A service kept elsewhere, under two links: once too.
+        try fm.createSymbolicLink(at: box.url(storage + "/pCloud"), withDestinationURL: box.url("elsewhere"))
+        try fm.createSymbolicLink(at: box.url(storage + "/pCloud-Altro"), withDestinationURL: box.url("elsewhere"))
+        let drives = CloudDrives.find(home: box.url("home"))
+        #expect(drives.map(\.title) == ["OneDrive", "pCloud"])
+        #expect(drives[0].url.lastPathComponent == "OneDrive-Personal")
+        #expect(CloudDrives.drive(containing: box.url(storage + "/OneDrive"), among: drives) == drives[0])
+    }
+
+    @Test func namesTheAccountsOfAServiceWithMoreThanOne() throws {
+        let box = try Sandbox()
+        try box.dir("home/Library/CloudStorage/OneDrive-Personal")
+        try box.dir("home/Library/CloudStorage/OneDrive-Lavoro")
+        try box.dir("home/Library/CloudStorage/ProtonDrive-anna@example.com-folder")
+        #expect(CloudDrives.find(home: box.url("home")).map(\.title)
+            == ["OneDrive – Lavoro", "OneDrive – Personal", "Proton Drive"])
     }
 
     @Test func tellsWhichDriveAFolderIsIn() throws {
@@ -32,9 +58,9 @@ import Testing
             at: box.url("home/OneDrive"), withDestinationURL: box.url("home/Library/CloudStorage/OneDrive-Personal"))
         let drives = CloudDrives.find(home: box.url("home"))
         let inside = box.url("home/Library/CloudStorage/OneDrive-Personal/Documenti/Lavoro")
-        #expect(CloudDrives.drive(containing: inside, among: drives)?.title == "OneDrive – Personal")
-        #expect(CloudDrives.drive(containing: drives[0].url, among: drives)?.title == "OneDrive – Personal")
-        #expect(CloudDrives.drive(containing: box.url("home/OneDrive/Documenti"), among: drives)?.title == "OneDrive – Personal")
+        #expect(CloudDrives.drive(containing: inside, among: drives)?.title == "OneDrive")
+        #expect(CloudDrives.drive(containing: drives[0].url, among: drives)?.title == "OneDrive")
+        #expect(CloudDrives.drive(containing: box.url("home/OneDrive/Documenti"), among: drives)?.title == "OneDrive")
         #expect(CloudDrives.drive(containing: box.url("home/Altro"), among: drives) == nil)
         #expect(CloudDrives.drive(containing: box.url("home/Library/CloudStorage"), among: drives) == nil)
     }

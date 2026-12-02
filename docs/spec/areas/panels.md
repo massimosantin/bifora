@@ -166,7 +166,9 @@ reached. What is done with the items picked is in
   right) must list the volumes with their free space, the cloud drives, the
   favourite folders and the file servers of the local network, then the
   remote locations turned on in Settings ([remote.md](remote.md)). It shows
-  the volume, drive or remote location the panel is in.
+  the volume, drive or remote location the panel is in. A cloud drive must
+  be listed once, whatever links lead to it, named after its service, with
+  the account only when the service has more than one.
 - **PAN-51** Picking a volume or cloud drive must return to the last folder
   visited on it.
 - **PAN-52** Connect to Server must accept `smb://server/share`,

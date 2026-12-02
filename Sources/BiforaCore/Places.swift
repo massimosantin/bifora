@@ -25,15 +25,23 @@ public enum CloudDrives {
     /// called `Provider-Account`: `OneDrive-Personal` → `OneDrive – Personal`.
     public static func title(forFolderNamed name: String) -> String {
         let parts = name.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-        let provider = providerNames[parts[0]] ?? parts[0]
+        let provider = provider(ofFolderNamed: name)
         guard parts.count > 1 else { return provider }
         var account = parts[1]
         if account.hasSuffix("-folder") { account.removeLast("-folder".count) }
         return account.isEmpty ? provider : "\(provider) – \(account)"
     }
 
+    /// The service a folder of `~/Library/CloudStorage` belongs to.
+    static func provider(ofFolderNamed name: String) -> String {
+        let first = name.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? name
+        return providerNames[first] ?? first
+    }
+
     /// The cloud folders found under a home directory: iCloud Drive first,
-    /// then the others by name.
+    /// then the others by name. A service with one account goes by its name
+    /// alone, as in the Finder; with more, each has its account. A link to
+    /// one of them is left out: OneDrive puts one beside its own folder.
     public static func find(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [CloudDrive] {
         let fm = FileManager.default
         var drives: [CloudDrive] = []
@@ -43,9 +51,21 @@ public enum CloudDrives {
         }
         let storage = home.appendingPathComponent("Library/CloudStorage", isDirectory: true)
         let names = (try? fm.contentsOfDirectory(atPath: storage.path)) ?? []
-        let others = names
-            .filter { !$0.hasPrefix(".") && isDirectory(storage.appendingPathComponent($0)) }
-            .map { CloudDrive(url: storage.appendingPathComponent($0, isDirectory: true), title: title(forFolderNamed: $0)) }
+        let folders = names.filter { !$0.hasPrefix(".") && isDirectory(storage.appendingPathComponent($0)) }.sorted()
+        // The real folders first, so that it is a link that is left out.
+        func isLink(_ name: String) -> Bool { (try? fm.destinationOfSymbolicLink(atPath: storage.path + "/" + name)) != nil }
+        var seen = Set<String>()
+        let kept = (folders.filter { !isLink($0) } + folders.filter(isLink)).filter {
+            seen.insert(storage.appendingPathComponent($0).resolvingSymlinksInPath().path).inserted
+        }
+        let accounts = Dictionary(grouping: kept, by: provider(ofFolderNamed:)).mapValues(\.count)
+        let others = kept
+            .map { name -> CloudDrive in
+                let provider = provider(ofFolderNamed: name)
+                return CloudDrive(
+                    url: storage.appendingPathComponent(name, isDirectory: true),
+                    title: accounts[provider] == 1 ? provider : title(forFolderNamed: name))
+            }
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         return drives + others
     }
