@@ -5,6 +5,15 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.8 — 2026-12-03
+
+- **Links moved to a server keep their files.** In 0.7.7, moving a link to a
+  folder to a server with some files skipped put in the Trash the files the
+  link leads to. Now they stay, and only the link goes, once all was sent.
+- **Each cloud drive once.** OneDrive puts a link beside its own folder, and
+  the dropdown of the panels listed both. A drive is now listed once, by the
+  name of its service, with the account only when there is more than one.
+
 ## 0.7.7 — 2026-12-02
 
 - **Links to folders open.** A symbolic link to a folder refused to open: it
