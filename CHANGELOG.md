@@ -1,8 +1,9 @@
 # Changelog
 
-What each release of Bifora added, newest first. Every release is on
-[GitHub](https://github.com/massimosantin/bifora/releases), with the app,
-the manual in English and Italian, and fuller notes.
+What each release of Bifora added, newest first. The two latest releases
+are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
+app, the manual in English and Italian, and fuller notes; the source of
+every version stays under its tag.
 
 ## 0.7.6 — 2026-12-02
 
