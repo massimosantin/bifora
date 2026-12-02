@@ -4,6 +4,14 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## 0.7.5 — 2026-12-02
+
+- **Tabs named after bookmarks.** A tab on a bookmarked folder shows the
+  name of the bookmark instead of the folder's; its tooltip still shows the
+  full path. Settings → Bookmarks can turn this off.
+- **Rename in Settings → Bookmarks.** A Rename button edits the name of the
+  selected bookmark in its row: Return keeps it, Esc leaves it as it was.
+
 ## 0.7.4 — 2026-12-02
 
 - **Rename in place.** Hold the mouse button still on a file or folder for
