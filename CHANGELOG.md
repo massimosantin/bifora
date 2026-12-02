@@ -4,6 +4,14 @@ What each release of Bifora added, newest first. Every release is on
 [GitHub](https://github.com/massimosantin/bifora/releases), with the app,
 the manual in English and Italian, and fuller notes.
 
+## 0.7.6 — 2026-12-02
+
+- **Cloud marks on the icons.** In the folders of iCloud Drive, OneDrive and
+  the other cloud services, a blue cloud marks what is only in the cloud and
+  a green tick the files on this Mac. The tooltip of the icon says it in
+  words, the marks follow downloads by themselves, and showing them
+  downloads nothing. Settings → Appearance can turn them off.
+
 ## 0.7.5 — 2026-12-02
 
 - **Tabs named after bookmarks.** A tab on a bookmarked folder shows the
