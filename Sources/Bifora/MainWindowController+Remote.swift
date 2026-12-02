@@ -259,6 +259,8 @@ extension MainWindowController {
                 try FileManager.default.trashItem(at: url, resultingItemURL: nil)
                 continue
             }
+            // A link goes or stays, whole: the files it leads to are elsewhere.
+            if LinkedFolder.real(url) != url { continue }
             for step in inside where step.copiesFile && done.contains(step.target) {
                 try FileManager.default.trashItem(at: URL(fileURLWithPath: step.source), resultingItemURL: nil)
             }

@@ -80,7 +80,9 @@ are in `terminal.md`.
   clash must be asked about before anything is copied (OPS-10). A file
   cannot replace a folder nor a folder a file: those are left out and named
   at the end. A move removes from the source only what was copied, and the
-  folders it emptied.
+  folders it emptied. A link to a folder of this Mac among the targets is
+  sent as the folder; links inside a folder are not sent. A move of such a
+  link removes the link, once all was sent, and never the files it leads to.
 - **REM-23** Between two folders of the same server a move must be a rename;
   between two servers the files pass through this Mac.
 - **REM-24** F7, Shift+F6 and F8 must make a folder, rename and delete there.
