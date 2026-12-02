@@ -88,7 +88,7 @@ I comandi agiscono sul pannello **attivo**: sui file selezionati o, se non ce ne
 
 ### Schede
 
-Ogni pannello può contenere più schede. Una scheda ricorda la propria cartella, il cursore, la selezione, l'ordinamento e la cronologia avanti/indietro, e legge la sua cartella solo la prima volta che viene mostrata. Il titolo di una scheda è il nome della sua cartella o, su una cartella nei segnalibri, il nome del segnalibro (salvo disattivarlo in Impostazioni → Segnalibri); il suggerimento mostra sempre il percorso completo.
+Ogni pannello può contenere più schede. Una scheda ricorda la propria cartella, il cursore, la selezione, l'ordinamento e la cronologia avanti/indietro, e legge la sua cartella solo la prima volta che viene mostrata. Il titolo di una scheda è il nome della sua cartella o, su una cartella nei segnalibri, il nome del segnalibro (salvo disattivarlo in Impostazioni → Segnalibri); sulla cartella di un'unità cloud è il nome del servizio (**OneDrive** per `OneDrive-Personal`). Il suggerimento mostra sempre il percorso completo.
 
 | Azione | Tasto |
 | --- | --- |
@@ -206,7 +206,7 @@ Vai alla cartella… accetta un percorso assoluto, uno relativo al pannello o un
 
 ### Menu dei luoghi
 
-Il menu a sinistra nell'intestazione di ogni pannello elenca, come la barra laterale del Finder: dischi e volumi con il loro spazio libero, unità cloud (iCloud Drive, OneDrive, Proton Drive, Google Drive, Dropbox…), cartelle preferite e i file server trovati sulla rete locale. **Opzione+F1** apre quello del pannello sinistro, **Opzione+F2** quello del destro. Un servizio cloud ha il proprio nome, con l'account solo quando ne ha più di uno, e compare una volta sola anche se accanto alla sua cartella c'è un link che vi porta (come quello creato da OneDrive); i pannelli mostrano i nomi sul disco.
+Il menu a sinistra nell'intestazione di ogni pannello elenca, come la barra laterale del Finder: dischi e volumi con il loro spazio libero, unità cloud (iCloud Drive, OneDrive, Proton Drive, Google Drive, Dropbox…), cartelle preferite e i file server trovati sulla rete locale. **Opzione+F1** apre quello del pannello sinistro, **Opzione+F2** quello del destro. Un servizio cloud ha il proprio nome, con l'account solo quando ne ha più di uno, e compare una volta sola anche se accanto alla sua cartella c'è un link che vi porta (come quello creato da OneDrive). La scheda del pannello usa lo stesso nome; l'elenco dei file mostra i nomi sul disco.
 
 Scegliendo un volume o un'unità cloud si torna all'ultima cartella vista su di esso. **Connetti al server…** chiede un indirizzo come `smb://server/condivisione`; macOS chiede la password e monta la condivisione, che si apre in quel pannello.
 

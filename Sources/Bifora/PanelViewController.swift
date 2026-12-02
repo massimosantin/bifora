@@ -278,10 +278,15 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         if history != nil { return L("Cronologia") }
         if results != nil { return showsGitChanges ? L("Modifiche") : L("Risultati") }
         if let remote { return remote.name }
+        // A cloud drive by the name of its service, as in the dropdown; a
+        // bookmark still called like the folder does not hide it.
+        let drive = archive == nil ? CloudDrives.title(ofRoot: currentURL) : nil
         if archive == nil, Preferences.shared.bookmarkTabTitles,
            let index = BookmarkStore.shared.list.index(of: currentURL) {
-            return BookmarkStore.shared.list.items[index].title
+            let title = BookmarkStore.shared.list.items[index].title
+            if drive == nil || title != currentURL.lastPathComponent { return title }
         }
+        if let drive { return drive }
         return currentURL.path == "/" ? "/" : currentURL.lastPathComponent
     }
 

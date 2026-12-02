@@ -84,7 +84,7 @@ Commands act on the **active** panel: its marked files, or the file under the cu
 
 ### Tabs
 
-Each panel can hold several tabs. A tab keeps its own folder, cursor, marks, sort order and back/forward history, and reads its folder only the first time it is shown. A tab is titled with the name of its folder or, on a bookmarked folder, with the name of the bookmark (unless turned off in Settings → Bookmarks); its tooltip always shows the full path.
+Each panel can hold several tabs. A tab keeps its own folder, cursor, marks, sort order and back/forward history, and reads its folder only the first time it is shown. A tab is titled with the name of its folder or, on a bookmarked folder, with the name of the bookmark (unless turned off in Settings → Bookmarks); on the folder of a cloud drive, with the name of the service (**OneDrive** for `OneDrive-Personal`). Its tooltip always shows the full path.
 
 | Action | Key |
 | --- | --- |
@@ -202,7 +202,7 @@ Go to Folder… takes an absolute path, a path relative to the panel, or one sta
 
 ### Locations dropdown
 
-The dropdown at the left of each panel header lists, the way Finder's sidebar does: disks and volumes with their free space, cloud drives (iCloud Drive, OneDrive, Proton Drive, Google Drive, Dropbox…), favourite folders and the file servers found on the local network. **Option+F1** opens the one of the left panel, **Option+F2** the one of the right. A cloud service goes by its name, with the account only when it has more than one, and is listed once even when a link to its folder is beside it (as OneDrive makes); the panels show the names on disk.
+The dropdown at the left of each panel header lists, the way Finder's sidebar does: disks and volumes with their free space, cloud drives (iCloud Drive, OneDrive, Proton Drive, Google Drive, Dropbox…), favourite folders and the file servers found on the local network. **Option+F1** opens the one of the left panel, **Option+F2** the one of the right. A cloud service goes by its name, with the account only when it has more than one, and is listed once even when a link to its folder is beside it (as OneDrive makes). The tab of the panel uses the same name; the list of files shows the names on disk.
 
 Picking a volume or cloud drive returns to the last folder you viewed on it. **Connect to Server…** asks for an address such as `smb://server/share`; macOS asks for the password and mounts the share, which then opens in that panel.
 

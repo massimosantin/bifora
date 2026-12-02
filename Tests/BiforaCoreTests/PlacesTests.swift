@@ -24,6 +24,23 @@ import Testing
         #expect(CloudDrives.find(home: box.url("nobody")).isEmpty)
     }
 
+    @Test func namesOnlyTheFolderOfADrive() throws {
+        let box = try Sandbox()
+        let storage = "home/Library/CloudStorage"
+        try box.dir("home/Library/Mobile Documents/com~apple~CloudDocs/Documenti")
+        try box.dir(storage + "/OneDrive-Personal/Documenti")
+        func title(_ path: String) -> String? { CloudDrives.title(ofRoot: box.url(path), home: box.url("home")) }
+        #expect(title(storage + "/OneDrive-Personal") == "OneDrive")
+        #expect(title("home/Library/Mobile Documents/com~apple~CloudDocs") == "iCloud Drive")
+        #expect(title(storage + "/OneDrive-Personal/Documenti") == nil)
+        #expect(title("home/Library/Mobile Documents/com~apple~CloudDocs/Documenti") == nil)
+        #expect(title(storage) == nil)
+        #expect(title("home") == nil)
+        // With two accounts, each has its own.
+        try box.dir(storage + "/OneDrive-Lavoro")
+        #expect(title(storage + "/OneDrive-Personal") == "OneDrive – Personal")
+    }
+
     @Test func listsADriveOnceWhateverLeadsToIt() throws {
         let box = try Sandbox()
         let fm = FileManager.default

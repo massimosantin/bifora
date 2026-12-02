@@ -157,8 +157,10 @@ reached. What is done with the items picked is in
 - **PAN-44** A tab is titled with the name of its folder; on a folder of this
   Mac that is a bookmark, with the name of the bookmark, unless turned off in
   the settings of the bookmarks (on by default). The title follows renaming,
-  adding and removing bookmarks at once. The tooltip of a tab always shows
-  the full path.
+  adding and removing bookmarks at once. On the folder of a cloud drive it is
+  the name the drive has in the locations dropdown (PAN-50), unless a bookmark
+  renamed by the user gives another; inside the drive, the name of the folder.
+  The tooltip of a tab always shows the full path.
 
 ### Places and bookmarks
 

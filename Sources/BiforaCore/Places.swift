@@ -70,6 +70,17 @@ public enum CloudDrives {
         return drives + others
     }
 
+    /// The name of the drive whose own folder is `url`; nil for any other
+    /// folder, those inside a drive included. Other folders cost nothing.
+    public static func title(ofRoot url: URL, home: URL = FileManager.default.homeDirectoryForCurrentUser) -> String? {
+        let path = url.standardizedFileURL.path
+        let library = home.standardizedFileURL.path + "/Library"
+        guard path == library + "/Mobile Documents/com~apple~CloudDocs"
+            || (path as NSString).deletingLastPathComponent == library + "/CloudStorage"
+        else { return nil }
+        return find(home: home).first { $0.url.standardizedFileURL.path == path }?.title
+    }
+
     /// The drive `url` is in, if any. Symbolic links are followed, so the
     /// `~/OneDrive` shortcut counts as OneDrive.
     public static func drive(containing url: URL, among drives: [CloudDrive]) -> CloudDrive? {
