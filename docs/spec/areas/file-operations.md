@@ -68,6 +68,12 @@ background. The same operations on remote locations are in
   first one.
 - **OPS-22** Shift+F4 must make an empty file and open it in the user's
   editor.
+- **OPS-23** A press of the mouse button on a row, held still for less
+  than a second, must open the name of the item in a field over the row,
+  with only the base name selected (OPS-20). Return must rename it; Esc or
+  a click elsewhere must leave it as it was. Moving the mouse before the
+  delay must drag as usual, and releasing it must be a plain click. Not on
+  `..`, in an archive or in a history; on a remote location as REM-24.
 
 ### Deleting
 
@@ -136,7 +142,7 @@ background. The same operations on remote locations are in
 
 Each case is given with its section of TESTING.md.
 
-- Manual cases: 5 F-01 to F-21, 10b BG-01 to BG-09, 11 DD-01 to DD-06.
+- Manual cases: 5 F-01 to F-22, 10b BG-01 to BG-09, 11 DD-01 to DD-06.
 - The automated tests of file operations and transfer plans in BiforaCore
   (copy, move, clashes, errors, full disks, a folder into itself).
 - Checked by hand only: OPS-30 and OPS-31 (5 F-08, F-09), OPS-50 (5 F-15).
@@ -146,4 +152,6 @@ Each case is given with its section of TESTING.md.
 Copies, moves and deletions are `FileOperation` and `TransferPlan`
 (BiforaCore); the dialogs and the sheets are in `MainWindowController` and
 `Dialogs.swift`; operations in the background and their panel in
-`Operations.swift`; drag and drop in `PanelViewController`.
+`Operations.swift`; drag and drop in `PanelViewController`; the long press
+and the field that renames in place are `FileTableView` and `InPlaceEditor`
+in `PanelViews.swift`.

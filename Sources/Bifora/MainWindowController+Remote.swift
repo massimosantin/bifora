@@ -503,12 +503,14 @@ extension MainWindowController {
         }
     }
 
-    func remoteRename() {
-        let panel = active
-        guard let location = panel.remote, let item = panel.cursorItem, !item.isParentEntry,
+    /// Renames an item on a remote location to the name typed in place, or,
+    /// with none, to one asked for.
+    func remoteRename(_ item: FileItem, in panel: PanelViewController, to typed: String?) {
+        guard let location = panel.remote, !item.isParentEntry,
+              typed?.trimmingCharacters(in: .whitespaces) != item.name,
               ProductionGuard.confirm(L("rinominare «%@»", item.name), in: location),
-              let name = Prompt.text(title: L("Rinomina"), message: L("Nuovo nome:"), defaultValue: item.name,
-                                     okTitle: L("Rinomina"), selectBaseName: true)?
+              let name = (typed ?? Prompt.text(title: L("Rinomina"), message: L("Nuovo nome:"), defaultValue: item.name,
+                                               okTitle: L("Rinomina"), selectBaseName: true))?
                 .trimmingCharacters(in: .whitespaces), !name.isEmpty, !name.contains("/"), name != item.name else { return }
         let shared = sharedConnection(location)
         let from = path(of: item)

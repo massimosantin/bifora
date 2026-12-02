@@ -114,6 +114,7 @@ Steps:
 | `drop:<copy\|move>:<row name or empty>:<path>\|<path>` | Drops files on the active list or on one of its rows. |
 | `locations:` / `location:<title>` | Prints the locations dropdown / picks one of its items. |
 | `bookmarks:` / `bookmark:<title>` | Prints the bookmarks menu / picks one of its items. |
+| `longPress:<name>` / `renameField:` | Holds the mouse button on a row until its name opens in a field / prints the text of that field. |
 | `search:<name>\|<text>\|<size>\|<date>` | Fills the Find files window and starts. Size is `mode:value:unit` by menu position (`1:1.5:1` = at least 1.5 KB); date is the position in the date menu. |
 | `searchGo:<row>` / `searchFeed:` | Shows one result in the panel / shows all of them in the panel. |
 | `settingsTab:<id>` | Opens the settings window on `formats`, `git`, `language`, `bookmarks` or `terminal`. |
@@ -327,6 +328,7 @@ Unless stated, the destination is the folder of the other panel.
 | F-19 | F8 on a file of a volume without a Trash (a network share, or a FAT disk image with a plain file called `.Trashes` at its root). | After the usual question, a second one: the item cannot go to the Trash; Skip (the default, Return), Delete, Delete All, Cancel. Skip leaves the file; Delete All does not ask again for the other items. | auto (core) |
 | F-20 | Copy and move across volumes a folder of about 25,000 items in nested folders with hidden files, links, a hard link, a named pipe, a read-only folder, a locked file, an app bundle and names with accents and emoji. | The copy is identical (contents, permissions, dates of files and folders, extended attributes, flags). The move leaves behind only what cannot be removed (the locked file, the contents of the read-only folder), with an error each. | scripted |
 | F-21 | Copy onto a volume with too little space. | An error "No space left on device" for the file that does not fit, with Skip, Skip All, Cancel; no truncated file stays behind. | scripted (core) |
+| F-22 | Hold the mouse button still on a file such as `nota.txt` for about a second; type a name and press Return. Again on a folder, and press Esc; again, and click another row. Then a quick click, and a press followed at once by a drag. | The name opens in a field over the row, only `nota` selected; Return renames it and the cursor follows it; Esc and the click elsewhere leave the name as it was. The quick click only moves the cursor; the drag drags. On `..`, in an archive or a history nothing opens. | scripted (press, Return, Esc; click elsewhere and drag never) |
 
 ### 6. Tabs and saved state
 

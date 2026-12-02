@@ -1955,28 +1955,37 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     @objc func renameFile(_ sender: Any?) {
-        if active.isRemote {
-            remoteRename()
-            return
-        }
-        guard !active.isShowingHistory, let item = active.cursorItem, !item.isParentEntry else {
+        guard let item = active.cursorItem else {
             NSSound.beep()
             return
         }
-        if refusesChange(in: active) { return }
+        rename(item, in: active, to: nil)
+    }
+
+    /// Renames an item of a panel to the name typed in place, or, with
+    /// none, to one asked for.
+    func rename(_ item: FileItem, in panel: PanelViewController, to typed: String?) {
+        if panel.isRemote {
+            remoteRename(item, in: panel, to: typed)
+            return
+        }
+        guard !panel.isShowingHistory, !item.isParentEntry else {
+            NSSound.beep()
+            return
+        }
+        if refusesChange(in: panel) { return }
         // In a result list the name shown includes the folder: the name
         // of the file itself is the last part of its path.
         let oldName = item.url.lastPathComponent
-        guard let newName = Prompt.text(
+        guard let newName = (typed ?? Prompt.text(
             title: L("Rinomina"), message: L("Nuovo nome per «%@»:", oldName),
-            defaultValue: oldName, okTitle: L("Rinomina"), selectBaseName: !item.isNavigable)?
+            defaultValue: oldName, okTitle: L("Rinomina"), selectBaseName: !item.isNavigable))?
             .trimmingCharacters(in: .whitespaces),
             !newName.isEmpty, newName != oldName else { return }
         guard !newName.contains("/") else {
             Prompt.error(CocoaError(.fileWriteInvalidFileName))
             return
         }
-        let panel = active
         let destination = item.url.deletingLastPathComponent().appendingPathComponent(newName)
         run(.move([TransferPair(source: item.url, destination: destination)]), title: L("Rinomina in corso"), marks: panel) { _, _ in
             guard FileManager.default.fileExists(atPath: destination.path) else { return }
@@ -2409,6 +2418,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     #if DEBUG
     func debugLocations() -> String { activePane.debugLocations() }
     func debugBookmarks() -> String { activePane.debugBookmarks() }
+    func debugLongPress(onItemNamed name: String) -> Bool { active.debugLongPress(onItemNamed: name) }
+    var debugRenameField: String? { active.debugRenameField }
     func debugChooseBookmark(titled title: String) -> Bool { activePane.debugChooseBookmark(titled: title) }
     func debugChooseLocation(titled title: String) -> Bool { activePane.debugChooseLocation(titled: title) }
     func debugGit() -> String { active.debugGit() }

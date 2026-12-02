@@ -317,6 +317,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let accepted = mainWindowController?.debugDrop(
                     urls, onItemNamed: fields[2].isEmpty ? nil : fields[2], move: fields[1] == "move") ?? false
                 FileHandle.standardError.write(Data("drop \(accepted ? "accettato" : "rifiutato")\n".utf8))
+            } else if action.hasPrefix("longPress:") {
+                // The mouse button held on a row until its name can be edited.
+                let name = String(action.dropFirst(10))
+                if mainWindowController?.debugLongPress(onItemNamed: name) != true {
+                    FileHandle.standardError.write(Data("Elemento assente: \(name)\n".utf8))
+                }
+            } else if action == "renameField:" {
+                let text = mainWindowController?.debugRenameField.map { "«\($0)»" } ?? "nessuno"
+                FileHandle.standardError.write(Data("campo di rinomina: \(text)\n".utf8))
             } else if action == "bookmarks:" {
                 // Prints the bookmarks menu of the active pane.
                 FileHandle.standardError.write(Data("\(mainWindowController?.debugBookmarks() ?? "")\n".utf8))

@@ -37,6 +37,13 @@ enum Key {
 final class FileTableView: NSTableView {
     weak var panel: PanelViewController?
 
+    /// How long the button must stay down on a row, still, before its name
+    /// can be edited in place.
+    static let renameDelay: TimeInterval = 0.8
+
+    /// The name being edited in place, if any.
+    var inPlaceEditor: InPlaceEditor?
+
     override func becomeFirstResponder() -> Bool {
         let accepted = super.becomeFirstResponder()
         if accepted { panel?.tableDidBecomeFirstResponder() }
@@ -56,7 +63,41 @@ final class FileTableView: NSTableView {
             panel?.toggleMark(at: clickedRow, advance: 0)
             return
         }
+        // A long press on a row, the button held still: its name in a field.
+        if event.clickCount == 1, event.modifierFlags.isDisjoint(with: [.shift, .control, .option, .command]),
+           clickedRow >= 0, panel?.canRenameInPlace(row: clickedRow) == true {
+            window?.makeFirstResponder(self)
+            panel?.setCursor(clickedRow)
+            if isLongPress(from: event) {
+                panel?.beginRenameInPlace()
+                return
+            }
+        }
         super.mouseDown(with: event)
+    }
+
+    /// Waits up to `renameDelay` for the button to come up or the mouse to
+    /// move. True when neither happened; what did happen stays in the queue
+    /// for the usual handling (a click, a drag, a double click).
+    private func isLongPress(from event: NSEvent) -> Bool {
+        guard let window else { return false }
+        let start = event.locationInWindow
+        let deadline = Date(timeIntervalSinceNow: Self.renameDelay)
+        while true {
+            guard let next = window.nextEvent(
+                matching: [.leftMouseUp, .leftMouseDragged], until: deadline, inMode: .eventTracking, dequeue: false)
+            else { return true }
+            let moved = hypot(next.locationInWindow.x - start.x, next.locationInWindow.y - start.y)
+            guard next.type == .leftMouseDragged, moved < 4 else { return false }
+            // A tremble of the hand: dropped, the wait goes on.
+            _ = window.nextEvent(matching: .leftMouseDragged, until: .distantPast, inMode: .eventTracking, dequeue: true)
+        }
+    }
+
+    override func reloadData() {
+        super.reloadData()
+        // The row may have moved, or gone.
+        inPlaceEditor?.relocate()
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
@@ -508,4 +549,94 @@ final class DirectoryWatcher {
     }
 
     deinit { source.cancel() }
+}
+
+/// The field over a row that edits a name in place: Return confirms, Esc
+/// or a click elsewhere cancels.
+@MainActor
+final class InPlaceEditor: NSObject, NSTextFieldDelegate {
+    private let field = NSTextField()
+    private weak var table: NSTableView?
+    private let locate: () -> NSRect?
+    private let commit: (String) -> Void
+    private var finished = false
+
+    /// `locate` gives where the field goes, nil once the row is gone;
+    /// `commit` gets the name typed.
+    init(in table: NSTableView, text: String, font: NSFont?, selectBaseName: Bool,
+         locate: @escaping () -> NSRect?, commit: @escaping (String) -> Void) {
+        self.table = table
+        self.locate = locate
+        self.commit = commit
+        super.init()
+        field.stringValue = text
+        field.font = font
+        field.isBordered = true
+        field.isBezeled = true
+        field.bezelStyle = .squareBezel
+        field.usesSingleLineMode = true
+        field.cell?.isScrollable = true
+        field.cell?.wraps = false
+        field.lineBreakMode = .byClipping
+        field.delegate = self
+        guard let frame = locate() else { return }
+        field.frame = frame
+        table.addSubview(field)
+        table.window?.makeFirstResponder(field)
+        if selectBaseName, let editor = field.currentEditor() {
+            let dot = (text as NSString).range(of: ".", options: .backwards)
+            if dot.location != NSNotFound, dot.location > 0 {
+                editor.selectedRange = NSRange(location: 0, length: dot.location)
+            }
+        }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(columnsChanged(_:)), name: NSTableView.columnDidResizeNotification, object: table)
+    }
+
+    var isEditing: Bool { !finished && field.superview != nil }
+
+    /// Follows the row after the list is reloaded, or gives up when it is gone.
+    func relocate() {
+        guard !finished else { return }
+        if let frame = locate() { field.frame = frame } else { cancel() }
+    }
+
+    @objc private func columnsChanged(_ notification: Notification) { relocate() }
+
+    func cancel() { finish(confirmed: false, refocus: false) }
+
+    #if DEBUG
+    /// For the scripted checks: the text in the field.
+    var text: String { field.stringValue }
+    #endif
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        switch selector {
+        case #selector(NSResponder.insertNewline(_:)):
+            finish(confirmed: true, refocus: true)
+            return true
+        case #selector(NSResponder.cancelOperation(_:)):
+            finish(confirmed: false, refocus: true)
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// The focus went elsewhere: a click outside the field.
+    func controlTextDidEndEditing(_ notification: Notification) {
+        finish(confirmed: false, refocus: false)
+    }
+
+    private func finish(confirmed: Bool, refocus: Bool) {
+        guard !finished else { return }
+        finished = true
+        NotificationCenter.default.removeObserver(self)
+        let text = field.stringValue
+        if refocus, let table { table.window?.makeFirstResponder(table) }
+        // Not while AppKit is still ending the editing that called here.
+        DispatchQueue.main.async { [field] in field.removeFromSuperview() }
+        if let table = table as? FileTableView, table.inPlaceEditor === self { table.inPlaceEditor = nil }
+        if confirmed { commit(text) }
+    }
 }

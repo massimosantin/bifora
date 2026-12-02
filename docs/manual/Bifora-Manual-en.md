@@ -341,6 +341,8 @@ When an item cannot be copied, for example a socket or device file, the error di
 
 **Shift+F6** asks for the new name with only the base name selected, so the extension stays unless you change it. A name cannot contain `/`.
 
+With the mouse, press a file or a folder and hold the button still for a moment (less than a second): its name opens in a field over the row, the base name selected. **Return** renames; **Esc**, or a click anywhere else, leaves the name as it was. Moving the mouse while holding drags the item as usual. It works on remote locations too, not in archives or in a history.
+
 **F7** asks for a name. A path such as `a/b/c` creates the intermediate folders too.
 
 ### Multi-Rename (Ctrl+M)

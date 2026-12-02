@@ -1150,6 +1150,51 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         table.scrollRowToVisible(clamped)
     }
 
+    // MARK: - Rename in place
+
+    /// Whether the name of a row can be edited where it is: a file or a
+    /// folder, not `..`, nor a commit of a history, nor inside an archive.
+    func canRenameInPlace(row: Int) -> Bool {
+        items.indices.contains(row) && !items[row].isParentEntry && !isShowingHistory && archive == nil
+    }
+
+    /// A field over the name under the cursor; Return renames.
+    func beginRenameInPlace() {
+        let row = table.selectedRow
+        guard canRenameInPlace(row: row) else { return }
+        table.inPlaceEditor?.cancel()
+        let item = items[row]
+        // In a result list the name shown includes the folder.
+        let name = isRemote ? item.name : item.url.lastPathComponent
+        let url = item.url
+        let column = table.column(withIdentifier: NSUserInterfaceItemIdentifier(SortKey.name.rawValue))
+        let label = column >= 0
+            ? (table.view(atColumn: column, row: row, makeIfNecessary: false) as? NSTableCellView)?.textField
+            : nil
+        table.inPlaceEditor = InPlaceEditor(
+            in: table, text: name, font: label?.font, selectBaseName: !item.isNavigable,
+            locate: { [weak self] in self?.renameFrame(for: url) },
+            commit: { [weak self] typed in
+                guard let self, let item = self.items.first(where: { $0.url == url }) else { return }
+                (self.view.window?.windowController as? MainWindowController)?.rename(item, in: self, to: typed)
+            })
+        if table.inPlaceEditor?.isEditing != true { table.inPlaceEditor = nil }
+    }
+
+    /// Where the field goes: over the name of the item's row, nil when the
+    /// row is gone.
+    private func renameFrame(for url: URL) -> NSRect? {
+        let column = table.column(withIdentifier: NSUserInterfaceItemIdentifier(SortKey.name.rawValue))
+        guard column >= 0, let row = items.firstIndex(where: { $0.url == url }) else { return nil }
+        var frame = table.frameOfCell(atColumn: column, row: row)
+        if let label = (table.view(atColumn: column, row: row, makeIfNecessary: true) as? NSTableCellView)?.textField {
+            let start = label.convert(label.bounds, to: table).minX - 3
+            frame.size.width = frame.maxX - start
+            frame.origin.x = start
+        }
+        return frame.insetBy(dx: 0, dy: -1)
+    }
+
     private func restoreCursor(name: String?, fallbackRow: Int) {
         let row = name.flatMap { wanted in items.firstIndex { $0.name == wanted } } ?? fallbackRow
         setCursor(row)
@@ -1861,6 +1906,25 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             self.updateFooter()
         }
     }
+
+    #if DEBUG
+    /// For the scripted checks: the button pressed on a row and held, as
+    /// the mouse would; the field opens once the delay is over.
+    func debugLongPress(onItemNamed name: String) -> Bool {
+        guard let row = items.firstIndex(where: { $0.name == name }), let window = view.window else { return false }
+        let rect = table.rect(ofRow: row)
+        let point = table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
+        guard let event = NSEvent.mouseEvent(
+            with: .leftMouseDown, location: point, modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return false }
+        table.mouseDown(with: event)
+        return true
+    }
+
+    /// The text of the field that edits a name in place, if one is open.
+    var debugRenameField: String? { table.inPlaceEditor?.text }
+    #endif
 
     #if DEBUG
     var debugFooter: String { footer.stringValue + (footer.toolTip.map { "\n  " + $0.replacingOccurrences(of: "\n", with: "\n  ") } ?? "") }
