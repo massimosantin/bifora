@@ -95,4 +95,39 @@ import Testing
         let steps = SFTPTransfer.uploadSteps([box.url("link")], into: "/srv")
         #expect(steps.contains { $0.target == "/srv/link/sub/b.txt" })
     }
+
+    /// git lists a link as one file: what it leads to, out of the repository,
+    /// is read itself, and not the whole repository.
+    @Test func inARepositoryReadsWhereALinkLeads() throws {
+        let box = try Sandbox()
+        try box.file("repo/own.txt", "needle")
+        try box.file("repo/inner/here.txt", "needle")
+        try box.file("outside/sub/far.txt", "needle")
+        let fm = FileManager.default
+        try fm.createSymbolicLink(atPath: box.url("repo/away").path, withDestinationPath: "../outside")
+        try fm.createSymbolicLink(atPath: box.url("repo/near").path, withDestinationPath: "inner")
+        try fm.createSymbolicLink(atPath: box.url("top").path, withDestinationPath: "repo")
+        _ = try Git.run(["init", "-q"], in: box.url("repo"))
+
+        func collected(_ item: String, _ root: String = "repo") -> [String] {
+            ContextExport.collect([box.url(item)], base: box.url(root), gitRoot: box.url(root)).map(\.url.lastPathComponent)
+        }
+        #expect(collected("repo/away") == ["far.txt"])
+        #expect(collected("repo/away/sub") == ["far.txt"])
+        #expect(collected("repo/near") == ["here.txt"])
+        #expect(collected("top/inner", "top") == ["here.txt"])
+        #expect(collected("repo").contains("own.txt"))
+
+        func found(_ folder: String, _ root: String = "repo") -> [String] {
+            let search = TextSearch(root: box.url(folder), gitRoot: box.url(root), query: TextSearchQuery(text: "needle"))
+            var matches: [TextMatch] = []
+            search.onMatches = { matches += $0 }
+            _ = search.run()
+            return matches.map(\.path).sorted()
+        }
+        #expect(found("repo/away") == ["sub/far.txt"])
+        #expect(found("repo/away/sub") == ["far.txt"])
+        #expect(found("repo/near") == ["here.txt"])
+        #expect(found("top", "top") == ["inner/here.txt", "own.txt"])
+    }
 }

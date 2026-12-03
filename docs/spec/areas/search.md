@@ -136,7 +136,8 @@ here.
 - **FIND-33** Skip the files git ignores (ticked unless changed) must read,
   in a repository, only the files git tracks and the new ones it does not
   ignore, and outside a repository leave out hidden files and the folders
-  of dependencies and builds; unticked, every file is read. The `.git`
+  of dependencies and builds; unticked, every file is read. A folder a link
+  leads to out of the repository counts as outside one. The `.git`
   folder is never read, and packages are not entered.
 - **FIND-34** Binary files and files over 8 MB must not be read. A line
   counts once, with its first match marked; lines over 400 characters are

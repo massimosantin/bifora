@@ -42,6 +42,7 @@ is in [git.md](git.md) (GIT-100 to GIT-102).
   `build`, `.gradle`, `.idea`, `.swiftpm`). A file chosen by itself is
   copied even when git ignores it or it is hidden. A link to a folder among
   the targets counts as the folder; links inside a folder are not followed.
+  A folder a link leads to out of the repository counts as outside one.
 - **AGT-03** Binary files and files over 256 KB must stay out, and the text
   must stop growing at 1 MB, the files past it left out. The status line
   must say how many files were copied, about how many tokens they make

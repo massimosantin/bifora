@@ -186,10 +186,17 @@ public enum ContextExport {
 
 extension Git {
     /// The files git sees in `folder` (inside the working tree of `root`):
-    /// committed or new, not those it ignores. Paths are full.
+    /// committed or new, not those it ignores. Paths are full. Throws for a
+    /// folder that a link leads to out of the working tree.
     public static func listFiles(in folder: URL, root: URL) throws -> [URL] {
-        let relative = ContextExport.relativePath(of: folder, from: root)
-        let pathspec = relative == folder.path || relative.isEmpty ? "." : relative
+        // Through a link, the folder may be elsewhere than its path says.
+        let real = folder.standardizedFileURL.resolvingSymlinksInPath()
+        let top = root.standardizedFileURL.resolvingSymlinksInPath()
+        let isTop = real.path == top.path
+        guard isTop || real.path.hasPrefix(top.path == "/" ? "/" : top.path + "/") else {
+            throw GitError.failed("\(folder.path) is outside \(root.path)")
+        }
+        let pathspec = isTop ? "." : ContextExport.relativePath(of: real, from: top)
         let result = try run(
             ["--literal-pathspecs", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", pathspec],
             in: root)
