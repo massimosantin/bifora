@@ -141,10 +141,11 @@ as described in `git.md`.
 
 ### Quick view
 
-- **VIEW-60** View → Quick View in the Other Panel (Ctrl+Q) must cover the
-  other panel with a preview of the item under the cursor of the active
-  one, which follows the cursor as it moves; the menu item is ticked while
-  it is on, and both panels keep their widths.
+- **VIEW-60** View → Quick View in the Other Panel (Ctrl+Q, also in the
+  right-click menu of a row) must cover the other panel with a preview of
+  the item under the cursor of the active one, which follows the cursor as
+  it moves; the menu items are ticked while it is on, and both panels keep
+  their widths.
 - **VIEW-61** The quick view must show the item's name, its folder and size,
   then: for text, its first megabyte with line numbers and colours as the
   viewer's settings say (colours up to half a megabyte), saying "first MB
@@ -156,6 +157,16 @@ as described in `git.md`.
   that is gone, it says so.
 - **VIEW-63** Ctrl+Q again, Tab to the other panel or a click in it must end
   the quick view and show that panel's list again, as it was.
+- **VIEW-64** A file that can be laid out must show so in the quick view:
+  JSON and property lists (binary ones too) as VIEW-31 says, Markdown as
+  VIEW-32 says, RTF texts and SVG pictures through Quick Look. Text and
+  Formatted at the top must choose between this and the file as it is
+  written; the choice is kept, and does not take the keys from the list. A
+  binary property list has no text to choose. JSON that is not valid, and
+  JSON, property lists and Markdown over 1 MB, show as text (a binary
+  property list that long through Quick Look), without the choice.
+- **VIEW-65** A change of the viewer's settings or of the theme must show in
+  the quick view at once.
 
 ### Comparing two files
 
@@ -235,14 +246,14 @@ as described in `git.md`.
 ## Acceptance
 
 - Manual cases of section 12c of TESTING.md: VW-01 to VW-15; of 12f: E-00
-  to E-06; of 12w: QV-01 to QV-05; the right-click menus of the viewer and
+  to E-06; of 12w: QV-01 to QV-10; the right-click menus of the viewer and
   the comparison: RM-09 (12t).
   - VIEW-02: VW-01; VIEW-31: VW-02, VW-03; VIEW-32: VW-04; VIEW-30: VW-05;
     VIEW-20, VIEW-41, VIEW-42: VW-06; VIEW-13, VIEW-14, VIEW-11: VW-07;
     VIEW-50: VW-08; VIEW-05: VW-09; VIEW-04 inside an archive: VW-10.
   - VIEW-70 to VIEW-74: VW-11 to VW-15; VIEW-75: E-05, RM-09.
   - VIEW-80 to VIEW-83: E-01 to E-06; VIEW-43: E-04.
-  - VIEW-60 to VIEW-63: QV-01 to QV-05.
+  - VIEW-60 to VIEW-65: QV-01 to QV-10.
 - Automated tests: Viewer and comparison of files (text told from binary,
   encodings, line endings, the index of the lines of a large file,
   languages and colours, JSON and property lists laid out, Markdown,
@@ -266,7 +277,7 @@ by `EditorLauncher.swift`, and the settings are `DeveloperViewerSettings`
 and `DeveloperToolsSettings` in `DeveloperSettings.swift`. In BiforaCore:
 `TextSniffer`, `TextEncoding` and `TextLines` (`TextDecoding.swift`),
 `LineIndex`, `SyntaxLanguage` and `SyntaxHighlighter`
-(`SyntaxHighlighter.swift`), `PrettyFormat` and `HexDump`
+(`SyntaxHighlighter.swift`), `FormattedKind`, `PrettyFormat` and `HexDump`
 (`PrettyFormat.swift`), `MarkdownDocument` (`Markdown.swift`), `LineDiff`
 and `FileBytes` (`TextDiff.swift`), and `Editor` (`Editors.swift`). The
 tests are `ViewerTests.swift` and `MarkdownTests.swift`.

@@ -490,6 +490,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MergeWindowController.debugFrontmost?.debugSave()
             } else if action == "quickView:" {
                 FileHandle.standardError.write(Data("quickView: \(mainWindowController?.quickViewPane == nil ? "off" : mainWindowController?.quickView.debugText ?? "")\n".utf8))
+            } else if action.hasPrefix("quickViewFormat:") {
+                // quickViewFormat:0 shows the text of the quick view, 1 laid out.
+                mainWindowController?.quickView.debugPressFormat(Int(action.dropFirst(16)) ?? 0)
             } else if action.hasPrefix("quickFilter:") {
                 // quickFilter:text filters the active panel; quickFilter: closes it.
                 let text = String(action.dropFirst(12))

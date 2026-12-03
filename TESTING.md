@@ -853,7 +853,7 @@ Setup: a repository with `a.swift` changed since the commit, `b.swift`, a folder
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| RM-01 | Right click on `a.swift`, on `src`, on `x.zip`. | Open, Open in the Other Panel, Open With (the usual application first, then the others, Other Application…; not for folders), View, Edit, Compare Files, the file operations, Pack (and Unpack on the archive), Git (Stage, Unstage, Show Diff, Show History, Add to .gitignore, and Resolve Conflict… on a file in conflict) inside a repository, My Commands when there are some, Show in Finder, Copy Path, Copy as Context; Calculate Size on a folder, Checksums on a file. | scripted |
+| RM-01 | Right click on `a.swift`, on `src`, on `x.zip`. | Open, Open in the Other Panel, Open With (the usual application first, then the others, Other Application…; not for folders), View, Quick View in the Other Panel (ticked while it is on), Edit, Compare Files, the file operations, Pack (and Unpack on the archive), Git (Stage, Unstage, Show Diff, Show History, Add to .gitignore, and Resolve Conflict… on a file in conflict) inside a repository, My Commands when there are some, Show in Finder, Copy Path, Copy as Context; Calculate Size on a folder, Checksums on a file. | scripted |
 | RM-02 | Right click below the rows, and on `..`. | New Folder, New File, Paste, Refresh, Sort (the order ticked), Show Hidden Files, Open Terminal Here, Launch Agent Here, Calculate Folder Sizes, What Takes Space, Copy Path of the Folder, Show the Folder in Finder, Add to Bookmarks; in a history, the commands that change files dimmed. | scripted |
 | RM-03 | New File (Shift+F4), `new.txt`. | The file is made, the cursor on it, and it opens in the editor; a name that exists is refused. | scripted (file made) |
 | RM-04 | Right click on the path above a panel; choose a folder; hold Option. | Every folder up to the disk, the one shown ticked; a choice goes there with the cursor on the folder you came from; with Option the items say "in the Other Panel" and open it there. Below: Copy Path of the Folder, Open in the Other Panel, Open Terminal Here, Show the Folder in Finder, Add to Bookmarks. On a server, its folders up to `/`. | scripted (list) |
@@ -895,6 +895,11 @@ Setup: a folder with a Swift file, a PNG picture and a subfolder.
 | QV-03 | A file inside an archive, on a server, a commit. | A note says the quick view shows files of this Mac. | never |
 | QV-04 | Ctrl+Q again; or Tab to the other panel. | Its files come back. | never |
 | QV-05 | A text file over 1 MB. | Its first MB, said so in the line under the name. | never |
+| QV-06 | Cursor on a JSON on one line, an XML and a binary property list, a Markdown file, an RTF text, an SVG picture. | The JSON one value per line and the property lists as XML, with colours and line numbers; the Markdown as a document, without numbers; the RTF and the SVG drawn by Quick Look. Text and Formatted are at the top (not for the binary property list). | scripted |
+| QV-07 | Text at the top, then another such file; Formatted. | Both show as they are written, then laid out again; the keys stay with the list. | scripted (keys never) |
+| QV-08 | A JSON that is not valid; a Markdown file over 1 MB. | Text, without Text and Formatted at the top. | scripted |
+| QV-09 | With the quick view on, Cmd+, → For Developers → Viewer: turn off Line numbers; change the theme. | The preview follows at once. | scripted (theme only) |
+| QV-10 | Right click on a file → Quick View in the Other Panel, twice. | On, then off; ticked in the menu while on. | scripted |
 
 ### 12x. Change attributes
 

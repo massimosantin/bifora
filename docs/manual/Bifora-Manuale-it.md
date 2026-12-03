@@ -129,7 +129,7 @@ Il tasto destro (o Ctrl-clic) apre un menu di ciò che serve dove clicchi:
 
 | Dove | Che cosa offre |
 | --- | --- |
-| Un file o una cartella | Apri, Apri in una nuova scheda, Apri nell'altro pannello, **Apri con** (le applicazioni che aprono il file, prima la solita), Visualizza, Modifica, Confronta file, le operazioni sui file, Comprimi o Estrai, un sottomenu **Git** dentro un repository, **Comandi personali**, Mostra nel Finder, Copia percorso, Copia come contesto, Calcola la dimensione di una cartella, Checksum di un file |
+| Un file o una cartella | Apri, Apri in una nuova scheda, Apri nell'altro pannello, **Apri con** (le applicazioni che aprono il file, prima la solita), Visualizza, **Anteprima nell'altro pannello** (con la spunta quando è attiva), Modifica, Confronta file, le operazioni sui file, Comprimi o Estrai, un sottomenu **Git** dentro un repository, **Comandi personali**, Mostra nel Finder, Copia percorso, Copia come contesto, Calcola la dimensione di una cartella, Checksum di un file |
 | La parte vuota di un elenco, o `..` | Nuova cartella, Nuovo file, Incolla, Aggiorna, Ordina, Mostra file nascosti, Apri il Terminale qui, Avvia l'agente qui, Calcola le dimensioni delle cartelle, Cosa occupa spazio, Copia il percorso della cartella, Mostra la cartella nel Finder, Aggiungi ai segnalibri |
 | Il percorso sopra un pannello | Tutte le cartelle in cui sta, fino al disco (su un server, fino a `/`): scegline una per andarci; tenendo premuto **Opzione** si apre nell'altro pannello. Poi Copia il percorso della cartella, Apri nell'altro pannello, Apri il Terminale qui, Mostra la cartella nel Finder, Aggiungi ai segnalibri |
 | Il branch sopra un pannello | Stato, Mostra file modificati, Commit, Fetch, Pull, Push, Branch |
@@ -588,7 +588,9 @@ In Esadecimale, e in un file grande mostrato una riga alla volta, **Cmd+F** chie
 
 ### Anteprima accanto all'elenco (Ctrl+Q)
 
-Vista → **Anteprima nell'altro pannello** (**Ctrl+Q**) trasforma l'altro pannello in un'anteprima del file sotto il cursore, che segue il cursore mentre ti sposti: testo e codice sorgente, il primo megabyte, con i numeri di riga e con i colori fino a 512 KB; tutto il resto (immagini, PDF, documenti, audio e video, cartelle) con Quick Look. Sotto, l'altro pannello conserva la sua cartella: di nuovo Ctrl+Q, o Tab per andarci, lo fa riapparire.
+Vista → **Anteprima nell'altro pannello** (**Ctrl+Q**, anche nel menu col tasto destro di un file) trasforma l'altro pannello in un'anteprima del file sotto il cursore, che segue il cursore mentre ti sposti: testo e codice sorgente, il primo megabyte, con i numeri di riga e con i colori fino a 512 KB; tutto il resto (immagini, PDF, documenti, audio e video, cartelle) con Quick Look. Sotto, l'altro pannello conserva la sua cartella: di nuovo Ctrl+Q, o Tab per andarci, lo fa riapparire.
+
+JSON e property list sono impaginati, Markdown si legge come un documento, i testi RTF e le immagini SVG sono disegnati. **Testo** e **Formattato**, in alto nell'anteprima di questi file, scelgono tra questa forma e il file così com'è scritto; la scelta resta per i file successivi. Un JSON, una property list o un Markdown oltre 1 MB, e un JSON non valido, si vedono come testo.
 
 ### Confrontare i file (Maiusc+F3)
 

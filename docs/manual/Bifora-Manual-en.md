@@ -125,7 +125,7 @@ The right click (or Control-click) opens a menu of what fits where you click:
 
 | Where | What it offers |
 | --- | --- |
-| A file or folder | Open, Open in a New Tab, Open in the Other Panel, **Open With** (the applications that open the file, the usual one first), View, Edit, Compare Files, the file operations, Pack or Unpack, a **Git** submenu inside a repository, **My Commands**, Show in Finder, Copy Path, Copy as Context, Calculate Size of a folder, Checksums of a file |
+| A file or folder | Open, Open in a New Tab, Open in the Other Panel, **Open With** (the applications that open the file, the usual one first), View, **Quick View in the Other Panel** (ticked while it is on), Edit, Compare Files, the file operations, Pack or Unpack, a **Git** submenu inside a repository, **My Commands**, Show in Finder, Copy Path, Copy as Context, Calculate Size of a folder, Checksums of a file |
 | The empty part of a list, or `..` | New Folder, New File, Paste, Refresh, Sort, Show Hidden Files, Open Terminal Here, Launch Agent Here, Calculate Folder Sizes, What Takes Space, Copy Path of the Folder, Show the Folder in Finder, Add to Bookmarks |
 | The path above a panel | Every folder it is in, up to the disk (on a server, up to `/`): choose one to go there; with **Option** held, it opens in the other panel. Then Copy Path of the Folder, Open in the Other Panel, Open Terminal Here, Show the Folder in Finder, Add to Bookmarks |
 | The branch above a panel | Status, Show Changed Files, Commit, Fetch, Pull, Push, Branch |
@@ -584,7 +584,9 @@ In Hex, and in a large file shown a line at a time, **Cmd+F** asks for the text 
 
 ### Quick view beside the list (Ctrl+Q)
 
-View → **Quick View in the Other Panel** (**Ctrl+Q**) turns the other panel into a preview of the file under the cursor, which follows the cursor as you move: text and source code, its first megabyte, with line numbers and with colours up to 512 KB; anything else (pictures, PDFs, documents, media, folders) through Quick Look. The other panel keeps its folder underneath: Ctrl+Q again, or Tab to it, brings it back.
+View → **Quick View in the Other Panel** (**Ctrl+Q**, also in the right-click menu of a file) turns the other panel into a preview of the file under the cursor, which follows the cursor as you move: text and source code, its first megabyte, with line numbers and with colours up to 512 KB; anything else (pictures, PDFs, documents, media, folders) through Quick Look. The other panel keeps its folder underneath: Ctrl+Q again, or Tab to it, brings it back.
+
+JSON and property lists are laid out, Markdown reads as a document, RTF texts and SVG pictures are drawn. **Text** and **Formatted**, at the top of the preview of such a file, choose between this and the file as it is written; the choice stays for the next files. A JSON, a property list or a Markdown file over 1 MB, and a JSON that is not valid, show as text.
 
 ### Comparing files (Shift+F3)
 

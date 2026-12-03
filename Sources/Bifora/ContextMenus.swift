@@ -59,6 +59,7 @@ extension PanelViewController {
         }
         entries += [
             M.item(L("Visualizza"), #selector(MainWindowController.viewFile(_:))),
+            M.item(L("Anteprima nell'altro pannello"), #selector(MainWindowController.toggleQuickView(_:))),
             M.item(L("Modifica"), #selector(MainWindowController.editFile(_:))),
             M.item(L("Confronta file"), #selector(MainWindowController.compareFiles(_:))),
             nil,

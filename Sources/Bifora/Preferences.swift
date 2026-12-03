@@ -53,6 +53,7 @@ final class Preferences {
         static let viewerColours = "viewerColours"
         static let viewerLineNumbers = "viewerLineNumbers"
         static let viewerWraps = "viewerWraps"
+        static let quickViewFormatted = "quickViewFormatted"
         static let viewerFontSize = "viewerFontSize"
         static let highlightsRecent = "highlightsRecentChanges"
         static let recentPeriod = "recentChangesPeriod"
@@ -242,6 +243,13 @@ final class Preferences {
     var viewerWraps: Bool {
         get { defaults.bool(forKey: Key.viewerWraps) }
         set { setViewer(newValue, Key.viewerWraps) }
+    }
+
+    /// The quick view shows JSON, property lists, Markdown, RTF and SVG laid
+    /// out, not as they are written. On unless turned off.
+    var quickViewFormatted: Bool {
+        get { defaults.object(forKey: Key.quickViewFormatted) as? Bool ?? true }
+        set { setViewer(newValue, Key.quickViewFormatted) }
     }
 
     static let viewerFontSizes: ClosedRange<CGFloat> = 8...32

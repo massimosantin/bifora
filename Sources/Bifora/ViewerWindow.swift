@@ -21,7 +21,6 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     private static let longestRowLine = 4_000
 
     private enum Rows { case lines, hex }
-    private enum FormatKind { case json, propertyList, markdown }
 
     private static var open: [ViewerWindowController] = []
     private static let frameKey = "ViewerWindowFrame"
@@ -80,7 +79,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     /// out at that size of the viewer's text.
     private var showsMarkdown = false
     private var markdownSize: CGFloat = 0
-    private var formatKind: FormatKind?
+    private var formatKind: FormattedKind?
     private var reader: FileReader?
     private var firstLoad = true
     private var message: String?
@@ -300,16 +299,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         let sample = reader?.bytes(0..<Int64(TextSniffer.sampleSize)) ?? Data()
         isBinary = TextSniffer.isBinary(sample)
         detectedEncoding = TextSniffer.encoding(of: sample, isWholeFile: fileSize <= Int64(sample.count))
-        let name = (displayPath as NSString).lastPathComponent.lowercased()
-        if PrettyFormat.isBinaryPropertyList(sample) || name.hasSuffix(".plist") {
-            formatKind = .propertyList
-        } else if !isBinary, language == .markdown {
-            formatKind = .markdown
-        } else if !isBinary, language == .json || sample.first(where: { ![9, 10, 13, 32].contains($0) }).map({ $0 == 0x7B || $0 == 0x5B }) == true {
-            formatKind = .json
-        } else {
-            formatKind = nil
-        }
+        formatKind = FormattedKind.of(name: (displayPath as NSString).lastPathComponent, sample: sample)
         if fileSize > Self.textLimit, formatKind == .json { formatKind = nil }
         if firstLoad {
             firstLoad = false

@@ -161,8 +161,10 @@ from, and the measure of the two lights.
 - **Quick view.** View → Quick View in the Other Panel (Ctrl+Q) turns the
   other panel into a preview of the file under the cursor, following it as
   you move: source code and logs with colours and line numbers, as in the
-  viewer; pictures, PDFs, media and folders through Quick Look. Ctrl+Q again,
-  or going to that panel, brings its files back.
+  viewer; JSON, property lists and Markdown laid out, or as they are written
+  with Text at the top; pictures, PDFs, media and folders through Quick Look.
+  It is also in the right-click menu. Ctrl+Q again, or going to that panel,
+  brings its files back.
 - **Recent folders.** Go → Recent Folders (Option+Down) lists the folders
   visited lately by both panels, servers included, the latest first; with
   Option a choice opens in the other panel. The list is also in the menu of
@@ -406,8 +408,8 @@ click away.
 The right click works almost everywhere:
 
 - **A file or folder:** Open, Open in the Other Panel, Open With (the
-  applications that open it), View, Edit, Compare, the file operations, Git
-  and your own commands in submenus, Copy Path, Copy as Context, the size of
+  applications that open it), View, Quick View in the Other Panel, Edit,
+  Compare, the file operations, Git and your own commands in submenus, Copy Path, Copy as Context, the size of
   a folder.
 - **The empty part of a list, or `..`:** New Folder, New File (also
   Shift+F4), Paste, Refresh, Sort, hidden files, the terminal and the agent

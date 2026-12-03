@@ -155,6 +155,19 @@ import Testing
 }
 
 @Suite struct PrettyFormatTests {
+    @Test func knowsWhatCanBeLaidOut() {
+        func kind(_ name: String, _ text: String) -> FormattedKind? { .of(name: name, sample: Data(text.utf8)) }
+        #expect(kind("a.json", "") == .json)
+        #expect(kind("response", " \n{\"a\": 1}") == .json)
+        #expect(kind("list.txt", "[1, 2]") == .json)
+        #expect(kind("README.md", "# Title") == .markdown)
+        #expect(kind("notes.md", "[link](a)") == .markdown)
+        #expect(kind("Info.PLIST", "<?xml") == .propertyList)
+        #expect(kind("settings", "bplist00\u{0}") == .propertyList)
+        #expect(kind("main.swift", "import Foundation") == nil)
+        #expect(FormattedKind.of(name: "a.json", sample: Data([0x7B, 0, 1, 2, 0])) == nil)
+    }
+
     @Test func laysOutJSON() {
         let text = #"{"b":1,"a":[1,2,{}],"s":"x, {y}: \"z\"","e":[]}"#
         #expect(PrettyFormat.json(text) == """

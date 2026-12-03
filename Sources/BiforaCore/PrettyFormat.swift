@@ -1,5 +1,21 @@
 import Foundation
 
+/// A file that can be shown laid out rather than as it is written.
+public enum FormattedKind: Sendable {
+    case json, propertyList, markdown
+
+    /// What a file is, by its name and the beginning of its bytes; nil when
+    /// it has no form of its own to show.
+    public static func of(name: String, sample: Data) -> FormattedKind? {
+        if PrettyFormat.isBinaryPropertyList(sample) || name.lowercased().hasSuffix(".plist") { return .propertyList }
+        guard !TextSniffer.isBinary(sample) else { return nil }
+        let language = SyntaxLanguage.forFile(named: name)
+        if language == .markdown { return .markdown }
+        let first = sample.first { ![9, 10, 13, 32].contains($0) }
+        return language == .json || first == 0x7B || first == 0x5B ? .json : nil
+    }
+}
+
 /// Data shown in a form easier to read: JSON laid out one value per line,
 /// property lists (binary ones too) as XML.
 public enum PrettyFormat {
