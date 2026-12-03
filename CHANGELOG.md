@@ -5,6 +5,13 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.9 — 2026-12-03
+
+- **Tabs named after cloud drives.** On the folder of a cloud drive the tab
+  shows the name of the service, as the dropdown does: OneDrive instead of
+  OneDrive-Personal, iCloud Drive instead of com~apple~CloudDocs. Its tooltip
+  still shows the full path, and a bookmark you renamed keeps its name.
+
 ## 0.7.8 — 2026-12-03
 
 - **Links moved to a server keep their files.** In 0.7.7, moving a link to a
