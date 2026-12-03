@@ -188,6 +188,7 @@ is in [git.md](git.md) (GIT-100 to GIT-102).
 - Automated tests: Copy as Context, Secrets, Agents and MCP in TESTING.md
   (the protocol, the seven tools and their schemas, the socket: its
   folder of mode 700, itself 600, a folder of someone else refused).
+- AGT-02, links to folders: the automated tests of linked folders.
 - Not covered: AGT-05 on a remote location, AGT-11 for a move to a remote
   location, AGT-41 with an
   archive or a remote location, AGT-43 with a hidden item or a remote

@@ -216,6 +216,7 @@ here.
   filtered), Search in files, and Go to file.
 - FIND-18: the automated tests of linked folders; Return on such a result
   is not covered.
+- FIND-33, links out of a repository: the automated tests of linked folders.
 - Not covered by a case: FIND-12 and the limit of FIND-36 beyond the
   automated tests, FIND-17, FIND-34 (files over 8 MB), FIND-44.
 
