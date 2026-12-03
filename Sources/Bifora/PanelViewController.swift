@@ -1415,8 +1415,10 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
             case Key.tab:
                 delegate?.panelWantsSwitch(self)
             case Key.space:
-                toggleMark(at: row, advance: 0)
-                if let item = cursorItem, item.isDirectory, !item.isParentEntry { computeSize(of: item) }
+                // The folder to measure is the one marked, not the one below.
+                let item = cursorItem
+                toggleMark(at: row, advance: 1)
+                if let item, item.isDirectory, !item.isParentEntry { computeSize(of: item) }
             case Key.insert:
                 toggleMark(at: row, advance: 1)
             case Key.home:

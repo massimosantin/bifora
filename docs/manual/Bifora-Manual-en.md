@@ -265,7 +265,7 @@ Bifora distinguishes the **cursor** (the highlighted row) from **marks** (the fi
 | Key | Effect |
 | --- | --- |
 | Insert | Mark or unmark the file under the cursor and move down |
-| Space | Mark or unmark the file under the cursor and stay; on a folder, also compute its size |
+| Space | Mark or unmark the file under the cursor and move down; on a folder, also compute its size |
 | Shift+Down / Shift+Up | Mark or unmark and move down / up, to mark a run of files |
 
 ### Marking by pattern
@@ -1259,7 +1259,7 @@ Every shortcut in Bifora, grouped as in the menu bar. Cursor, Open and Selection
 | Tabs | Reopen closed tab | Shift+Cmd+T |
 | Tabs | Next / previous tab | Ctrl+Tab / Ctrl+Shift+Tab |
 | Selection | Mark and move down | Insert |
-| Selection | Mark and stay (and size a folder) | Space |
+| Selection | Mark and move down (and size a folder) | Space |
 | Selection | Mark and move down / up | Shift+Down / Shift+Up |
 | Selection | Select Group… | keypad +, Cmd++ |
 | Selection | Deselect Group… | keypad −, Cmd+− |

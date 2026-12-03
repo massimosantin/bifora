@@ -282,7 +282,7 @@ Expected: every test passes. They cover the core module (no user interface):
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| M-01 | Press Space on a file, then on a folder. | The item turns red (marked). On a folder its total size is computed and shown. | scripted |
+| M-01 | Press Space on a file, then on a folder. | The item turns red (marked) and the cursor moves down; on the last row it stays. On a folder its total size is computed and shown. Space on a marked item unmarks it and moves down. | scripted |
 | M-02 | Press Insert (or Shift+↓) repeatedly. | Each press marks the item and moves the cursor down. | never |
 | M-03 | Cmd+click some rows. | Each click toggles the mark of that row. | never |
 | M-04 | Cmd+A; then Shift+Cmd+A. | Everything is marked; then nothing is. The status line shows the count and size of the marked items. | scripted |

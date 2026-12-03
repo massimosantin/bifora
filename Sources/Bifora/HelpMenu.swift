@@ -125,7 +125,7 @@ final class ShortcutsWindowController: NSWindowController, NSTableViewDataSource
         return [
             (L("Cambia pannello"), "⇥, ⇧⇥"),
             (L("Seleziona e scendi"), "Insert"),
-            (L("Seleziona e resta (e misura una cartella)"), L("Spazio")),
+            (L("Seleziona e scendi (e misura una cartella)"), L("Spazio")),
             (L("Seleziona salendo o scendendo"), "⇧↑, ⇧↓"),
             (L("Cartella superiore"), "⌫"),
             (L("Prima e ultima riga"), "Home, End"),

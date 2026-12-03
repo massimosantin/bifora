@@ -131,8 +131,8 @@ reached. What is done with the items picked is in
 - **PAN-33** Select All, Deselect All, Invert Selection, Select Group and
   Deselect Group must mark by name patterns with `*` and `?`, case ignored,
   several separated by `;`, `*.*` matching every file. `..` is never marked.
-- **PAN-34** Space must mark or unmark the item under the cursor and stay;
-  on a folder it must also compute and show its size. Calculate Folder Sizes
+- **PAN-34** Space must mark or unmark the item under the cursor and move
+  down; on a folder it must also compute and show its size. Calculate Folder Sizes
   computes every folder of the list.
 - **PAN-35** Marks belong to the tab and must be cleared when the tab goes to
   another location.

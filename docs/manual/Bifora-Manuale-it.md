@@ -269,7 +269,7 @@ Bifora distingue il **cursore** (la riga evidenziata) dalla **selezione** (i fil
 | Tasto | Effetto |
 | --- | --- |
 | Ins | Seleziona o deseleziona il file sotto il cursore e scende |
-| Spazio | Seleziona o deseleziona il file sotto il cursore e resta lì; su una cartella ne calcola anche la dimensione |
+| Spazio | Seleziona o deseleziona il file sotto il cursore e scende; su una cartella ne calcola anche la dimensione |
 | Maiusc+Freccia giù / Maiusc+Freccia su | Seleziona o deseleziona e scende / sale, per selezionare una serie di file |
 
 ### Selezionare per modello
@@ -1263,7 +1263,7 @@ Tutte le scorciatoie di Bifora, raggruppate come nella barra dei menu. I tasti d
 | Schede | Riapri la scheda chiusa | Maiusc+Cmd+T |
 | Schede | Scheda successiva / precedente | Ctrl+Tab / Ctrl+Maiusc+Tab |
 | Selezione | Seleziona e scendi | Ins |
-| Selezione | Seleziona e resta (e calcola la dimensione di una cartella) | Spazio |
+| Selezione | Seleziona e scendi (e calcola la dimensione di una cartella) | Spazio |
 | Selezione | Seleziona e scendi / sali | Maiusc+Freccia giù / Maiusc+Freccia su |
 | Selezione | Seleziona gruppo… | + del tastierino, Cmd++ |
 | Selezione | Deseleziona gruppo… | − del tastierino, Cmd+− |
