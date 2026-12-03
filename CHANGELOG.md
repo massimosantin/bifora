@@ -5,6 +5,19 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.11 — 2026-12-03
+
+- **Formatted files in the quick view.** JSON, property lists, Markdown, RTF
+  and SVG show laid out in the other panel (Ctrl+Q); Text and Formatted, at
+  the top, choose between this and the file as it is written. The quick view
+  is also in the right-click menu of a file, and follows changes of the theme
+  and of the viewer's settings.
+- **Line numbers in the quick view.** They were meant to be there, but did
+  not show.
+- **Space moves down.** Space marks or unmarks the item under the cursor and
+  goes to the next row, as Insert does; on a folder it still computes its
+  size.
+
 ## 0.7.10 — 2026-12-03
 
 - **Links that lead out of a git repository.** Copy as Context on such a link
