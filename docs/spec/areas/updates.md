@@ -96,13 +96,13 @@ receive comes out of that process.
   the PDFs of the two manuals, and notes for that version.
 - **UPD-33** The feed must be committed and pushed only after the release
   holds the zip: from then on installed copies see the new version.
+- **UPD-34** The private key must never be in the repository; a copy of it
+  must be kept somewhere safe, since without it no update can be published
+  to the installed copies.
 - **UPD-35** GitHub and the feed must keep the two latest releases only. An
   older one must leave the feed, and the feed be pushed, before its release
   is deleted, and only once the author has confirmed it, since it cannot be
   undone. Its tag, with the source, and its entry in CHANGELOG.md stay.
-- **UPD-34** The private key must never be in the repository; a copy of it
-  must be kept somewhere safe, since without it no update can be published
-  to the installed copies.
 
 ## Limits
 

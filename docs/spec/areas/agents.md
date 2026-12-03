@@ -77,9 +77,10 @@ is in [git.md](git.md) (GIT-100 to GIT-102).
   Mac to a remote location ([remote.md](remote.md)), packed into an archive
   (`archives.md`) or put into the Git index by Stage, Stage All or a commit
   of every change ([git.md](git.md)), Bifora must look through them
-  (folders, and links to folders among the targets, searched through,
-  `.git` and the folders of dependencies left out) and, when some probably hold secrets, name them with their reasons
-  (the first eight, then how many more) and ask.
+  (folders, and links to folders among the targets, searched through, `.git`
+  and the folders of dependencies left out) and, when some probably hold
+  secrets, name them with their reasons (the first eight, then how many more)
+  and ask.
 - **AGT-12** Besides names, files up to 256 KB must be searched for keys and
   tokens: private keys, AWS access keys, GitHub tokens, Anthropic and
   OpenAI keys, Slack tokens, Google API keys and Stripe live keys. Larger

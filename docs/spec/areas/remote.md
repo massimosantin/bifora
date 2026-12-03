@@ -195,6 +195,7 @@ are in `terminal.md`.
   servers, Kubernetes and Kubernetes tools in TESTING.md, including tests on
   a private `sshd` started by the test (with SFTP, without, and with SFTP
   only) and, when a test cluster is given, on a real pod.
+- Not covered: the move of a link to a folder (REM-22).
 - Not covered by a scripted case: REM-03 with a password, REM-05, the
   window of REM-50 used with the mouse, REM-73 with Helm.
 

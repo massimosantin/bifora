@@ -25,6 +25,8 @@ reached. What is done with the items picked is in
 - **Header**: the bar above a list, with the locations dropdown, the bookmark
   star, the tabs and the address of the location.
 - **Status line**: the line below a list.
+- **Cloud drive**: the folder of this Mac a cloud service keeps in sync:
+  iCloud Drive, or a folder of `~/Library/CloudStorage`.
 
 ## Requirements
 
@@ -45,6 +47,10 @@ reached. What is done with the items picked is in
   panels and in the other lists of the app, must show whole over its cell
   while the mouse rests on it; one that fits shows nothing. The tooltips of
   a list are for what the text itself does not say.
+- **PAN-06** The icon of an item of this Mac must be the one the system gives
+  it; a folder named like an application that is not one has the icon of a
+  folder. A symbolic link has the icon of what it leads to with the arrow of
+  the system. Remote items are REM-26.
 
 ### Lists
 
@@ -158,9 +164,11 @@ reached. What is done with the items picked is in
   Mac that is a bookmark, with the name of the bookmark, unless turned off in
   the settings of the bookmarks (on by default). The title follows renaming,
   adding and removing bookmarks at once. On the folder of a cloud drive it is
-  the name the drive has in the locations dropdown (PAN-50), unless a bookmark
-  renamed by the user gives another; inside the drive, the name of the folder.
-  The tooltip of a tab always shows the full path.
+  the name the drive has in the locations dropdown (PAN-50), also when that
+  choice is off; a bookmark hides it only if its name is not that of the
+  folder. Inside the drive it is the name of the folder. A folder entered
+  through a link (PAN-27) has the name of the link; opened by itself, its own,
+  whatever links lead to it. The tooltip of a tab always shows the full path.
 
 ### Places and bookmarks
 
@@ -170,7 +178,8 @@ reached. What is done with the items picked is in
   remote locations turned on in Settings ([remote.md](remote.md)). It shows
   the volume, drive or remote location the panel is in. A cloud drive must
   be listed once, whatever links lead to it, named after its service, with
-  the account only when the service has more than one.
+  the account only when the service has more than one. The lists of files
+  show the names on disk, links included.
 - **PAN-51** Picking a volume or cloud drive must return to the last folder
   visited on it.
 - **PAN-52** Connect to Server must accept `smb://server/share`,
@@ -192,7 +201,8 @@ reached. What is done with the items picked is in
 - **PAN-60** The menu of the Dock icon must offer, while Bifora is behind
   other windows: what is going on (operations in the background, the
   repository of the active panel, port-forwards), new windows and tabs, the
-  folder of the front Finder window, recent folders, bookmarks and places.
+  folder of the front Finder window, the last ten recent folders, bookmarks
+  and places.
   A folder opens in the active panel, with Option in the other one. Folders
   dropped on the icon open in new tabs.
 
@@ -202,6 +212,9 @@ reached. What is done with the items picked is in
   an archive.
 - The files a cloud service is told to always keep on the Mac are not told
   apart from the others on this Mac.
+- A link has no mark of its own beyond the arrow of the system: a broken one
+  looks like any other, and in archives and on remote locations, where icons
+  follow the kind of item, links have no arrow.
 - A new language applies at the next launch.
 
 ## Acceptance
@@ -213,6 +226,9 @@ Each case is given with its section of TESTING.md.
 - PAN-18 and PAN-19: 4 V-11 to V-13 and the automated tests of cloud files.
 - PAN-05: 4 V-10 (by hand only).
 - PAN-27: 2 N-18 and the automated tests of linked folders.
+- PAN-44 and PAN-50 on cloud drives: 7 D-04 and the automated tests of
+  places; more than one account by those tests only.
+- PAN-44 on a folder entered through a link, PAN-06: not covered.
 - PAN-36: 12b Y-01 and Y-02; its rules (two seconds, capitals) by the
   automated tests of comparing folders.
 - PAN-37: 12u (quick filter); PAN-26: 12v (recent folders); PAN-44, PAN-53
