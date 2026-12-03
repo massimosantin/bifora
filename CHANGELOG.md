@@ -5,6 +5,13 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.10 — 2026-12-03
+
+- **Links that lead out of a git repository.** Copy as Context on such a link
+  copied the files of the whole repository, and Search in Files started from
+  it searched the whole repository. Both now read the folder the link leads
+  to, as they do outside a repository.
+
 ## 0.7.9 — 2026-12-03
 
 - **Tabs named after cloud drives.** On the folder of a cloud drive the tab
