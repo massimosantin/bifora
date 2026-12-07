@@ -184,7 +184,10 @@ reached. What is done with the items picked is in
   visited on it.
 - **PAN-52** Connect to Server must accept `smb://server/share`,
   `server/share` and `\\server\share`, let macOS ask for credentials and
-  mount the share, then show it; anything else is refused.
+  mount the share, then show it; anything else is refused. An SMB server of
+  the local network must list its disk shares in a submenu, read without
+  asking for a password, and picking one must mount and show it; when the
+  server needs a login the submenu must say so and still offer Connect.
 - **PAN-53** Bookmarks are one list shared by both panels: Cmd+D adds the
   active folder, Ctrl+D (or the star) shows the list, and they can be
   renamed, removed and reordered. The star is full when the folder shown is

@@ -206,6 +206,8 @@ The dropdown at the left of each panel header lists, the way Finder's sidebar do
 
 Picking a volume or cloud drive returns to the last folder you viewed on it. **Connect to Server…** asks for an address such as `smb://server/share`; macOS asks for the password and mounts the share, which then opens in that panel.
 
+A server of the local network opens a submenu with its shares, read when you first point at it. Picking a share mounts it and opens it in the panel; macOS asks for the password if needed. A server that shows its shares only after a login says so: **Connect…**, at the bottom of the submenu, lets macOS ask for the password and the share.
+
 In the folders of a cloud service, icons tell where a file is:
 
 | Mark | Meaning |

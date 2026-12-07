@@ -5,6 +5,13 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.12 — 2026-12-07
+
+- **Shares of the network servers.** In the locations dropdown each SMB
+  server of the local network opens a submenu with its shares; picking one
+  mounts it and shows it in the panel. A server that wants a login first
+  says so, and Connect… leaves the password and the share to macOS.
+
 ## 0.7.11 — 2026-12-03
 
 - **Formatted files in the quick view.** JSON, property lists, Markdown, RTF

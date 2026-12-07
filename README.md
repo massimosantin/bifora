@@ -100,7 +100,7 @@ from, and the measure of the two lights.
   can become the content of a panel, to copy, move or pack them together.
 - **Locations.** A dropdown per panel with volumes, cloud drives (iCloud
   Drive, OneDrive, Proton Drive…), favourite folders and the file servers on
-  the local network.
+  the local network, each with its shares.
 - **Cloud marks.** In cloud folders the icons tell the files that are only
   in the cloud from those on this Mac, without downloading anything.
 - **SFTP panels.** A panel can show a folder of a server (Go → Connect to
@@ -549,7 +549,7 @@ build and how it should behave.
 
 ## Status
 
-This is a young project at version 0.7.11; [CHANGELOG.md](CHANGELOG.md)
+This is a young project at version 0.7.12; [CHANGELOG.md](CHANGELOG.md)
 lists what each release added. It is usable day to day, but see
 the known limitations in [TESTING.md](TESTING.md#known-limitations) before
 trusting it with files that matter.

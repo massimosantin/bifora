@@ -210,6 +210,8 @@ Il menu a sinistra nell'intestazione di ogni pannello elenca, come la barra late
 
 Scegliendo un volume o un'unità cloud si torna all'ultima cartella vista su di esso. **Connetti al server…** chiede un indirizzo come `smb://server/condivisione`; macOS chiede la password e monta la condivisione, che si apre in quel pannello.
 
+Un server della rete locale apre un sottomenu con le sue condivisioni, lette la prima volta che lo si indica. Scegliendo una condivisione la si monta e la si apre nel pannello; se serve, macOS chiede la password. Un server che mostra le condivisioni solo dopo l'accesso lo dice: **Connetti…**, in fondo al sottomenu, lascia a macOS la richiesta della password e della condivisione.
+
 Nelle cartelle di un servizio cloud, le icone dicono dove si trova un file:
 
 | Segno | Significato |
