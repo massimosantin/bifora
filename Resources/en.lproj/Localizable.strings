@@ -674,6 +674,10 @@
 "Nessun segnalibro" = "No bookmarks";
 "Nessun segno di conflitto in «%@»" = "No conflict markers in “%@”";
 "Nessun server trovato" = "No servers found";
+"Nessuna condivisione" = "No shares";
+"Serve l'accesso per vedere le condivisioni" = "Log in to see the shares";
+"Lettura delle condivisioni…" = "Reading the shares…";
+"Connetti…" = "Connect…";
 "Nessuna" = "None";
 "Nessuna cartella dal Finder" = "No folder from the Finder";
 "Nessuna cartella del PATH in cui scrivere" = "No folder of the PATH can be written to";

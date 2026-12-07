@@ -125,6 +125,22 @@ public struct NetworkServer: Hashable, Sendable {
         return URL(string: "\(scheme)://\(host).\(serviceType).local")
     }
 
+    /// The address of one of its shares: `smb://NAS._smb._tcp.local/Foto%202024`.
+    public func url(ofShare share: String) -> URL? {
+        url?.appendingPathComponent(share)
+    }
+
+    /// The disk shares in what `smbutil view` writes; the hidden ones
+    /// (`C$`, `IPC$`) and printers are left out.
+    public static func shares(fromSmbutilView output: String) -> [String] {
+        output.split(separator: "\n").compactMap { line -> String? in
+            // Names may have spaces: the type is the last word but the comment.
+            guard let match = line.firstMatch(of: #/^(.+?)\s+Disk(\s|$)/#) else { return nil }
+            let name = String(match.1).trimmingCharacters(in: .whitespaces)
+            return name.hasSuffix("$") ? nil : name
+        }
+    }
+
     /// One entry per server, by name: a machine offering both protocols is
     /// listed once, as SMB. The Mac itself is left out.
     public static func merge(_ found: [NetworkServer], excluding localName: String?) -> [NetworkServer] {

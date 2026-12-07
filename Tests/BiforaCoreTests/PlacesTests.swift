@@ -104,6 +104,23 @@ import Testing
         ])
     }
 
+    @Test func readsTheSharesOfAServer() {
+        let output = """
+            Share                                           Type    Comments
+            -------------------------------
+            [OneDrive] Windows 11                           Disk
+            IPC$                                            Pipe    Remote IPC
+            C$                                              Disk    Default share
+            Foto 2024                                       Disk    Le foto
+            Stampante                                       Printer
+
+            3 shares listed
+            """
+        #expect(NetworkServer.shares(fromSmbutilView: output) == ["[OneDrive] Windows 11", "Foto 2024"])
+        #expect(NetworkServer(name: "NAS", serviceType: NetworkServer.smb).url(ofShare: "Foto 2024")?.absoluteString
+            == "smb://NAS._smb._tcp.local/Foto%202024")
+    }
+
     @Test func readsTypedAddresses() {
         #expect(NetworkServer.url(fromTyped: " smb://nas.local/dati ")?.absoluteString == "smb://nas.local/dati")
         #expect(NetworkServer.url(fromTyped: "nas.local/Foto 2024")?.absoluteString == "smb://nas.local/Foto%202024")

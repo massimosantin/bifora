@@ -193,6 +193,9 @@ final class PaneController: NSViewController, PanelDelegate {
             self, selector: #selector(volumesChanged(_:)),
             name: DockerContainers.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(
+            self, selector: #selector(sharesChanged(_:)),
+            name: NetworkBrowser.sharesDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(
             self, selector: #selector(volumesChanged(_:)), name: KubernetesCluster.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(volumesChanged(_:)), name: Preferences.containersDidChange, object: nil)
@@ -567,6 +570,12 @@ final class PaneController: NSViewController, PanelDelegate {
         for server in browser.servers {
             add(server.name, .server(server), icon: symbol("server.rack"),
                 toolTip: server.url?.absoluteString)
+            // An SMB server opens on its shares, read when first pointed at.
+            if server.serviceType == NetworkServer.smb, let item = menu.items.last {
+                item.submenu = NSMenu(title: server.name)
+                item.submenu?.delegate = self
+                fillShares(item.submenu!, of: server)
+            }
         }
         if browser.servers.isEmpty {
             let note = NSMenuItem(
@@ -643,6 +652,52 @@ final class PaneController: NSViewController, PanelDelegate {
         }
 
         updateVolumeSelection()
+    }
+
+    /// The shares of a server as known so far, then "Connect…", which
+    /// leaves the login and the choice to the system.
+    private func fillShares(_ menu: NSMenu, of server: NetworkServer) {
+        menu.removeAllItems()
+        func note(_ title: String) {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+        switch NetworkBrowser.shared.shares[server.name] {
+        case .found(let shares)?:
+            for share in shares {
+                let item = NSMenuItem(title: share, action: #selector(shareChosen(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = server.url(ofShare: share)
+                item.image = NSImage(systemSymbolName: "externaldrive.connected.to.line.below", accessibilityDescription: nil)
+                menu.addItem(item)
+            }
+            if shares.isEmpty { note(L("Nessuna condivisione")) }
+        case .locked?: note(L("Serve l'accesso per vedere le condivisioni"))
+        case .reading?, nil: note(L("Lettura delle condivisioni…"))
+        }
+        menu.addItem(.separator())
+        let connect = NSMenuItem(title: L("Connetti…"), action: #selector(shareChosen(_:)), keyEquivalent: "")
+        connect.target = self
+        connect.representedObject = server.url
+        menu.addItem(connect)
+    }
+
+    @objc private func sharesChanged(_ notification: Notification) {
+        guard let name = notification.userInfo?["name"] as? String,
+              let item = volumePopup.menu?.items.first(where: {
+                  if case .server(let server)? = ($0.representedObject as? LocationBox)?.location { return server.name == name }
+                  return false
+              }),
+              case .server(let server)? = (item.representedObject as? LocationBox)?.location,
+              let submenu = item.submenu else { return }
+        fillShares(submenu, of: server)
+    }
+
+    @objc private func shareChosen(_ sender: NSMenuItem) {
+        if let url = sender.representedObject as? URL { connect(to: url) }
+        updateVolumeSelection()
+        current.focus()
     }
 
     private static func volumePath(of url: URL) -> String? {
@@ -769,7 +824,13 @@ final class PaneController: NSViewController, PanelDelegate {
         rebuildVolumes()
         return volumePopup.itemArray.map { item in
             let selected = item === volumePopup.selectedItem ? " ◀" : ""
-            return (item.isSectionHeader ? "[\(item.title)]" : "  \(item.title)") + selected
+            var line = (item.isSectionHeader ? "[\(item.title)]" : "  \(item.title)") + selected
+            // A server: what its submenu shows, as if pointed at.
+            if let submenu = item.submenu {
+                menuWillOpen(submenu)
+                line += submenu.items.map { "\n      " + ($0.isSeparatorItem ? "—" : $0.title) }.joined()
+            }
+            return line
         }.joined(separator: "\n")
     }
 
@@ -1260,5 +1321,13 @@ private final class TabItemView: NSView {
 
     @objc private func closeClicked(_ sender: Any?) {
         bar?.onClose?(index)
+    }
+}
+
+extension PaneController: NSMenuDelegate {
+    /// A server of the network is pointed at: read its shares.
+    func menuWillOpen(_ menu: NSMenu) {
+        guard let server = NetworkBrowser.shared.servers.first(where: { $0.name == menu.title }) else { return }
+        NetworkBrowser.shared.readShares(of: server)
     }
 }

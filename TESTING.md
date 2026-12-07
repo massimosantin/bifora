@@ -112,7 +112,7 @@ Steps:
 | `key:<keyCode>:<mods>:<char>` | Presses a key: `key:36` Return, `key:36:control+shift`, `key:35:control:p`. Add `function` to the modifiers for arrows and F-keys. |
 | `toolbar:<id>` | Presses a toolbar button if present and enabled (`toolbar:goBack`). |
 | `drop:<copy\|move>:<row name or empty>:<path>\|<path>` | Drops files on the active list or on one of its rows. |
-| `locations:` / `location:<title>` | Prints the locations dropdown / picks one of its items. |
+| `locations:` / `location:<title>` | Prints the locations dropdown, with the submenu of each network server (opening it starts reading its shares: list again after a few seconds) / picks one of its items. |
 | `bookmarks:` / `bookmark:<title>` | Prints the bookmarks menu / picks one of its items. |
 | `tabs:` | Prints the tabs of both panels as their bars show them, each with its tooltip. |
 | `bookmarkSettings:` / `bookmarkSettingsRename:<row>` / `bookmarkSettingsTabTitles:` | With Settings → Bookmarks open (`settingsTab:bookmarks`): prints its rows and option / selects a row and clicks Rename / clicks the option of the tab titles. |
