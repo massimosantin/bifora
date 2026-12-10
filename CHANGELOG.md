@@ -5,6 +5,17 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.13 — 2026-12-10
+
+- **WebDAV folders and SharePoint libraries.** Connect to Server… mounts an
+  `https://` or `http://` address as a WebDAV volume and shows it in the
+  panel, as it does a network share; macOS asks for the login. The address
+  of a SharePoint library can be pasted as the browser shows it. SharePoint
+  Online wants a Microsoft 365 login that the WebDAV of macOS cannot do: a
+  mount that fails there points to the OneDrive sync.
+- **Addresses pasted already encoded.** An address with `%20` in it is no
+  longer encoded a second time.
+
 ## 0.7.12 — 2026-12-07
 
 - **Shares of the network servers.** In the locations dropdown each SMB
