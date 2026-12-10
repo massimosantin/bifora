@@ -25,14 +25,5 @@
             <sparkle:releaseNotesLink>https://github.com/massimosantin/bifora/releases/tag/v0.7.12</sparkle:releaseNotesLink>
             <enclosure url="https://github.com/massimosantin/bifora/releases/download/v0.7.12/Bifora-0.7.12-macOS.zip" type="application/octet-stream" sparkle:edSignature="rRr5kCdiM/DcpoFEjRjNtyWWRVMM0J4fD9/cA9Mpg27G6hRWxEuWFZ0KPKSjoaSkpyfwO39Dc2tOx3x2wJnHAQ==" length="15746551"/>
         </item>
-        <item>
-            <title>Bifora 0.7.11</title>
-            <pubDate>Thu, 03 Dec 2026 15:47:19 +0000</pubDate>
-            <sparkle:version>30</sparkle:version>
-            <sparkle:shortVersionString>0.7.11</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <sparkle:releaseNotesLink>https://github.com/massimosantin/bifora/releases/tag/v0.7.11</sparkle:releaseNotesLink>
-            <enclosure url="https://github.com/massimosantin/bifora/releases/download/v0.7.11/Bifora-0.7.11-macOS.zip" type="application/octet-stream" sparkle:edSignature="vhSWPHstFVSyqpxnkkmSQr7xWsU/rgYV3JBVzQKRcZn/RSslcRPTAcm6+/R0+ev9FA1lvKKVow4r9arboLU4AQ==" length="15719329"/>
-        </item>
     </channel>
 </rss>
