@@ -5,6 +5,20 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.14 — 2026-12-10
+
+- **Addresses remembered in Connect to Server.** The dialog lists the last
+  ten addresses typed, to pick from; Remove from List takes one off.
+- **Any SFTP server off the list.** In the SFTP Servers window Delete (or
+  Backspace) now also takes a host of `~/.ssh/config` off the list; the file
+  is not touched, and the host still opens when its name is typed.
+- **Full Disk Access.** Settings → For Developers → File says whether Bifora
+  has it and opens that list of System Settings; with it macOS stops asking
+  folder by folder.
+- **A signature that lasts.** The app is signed with Bifora's own
+  certificate instead of ad hoc, so macOS keeps the permissions it granted
+  from one update to the next. It asks for them once more after this update.
+
 ## 0.7.13 — 2026-12-10
 
 - **WebDAV folders and SharePoint libraries.** Connect to Server… mounts an
