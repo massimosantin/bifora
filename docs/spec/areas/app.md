@@ -40,7 +40,7 @@ of the Dock icon is PAN-60 in [panels.md](panels.md).
   | Columns | the columns of each panel | [panels.md](panels.md), PAN-14 |
   | Commands | the user's own commands | `commands.md` |
   | Containers | Docker, Podman and Kubernetes on or off, production contexts | [remote.md](remote.md), REM-40, REM-60 |
-  | For Developers | three pages: Viewer, Editor and Agent, File | `viewer.md`, [agents.md](agents.md) |
+  | For Developers | three pages: Viewer, Editor and Agent, File (with File access: whether Bifora has Full Disk Access, and a button that opens that list of System Settings) | `viewer.md`, [agents.md](agents.md) |
   | Formats | dates, numbers, file sizes | APP-13 |
   | Git | Git status in the panels | [git.md](git.md) |
   | Language | the interface language | APP-10, APP-11 |

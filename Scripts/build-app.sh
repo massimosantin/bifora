@@ -42,7 +42,13 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
 # The manual, opened from Help → Bifora Manual.
 cp docs/manual/Bifora-Manual-en.pdf docs/manual/Bifora-Manuale-it.pdf "$APP/Contents/Resources/"
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1
+# The certificate of Scripts/make-signing-identity.sh, when it is there, keeps
+# the app's identity (and the permissions macOS granted) across builds;
+# without it the signature is ad hoc.
+IDENTITY="Bifora Code Signing"
+security find-certificate -c "$IDENTITY" >/dev/null 2>&1 || IDENTITY="-"
+codesign --force --deep --sign "$IDENTITY" "$APP" >/dev/null 2>&1 \
+    || { echo "Firma non riuscita (identità: $IDENTITY)" >&2; exit 1; }
 
 echo "Creato $APP"
 if [[ "$RUN" == 1 ]]; then

@@ -1349,3 +1349,10 @@
 "Segna sulle icone i file solo nel cloud e quelli su questo Mac" = "Mark on the icons the files only in the cloud and those on this Mac";
 "Nelle cartelle di iCloud Drive, OneDrive e degli altri servizi: una nuvoletta o una spunta." = "In the folders of iCloud Drive, OneDrive and the other services: a cloud or a tick.";
 "Cloud:" = "Cloud:";
+"Togli dall'elenco" = "Remove from List";
+"Accesso ai file:" = "File access:";
+"Completo" = "Full";
+"Chiesto cartella per cartella" = "Asked folder by folder";
+"Apri Impostazioni di Sistema…" = "Open System Settings…";
+"Con l'accesso completo al disco macOS chiede il permesso una volta sola, non cartella per cartella." = "With Full Disk Access macOS asks for permission once, not folder by folder.";
+"Apre Privacy e sicurezza → Accesso completo al disco: accendi Bifora nell'elenco (se non c'è, aggiungilo con +), poi chiudi e riapri Bifora. Da quel momento macOS non chiede più il permesso per Scrivania, Documenti, Download, dischi esterni e volumi di rete uno alla volta." = "Opens Privacy & Security → Full Disk Access: turn Bifora on in the list (if it is not there, add it with +), then quit and reopen Bifora. From then on macOS no longer asks for Desktop, Documents, Downloads, external disks and network volumes one at a time.";

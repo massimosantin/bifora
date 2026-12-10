@@ -121,6 +121,8 @@ final class ServersWindowController: NSWindowController, NSTableViewDataSource, 
         }
         cancelButton.keyEquivalent = "\u{1b}"
         connectButton.keyEquivalent = "\r"
+        // Backspace, when the list has the keyboard.
+        deleteButton.keyEquivalent = "\u{8}"
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         let buttons = NSStackView(views: [newButton, editButton, duplicateButton, deleteButton, spacer, cancelButton, otherButton, connectButton])
@@ -187,7 +189,7 @@ final class ServersWindowController: NSWindowController, NSTableViewDataSource, 
             list.append(.header(L("Recenti")))
             list += recent.map(Row.recent)
         }
-        let configured = RemoteSessions.configuredHosts.filter { host in
+        let configured = RemoteSessions.shared.listedHosts.filter { host in
             !saved.contains { $0.host == host && $0.user.isEmpty } && !recent.contains { $0.host == host && $0.user == nil }
         }
         if !configured.isEmpty {
@@ -219,7 +221,7 @@ final class ServersWindowController: NSWindowController, NSTableViewDataSource, 
         editButton.title = isSaved || row == nil ? L("Modifica…") : L("Salva…")
         editButton.isEnabled = row != nil
         duplicateButton.isEnabled = isSaved
-        if case .recent? = row { deleteButton.isEnabled = true } else { deleteButton.isEnabled = isSaved }
+        deleteButton.isEnabled = row != nil
         connectButton.isEnabled = typed || row != nil
         otherButton.isEnabled = connectButton.isEnabled
     }
@@ -344,6 +346,9 @@ final class ServersWindowController: NSWindowController, NSTableViewDataSource, 
         switch selectedRow {
         case .recent(let location)?:
             RemoteSessions.shared.forget(location)
+            reload()
+        case .configured(let host)?:
+            RemoteSessions.shared.hide(host: host)
             reload()
         case .saved(let server)?:
             guard let window else { return }

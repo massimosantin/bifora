@@ -42,13 +42,13 @@ Scripts/build-app.sh --run
 
 Il comando compila la configurazione release in `build/Bifora.app` con una firma ad hoc e la apre. `Scripts/build-app.sh debug` compila invece la configurazione di debug. Per tenerla, copia `Bifora.app` nella cartella Applicazioni.
 
-Poiché la firma è ad hoc, dopo ogni ricompilazione macOS chiede di nuovo i permessi già concessi (Scrivania, Documenti, rete locale). Concedili: senza, i pannelli non possono elencare quelle cartelle.
+Poiché la firma è ad hoc, dopo ogni ricompilazione macOS chiede di nuovo i permessi già concessi (Scrivania, Documenti, rete locale). Per evitarlo esegui una volta `Scripts/make-signing-identity.sh`: crea un certificato autofirmato nel portachiavi di login, e da allora ogni build è firmata con quello e conserva i permessi. Concedili: senza, i pannelli non possono elencare quelle cartelle. Per sentirtelo chiedere una volta sola, e non cartella per cartella, dai a Bifora l'accesso completo al disco: Impostazioni → Per sviluppatori → File → **Accesso ai file** dice come stanno le cose e apre quell'elenco di Impostazioni di Sistema; accendi Bifora lì, poi chiudilo e riaprilo.
 
 ### Tenere Bifora aggiornato
 
 **Bifora → Controlla aggiornamenti…** cerca una nuova versione. Al secondo avvio Bifora chiede se da allora cercarle da solo; Impostazioni → Aggiornamenti cambia quella risposta, e può fargli scaricare e installare gli aggiornamenti senza chiedere. Una nuova versione viene mostrata con le sue note; il pulsante di installazione la scarica, controlla che porti la firma di Bifora e riavvia Bifora sulla nuova versione. Una versione senza quella firma non viene mai installata.
 
-Una copia scaricata da GitHub ha una firma ad hoc e non è autenticata da Apple, quindi macOS ne blocca il primo avvio. Aprila una volta, poi scegli **Apri comunque** in Impostazioni di Sistema → Privacy e sicurezza; oppure togli il contrassegno di quarantena nel Terminale:
+Una copia scaricata da GitHub è firmata con un certificato di Bifora, non con uno rilasciato da Apple, e non è autenticata, quindi macOS ne blocca il primo avvio. Aprila una volta, poi scegli **Apri comunque** in Impostazioni di Sistema → Privacy e sicurezza; oppure togli il contrassegno di quarantena nel Terminale:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Bifora.app
@@ -208,7 +208,7 @@ Vai alla cartella… accetta un percorso assoluto, uno relativo al pannello o un
 
 Il menu a sinistra nell'intestazione di ogni pannello elenca, come la barra laterale del Finder: dischi e volumi con il loro spazio libero, unità cloud (iCloud Drive, OneDrive, Proton Drive, Google Drive, Dropbox…), cartelle preferite e i file server trovati sulla rete locale. **Opzione+F1** apre quello del pannello sinistro, **Opzione+F2** quello del destro. Un servizio cloud ha il proprio nome, con l'account solo quando ne ha più di uno, e compare una volta sola anche se accanto alla sua cartella c'è un link che vi porta (come quello creato da OneDrive). La scheda del pannello usa lo stesso nome; l'elenco dei file mostra i nomi sul disco.
 
-Scegliendo un volume o un'unità cloud si torna all'ultima cartella vista su di esso. **Connetti al server…** chiede un indirizzo come `smb://server/condivisione`; macOS chiede la password e monta la condivisione, che si apre in quel pannello. Un indirizzo che comincia con `https://` (o `http://`) è una cartella WebDAV, montata allo stesso modo: una cartella di Nextcloud o di un NAS, o una raccolta di un server SharePoint, il cui indirizzo si può incollare così come lo mostra il browser. SharePoint Online (`….sharepoint.com`) vuole l'accesso di Microsoft 365, che il WebDAV di macOS non sa fare: sincronizza la raccolta con OneDrive e la trovi tra le unità cloud.
+Scegliendo un volume o un'unità cloud si torna all'ultima cartella vista su di esso. **Connetti al server…** chiede un indirizzo come `smb://server/condivisione`; macOS chiede la password e monta la condivisione, che si apre in quel pannello. Il campo tiene gli ultimi dieci indirizzi che hai scritto: apri l'elenco per sceglierne uno, o comincia a scrivere e lo completa; **Togli dall'elenco** toglie quello mostrato. Un indirizzo che comincia con `https://` (o `http://`) è una cartella WebDAV, montata allo stesso modo: una cartella di Nextcloud o di un NAS, o una raccolta di un server SharePoint, il cui indirizzo si può incollare così come lo mostra il browser. SharePoint Online (`….sharepoint.com`) vuole l'accesso di Microsoft 365, che il WebDAV di macOS non sa fare: sincronizza la raccolta con OneDrive e la trovi tra le unità cloud.
 
 Un server della rete locale apre un sottomenu con le sue condivisioni, lette la prima volta che lo si indica. Scegliendo una condivisione la si monta e la si apre nel pannello; se serve, macOS chiede la password. Un server che mostra le condivisioni solo dopo l'accesso lo dice: **Connetti…**, in fondo al sottomenu, lascia a macOS la richiesta della password e della condivisione.
 
@@ -925,7 +925,7 @@ Vai → **Connetti a un server SFTP…** (**Ctrl+Cmd+K**) apre la finestra **Ser
 - `sftp://utente@server:2222/var/www`, con una porta;
 - un host di `~/.ssh/config`, con il suo nome.
 
-**Nuovo…** salva un server con un nome (ciò che è scritto in Indirizzo lo precompila), e **Modifica…** cambia quello scelto; su un server usato di recente o un host di `~/.ssh/config` il pulsante è **Salva…** e lo conserva. Per ogni server:
+**Nuovo…** salva un server con un nome (ciò che è scritto in Indirizzo lo precompila), e **Modifica…** cambia quello scelto; su un server usato di recente o un host di `~/.ssh/config` il pulsante è **Salva…** e lo conserva. **Elimina** (o Backspace, con l'elenco selezionato) toglie la riga scelta: un server salvato dopo una conferma, uno usato di recente o un host di `~/.ssh/config` subito. Il file `~/.ssh/config` non viene toccato, e l'host si apre ancora scrivendone il nome in Indirizzo. Per ogni server:
 
 - **Nome** e **Gruppo**: il gruppo (Lavoro, Casa, Clienti…) raccoglie i server nell'elenco; lascialo vuoto per nessuno;
 - **Server**, **Utente**, **Porta** e **Cartella iniziale**: un utente vuoto è quello di questo Mac, o quello che dà `~/.ssh/config`; una cartella vuota è la cartella Inizio;
@@ -1343,7 +1343,7 @@ La maggior parte dei problemi viene dai permessi di macOS, da `git` mancante o d
 
 | Sintomo | Causa | Che cosa fare |
 | --- | --- | --- |
-| macOS chiede di nuovo l'accesso a Scrivania, Documenti o rete locale | L'app è stata ricompilata e la sua firma ad hoc è cambiata | Concedi di nuovo l'accesso. Succede dopo ogni ricompilazione |
+| macOS chiede di nuovo l'accesso a Scrivania, Documenti o rete locale | L'app è stata ricompilata con una firma ad hoc, che cambia a ogni build | Concedi di nuovo l'accesso, oppure esegui una volta `Scripts/make-signing-identity.sh`: le build tengono poi una sola firma |
 | Una cartella appare vuota o non si apre | La protezione della privacy di macOS ha negato l'accesso | Consentilo in Impostazioni di Sistema → Privacy e sicurezza → File e cartelle (o Accesso completo al disco) |
 | I comandi Git sono disattivati, tranne Crea repository… e Clona repository… | Il pannello attivo non è dentro un repository, oppure Impostazioni → Git è spento | Entra nel repository, oppure spunta Impostazioni → Git → Mostra lo stato di git nei pannelli |
 | Non compaiono il branch né la colonna Git | `git` non è installato, o l'opzione è disattivata | Installa Xcode o i Command Line Tools (`xcode-select --install`), poi controlla Impostazioni → Git |

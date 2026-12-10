@@ -317,6 +317,13 @@ final class DeveloperFilesSettings: SettingsSectionViewController {
     private let recentBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private var periodPopUp = NSPopUpButton()
     private var contextPopUp = NSPopUpButton()
+    private let accessState = NSTextField(labelWithString: "")
+
+    /// Whether macOS lets Bifora read every folder without asking: told by
+    /// a file that only full disk access opens. Trying never asks anything.
+    private static var hasFullDiskAccess: Bool {
+        FileHandle(forReadingAtPath: NSHomeDirectory() + "/Library/Application Support/com.apple.TCC/TCC.db") != nil
+    }
 
     private static func periodTitle(_ seconds: TimeInterval) -> String {
         switch seconds {
@@ -349,10 +356,27 @@ final class DeveloperFilesSettings: SettingsSectionViewController {
         contextPopUp.toolTip = L("File → Copia come contesto (⌥⇧⌘C) mette negli appunti i file segnati con il loro percorso, pronti da incollare in una chat con un modello linguistico. Le cartelle portano i file che contengono: in un repository quelli che git non ignora, altrove tutti tranne i nascosti e le cartelle delle dipendenze e delle build. Restano fuori i file binari e quelli oltre 256 KB; il testo si ferma a 1 MB.")
         addRow(L("Copia come contesto:"), contextPopUp)
         addRow(nil, note(L("⌥⇧⌘C: i file segnati con il loro percorso, per una chat con un modello linguistico.")))
+
+        let accessButton = NSButton(title: L("Apri Impostazioni di Sistema…"), target: self, action: #selector(openFullDiskAccess(_:)))
+        accessButton.bezelStyle = .rounded
+        accessButton.toolTip = L("Apre Privacy e sicurezza → Accesso completo al disco: accendi Bifora nell'elenco (se non c'è, aggiungilo con +), poi chiudi e riapri Bifora. Da quel momento macOS non chiede più il permesso per Scrivania, Documenti, Download, dischi esterni e volumi di rete uno alla volta.")
+        let accessRow = NSStackView(views: [accessState, accessButton])
+        accessRow.spacing = 8
+        addRow(L("Accesso ai file:"), accessRow)
+        addRow(nil, note(L("Con l'accesso completo al disco macOS chiede il permesso una volta sola, non cartella per cartella.")))
         finishLayout(width: 560)
         reload()
         NotificationCenter.default.addObserver(
             self, selector: #selector(preferencesChanged(_:)), name: Preferences.recentChangesDidChange, object: nil)
+        // Back from System Settings, the answer may have changed.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(preferencesChanged(_:)), name: NSApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    @objc private func openFullDiskAccess(_ sender: Any?) {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     private func reload() {
@@ -362,6 +386,7 @@ final class DeveloperFilesSettings: SettingsSectionViewController {
         periodPopUp.selectItem(at: RecentChanges.periods.firstIndex(of: preferences.recentChangesPeriod) ?? 1)
         periodPopUp.isEnabled = preferences.highlightsRecentChanges
         contextPopUp.selectItem(at: preferences.contextFormat == .xml ? 1 : 0)
+        accessState.stringValue = Self.hasFullDiskAccess ? L("Completo") : L("Chiesto cartella per cartella")
     }
 
     @objc private func preferencesChanged(_ notification: Notification) {

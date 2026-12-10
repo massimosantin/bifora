@@ -193,7 +193,10 @@ reached. What is done with the items picked is in
   in the browser; the address of a SharePoint library copied from the
   browser (`…/Forms/AllItems.aspx`, with its `id` or `RootFolder`) must be
   turned into that of the folder it shows. A mount that fails must say why,
-  and for SharePoint Online point to the OneDrive sync.
+  and for SharePoint Online point to the OneDrive sync. The field must
+  offer the last ten addresses typed, the latest first, each once, and
+  complete what is typed from them; Remove from List must take the one
+  shown off the list, for good.
 - **PAN-53** Bookmarks are one list shared by both panels: Cmd+D adds the
   active folder, Ctrl+D (or the star) shows the list, and they can be
   renamed, removed and reordered. The star is full when the folder shown is

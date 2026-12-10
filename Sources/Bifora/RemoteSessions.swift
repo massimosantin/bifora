@@ -82,6 +82,20 @@ final class RemoteSessions {
         UserDefaults.standard.set(list, forKey: Self.recentKey)
     }
 
+    private static let hiddenHostsKey = "sftpHiddenHosts"
+
+    /// The hosts of `~/.ssh/config` to list: all but those taken off the list.
+    var listedHosts: [String] {
+        let hidden = Set(UserDefaults.standard.stringArray(forKey: Self.hiddenHostsKey) ?? [])
+        return Self.configuredHosts.filter { !hidden.contains($0) }
+    }
+
+    /// Takes a host of `~/.ssh/config` off the list; the file is not touched.
+    func hide(host: String) {
+        let hidden = UserDefaults.standard.stringArray(forKey: Self.hiddenHostsKey) ?? []
+        UserDefaults.standard.set(hidden.filter { $0 != host } + [host], forKey: Self.hiddenHostsKey)
+    }
+
     /// The hosts named in `~/.ssh/config`, patterns aside.
     nonisolated static var configuredHosts: [String] {
         let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".ssh/config")

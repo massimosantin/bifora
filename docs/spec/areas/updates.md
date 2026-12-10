@@ -19,8 +19,11 @@ receive comes out of that process.
 - **Bifora's signature**: an EdDSA signature of each release's zip, made
   with a private key only the author holds; the app carries the public
   half.
-- **Ad hoc signature**: the code signature Bifora's app has instead of a
-  Developer ID one; the app is not notarized by Apple.
+- **Bifora's certificate**: the self-signed certificate ("Bifora Code
+  Signing", made by `Scripts/make-signing-identity.sh`) that signs the app's
+  code instead of a Developer ID one; the app is not notarized by Apple.
+- **Ad hoc signature**: the code signature of a copy built where that
+  certificate is missing; it changes at every build.
 - **Quarantine**: the mark macOS puts on what is downloaded, which makes it
   check an app before its first launch.
 
@@ -52,7 +55,7 @@ receive comes out of that process.
 - **UPD-10** A version must be installed only when its zip carries a valid
   signature of Bifora's key. One with a wrong or missing signature must be
   refused with a message ("The update is improperly signed…") and nothing
-  installed. Since the app has only an ad hoc signature, this signature is
+  installed. Since the app has no Developer ID signature, this signature is
   what makes an update trusted.
 - **UPD-11** Each entry of the feed must give the title, the date, the build
   number, the version, the oldest macOS it runs on, the address of its
@@ -79,8 +82,9 @@ receive comes out of that process.
 - **UPD-22** At the first launch macOS asks for access to Desktop,
   Documents, Downloads and the local network, with Bifora's explanations in
   the interface language; without that access the panels cannot list those
-  folders. Because the signature is ad hoc, a copy rebuilt from source is
-  asked again after every rebuild.
+  folders. A copy signed with Bifora's certificate keeps that access
+  across updates and rebuilds; one with an ad hoc signature is asked again
+  after every rebuild.
 
 ### Releasing
 
@@ -106,7 +110,7 @@ receive comes out of that process.
 
 ## Limits
 
-- The app is signed ad hoc and not notarized: the first launch of a
+- The app is signed with a self-signed certificate and not notarized: the first launch of a
   downloaded copy needs the user's leave (UPD-21).
 - The feed is served by GitHub with a cache: a version just published may
   take a few minutes (up to five) to be seen by Check for Updates.

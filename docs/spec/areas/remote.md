@@ -106,7 +106,10 @@ are in `terminal.md`.
   out of range, a relative folder) must be refused before saving.
 - **REM-32** New, Edit (Save on a server used lately or a host of
   `~/.ssh/config`), Duplicate and Delete must manage them. Deleting a saved
-  server leaves its password in the Keychain until Forget.
+  server leaves its password in the Keychain until Forget. Delete (and
+  Backspace) must also take a server used lately or a host of
+  `~/.ssh/config` off the list, and off the locations dropdown, without
+  touching the file; the host must still open by its name.
 - **REM-33** The locations dropdown and the Dock menu must list the saved
   servers by name.
 

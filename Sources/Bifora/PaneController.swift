@@ -596,7 +596,7 @@ final class PaneController: NSViewController, PanelDelegate {
             }
         }
         var servers = RemoteSessions.shared.recent.filter { location in !saved.contains { $0.matches(location) } }
-        for host in RemoteSessions.configuredHosts where !servers.contains(where: { $0.host == host && $0.user == nil })
+        for host in RemoteSessions.shared.listedHosts where !servers.contains(where: { $0.host == host && $0.user == nil })
             && !saved.contains(where: { $0.host == host && $0.user.isEmpty }) {
             servers.append(RemoteLocation(host: host))
         }
@@ -795,10 +795,18 @@ final class PaneController: NSViewController, PanelDelegate {
 
     private func askServerAddress() {
         let defaults = UserDefaults.standard
+        // The addresses typed before, the last one first; when there was no
+        // list, the one address that was kept.
+        let key = "serverAddresses"
+        func history() -> [String] {
+            defaults.stringArray(forKey: key) ?? [defaults.string(forKey: "lastServerAddress")].compactMap { $0 }
+        }
         guard let typed = Prompt.text(
             title: L("Connetti al server"),
             message: L("Indirizzo del server, per esempio smb://server/condivisione, oppure https://server/cartella per WebDAV e SharePoint:"),
-            defaultValue: defaults.string(forKey: "lastServerAddress") ?? "smb://", okTitle: L("Connetti")) else { return }
+            defaultValue: history().first ?? "smb://", okTitle: L("Connetti"), history: history(),
+            forget: { address in defaults.set(history().filter { $0 != address }, forKey: key) }
+        )?.trimmingCharacters(in: .whitespaces) else { return }
         if RemoteLocation.isAddress(typed), let location = RemoteLocation.parse(typed) {
             current.navigate(to: location.url)
             return
@@ -807,7 +815,7 @@ final class PaneController: NSViewController, PanelDelegate {
             NSSound.beep()
             return
         }
-        defaults.set(typed.trimmingCharacters(in: .whitespaces), forKey: "lastServerAddress")
+        defaults.set(Array(([typed] + history().filter { $0 != typed }).prefix(10)), forKey: key)
         connect(to: url)
     }
 

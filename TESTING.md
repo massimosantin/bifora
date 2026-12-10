@@ -101,7 +101,7 @@ inside the bundle with these environment variables:
 |---|---|
 | `BIFORA_SNAPSHOT=/path/out.png` | After the steps, renders the main window to that PNG and exits. Required to enable the hook. An open settings window is saved as `out-settings.png`, an open Find files window as `out-search.png` (its status line is also printed on stderr). |
 | `BIFORA_ACTIONS=step,step,…` | Steps run in order, about half a second apart. Steps are comma-separated, so a step cannot contain a comma. |
-| `BIFORA_ANSWERS=a\|b\|c` | Answers, in order, to the text prompts the steps open. `@default` accepts the proposed value. `@bg:` in front of an answer to the prompt of copy, move, pack or unpack presses "In Background" instead of the main button (`@bg:@default`, `@bg:/tmp/x.tar.xz`). |
+| `BIFORA_ANSWERS=a\|b\|c` | Answers, in order, to the text prompts the steps open. `@default` accepts the proposed value. `@bg:` in front of an answer to the prompt of copy, move, pack or unpack presses "In Background" instead of the main button (`@bg:@default`, `@bg:/tmp/x.tar.xz`). A prompt whose field has a list (Connect to Server) prints the list and is saved as `out-prompt.png`; `@forget:<entry>` in front presses Remove from List on that entry, and the next answer goes to the prompt asked again. |
 
 Steps:
 
@@ -1185,8 +1185,9 @@ These are choices or gaps, not failures.
 - A folder reached under a name that differs in case from the one git knows
   shows no marks.
 - In a very large repository the marks arrive some time after the list.
-- The app is signed ad hoc: after each rebuild macOS asks again for the
-  permissions it had granted.
+- Without the certificate of `Scripts/make-signing-identity.sh` the app is
+  signed ad hoc: after each rebuild macOS asks again for the permissions it
+  had granted.
 
 ## Reporting a failure
 

@@ -17,17 +17,67 @@ enum DebugScript {
 }
 #endif
 
+/// The field of a prompt that keeps its answers: the list of those of
+/// before, and under it the button that takes the one shown off the list.
+@MainActor
+final class HistoryField: NSObject, NSComboBoxDelegate {
+    let combo = NSComboBox(frame: NSRect(x: 0, y: 28, width: 440, height: 26))
+    let view = NSView(frame: NSRect(x: 0, y: 0, width: 440, height: 54))
+    let button = NSButton(title: L("Togli dall'elenco"), target: nil, action: nil)
+    private let forget: (String) -> Void
+
+    init(history: [String], forget: @escaping (String) -> Void) {
+        self.forget = forget
+        super.init()
+        combo.addItems(withObjectValues: history)
+        combo.completes = true
+        combo.delegate = self
+        button.bezelStyle = .rounded
+        button.controlSize = .small
+        button.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        button.target = self
+        button.action = #selector(remove(_:))
+        button.sizeToFit()
+        button.setFrameOrigin(.zero)
+        view.addSubview(combo)
+        view.addSubview(button)
+    }
+
+    /// The button works when what the field shows is in the list.
+    func update(showing text: String? = nil) {
+        button.isEnabled = combo.indexOfItem(withObjectValue: text ?? combo.stringValue) != NSNotFound
+    }
+
+    func controlTextDidChange(_ notification: Notification) { update() }
+
+    func comboBoxSelectionDidChange(_ notification: Notification) {
+        // The field still shows what it did before the choice.
+        update(showing: combo.objectValueOfSelectedItem as? String)
+    }
+
+    @objc func remove(_ sender: Any?) {
+        let text = combo.stringValue
+        forget(text)
+        combo.removeItem(withObjectValue: text)
+        combo.stringValue = ""
+        update()
+        combo.window?.makeFirstResponder(combo)
+    }
+}
+
 /// Modal questions asked to the user.
 @MainActor
 enum Prompt {
     /// Asks for a line of text. Returns nil when cancelled.
     /// With `selectBaseName` only the part before the extension starts selected.
+    /// With a `history` the field lists the answers of before and completes
+    /// what is typed; a button takes the one shown off the list, with `forget`.
     static func text(
         title: String, message: String, defaultValue: String, okTitle: String,
-        selectBaseName: Bool = false
+        selectBaseName: Bool = false, history: [String]? = nil, forget: @escaping (String) -> Void = { _ in }
     ) -> String? {
         ask(title: title, message: message, defaultValue: defaultValue, okTitle: okTitle,
-            selectBaseName: selectBaseName, offersBackground: false)?.text
+            selectBaseName: selectBaseName, offersBackground: false, history: history, forget: forget)?.text
     }
 
     /// As `text`, with one more button that starts the work in the
@@ -41,19 +91,9 @@ enum Prompt {
 
     private static func ask(
         title: String, message: String, defaultValue: String, okTitle: String,
-        selectBaseName: Bool, offersBackground: Bool
+        selectBaseName: Bool, offersBackground: Bool,
+        history: [String]? = nil, forget: @escaping (String) -> Void = { _ in }
     ) -> (text: String, background: Bool)? {
-        #if DEBUG
-        // "@bg:" in front of a scripted answer presses the background button.
-        if var scripted = DebugScript.nextAnswer(defaultValue: defaultValue) {
-            let background = offersBackground && scripted.hasPrefix("@bg:")
-            if background {
-                scripted.removeFirst(4)
-                if scripted == "@default" { scripted = defaultValue }
-            }
-            return (scripted, background)
-        }
-        #endif
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = message
@@ -66,12 +106,46 @@ enum Prompt {
         }
         alert.addButton(withTitle: L("Annulla")).keyEquivalent = "\u{1b}"
 
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 440, height: 24))
+        let listed = history.map { HistoryField(history: $0, forget: forget) }
+        let field = listed?.combo ?? NSTextField(frame: NSRect(x: 0, y: 0, width: 440, height: 24))
         field.stringValue = defaultValue
         field.usesSingleLineMode = true
         field.cell?.isScrollable = true
-        alert.accessoryView = field
+        listed?.update()
+        alert.accessoryView = listed?.view ?? field
         alert.window.initialFirstResponder = field
+
+        #if DEBUG
+        if var scripted = DebugScript.nextAnswer(defaultValue: defaultValue) {
+            if let listed {
+                // The prompt with its list is saved beside the snapshot, as
+                // "…-prompt.png"; "@forget:" in front of an answer presses
+                // the button that takes it off the list, and asks again.
+                alert.layout()
+                if let path = ProcessInfo.processInfo.environment["BIFORA_SNAPSHOT"], let view = alert.window.contentView,
+                   let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                    view.cacheDisplay(in: view.bounds, to: bitmap)
+                    try? bitmap.representation(using: .png, properties: [:])?
+                        .write(to: URL(fileURLWithPath: (path as NSString).deletingPathExtension + "-prompt.png"))
+                }
+                FileHandle.standardError.write(Data("elenco: \(listed.combo.objectValues)\n".utf8))
+                if scripted.hasPrefix("@forget:") {
+                    listed.combo.stringValue = String(scripted.dropFirst(8))
+                    listed.remove(nil)
+                    return ask(title: title, message: message, defaultValue: listed.combo.stringValue, okTitle: okTitle,
+                               selectBaseName: selectBaseName, offersBackground: offersBackground,
+                               history: listed.combo.objectValues as? [String], forget: forget)
+                }
+            }
+            // "@bg:" in front of a scripted answer presses the background button.
+            let background = offersBackground && scripted.hasPrefix("@bg:")
+            if background {
+                scripted.removeFirst(4)
+                if scripted == "@default" { scripted = defaultValue }
+            }
+            return (scripted, background)
+        }
+        #endif
 
         if selectBaseName {
             let name = defaultValue as NSString
@@ -83,7 +157,8 @@ enum Prompt {
                 }
             }
         }
-        switch alert.runModal() {
+        // The list is the target of its button: it lives as long as the alert.
+        switch withExtendedLifetime(listed, { alert.runModal() }) {
         case .alertFirstButtonReturn: return (field.stringValue, false)
         case .alertSecondButtonReturn where offersBackground: return (field.stringValue, true)
         default: return nil

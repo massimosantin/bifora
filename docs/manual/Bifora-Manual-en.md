@@ -42,13 +42,13 @@ Scripts/build-app.sh --run
 
 This builds the release configuration into `build/Bifora.app` with an ad hoc signature and opens it. `Scripts/build-app.sh debug` builds the debug configuration instead. Copy `Bifora.app` to `/Applications` to keep it.
 
-Because the signature is ad hoc, macOS asks again for the permissions it granted (Desktop, Documents, local network) after every rebuild. Grant them: without them the panels cannot list those folders.
+Because the signature is ad hoc, macOS asks again for the permissions it granted (Desktop, Documents, local network) after every rebuild. Run `Scripts/make-signing-identity.sh` once to stop that: it makes a self-signed certificate in the login keychain, and every build from then on is signed with it and keeps its permissions. Grant them: without them the panels cannot list those folders. To be asked once instead of folder by folder, give Bifora Full Disk Access: Settings → For Developers → File → **File access** says how it stands and opens that list of System Settings; turn Bifora on there, then quit and reopen it.
 
 ### Keeping Bifora up to date
 
 **Bifora → Check for Updates…** looks for a new version. At the second launch Bifora asks whether to look by itself from then on; Settings → Updates changes that answer, and can let it download and install updates without asking. A new version is shown with its notes; **Install Update** downloads it, checks that it carries Bifora's signature, and relaunches Bifora on it. A version without that signature is never installed.
 
-A copy downloaded from GitHub has an ad hoc signature and is not notarized by Apple, so macOS blocks its first launch. Open it once, then choose **Open Anyway** in System Settings → Privacy & Security; or remove the quarantine flag in Terminal:
+A copy downloaded from GitHub is signed with Bifora's own certificate, not one issued by Apple, and is not notarized, so macOS blocks its first launch. Open it once, then choose **Open Anyway** in System Settings → Privacy & Security; or remove the quarantine flag in Terminal:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Bifora.app
@@ -204,7 +204,7 @@ Go to Folder… takes an absolute path, a path relative to the panel, or one sta
 
 The dropdown at the left of each panel header lists, the way Finder's sidebar does: disks and volumes with their free space, cloud drives (iCloud Drive, OneDrive, Proton Drive, Google Drive, Dropbox…), favourite folders and the file servers found on the local network. **Option+F1** opens the one of the left panel, **Option+F2** the one of the right. A cloud service goes by its name, with the account only when it has more than one, and is listed once even when a link to its folder is beside it (as OneDrive makes). The tab of the panel uses the same name; the list of files shows the names on disk.
 
-Picking a volume or cloud drive returns to the last folder you viewed on it. **Connect to Server…** asks for an address such as `smb://server/share`; macOS asks for the password and mounts the share, which then opens in that panel. An address that starts with `https://` (or `http://`) is a WebDAV folder, mounted the same way: a Nextcloud or NAS folder, or a library of a SharePoint server, whose address can be pasted as the browser shows it. SharePoint Online (`….sharepoint.com`) wants a Microsoft 365 login that the WebDAV of macOS cannot do: sync the library with OneDrive and it is among the cloud drives.
+Picking a volume or cloud drive returns to the last folder you viewed on it. **Connect to Server…** asks for an address such as `smb://server/share`; macOS asks for the password and mounts the share, which then opens in that panel. The field keeps the last ten addresses you typed: open its list to pick one, or start typing and it completes; **Remove from List** takes the one shown off the list. An address that starts with `https://` (or `http://`) is a WebDAV folder, mounted the same way: a Nextcloud or NAS folder, or a library of a SharePoint server, whose address can be pasted as the browser shows it. SharePoint Online (`….sharepoint.com`) wants a Microsoft 365 login that the WebDAV of macOS cannot do: sync the library with OneDrive and it is among the cloud drives.
 
 A server of the local network opens a submenu with its shares, read when you first point at it. Picking a share mounts it and opens it in the panel; macOS asks for the password if needed. A server that shows its shares only after a login says so: **Connect…**, at the bottom of the submenu, lets macOS ask for the password and the share.
 
@@ -921,7 +921,7 @@ Go → **Connect to SFTP Server…** (**Ctrl+Cmd+K**) opens the **SFTP Servers**
 - `sftp://user@server:2222/var/www`, with a port;
 - a host of `~/.ssh/config`, by its name.
 
-**New…** saves a server under a name (what is typed in Address fills it in), and **Edit…** changes the one chosen; on a server used lately or a host of `~/.ssh/config` the button is **Save…** and keeps it. For each server:
+**New…** saves a server under a name (what is typed in Address fills it in), and **Edit…** changes the one chosen; on a server used lately or a host of `~/.ssh/config` the button is **Save…** and keeps it. **Delete** (or Backspace, with the list selected) takes the chosen row off the list: a saved server after a confirmation, one used lately or a host of `~/.ssh/config` at once. The file `~/.ssh/config` is not touched, and the host still opens when you type its name in Address. For each server:
 
 - **Name** and **Group**: the group (Work, Home, Clients…) gathers servers in the list; leave it empty for none;
 - **Server**, **User**, **Port** and **Start folder**: an empty user is the one of this Mac, or the one `~/.ssh/config` gives; an empty folder is the home folder;
@@ -1339,7 +1339,7 @@ Most problems come from macOS permissions, a missing `git`, or a limit Bifora se
 
 | Symptom | Cause | What to do |
 | --- | --- | --- |
-| macOS asks again for access to Desktop, Documents or the local network | The app was rebuilt; its ad hoc signature changed | Allow access again. It happens after every rebuild |
+| macOS asks again for access to Desktop, Documents or the local network | The app was rebuilt with an ad hoc signature, which changes at every build | Allow access again, or run `Scripts/make-signing-identity.sh` once: builds then keep one signature |
 | A folder shows as empty or cannot be opened | macOS privacy protection denied access | Allow it in System Settings → Privacy & Security → Files and Folders (or Full Disk Access) |
 | The Git commands are dimmed, all but Create Repository… and Clone Repository… | The active panel is not inside a repository, or Settings → Git is off | Go into the repository, or tick Settings → Git → Show git status in the panels |
 | No branch or Git column appears | `git` is not installed, or the option is off | Install Xcode or the Command Line Tools (`xcode-select --install`), then check Settings → Git |

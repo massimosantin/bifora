@@ -339,8 +339,8 @@ from, and the measure of the two lights.
    [latest release](https://github.com/massimosantin/bifora/releases/latest).
    It runs on Apple silicon and Intel.
 2. Unzip it and move `Bifora.app` to Applications.
-3. The first launch is blocked: the app has an ad hoc signature, not a
-   Developer ID one, and is not notarized by Apple. Either open it once, then
+3. The first launch is blocked: the app is signed with Bifora's own
+   certificate, not a Developer ID one, and is not notarized by Apple. Either open it once, then
    go to System Settings → Privacy & Security and choose **Open Anyway**; or
    remove the quarantine flag in Terminal:
 
@@ -368,7 +368,10 @@ ad hoc signature, and opens it. `Scripts/build-app.sh debug` builds the debug
 configuration instead.
 
 Because the signature is ad hoc, macOS asks again for the permissions it had
-granted (Desktop, Documents, local network…) after every rebuild.
+granted (Desktop, Documents, local network…) after every rebuild. Run
+`Scripts/make-signing-identity.sh` once to stop that: it makes the self-signed
+certificate "Bifora Code Signing" in the login keychain, and every build from
+then on is signed with it and keeps its permissions.
 
 ### Releasing
 
@@ -380,7 +383,9 @@ with Sparkle's `generate_keys`; the public half is `SUPublicEDKey` in
 
 1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in
    `Resources/Info.plist`, add the version to `CHANGELOG.md`, and commit.
-2. Run `Scripts/release.sh`: it builds the universal app, zips it as
+2. Run `Scripts/release.sh`: it builds the universal app (signed with the
+   certificate of `Scripts/make-signing-identity.sh`, so that an update keeps
+   the permissions macOS granted), zips it as
    `build/Bifora-<version>-macOS.zip`, signs the zip with
    `sign_update` (macOS asks once to let it use the key in the Keychain) and
    adds the version to `appcast.xml`.
