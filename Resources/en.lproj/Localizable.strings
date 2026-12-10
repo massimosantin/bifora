@@ -531,7 +531,8 @@
 "Indica una dimensione valida." = "Enter a valid size.";
 "Indietro" = "Back";
 "Indirizzo del repository da clonare (per esempio git@github.com:nome/progetto.git):" = "Address of the repository to clone (for example git@github.com:name/project.git):";
-"Indirizzo del server, per esempio smb://server/condivisione:" = "Server address, for example smb://server/share:";
+"Indirizzo del server, per esempio smb://server/condivisione, oppure https://server/cartella per WebDAV e SharePoint:" = "Server address, for example smb://server/share, or https://server/folder for WebDAV and SharePoint:";
+"SharePoint Online vuole l'accesso di Microsoft 365, che il WebDAV di macOS non sa fare: sincronizza la raccolta con OneDrive e la trovi tra le unità cloud." = "SharePoint Online wants a Microsoft 365 login, which the WebDAV of macOS cannot do: sync the library with OneDrive and you find it among the cloud drives.";
 "Indirizzo di «%@» (per esempio git@github.com:nome/progetto.git):" = "Address of “%@” (for example git@github.com:name/project.git):";
 "Indirizzo non valido" = "Invalid address";
 "Informazioni su Bifora" = "About Bifora";

@@ -100,7 +100,8 @@ from, and the measure of the two lights.
   can become the content of a panel, to copy, move or pack them together.
 - **Locations.** A dropdown per panel with volumes, cloud drives (iCloud
   Drive, OneDrive, Proton Drive…), favourite folders and the file servers on
-  the local network, each with its shares.
+  the local network, each with its shares. Connect to Server also mounts
+  WebDAV folders (`https://…`), SharePoint libraries included.
 - **Cloud marks.** In cloud folders the icons tell the files that are only
   in the cloud from those on this Mac, without downloading anything.
 - **SFTP panels.** A panel can show a folder of a server (Go → Connect to

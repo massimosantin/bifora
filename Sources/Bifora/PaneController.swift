@@ -1,5 +1,6 @@
 import AppKit
 import BiforaCore
+import NetFS
 
 @MainActor
 protocol PaneDelegate: AnyObject {
@@ -796,7 +797,7 @@ final class PaneController: NSViewController, PanelDelegate {
         let defaults = UserDefaults.standard
         guard let typed = Prompt.text(
             title: L("Connetti al server"),
-            message: L("Indirizzo del server, per esempio smb://server/condivisione:"),
+            message: L("Indirizzo del server, per esempio smb://server/condivisione, oppure https://server/cartella per WebDAV e SharePoint:"),
             defaultValue: defaults.string(forKey: "lastServerAddress") ?? "smb://", okTitle: L("Connetti")) else { return }
         if RemoteLocation.isAddress(typed), let location = RemoteLocation.parse(typed) {
             current.navigate(to: location.url)
@@ -813,8 +814,33 @@ final class PaneController: NSViewController, PanelDelegate {
     /// Hands the address to the system, which asks for the password and the
     /// share and mounts it; `volumeMounted` then shows it here.
     private func connect(to url: URL) {
-        connectionStarted = Date()
-        NSWorkspace.shared.open(url)
+        // An http address is a WebDAV folder here, a SharePoint library
+        // included: NSWorkspace would open it in the browser.
+        guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+            connectionStarted = Date()
+            NSWorkspace.shared.open(url)
+            return
+        }
+        // macOS asks for the login and keeps it in the Keychain.
+        let status = NetFSMountURLAsync(url as CFURL, nil, nil, nil, nil, nil, nil, .main) { [weak self] status, _, mountpoints in
+            let volume = (mountpoints as? [String])?.first
+            MainActor.assumeIsolated { self?.webDAVMounted(url, status: status, volume: volume) }
+        }
+        if status != 0 { webDAVMounted(url, status: status, volume: nil) }
+    }
+
+    private func webDAVMounted(_ url: URL, status: Int32, volume: String?) {
+        // Already mounted (EEXIST) is as good as mounted now.
+        if let volume, status == 0 || status == EEXIST {
+            current.navigate(to: URL(fileURLWithPath: volume, isDirectory: true), presentErrors: false)
+            return
+        }
+        guard status != 0, status != ECANCELED, status != Int32(userCanceledErr) else { return }
+        var reason = NSError(domain: status > 0 ? NSPOSIXErrorDomain : NSOSStatusErrorDomain, code: Int(status)).localizedDescription
+        if NetworkServer.isSharePointOnline(url) {
+            reason += "\n\n" + L("SharePoint Online vuole l'accesso di Microsoft 365, che il WebDAV di macOS non sa fare: sincronizza la raccolta con OneDrive e la trovi tra le unità cloud.")
+        }
+        Prompt.error(NSError(domain: NSCocoaErrorDomain, code: 0, userInfo: [NSLocalizedDescriptionKey: reason]))
     }
 
     #if DEBUG

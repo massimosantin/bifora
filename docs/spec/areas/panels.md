@@ -188,6 +188,12 @@ reached. What is done with the items picked is in
   the local network must list its disk shares in a submenu, read without
   asking for a password, and picking one must mount and show it; when the
   server needs a login the submenu must say so and still offer Connect.
+  An `http://` or `https://` address (also `webdav://`, `dav://`,
+  `webdavs://`, `davs://`) must be mounted as a WebDAV volume, never opened
+  in the browser; the address of a SharePoint library copied from the
+  browser (`…/Forms/AllItems.aspx`, with its `id` or `RootFolder`) must be
+  turned into that of the folder it shows. A mount that fails must say why,
+  and for SharePoint Online point to the OneDrive sync.
 - **PAN-53** Bookmarks are one list shared by both panels: Cmd+D adds the
   active folder, Ctrl+D (or the star) shows the list, and they can be
   renamed, removed and reordered. The star is full when the folder shown is

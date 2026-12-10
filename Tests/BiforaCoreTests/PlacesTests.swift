@@ -131,4 +131,24 @@ import Testing
         #expect(NetworkServer.url(fromTyped: "file:///etc/passwd") == nil)
         #expect(NetworkServer.url(fromTyped: "javascript://x/y") == nil)
     }
+
+    @Test func readsWebDAVAddresses() {
+        func typed(_ text: String) -> String? { NetworkServer.url(fromTyped: text)?.absoluteString }
+        #expect(typed("https://dav.example.com/remote.php/dav/files/anna") == "https://dav.example.com/remote.php/dav/files/anna")
+        #expect(typed("webdav://nas.local:5005/dati") == "http://nas.local:5005/dati")
+        #expect(typed("davs://nas.local/Foto 2024") == "https://nas.local/Foto%202024")
+        // Pasted from a browser, already encoded: not encoded twice.
+        #expect(typed("https://nas.local/Foto%202024?a=b") == "https://nas.local/Foto%202024?a=b")
+        #expect(typed("smb://nas.local/Foto%202024") == "smb://nas.local/Foto%202024")
+        // A SharePoint library as the browser shows it, then a folder in it.
+        #expect(typed("https://intranet.example.com/sites/Team/Shared%20Documents/Forms/AllItems.aspx")
+            == "https://intranet.example.com/sites/Team/Shared%20Documents")
+        #expect(typed("https://contoso.sharepoint.com/sites/Team/Shared%20Documents/Forms/AllItems.aspx?id=%2Fsites%2FTeam%2FShared%20Documents%2FA%20%26%20B&viewid=1c2d")
+            == "https://contoso.sharepoint.com/sites/Team/Shared%20Documents/A%20&%20B")
+        #expect(typed("http://sp/Docs/Forms/AllItems.aspx?RootFolder=%2FDocs%2F2026&View=%7B1%7D") == "http://sp/Docs/2026")
+        // Any other page is left alone.
+        #expect(typed("https://example.com/Forms/guida.html?id=/x") == "https://example.com/Forms/guida.html?id=/x")
+        #expect(NetworkServer.isSharePointOnline(URL(string: "https://contoso.sharepoint.com/sites/Team")!))
+        #expect(!NetworkServer.isSharePointOnline(URL(string: "https://sharepoint.example.com/sites/Team")!))
+    }
 }

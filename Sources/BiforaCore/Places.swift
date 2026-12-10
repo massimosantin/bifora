@@ -152,7 +152,9 @@ public struct NetworkServer: Hashable, Sendable {
     }
 
     /// The address typed in "Connect to server": a full URL, or just
-    /// `server/share`, which is taken as SMB.
+    /// `server/share`, which is taken as SMB. A WebDAV folder is an `http` or
+    /// `https` address, also written `webdav://` or `davs://`; that of a
+    /// SharePoint library may be the one copied from the browser.
     public static func url(fromTyped text: String) -> URL? {
         var trimmed = text.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return nil }
@@ -161,10 +163,38 @@ public struct NetworkServer: Hashable, Sendable {
             trimmed = String(trimmed.dropFirst(2)).replacingOccurrences(of: "\\", with: "/")
         }
         if !trimmed.contains("://") { trimmed = "smb://" + trimmed }
-        let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed) ?? trimmed
-        guard let url = URL(string: encoded), let scheme = url.scheme?.lowercased(),
-              ["smb", "afp", "nfs", "ftp", "ftps", "http", "https", "cifs", "vnc"].contains(scheme),
-              url.host?.isEmpty == false else { return nil }
-        return url
+        // An address pasted from a browser is already encoded: only one
+        // typed by hand, with spaces, needs it.
+        let encoded = URL(string: trimmed, encodingInvalidCharacters: false) != nil
+            ? trimmed : trimmed.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed) ?? trimmed
+        guard var parts = URLComponents(string: encoded), let scheme = parts.scheme?.lowercased(),
+              parts.host?.isEmpty == false else { return nil }
+        switch scheme {
+        case "webdav", "dav": parts.scheme = "http"
+        case "webdavs", "davs": parts.scheme = "https"
+        case "smb", "afp", "nfs", "ftp", "ftps", "http", "https", "cifs", "vnc": break
+        default: return nil
+        }
+        return parts.url.map(sharePointFolder)
+    }
+
+    /// The folder a SharePoint page shows, as the address WebDAV wants. The
+    /// browser is on `…/Library/Forms/AllItems.aspx`, with the folder open,
+    /// if not the first, in `id` (`RootFolder` on older servers).
+    static func sharePointFolder(_ url: URL) -> URL {
+        guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              ["http", "https"].contains(parts.scheme), parts.path.lowercased().hasSuffix(".aspx"),
+              let forms = parts.path.range(of: "/Forms/", options: [.backwards, .caseInsensitive]) else { return url }
+        let open = parts.queryItems?.first { ["id", "rootfolder"].contains($0.name.lowercased()) }?.value
+        parts.path = open.flatMap { $0.hasPrefix("/") ? $0 : nil } ?? String(parts.path[..<forms.lowerBound])
+        parts.query = nil
+        parts.fragment = nil
+        return parts.url ?? url
+    }
+
+    /// Whether a mount that failed was of SharePoint Online, which wants a
+    /// Microsoft 365 login that the WebDAV of macOS cannot give.
+    public static func isSharePointOnline(_ url: URL) -> Bool {
+        url.host()?.lowercased().hasSuffix(".sharepoint.com") == true
     }
 }
