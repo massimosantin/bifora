@@ -149,7 +149,7 @@ Nel visualizzatore e in Confronta file il tasto destro sposta prima il cursore d
 
 ### Trascinamento
 
-Trascina i file da un pannello all'altro, oppure tra Bifora e il Finder o altre app.
+Trascina i file da un pannello all'altro, oppure tra Bifora e il Finder o altre app. Un trascinamento che parte da un file selezionato porta con sé tutti i selezionati, e l'icona sotto il puntatore mostra quanti sono; se parte da un file non selezionato porta solo quello.
 
 ### L'icona nel Dock
 

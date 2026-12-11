@@ -145,7 +145,7 @@ In the viewer and in Compare Files the right click first moves the cursor where 
 
 ### Drag and drop
 
-Drag files from one panel to the other, or between Bifora and Finder or other apps.
+Drag files from one panel to the other, or between Bifora and Finder or other apps. A drag that starts on a marked file carries all the marked ones together, and the icon under the pointer shows how many they are; one that starts on a file that is not marked carries that file alone.
 
 ### The Dock icon
 

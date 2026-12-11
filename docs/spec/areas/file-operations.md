@@ -114,9 +114,12 @@ background. The same operations on remote locations are in
   on the clipboard, one per line.
 - **OPS-52** Dragging items from one panel to the other must copy them (with
   Command, move them) into the location shown, or into the folder row they
-  are dropped on, which lights up alone; marked items travel together.
-  Items dragged in from the Finder are copied; items dragged out are
-  accepted by the Finder.
+  are dropped on, which lights up alone. A drag that starts on a marked
+  item must carry all the marked items, each as an item of its own, so that
+  the picture under the pointer shows how many they are; a drag that starts
+  on an item that is not marked must carry that item alone, and leave the
+  marks as they are. Items dragged in from the Finder are copied; items
+  dragged out are accepted by the Finder and by other apps, all of them.
 - **OPS-53** A drop of a folder onto itself, of an item into the folder it is
   already in, or into an archive or a list of results must be refused: no
   highlight, nothing happens.
@@ -152,6 +155,7 @@ Each case is given with its section of TESTING.md.
 Copies, moves and deletions are `FileOperation` and `TransferPlan`
 (BiforaCore); the dialogs and the sheets are in `MainWindowController` and
 `Dialogs.swift`; operations in the background and their panel in
-`Operations.swift`; drag and drop in `PanelViewController`; the long press
-and the field that renames in place are `FileTableView` and `InPlaceEditor`
-in `PanelViews.swift`.
+`Operations.swift`; drag and drop in `PanelViewController`; the long press,
+the drag of the marked items (a dragging session of its own, since the table
+drags only the row under the mouse) and the field that renames in place are
+`FileTableView` and `InPlaceEditor` in `PanelViews.swift`.

@@ -447,7 +447,7 @@ that each operation lasts long enough to watch.
 | DD-01 | Drag a file from one panel to the empty area of the other. | The file is copied there; the whole list lights up while dragging. | scripted (drop only) |
 | DD-02 | Drag a file onto a folder row. | It is copied into that folder; only that row lights up. | scripted (drop only) |
 | DD-03 | Repeat DD-01 holding Command. | The file is moved. | scripted (drop only) |
-| DD-04 | Mark three files and drag one of them. | All three travel together. | never |
+| DD-04 | Mark three files and drag one of them to the other panel, then to the Finder; drag a file that is not marked. | All three travel together, and the picture under the pointer shows the number 3; the file that is not marked travels alone and the marks stay. | never |
 | DD-05 | Drag from the Finder into a panel, and from a panel to the Finder or the Desktop. | Files are copied in; the Finder accepts the files dragged out. | never |
 | DD-06 | Drop a folder onto itself; a file into the folder it is already in; anything into an archive or a result list. | Refused: no highlight, nothing happens. | scripted |
 
