@@ -5,6 +5,12 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.15 — 2026-12-11
+
+- **Marked files dragged together, and it shows.** A drag that starts on a
+  marked file carries all the marked ones as items of their own: the icon
+  under the pointer shows how many they are.
+
 ## 0.7.14 — 2026-12-10
 
 - **Addresses remembered in Connect to Server.** The dialog lists the last
