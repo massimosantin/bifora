@@ -5,6 +5,11 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.16 — 2026-12-11
+
+- **The manual on dragging marked files.** The manual, in the app and in
+  PDF, now says how a drag carries the marked files.
+
 ## 0.7.15 — 2026-12-11
 
 - **Marked files dragged together, and it shows.** A drag that starts on a
