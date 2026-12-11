@@ -73,22 +73,41 @@ final class FileTableView: NSTableView {
                 return
             }
         }
+        // The table would drag the one row under the mouse: the marked
+        // files are dragged from here, all of them.
+        if clickedRow >= 0, let urls = panel?.markedDragURLs(fromRow: clickedRow),
+           pressEnd(from: event, until: .distantFuture) == .leftMouseDragged {
+            let point = convert(event.locationInWindow, from: nil)
+            let frame = NSRect(x: point.x - 16, y: point.y - 16, width: 32, height: 32)
+            let dragged = urls.map { url -> NSDraggingItem in
+                let item = NSDraggingItem(pasteboardWriter: url as NSURL)
+                item.setDraggingFrame(frame, contents: NSWorkspace.shared.icon(forFile: url.path))
+                return item
+            }
+            beginDraggingSession(with: dragged, event: event, source: self).draggingFormation = .pile
+            return
+        }
         super.mouseDown(with: event)
     }
 
-    /// Waits up to `renameDelay` for the button to come up or the mouse to
-    /// move. True when neither happened; what did happen stays in the queue
-    /// for the usual handling (a click, a drag, a double click).
+    /// True when the button stays down on the row, still, for `renameDelay`.
     private func isLongPress(from event: NSEvent) -> Bool {
-        guard let window else { return false }
+        pressEnd(from: event, until: Date(timeIntervalSinceNow: Self.renameDelay)) == nil
+    }
+
+    /// Waits for the button to come up or the mouse to move, and says
+    /// which; nil when neither happened by `deadline`. What did happen
+    /// stays in the queue for the usual handling (a click, a drag, a
+    /// double click).
+    private func pressEnd(from event: NSEvent, until deadline: Date) -> NSEvent.EventType? {
+        guard let window else { return .leftMouseUp }
         let start = event.locationInWindow
-        let deadline = Date(timeIntervalSinceNow: Self.renameDelay)
         while true {
             guard let next = window.nextEvent(
                 matching: [.leftMouseUp, .leftMouseDragged], until: deadline, inMode: .eventTracking, dequeue: false)
-            else { return true }
+            else { return nil }
             let moved = hypot(next.locationInWindow.x - start.x, next.locationInWindow.y - start.y)
-            guard next.type == .leftMouseDragged, moved < 4 else { return false }
+            guard next.type == .leftMouseDragged, moved < 4 else { return next.type }
             // A tremble of the hand: dropped, the wait goes on.
             _ = window.nextEvent(matching: .leftMouseDragged, until: .distantPast, inMode: .eventTracking, dequeue: true)
         }

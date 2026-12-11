@@ -1529,15 +1529,12 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     }
 
     /// The list has a single cursor row, so the table drags one file.
-    /// Dragging a marked file takes all the marked ones along.
-    func tableView(
-        _ tableView: NSTableView, draggingSession session: NSDraggingSession,
-        willBeginAt screenPoint: NSPoint, forRowIndexes rowIndexes: IndexSet
-    ) {
-        guard let row = rowIndexes.first, items.indices.contains(row),
-              marked.contains(items[row].name), marked.count > 1 else { return }
-        session.draggingPasteboard.clearContents()
-        session.draggingPasteboard.writeObjects(targets() as [NSURL])
+    /// A drag that starts on a marked file takes all the marked ones:
+    /// these, or nil when the table's own drag of the one row will do.
+    func markedDragURLs(fromRow row: Int) -> [URL]? {
+        guard tableView(table, pasteboardWriterForRow: row) != nil,
+              marked.contains(items[row].name), marked.count > 1 else { return nil }
+        return targets()
     }
 
     /// Where a drop on `row` would land: that row if it is a folder, else
