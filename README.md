@@ -520,6 +520,7 @@ Every command is also in the menu bar, with its shortcut.
 | `CHANGELOG.md` | What each release added. |
 | `docs/spec` | The specification: what Bifora does, area by area, as numbered requirements, and the principles they follow. |
 | `docs/manual` | The user manual in English and Italian, as Markdown and PDF. |
+| `docs/GLOSSARY.md` | The words Bifora uses for what it shows and does, each with a short definition. |
 | `Scripts/make-icon.sh` | Rebuilds `AppIcon.icns` after a change to the drawing. |
 
 Interface texts are written in Italian in the code and looked up in
