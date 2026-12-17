@@ -84,7 +84,7 @@ Copying files as context and the questions about secrets are in
 - **GIT-10** The commands of the Git menu must act on the repository of the
   active panel and on its targets. Inside a repository: Stage, Unstage and
   Add to .gitignore need a target (not `..`); Stage All, Commit… and Stash
-  Changes… need a change; Resolve Conflict… needs the cursor on a file in
+  Changes… need a change (Commit… also a merge to complete, GIT-66); Resolve Conflict… needs the cursor on a file in
   conflict; Create Repository… is dimmed.
 - **GIT-11** In a folder of this Mac outside any repository only Create
   Repository… and Clone Repository… must be available; the Branch, Stash,
@@ -138,8 +138,8 @@ Copying files as context and the questions about secrets are in
   dimmed while the message is empty.
 - **GIT-25** Only what is staged must be committed, unless "Include every
   change, new files too" is ticked, which stages everything first. With
-  nothing staged the box is ticked and cannot be unticked; with nothing
-  left unstaged it cannot be ticked.
+  nothing staged the box is ticked and cannot be unticked, unless the commit
+  completes a merge (GIT-66); with nothing left unstaged it cannot be ticked.
 - **GIT-26** A commit refused by git or by a hook (or without `user.name`)
   must show git's or the hook's message, and nothing is committed. After a
   commit the header counts one more commit to push.
@@ -247,6 +247,17 @@ Copying files as context and the questions about secrets are in
 - **GIT-64** A file in conflict with no complete markers (already edited by
   hand, or a marker never closed) must not open the window: a message says
   there are no conflict markers and suggests staging it.
+- **GIT-65** A file in conflict that still holds git's markers must not be
+  staged, since staging tells git that it is resolved: Stage, Stage All and
+  a commit of every change are refused with a message naming the files, and
+  nothing is staged. Commit… says so before asking for the message. Files in
+  conflict with no markers, and markers in files not in conflict, are staged
+  as any other.
+- **GIT-66** While a merge waits for its commit, Commit… must be available
+  also when nothing differs from the last commit, as after resolving every
+  conflict with ours; its dialog says that the commit completes the merge,
+  and does not force "Include every change" once no file is in conflict. The
+  Status window says that there is a merge to complete.
 
 ### Remotes: fetch, pull, push
 
@@ -343,6 +354,9 @@ Copying files as context and the questions about secrets are in
   background.
 - Add to .gitignore writes exact paths in the `.gitignore` at the root;
   patterns and `.gitignore` files in subfolders are edited by hand.
+- Resolved conflicts in a rebase (a pull set to rebase included) are carried
+  on from the command line, with `git rebase --continue`. A file in conflict
+  with no markers, such as a picture, is staged as it is on disk.
 - Push, fetch, pull and clone cannot ask for credentials (GIT-71).
 - Stash always takes new files too, and bringing a stash back does not
   restore what was staged.
@@ -374,7 +388,7 @@ Copying files as context and the questions about secrets are in
 - GIT-40 to GIT-46: G-27 to G-36; the right click on a commit: 12t RM-08;
   the columns of a history: V-09.
 - GIT-50 to GIT-53: 12z CB-01 to CB-05.
-- GIT-60 to GIT-64: MC-01 to MC-07 (12za).
+- GIT-60 to GIT-66: MC-01 to MC-09 (12za).
 - GIT-70 to GIT-74: G-37 to G-40, G-48.
 - GIT-80 to GIT-85: G-41 to G-47.
 - GIT-90 to GIT-93: RC-05 to RC-09 (12d).

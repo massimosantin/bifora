@@ -1,6 +1,6 @@
 # Bifora – Manuale d'uso
 
-*Ultimo aggiornamento: 1 dicembre 2026*
+*Ultimo aggiornamento: 17 dicembre 2026*
 
 ## 1. Introduzione
 
@@ -754,7 +754,9 @@ Dopo un merge, un pull o uno stash che si ferma per un conflitto, i file coinvol
 
 *Risolvi conflitto: il primo conflitto preso da "rounding", il secondo ancora da decidere.*
 
-Poi fai il commit come sempre per completare il merge.
+Poi fai il commit come sempre per completare il merge, anche quando il risultato è uguale all'ultimo commit: la finestra del commit dice che completa il merge.
+
+Un file che contiene ancora segni di conflitto non si può aggiungere allo stage, perché per git vorrebbe dire che è risolto: Aggiungi allo stage, Aggiungi tutto allo stage e Commit… dicono quali file sono e lasciano tutto com'era.
 
 ### Fetch, pull e push
 

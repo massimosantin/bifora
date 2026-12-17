@@ -448,6 +448,9 @@
 "File copiati come contesto: %@, circa %@ token" = "Files copied as context: %@, about %@ tokens";
 "file grande: mostrato una riga alla volta" = "large file: shown a line at a time";
 "File in stage: %d. Con modifiche non in stage: %d." = "Staged files: %d. With changes not staged: %d.";
+"Merge da completare con un commit" = "Merge to complete with a commit";
+"Questo commit completa il merge." = "This commit completes the merge.";
+"Ci sono ancora segni di conflitto in:\n%@\n\nRisolvi prima i conflitti, con Git → Risolvi conflitto… o nell'editor." = "There are still conflict markers in:\n%@\n\nResolve the conflicts first, with Git → Resolve Conflict… or in the editor.";
 "File modificati: %d" = "Changed files: %d";
 "File nascosti" = "Hidden Files";
 "File" = "File";

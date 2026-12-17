@@ -453,6 +453,77 @@ private let zeros = String(repeating: "0", count: 40)
         #expect(try git(box, "log", "--format=%s") == "one\n")
     }
 
+    /// A merge of `side` into `main` stopped on a conflict in `src/b.txt`.
+    private func makeConflict(_ box: Sandbox) throws {
+        try makeRepository(box)
+        try configure(box)
+        try git(box, "checkout", "-q", "-b", "side")
+        try box.file("src/b.txt", "side\n")
+        try git(box, "commit", "-q", "-am", "side")
+        try git(box, "checkout", "-q", "main")
+        try box.file("src/b.txt", "main\n")
+        try git(box, "commit", "-q", "-am", "main")
+        _ = try Git.run(Self.neutral + ["merge", "-q", "side"], in: box.root)
+    }
+
+    @Test func refusesToStageConflictMarkers() throws {
+        let box = try Sandbox()
+        try makeConflict(box)
+        try box.file("a.txt", "changed")
+        #expect(throws: GitError.self) { try Git.stageAll(in: box.root) }
+        #expect(throws: GitError.self) { try Git.stage(["src/b.txt"], in: box.root) }
+        #expect(throws: GitError.self) { try Git.stage(["src"], in: box.root) }
+        #expect(try short(box) == [".M a.txt", "UU src/b.txt"])
+        // The rest of the repository is not held back.
+        try Git.stage(["a.txt"], in: box.root)
+        #expect(try short(box) == ["M. a.txt", "UU src/b.txt"])
+
+        // One marker left behind is enough, whatever the line endings.
+        try box.file("src/b.txt", "main\r\n>>>>>>> side\r\n")
+        #expect(throws: GitError.self) { try Git.stageAll(in: box.root) }
+        // Put right by hand, it is staged as any other.
+        try box.file("src/b.txt", "both\n")
+        try Git.stageAll(in: box.root)
+        #expect(try short(box) == ["M. a.txt", "M. src/b.txt"])
+    }
+
+    @Test func stagesMarkersOfAFileNotInConflict() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try box.file("a.txt", "<<<<<<< an example\n")
+        try Git.stageAll(in: box.root)
+        #expect(try short(box) == ["M. a.txt"])
+    }
+
+    @Test func completesAMergeThatChangesNothing() throws {
+        let box = try Sandbox()
+        try makeConflict(box)
+        var status = try Git.status(of: box.root)
+        #expect(status.isMerging && status.canCommit && status.commitsEverything)
+
+        // Resolved with the lines of the branch checked out: nothing differs.
+        try box.file("src/b.txt", "main\n")
+        try Git.stage(["src/b.txt"], in: box.root)
+        status = try Git.status(of: box.root)
+        #expect(status.changeCount == 0)
+        #expect(status.isMerging && status.canCommit && !status.commitsEverything)
+
+        try Git.commit(message: "merge side", in: box.root)
+        status = try Git.status(of: box.root)
+        #expect(!status.isMerging && !status.canCommit)
+        #expect(try git(box, "log", "-1", "--format=%P").split(separator: " ").count == 2)
+    }
+
+    @Test func seesAMergeInALinkedWorkingTree() throws {
+        let box = try Sandbox()
+        try makeConflict(box)
+        try git(box, "merge", "--abort")
+        try git(box, "worktree", "add", "-q", "-b", "other", "linked", "main")
+        _ = try Git.run(Self.neutral + ["merge", "-q", "side"], in: box.url("linked"))
+        #expect(try Git.status(of: box.url("linked")).isMerging)
+        #expect(try !Git.status(of: box.root).isMerging)
+    }
+
     @Test func reportsWhatAHookSaysWhenItRefuses() throws {
         let box = try Sandbox()
         try makeRepository(box)

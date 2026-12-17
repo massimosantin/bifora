@@ -210,6 +210,7 @@ final class GitStatusWindowController: NSWindowController, NSTableViewDataSource
         } else if status.branch != nil {
             parts.append(L("Non segue un branch remoto"))
         }
+        if status.isMerging { parts.append(L("Merge da completare con un commit")) }
         return parts.joined(separator: " — ")
     }
 

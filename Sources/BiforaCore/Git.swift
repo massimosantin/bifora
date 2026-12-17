@@ -120,12 +120,28 @@ public struct GitStatus: Equatable, Sendable {
     public var ahead = 0
     public var behind = 0
     public var entries: [GitEntry] = []
+    /// A merge has begun and waits for its commit.
+    public var isMerging = false
 
     public init() {}
 
     /// How many paths differ from the last commit, ignored ones aside.
     public var changeCount: Int {
         entries.reduce(0) { $0 + ($1.state == .ignored ? 0 : 1) }
+    }
+
+    /// Whether there is something to commit. A merge resolved with the
+    /// files as they were changes nothing, yet its commit completes it.
+    public var canCommit: Bool { changeCount > 0 || isMerging }
+
+    /// With nothing staged a commit can only take every change, unless it
+    /// completes a merge whose conflicts are all resolved.
+    public var commitsEverything: Bool {
+        let nothingStaged = !entries.contains {
+            if case .changed(let staged, _) = $0.state { return staged != nil }
+            return false
+        }
+        return nothingStaged && !(isMerging && !entries.contains { $0.state == .conflicted })
     }
 }
 
@@ -428,7 +444,12 @@ public enum Git {
         guard result.status == 0 else {
             throw GitError.failed(result.errors.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        return parseStatus(result.output)
+        var status = parseStatus(result.output)
+        if let gitDirectory = locate(root)?.gitDirectory {
+            status.isMerging = FileManager.default.fileExists(
+                atPath: gitDirectory.appendingPathComponent("MERGE_HEAD").path)
+        }
+        return status
     }
 
     struct ToolResult {
@@ -531,11 +552,36 @@ public enum Git {
     /// deletions. Git refuses paths it ignores.
     public static func stage(_ paths: [String], in root: URL) throws {
         guard !paths.isEmpty else { return }
+        try refuseConflictMarkers(in: conflictedPaths(in: root).filter { file in
+            paths.contains { file == $0 || file.hasPrefix($0 + "/") }
+        }, of: root)
         try withPaths(["add", "-A"], paths, in: root)
+    }
+
+    /// The files a merge left in conflict, by path from the root.
+    private static func conflictedPaths(in root: URL) throws -> [String] {
+        try succeed(["diff", "--name-only", "--diff-filter=U", "-z"], in: root)
+            .split(separator: "\0").map(String.init)
+    }
+
+    /// Staging a file in conflict tells git that it is resolved: throws,
+    /// naming them, when some of `paths` still hold the markers git wrote.
+    public static func refuseConflictMarkers(in paths: [String], of root: URL) throws {
+        let open = paths.filter { path in
+            guard let data = try? Data(contentsOf: root.appendingPathComponent(path), options: .mappedIfSafe) else { return false }
+            return ["<<<<<<< ", ">>>>>>> "].contains {
+                data.starts(with: Data($0.utf8)) || data.range(of: Data(("\n" + $0).utf8)) != nil
+            }
+        }
+        guard !open.isEmpty else { return }
+        var names = open.prefix(8).joined(separator: "\n")
+        if open.count > 8 { names += "\n" + L("… e altri %d", open.count - 8) }
+        throw GitError.failed(L("Ci sono ancora segni di conflitto in:\n%@\n\nRisolvi prima i conflitti, con Git → Risolvi conflitto… o nell'editor.", names))
     }
 
     /// Adds every change of the working tree to the index.
     public static func stageAll(in root: URL) throws {
+        try refuseConflictMarkers(in: conflictedPaths(in: root), of: root)
         _ = try succeed(["add", "-A"], in: root)
     }
 

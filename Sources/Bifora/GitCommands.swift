@@ -11,8 +11,10 @@ extension MainWindowController {
         switch action {
         case #selector(gitStage(_:)), #selector(gitUnstage(_:)), #selector(gitIgnore(_:)):
             return !active.gitTargets().isEmpty
-        case #selector(gitStageAll(_:)), #selector(gitCommit(_:)), #selector(gitStashPush(_:)):
+        case #selector(gitStageAll(_:)), #selector(gitStashPush(_:)):
             return status.changeCount > 0
+        case #selector(gitCommit(_:)):
+            return status.canCommit
         case #selector(gitFetch(_:)), #selector(gitPull(_:)), #selector(gitPush(_:)):
             return !isOperationRunning
         default: return true
@@ -101,6 +103,12 @@ extension MainWindowController {
     /// or every change when asked to.
     @objc func gitCommit(_ sender: Any?) {
         guard let root = active.gitRoot, let status = active.gitStatus else { return }
+        // Said before the message is written, not after.
+        do {
+            try Git.refuseConflictMarkers(in: status.entries.filter { $0.state == .conflicted }.map(\.path), of: root)
+        } catch {
+            return Prompt.error(error)
+        }
         guard let answer = CommitDialog.ask(status: status) else { return }
         if answer.includeAll, !changedFilesHaveNoSecrets(in: root) { return }
         runGit({
@@ -397,11 +405,9 @@ final class CommitDialog: NSObject, NSTextViewDelegate {
             case .ignored: return false
             }
         }.count
-        // With nothing staged there is only "everything" to commit.
-        let nothingStaged = staged == 0
-
         alert.messageText = L("Commit su %@", status.branch ?? L("nessun branch"))
         alert.informativeText = L("File in stage: %d. Con modifiche non in stage: %d.", staged, notStaged)
+            + (status.isMerging ? "\n" + L("Questo commit completa il merge.") : "")
         let commit = alert.addButton(withTitle: L("Commit"))
         alert.addButton(withTitle: L("Annulla"))
         // Return starts a new line of the message: Cmd+Return commits.
@@ -427,8 +433,8 @@ final class CommitDialog: NSObject, NSTextViewDelegate {
 
         let all = includeAll
         all.title = L("Includi tutte le modifiche, anche i file nuovi")
-        all.state = nothingStaged ? .on : .off
-        all.isEnabled = !nothingStaged && notStaged > 0
+        all.state = status.commitsEverything ? .on : .off
+        all.isEnabled = !status.commitsEverything && notStaged > 0
 
         let stack = NSStackView(views: [scroll, all])
         stack.orientation = .vertical

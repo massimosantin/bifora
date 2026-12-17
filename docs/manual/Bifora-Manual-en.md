@@ -1,6 +1,6 @@
 # Bifora User Manual
 
-*Last updated: 1 December 2026*
+*Last updated: 17 December 2026*
 
 ## 1. Introduction
 
@@ -750,7 +750,9 @@ After a merge, pull or stash that stops in conflict, the files concerned are mar
 
 *Resolve Conflict: the first conflict taken from "rounding", the second still to decide.*
 
-Then commit as usual to complete the merge.
+Then commit as usual to complete the merge, also when the result is the same as your last commit: the Commit dialog says that it completes the merge.
+
+A file that still holds conflict markers cannot be staged, since for git that would mean it is resolved: Stage, Stage All and Commit… say which files they are and leave everything as it was.
 
 ### Fetch, pull and push
 
