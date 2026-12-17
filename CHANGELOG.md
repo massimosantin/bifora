@@ -5,6 +5,14 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.18 — 2026-12-17
+
+- **Git only for those who want it.** The git features are off unless turned
+  on in Settings → For Developers → Git, which takes the place of the Git
+  section. Without them there is no Git menu, no git button in the toolbar,
+  and no branch or Git column in the panels. After this update, turn them on
+  there if they are gone; a choice made with the old option is kept.
+
 ## 0.7.17 — 2026-12-17
 
 - **Conflict markers stay out of commits.** Stage, Stage All and a commit
