@@ -121,6 +121,7 @@
 "Archivio tar.gz" = "tar.gz Archive";
 "Aspetto" = "Appearance";
 "Aspetto:" = "Appearance:";
+"Attiva le funzioni git" = "Turn on the git features";
 "Attributi" = "Attributes";
 "Attributi di %d elementi" = "Attributes of %d items";
 "Attributi di «%@»" = "Attributes of “%@”";
@@ -496,6 +497,7 @@
 "Il file non c'è più" = "The file is gone";
 "Il file non è JSON valido." = "The file is not valid JSON.";
 "Il file non è una property list." = "The file is not a property list.";
+"Il menu Git, i suoi pulsanti nella barra degli strumenti e, nelle cartelle di un repository, il branch accanto al percorso, una colonna con lo stato di ogni file e i file ignorati attenuati." = "The Git menu, its buttons in the toolbar and, in the folders of a repository, the branch next to the path, a column with the state of each file, and ignored files dimmed.";
 "Il nuovo archivio prende il posto di quello esistente." = "The new archive replaces the existing one.";
 "Il pannello attivo non è in un repository git" = "The active panel is not in a git repository";
 "Il repository non ha un remote a cui inviare." = "The repository has no remote to push to.";
@@ -638,7 +640,6 @@
 "Mostra la cronologia nell'altro pannello (⌃L)" = "Shows the history in the other panel (⌃L)";
 "Mostra le differenze dall'ultimo commit (⌥F3)" = "Shows the changes since the last commit (⌥F3)";
 "Mostra lo stato del repository (⌃T)" = "Shows the status of the repository (⌃T)";
-"Mostra lo stato di git nei pannelli" = "Show git status in the panels";
 "Mostra nel Finder (⇧⌘R)" = "Shows in the Finder (⇧⌘R)";
 "Mostra nel Finder" = "Show in Finder";
 "Mostra nel pannello" = "Show in Panel";
@@ -661,7 +662,6 @@
 "Nel pannello dei comandi l'output si vede sotto i pannelli; nel Terminale per i programmi che fanno domande; in secondo piano si vede solo se non riesce." = "In the command output pane the output shows below the panels; in the Terminal for programs that ask questions; in the background it shows only if it fails.";
 "Nel Terminale" = "In the Terminal";
 "Nella cartella c'è già un file con questo nome." = "The folder already has a file with this name.";
-"Nelle cartelle di un repository: il branch accanto al percorso, una colonna con lo stato di ogni file e i file ignorati attenuati." = "In the folders of a repository: the branch next to the path, a column with the state of each file, and ignored files dimmed.";
 "Nello stage" = "Staged";
 "nessun branch" = "no branch";
 "Nessun branch: commit %@" = "No branch: commit %@";

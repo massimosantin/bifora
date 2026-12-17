@@ -172,11 +172,12 @@ from, and the measure of the two lights.
   the path above each panel, and it is kept between launches.
 - **Bookmarks.** A list of folders one keystroke away (Ctrl+D), shared by both
   panels.
-- **Git at a glance.** Inside a repository the panel shows the branch next to
-  the path, with the commits to push and to pull, and a column with the state
-  of every file: modified, staged, untracked, in conflict. Folders with
-  changes inside are marked, ignored files are dimmed, and everything follows
-  the repository as it changes.
+- **Git at a glance.** With the git features turned on (Settings → For
+  Developers → Git, off unless turned on), inside a repository the panel
+  shows the branch next to the path, with the commits to push and to pull,
+  and a column with the state of every file: modified, staged, untracked, in
+  conflict. Folders with changes inside are marked, ignored files are
+  dimmed, and everything follows the repository as it changes.
 - **Status in a window.** Git → Status lists what `git status` says: the
   branch and how it stands with its remote, then every changed file with
   what happened to it, deleted and renamed ones included. It follows the

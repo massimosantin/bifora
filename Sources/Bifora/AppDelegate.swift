@@ -26,6 +26,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: Preferences.containersDidChange, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { MainMenu.applyContainers() }
         }
+        MainMenu.applyGit()
+        NotificationCenter.default.addObserver(forName: Preferences.gitDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                MainMenu.applyGit()
+                if let toolbar = self?.mainWindowController?.window?.toolbar { MainToolbar.applyGit(to: toolbar) }
+            }
+        }
         NotificationCenter.default.addObserver(forName: Preferences.commandLineModeDidChange, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { MainMenu.applyCommandLineMode() }
         }
@@ -566,8 +573,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // Prints what the differences window shows.
                 FileHandle.standardError.write(Data("diff:\n\(DiffWindowController.shared.text)\n".utf8))
             } else if action.hasPrefix("gitStatus=") {
-                // gitStatus=on / gitStatus=off: the setting of the Git section.
-                Preferences.shared.showsGitStatus = action.hasSuffix("=on")
+                // gitStatus=on / gitStatus=off: the Git page of For Developers.
+                Preferences.shared.showsGit = action.hasSuffix("=on")
             } else if action.hasPrefix("builtInViewer=") {
                 // builtInViewer=on / off: what F3 opens, as in the settings.
                 Preferences.shared.usesBuiltInViewer = action.hasSuffix("=on")

@@ -73,8 +73,8 @@ class PagedSettingsViewController: NSViewController {
     }
 }
 
-/// What is there for whoever writes software, in three pages chosen at
-/// the top: the viewer, the editor and the agent, the files. Each feature
+/// What is there for whoever writes software, in four pages chosen at
+/// the top: the viewer, the editor and the agent, the files, git. Each feature
 /// that changes how Bifora behaves is turned on here.
 final class DeveloperSettingsViewController: PagedSettingsViewController {
     init() {
@@ -82,6 +82,7 @@ final class DeveloperSettingsViewController: PagedSettingsViewController {
             (L("Visualizzatore"), DeveloperViewerSettings()),
             (L("Editor e agente"), DeveloperToolsSettings()),
             (L("File"), DeveloperFilesSettings()),
+            ("Git", GitSettingsViewController()),
         ])
     }
 

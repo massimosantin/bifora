@@ -28,7 +28,7 @@ Bifora è un file manager "ortodosso" per macOS: due pannelli affiancati, una ri
 ### Requisiti
 
 - macOS 14 (Sonoma) o successivo.
-- `git`, per le funzioni Git. Lo installano Xcode o i Command Line Tools di Apple; senza, il resto di Bifora funziona e le impostazioni Git segnalano che manca.
+- `git`, per le funzioni Git. Lo installano Xcode o i Command Line Tools di Apple; senza, il resto di Bifora funziona e Impostazioni → Per sviluppatori → Git segnala che manca.
 - Per il resto, gli strumenti che usi già, se sono installati: `ssh` e `sftp` di macOS per i server, il tuo editor, il tuo agente e gli strumenti dei tuoi progetti (npm, make, swift, cargo…).
 - Per compilare dai sorgenti: un'installazione completa di Xcode. I soli Command Line Tools non bastano.
 
@@ -116,7 +116,7 @@ Ogni comando è nella barra dei menu con la sua scorciatoia:
 | Pannelli | Le schede, Riapri la scheda chiusa, Cambia pannello, Scambia pannelli, Destinazione = origine |
 | Strumenti | Cerca file, Cerca nel testo, Confronta e Sincronizza cartelle, Cosa occupa spazio, Pulisci le cartelle di build, Checksum, collegamenti simbolici, bit di esecuzione |
 | Comandi | La riga di comando, l'output, Comandi personali, Comandi del progetto, il terminale e l'agente |
-| Git | Il repository del pannello attivo (sezione 8) |
+| Git | Il repository del pannello attivo (sezione 8); c'è quando le funzioni git sono attive |
 | Vai | Luoghi, cronologia, Vai alla cartella, Vai al file, server SFTP, segnalibri |
 | Finestra | Contrai, Ridimensiona, Operazioni in corso, Porta tutto in primo piano |
 | Aiuto | Il manuale (Cmd+?), Scorciatoie da tastiera, Novità di questa versione, Bifora su GitHub, Segnala un problema, Riconoscimenti (le licenze di ciò che Bifora usa) |
@@ -671,6 +671,8 @@ Vai → **Vai al file…** trova qualsiasi file del repository in cui è il pann
 
 ## 8. Integrazione con Git
 
+Le funzioni git sono spente finché non le attivi: spunta Impostazioni → Per sviluppatori → Git → **Attiva le funzioni git**. Fino ad allora non ci sono il menu Git, i pulsanti Git nella barra degli strumenti né i segni nei pannelli.
+
 Dentro un repository git i pannelli mostrano lo stato di ogni file, e il menu **Git** aggiunge allo stage, confronta, fa commit e sincronizza. I comandi agiscono sul repository del pannello attivo e sui suoi file selezionati, o sul file sotto il cursore. Fuori da un repository sono disponibili solo Crea repository… e Clona repository…. Le funzioni Git richiedono `git` installato (sezione 16).
 
 ### Che cosa mostrano i pannelli
@@ -692,7 +694,7 @@ La colonna **Git** contrassegna ogni file con le lettere di `git status`:
 | `●` su una cartella | Modifiche al suo interno: rosso con conflitti, arancione con modifiche non in stage, verde con sole modifiche in stage |
 | Nome attenuato | Ignorato da git |
 
-Passa con il mouse su un segno per leggerne il significato. I segni seguono il repository mentre cambia, anche per modifiche fatte fuori da Bifora. Impostazioni → Git li disattiva, e disattiva anche i comandi Git che hanno bisogno di un repository.
+Passa con il mouse su un segno per leggerne il significato. I segni seguono il repository mentre cambia, anche per modifiche fatte fuori da Bifora.
 
 ![Un repository nel pannello sinistro con la colonna Git, e la cronologia di style.css nel pannello destro](images/it/git-panel.png)
 
@@ -1140,7 +1142,7 @@ Un comando si esegue:
 
 ## 14. Impostazioni
 
-Apri le Impostazioni con **Cmd+,** (Bifora → Impostazioni…). Hanno undici sezioni, in ordine alfabetico nella lingua dell'interfaccia: Aggiornamenti, Aspetto, Colonne, Comandi, Contenitori, Formati, Git, Lingua, Per sviluppatori, Segnalibri e Terminale. Le modifiche valgono subito, tranne la lingua.
+Apri le Impostazioni con **Cmd+,** (Bifora → Impostazioni…). Hanno dieci sezioni, in ordine alfabetico nella lingua dell'interfaccia: Aggiornamenti, Aspetto, Colonne, Comandi, Contenitori, Formati, Lingua, Per sviluppatori, Segnalibri e Terminale. Le modifiche valgono subito, tranne la lingua.
 
 ### Aspetto
 
@@ -1182,21 +1184,18 @@ Come vengono scritte date, numeri e dimensioni dei file, indipendentemente dalla
 
 *Impostazioni → Formati.*
 
-### Git
-
-**Mostra lo stato di git nei pannelli** attiva o disattiva il branch nell'intestazione del pannello, la colonna Git e l'attenuazione dei file ignorati; quando è spento, anche i comandi Git che hanno bisogno di un repository sono disattivati. Se `git` manca, questa sezione lo segnala: lo installano Xcode e i Command Line Tools di Apple.
-
 ### Lingua
 
 **Lingua** sceglie italiano, inglese o la lingua del sistema (inglese se il sistema non usa né l'una né l'altra). La nuova lingua si usa dal prossimo avvio; **Riavvia ora** riavvia subito Bifora.
 
 ### Per sviluppatori
 
-Tre pagine, scelte in alto:
+Quattro pagine, scelte in alto:
 
 - **Visualizzatore**: se F3 apre il visualizzatore di Bifora, e i valori iniziali di colori della sintassi, numeri di riga e a capo (sezione 7).
 - **Editor e agente**: l'editor di F4 e Opzione+F4 (sezione 7), l'agente di Avvia l'agente qui e da dove parte, e il server MCP per gli agenti (sezione 12).
 - **File**: i segreti, l'evidenziazione dei file modificati da poco con il suo periodo, e il formato di Copia come contesto (sezione 12).
+- **Git**: **Attiva le funzioni git** (spento finché non lo si accende) mostra il menu Git, i suoi pulsanti nella barra degli strumenti, il branch nell'intestazione del pannello, la colonna Git e i file ignorati attenuati (sezione 8). Se `git` manca, la pagina lo segnala: lo installano Xcode e i Command Line Tools di Apple.
 
 Tieni il puntatore su un'opzione per saperne di più.
 
@@ -1347,8 +1346,9 @@ La maggior parte dei problemi viene dai permessi di macOS, da `git` mancante o d
 | --- | --- | --- |
 | macOS chiede di nuovo l'accesso a Scrivania, Documenti o rete locale | L'app è stata ricompilata con una firma ad hoc, che cambia a ogni build | Concedi di nuovo l'accesso, oppure esegui una volta `Scripts/make-signing-identity.sh`: le build tengono poi una sola firma |
 | Una cartella appare vuota o non si apre | La protezione della privacy di macOS ha negato l'accesso | Consentilo in Impostazioni di Sistema → Privacy e sicurezza → File e cartelle (o Accesso completo al disco) |
-| I comandi Git sono disattivati, tranne Crea repository… e Clona repository… | Il pannello attivo non è dentro un repository, oppure Impostazioni → Git è spento | Entra nel repository, oppure spunta Impostazioni → Git → Mostra lo stato di git nei pannelli |
-| Non compaiono il branch né la colonna Git | `git` non è installato, o l'opzione è disattivata | Installa Xcode o i Command Line Tools (`xcode-select --install`), poi controlla Impostazioni → Git |
+| Non ci sono il menu Git né i pulsanti Git | Le funzioni git sono spente | Spunta Impostazioni → Per sviluppatori → Git → Attiva le funzioni git |
+| I comandi Git sono disattivati, tranne Crea repository… e Clona repository… | Il pannello attivo non è dentro un repository | Entra nel repository |
+| Non compaiono il branch né la colonna Git | `git` non è installato, o l'opzione è disattivata | Installa Xcode o i Command Line Tools (`xcode-select --install`), poi controlla Impostazioni → Per sviluppatori → Git |
 | F8 chiede di eliminare definitivamente | Il volume non ha un Cestino, come la maggior parte delle condivisioni di rete | Conferma solo se sei sicuro; altrimenti annulla e copia prima i file altrove |
 | "Questo archivio si può solo leggere…" | Dentro un archivio non si può rinominare né creare nulla, e non si può cambiare nulla in un `.rar`, `.cpio`, `.tar.zst`, `.jar` o `.tbz2`, in un archivio dentro un altro, o nella copia dell'archivio di un server | Estrai, modifica e comprimi di nuovo |
 | "formato non supportato" durante la compressione | Quell'estensione non si può scrivere | Usa .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz o .7z |

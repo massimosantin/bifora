@@ -658,7 +658,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
     /// Finds the repository of the directory shown and takes its state
     /// from the monitor of that repository. The caller reloads the rows.
     private func trackGit(readAgain: Bool) {
-        let wanted = archive == nil && remote == nil && Preferences.shared.showsGitStatus && Git.executable != nil
+        let wanted = archive == nil && remote == nil && Preferences.shared.showsGit && Git.executable != nil
         let location = wanted ? Git.locate(currentURL) : nil
         gitLocation = location
         if location?.root != gitMonitor?.root {

@@ -34,6 +34,11 @@ enum MainMenu {
         kubernetesHolder.isHidden = !Preferences.shared.showsKubernetes
     }
 
+    /// Shows or hides the Git menu, as chosen in Settings → For Developers → Git.
+    static func applyGit() {
+        NSApp.mainMenu?.items.first { $0.submenu?.title == "Git" }?.isHidden = !Preferences.shared.showsGit
+    }
+
     /// Ctrl+O for the pane the command line writes into (the terminal or
     /// the output), Ctrl+Shift+O for the other one.
     static func applyCommandLineMode() {
@@ -245,8 +250,8 @@ enum MainMenu {
         return menu
     }
 
-    /// Always in the menu bar; its items are available only while the
-    /// active panel is inside a repository.
+    /// In the menu bar when turned on (`applyGit`); its items are available
+    /// only while the active panel is inside a repository.
     private static func gitMenu() -> NSMenu {
         let menu = NSMenu(title: "Git")
         // The two that make a repository are the only ones for a folder

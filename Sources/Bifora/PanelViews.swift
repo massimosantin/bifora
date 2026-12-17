@@ -556,7 +556,7 @@ final class FunctionKeyBar: NSView {
         var titleOfMain: String?
         func collect(_ menu: NSMenu) {
             for item in menu.items {
-                if let submenu = item.submenu { collect(submenu) }
+                if let submenu = item.submenu, !item.isHidden { collect(submenu) }
                 guard let action = item.action else { continue }
                 if action == button.action, titleOfMain == nil { titleOfMain = item.title }
                 guard item.keyEquivalent == key else { continue }

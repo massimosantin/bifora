@@ -149,6 +149,7 @@ final class ShortcutsWindowController: NSWindowController, NSTableViewDataSource
         for item in menu.items where !item.isSeparatorItem {
             let here = item.submenu.map { path.isEmpty ? $0.title : path + " › " + item.title } ?? path
             if let submenu = item.submenu {
+                if item.isHidden { continue }
                 rows += read(submenu, path: here)
             } else if !item.keyEquivalent.isEmpty, !path.isEmpty {
                 // A hidden item is a second key of the one before it.

@@ -141,7 +141,7 @@ enum MainToolbar {
 
     /// The buttons of a fresh installation. File operations are left to the
     /// function key bar at the bottom, which is always visible.
-    static let defaultItems: [NSToolbarItem.Identifier] = {
+    static var defaultItems: [NSToolbarItem.Identifier] {
         let names = [
             "goBack", "goForward", "goParent", "goHome", "refresh", "findFiles", "-",
             "newPanelTab", "swapPanels", "syncPanels", "toggleHidden", "-",
@@ -155,11 +155,35 @@ enum MainToolbar {
             case "<->": return .flexibleSpace
             default: return NSToolbarItem.Identifier(name)
             }
-        }
-    }()
+        }.filter(isOffered)
+    }
 
     static var allowedItems: [NSToolbarItem.Identifier] {
-        commands.map(\.identifier) + [.space, .flexibleSpace]
+        commands.map(\.identifier).filter(isOffered) + [.space, .flexibleSpace]
+    }
+
+    private static func isGit(_ identifier: NSToolbarItem.Identifier) -> Bool {
+        identifier.rawValue.hasPrefix("git")
+    }
+
+    /// The git buttons are there only when the git features are on.
+    private static func isOffered(_ identifier: NSToolbarItem.Identifier) -> Bool {
+        Preferences.shared.showsGit || !isGit(identifier)
+    }
+
+    /// Takes the git buttons out of the toolbar when git is turned off, and
+    /// puts the usual ones back, before the flexible space, when turned on.
+    static func applyGit(to toolbar: NSToolbar) {
+        if !Preferences.shared.showsGit {
+            for index in toolbar.items.indices.reversed() where isGit(toolbar.items[index].itemIdentifier) {
+                toolbar.removeItem(at: index)
+            }
+        } else if !toolbar.items.contains(where: { isGit($0.itemIdentifier) }) {
+            let start = toolbar.items.firstIndex { $0.itemIdentifier == .flexibleSpace } ?? toolbar.items.count
+            for (offset, identifier) in defaultItems.filter(isGit).enumerated() {
+                toolbar.insertItem(withItemIdentifier: identifier, at: start + offset)
+            }
+        }
     }
 
     static func hiddenSymbol(shown: Bool) -> String {
@@ -177,7 +201,7 @@ enum MainToolbar {
     }
 
     static func makeItem(_ identifier: NSToolbarItem.Identifier, target: AnyObject) -> NSToolbarItem? {
-        guard let command = commands.first(where: { $0.identifier == identifier }) else { return nil }
+        guard isOffered(identifier), let command = commands.first(where: { $0.identifier == identifier }) else { return nil }
         let item = NSToolbarItem(itemIdentifier: identifier)
         item.label = command.label
         item.paletteLabel = command.label

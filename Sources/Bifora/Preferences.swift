@@ -16,7 +16,7 @@ final class Preferences {
     static let shared = Preferences()
     /// Posted when dates, numbers or sizes must be written differently.
     static let formatsDidChange = Notification.Name("Bifora.FormatsDidChange")
-    /// Posted when the git state must be shown or hidden in the panels.
+    /// Posted when the git features must be shown or hidden.
     static let gitDidChange = Notification.Name("Bifora.GitPreferenceDidChange")
     static let cloudStateDidChange = Notification.Name("Bifora.CloudStateDidChange")
     static let commandLineModeDidChange = Notification.Name("Bifora.CommandLineModeDidChange")
@@ -38,7 +38,8 @@ final class Preferences {
         static let customDatePattern = "customDatePattern"
         static let numberStyle = "numberStyle"
         static let sizeStyle = "sizeStyle"
-        static let showsGitStatus = "showsGitStatus"
+        /// The name it had when it was only the state in the panels.
+        static let showsGit = "showsGitStatus"
         static let bookmarkTabTitles = "bookmarkTabTitles"
         static let showsCloudState = "showsCloudState"
         static let terminalApp = "terminalApp"
@@ -117,13 +118,13 @@ final class Preferences {
 
     // MARK: - Git
 
-    /// Whether the panels show branch and file states inside a git
-    /// repository. On unless turned off.
-    var showsGitStatus: Bool {
-        get { defaults.object(forKey: Key.showsGitStatus) as? Bool ?? true }
+    /// Whether the git features are there: the Git menu, its toolbar
+    /// buttons, branch and file states in the panels. Off unless turned on.
+    var showsGit: Bool {
+        get { defaults.bool(forKey: Key.showsGit) }
         set {
-            guard newValue != showsGitStatus else { return }
-            defaults.set(newValue, forKey: Key.showsGitStatus)
+            guard newValue != showsGit else { return }
+            defaults.set(newValue, forKey: Key.showsGit)
             NotificationCenter.default.post(name: Self.gitDidChange, object: self)
         }
     }

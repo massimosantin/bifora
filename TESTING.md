@@ -120,9 +120,9 @@ Steps:
 | `longPress:<name>` / `renameField:` | Holds the mouse button on a row until its name opens in a field / prints the text of that field. |
 | `search:<name>\|<text>\|<size>\|<date>` | Fills the Find files window and starts. Size is `mode:value:unit` by menu position (`1:1.5:1` = at least 1.5 KB); date is the position in the date menu. |
 | `searchGo:<row>` / `searchFeed:` | Shows one result in the panel / shows all of them in the panel. |
-| `settingsTab:<id>` | Opens the settings window on `formats`, `git`, `language`, `bookmarks` or `terminal`. |
+| `settingsTab:<id>` | Opens the settings window on `formats`, `developers`, `language`, `bookmarks` or `terminal`. |
 | `git:` | Prints the git state of the active panel: the branch line of the header, then mark, name and description of every row that has one (`git: -` outside a repository). |
-| `gitStatus=on` / `gitStatus=off` | Turns the git state on or off, as the Git section of the settings does. |
+| `gitStatus=on` / `gitStatus=off` | Turns the git state on or off, as the Git page of For Developers does. |
 | `mark:<name>\|<name>` | Marks exactly those rows of the active panel. |
 | `gitMenu:<list>` / `gitMenu:<list>\|<title>\|<title>` | Prints one of the lists of the Git menu (`branches`, `stashes`, `remotes`) as it would open / chooses one of its items by the titles, or their beginnings, that lead to it. Its questions are answered from `BIFORA_ANSWERS`: a text for a name, `yes` to confirm. |
 | `console:` | Prints the output pane. |
@@ -586,7 +586,7 @@ Left panel on `/tmp/mc-context/proj`. These tests replace the text on the clipbo
 
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
-| E-00 | Settings → For Developers: the three pages Viewer, Editor and Agent, File. | Each page is short; the window takes its height; the page chosen is shown again next time; the long explanations are in the tooltips of the controls. | scripted |
+| E-00 | Settings → For Developers: the four pages Viewer, Editor and Agent, File, Git. | Each page is short; the window takes its height; the page chosen is shown again next time; the long explanations are in the tooltips of the controls. | scripted |
 | E-01 | Settings → For Developers → Editor: the list. | The system text editor (with its name), then the known editors installed, each with its icon, then Other Application…. | scripted |
 | E-02 | Choose an editor; F4 on a file; mark three files and F4. | The file opens in that editor; the three marked files open together. With the system text editor chosen F4 works as before. | never |
 | E-03 | Option+F4 with the cursor on a folder; on a file inside a repository; outside a repository. | The folder under the cursor, the root of the repository, the folder shown: each opens as a project. With the system text editor a message says to choose an editor. | scripted (folder shown) |
@@ -1015,7 +1015,7 @@ Run with the interface in Italian and again in English.
 
 ### 17. Git
 
-Make a repository under the test folder with a commit, then: modify a file,
+Turn on Settings → For Developers → Git → Turn on the git features. Make a repository under the test folder with a commit, then: modify a file,
 stage another, change a staged one again, add a new file, change a file in a
 subfolder, and list a folder and a pattern in `.gitignore`.
 
@@ -1030,7 +1030,7 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-07 | From a terminal, modify a file and run `git add` on another. | Within a couple of seconds the marks and the count in the header follow, without touching the panel. | scripted |
 | G-08 | Run `git commit`, `git switch` and `git init` from the command line of Bifora. | The header and the marks follow when the command ends; after `git init` in a plain folder the column appears. | never |
 | G-09 | Open the same repository in both panels and in several tabs. | All of them show the same state and change together. | scripted (two panels) |
-| G-10 | Settings → Git: turn the state off and on. | Column and branch disappear from every panel and come back. | scripted |
+| G-10 | Settings → For Developers → Git: turn the git features off and on. | Off (as on a first launch): no Git menu, no Git buttons in the toolbar nor in Customize Toolbar, no Git submenu in the right click, no Git keys in Keyboard Shortcuts, nothing on F3 with Option, no column and no branch in any panel. On: all of it comes back, the buttons before the flexible space. | scripted (not Customize Toolbar) |
 | G-11 | Check out a commit (`git switch --detach`); make a repository with no commits. | The header shows the short commit in brackets; the new repository shows its branch and every file as `?`. | auto (core only) |
 | G-12 | Open a linked working tree (`git worktree add`) and a submodule. | Each shows its own branch and state. | auto (working tree, core only) |
 | G-13 | Hover over a mark. | A tooltip says what it means ("Staged: modified · Not staged: modified"). | scripted (texts only) |

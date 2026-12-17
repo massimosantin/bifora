@@ -69,11 +69,14 @@ Copying files as context and the questions about secrets are in
 - **GIT-07** Clicking the branch in a header must open the Branch menu
   (GIT-80) under it; right-clicking it must offer Status, Show Changed
   Files, Commit…, Fetch, Pull, Push and the Branch submenu.
-- **GIT-08** Settings → Git → Show git status in the panels (on unless
-  turned off) must remove and bring back, in every panel at once, the
-  branch, the Git column and the dimming of ignored files. While it is
-  off, the commands that need a repository are dimmed too. When `git` is
-  missing, the option is dimmed and the section says that Xcode or the
+- **GIT-08** Settings → For Developers → Git → Turn on the git features (off
+  unless turned on) must bring and remove, at once and in every panel, all
+  that this area describes: the Git menu with its keys in Keyboard Shortcuts
+  and in the function-key bar, the Git buttons of the toolbar (also in
+  Customize Toolbar), the Git submenu of the right click, the line of the
+  Dock menu, the branch, the Git column and the dimming of ignored files.
+  Turned on, the toolbar gets the Git buttons of a fresh installation. When
+  `git` is missing, the option is dimmed and the page says that Xcode or the
   Command Line Tools install it; there are no marks and no Git commands.
 - **GIT-09** The Dock menu must show the state of the repository of the
   active panel ([panels.md](panels.md), PAN-60): branch, number of changes,
@@ -395,8 +398,7 @@ Copying files as context and the questions about secrets are in
 - GIT-100 to GIT-102: 12d RC-01 to RC-04.
 - Automated tests: Git, Git compare, Merge conflicts and Recent changes in
   TESTING.md, on real repositories made by the tests.
-- Not covered: GIT-08 (commands dimmed while the setting is off, and the
-  message when `git` is missing), GIT-09, GIT-13, GIT-35, the tooltip of a
+- Not covered: GIT-08 (the message when `git` is missing), GIT-09, GIT-13, GIT-35, the tooltip of a
   locked worktree (GIT-90), Delete Branch never listing the current branch
   (GIT-80).
 
@@ -416,5 +418,5 @@ commit folders are `GitHistoryRequest` and `GitSnapshots`
 (`GitHistory.swift`) with the panel in `PanelViewController`; Compare with
 Branch or Commit is `GitCompare.swift`; Resolve Conflict is
 `MergeWindowController`; the right-click menus are in `ContextMenus.swift`;
-Settings → Git is in `Settings.swift` and the highlighting of recent
+the Git page of For Developers is in `Settings.swift` and the highlighting of recent
 changes in `DeveloperSettings.swift`.

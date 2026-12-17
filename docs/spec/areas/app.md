@@ -40,9 +40,8 @@ of the Dock icon is PAN-60 in [panels.md](panels.md).
   | Columns | the columns of each panel | [panels.md](panels.md), PAN-14 |
   | Commands | the user's own commands | `commands.md` |
   | Containers | Docker, Podman and Kubernetes on or off, production contexts | [remote.md](remote.md), REM-40, REM-60 |
-  | For Developers | three pages: Viewer, Editor and Agent, File (with File access: whether Bifora has Full Disk Access, and a button that opens that list of System Settings) | `viewer.md`, [agents.md](agents.md) |
+  | For Developers | four pages: Viewer, Editor and Agent, File (with File access: whether Bifora has Full Disk Access, and a button that opens that list of System Settings), Git (the git features on or off) | `viewer.md`, [agents.md](agents.md), [git.md](git.md) |
   | Formats | dates, numbers, file sizes | APP-13 |
-  | Git | Git status in the panels | [git.md](git.md) |
   | Language | the interface language | APP-10, APP-11 |
   | Terminal | the terminal application, the command line, the `bifora` command | [terminal.md](terminal.md), APP-60 |
   | Updates | automatic checks and installs | [updates.md](updates.md) |
@@ -122,7 +121,8 @@ of the Dock icon is PAN-60 in [panels.md](panels.md).
   each with a tooltip saying what it does, with its key when it has one. A
   fresh installation shows Back, Forward, Up, Home, Refresh, Find; New Tab,
   Swap, Match (Target = Source), Hidden Files; View, Edit, New Folder; the
-  Git buttons Status, History, Diff, Stage, Commit, Pull, Push; and, at the
+  Git buttons Status, History, Diff, Stage, Commit, Pull, Push when the git
+  features are on ([git.md](git.md), GIT-08); and, at the
   right, Open Terminal Here and the terminal under the panels.
 - **APP-31** Back and Forward must be dimmed without history, and Up at the
   root.

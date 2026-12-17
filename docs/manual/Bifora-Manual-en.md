@@ -28,7 +28,7 @@ It is a native app written in Swift with AppKit; its only third-party part is Sp
 ### Requirements
 
 - macOS 14 (Sonoma) or later.
-- `git`, for the Git features. Xcode or Apple's Command Line Tools install it; without it the rest of Bifora works and the Git settings say it is missing.
+- `git`, for the Git features. Xcode or Apple's Command Line Tools install it; without it the rest of Bifora works and Settings → For Developers → Git says it is missing.
 - For the rest, the tools you already use when they are installed: the `ssh` and `sftp` of macOS for servers, your editor, your agent, and the tools of your projects (npm, make, swift, cargo…).
 - To build from source: a full Xcode installation. The Command Line Tools alone cannot build the package.
 
@@ -112,7 +112,7 @@ Every command is in the menu bar with its shortcut:
 | Panels | The tabs, Reopen Closed Tab, Switch Panel, Swap Panels, Target = Source |
 | Tools | Find Files, Search in Files, Compare and Synchronize Folders, What Takes Space, Clean Up Build Folders, Checksums, symbolic links, the executable bit |
 | Commands | The command line, the output, My Commands, Project Commands, the terminal and the agent |
-| Git | The repository of the active panel (section 8) |
+| Git | The repository of the active panel (section 8); there when the git features are turned on |
 | Go | Places, history, Go to Folder, Go to File, SFTP servers, bookmarks |
 | Window | Minimize, Zoom, Operations in Progress, Bring All to Front |
 | Help | The manual (Cmd+?), Keyboard Shortcuts, What's New in This Version, Bifora on GitHub, Report a Problem, Acknowledgements (the licences of what Bifora uses) |
@@ -667,6 +667,8 @@ Go → **Go to File…** finds any file of the repository the panel is in (of it
 
 ## 8. Git integration
 
+The git features are off until you turn them on: tick Settings → For Developers → Git → **Turn on the git features**. Until then there is no Git menu, no Git button in the toolbar and no mark in the panels.
+
 Inside a git repository the panels show the state of every file, and the **Git** menu stages, compares, commits and syncs. The commands apply to the repository of the active panel, and to its marked files or the file under the cursor. Outside a repository only Create Repository… and Clone Repository… are available. Git features need `git` installed (section 16).
 
 ### What the panels show
@@ -688,7 +690,7 @@ The **Git** column marks each file with the letters of `git status`:
 | `●` on a folder | Changes inside: red with conflicts, orange with unstaged changes, green with staged ones only |
 | Dimmed name | Ignored by git |
 
-Hover over a mark for its meaning in words. The marks follow the repository as it changes, including changes made outside Bifora. Settings → Git turns them off, and dims the Git commands that need a repository too.
+Hover over a mark for its meaning in words. The marks follow the repository as it changes, including changes made outside Bifora.
 
 ![A repository in the left panel with the Git column, and the history of style.css in the right panel](images/en/git-panel.png)
 
@@ -1136,7 +1138,7 @@ A command runs:
 
 ## 14. Settings
 
-Open Settings with **Cmd+,** (Bifora → Settings…). It has eleven sections, listed alphabetically in the interface language: Appearance, Bookmarks, Columns, Commands, Containers, For Developers, Formats, Git, Language, Terminal and Updates. Changes apply at once, except the language.
+Open Settings with **Cmd+,** (Bifora → Settings…). It has ten sections, listed alphabetically in the interface language: Appearance, Bookmarks, Columns, Commands, Containers, For Developers, Formats, Language, Terminal and Updates. Changes apply at once, except the language.
 
 ### Appearance
 
@@ -1169,11 +1171,12 @@ Your own commands (section 13).
 
 ### For Developers
 
-Three pages, chosen at the top:
+Four pages, chosen at the top:
 
 - **Viewer**: whether F3 opens Bifora's viewer, and the defaults of syntax colours, line numbers and wrapping (section 7).
 - **Editor and Agent**: the editor of F4 and Option+F4 (section 7), the agent of Launch Agent Here and where it starts, and the MCP server for agents (section 12).
 - **File**: secrets, the highlighting of files changed lately and its period, and the format of Copy as Context (section 12).
+- **Git**: **Turn on the git features** (off unless turned on) shows the Git menu, its buttons in the toolbar, the branch in the panel header, the Git column and ignored files dimmed (section 8). When `git` is missing, the page says so: Xcode and Apple's Command Line Tools install it.
 
 Hold the pointer on an option to read more about it.
 
@@ -1191,10 +1194,6 @@ How dates, numbers and file sizes are written, independently of the interface la
 ![The Formats section of the Settings window](images/en/settings-formats.png)
 
 *Settings → Formats.*
-
-### Git
-
-**Show git status in the panels** turns on or off the branch in the panel header, the Git column and the dimming of ignored files; while it is off, the Git commands that need a repository are dimmed too. When `git` is missing, this section says so: Xcode and Apple's Command Line Tools install it.
 
 ### Language
 
@@ -1343,8 +1342,9 @@ Most problems come from macOS permissions, a missing `git`, or a limit Bifora se
 | --- | --- | --- |
 | macOS asks again for access to Desktop, Documents or the local network | The app was rebuilt with an ad hoc signature, which changes at every build | Allow access again, or run `Scripts/make-signing-identity.sh` once: builds then keep one signature |
 | A folder shows as empty or cannot be opened | macOS privacy protection denied access | Allow it in System Settings → Privacy & Security → Files and Folders (or Full Disk Access) |
-| The Git commands are dimmed, all but Create Repository… and Clone Repository… | The active panel is not inside a repository, or Settings → Git is off | Go into the repository, or tick Settings → Git → Show git status in the panels |
-| No branch or Git column appears | `git` is not installed, or the option is off | Install Xcode or the Command Line Tools (`xcode-select --install`), then check Settings → Git |
+| There is no Git menu and no Git button | The git features are off | Tick Settings → For Developers → Git → Turn on the git features |
+| The Git commands are dimmed, all but Create Repository… and Clone Repository… | The active panel is not inside a repository | Go into the repository |
+| No branch or Git column appears | `git` is not installed, or the option is off | Install Xcode or the Command Line Tools (`xcode-select --install`), then check Settings → For Developers → Git |
 | F8 asks to delete permanently | The volume has no Trash, as on most network shares | Confirm only if you mean it; otherwise Cancel and copy the files elsewhere first |
 | "This archive can only be read…" | Nothing can be renamed or made inside an archive, and nothing changed in a `.rar`, `.cpio`, `.tar.zst`, `.jar` or `.tbz2`, in an archive inside another, or in the copy of a server's archive | Unpack, edit, and pack again |
 | "unsupported format" when packing | The extension cannot be written | Use .zip, .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz or .7z |
