@@ -5,6 +5,13 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.19 — 2026-12-17
+
+- **Every section of the settings in sight.** The settings window is wider:
+  the last sections no longer hide behind the » button of its toolbar, as
+  For Developers did in Italian, where the git features are turned on. The
+  pictures of the manual show the settings as they are now.
+
 ## 0.7.18 — 2026-12-17
 
 - **Git only for those who want it.** The git features are off unless turned
