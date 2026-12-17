@@ -269,6 +269,9 @@ Tracking** makes it so again, leaving the file on disk.
 **Cherry-pick**, **revert**: A new commit on the branch checked out with the
 changes of another one, or that takes them out.
 
+**Blame**: The lines of a file, each with the commit that last changed it and
+its author. In Bifora the command is Show Authors of the Lines.
+
 **Changed files list**: Every changed file of a repository, shown as the list
 of a panel.
 

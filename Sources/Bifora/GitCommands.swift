@@ -14,14 +14,13 @@ extension MainWindowController {
         case #selector(gitStageAll(_:)), #selector(gitStashPush(_:)):
             return status.changeCount > 0
         case #selector(gitDiscard(_:)):
-            // Before the first commit there is nothing to go back to.
-            return status.commit != nil && active.gitTargets().contains { target in
-                switch target.state {
-                case .entry(.changed), .entry(.untracked): return true
-                case .folder(let changes): return !changes.isDisjoint(with: [.staged, .unstaged])
-                default: return false
-                }
-            }
+            return hasChangedTargets
+        case #selector(gitStashChosen(_:)):
+            return hasChangedTargets && status.pending == nil
+        case #selector(gitBlame(_:)):
+            return blameTarget != nil
+        case #selector(gitOpenOnSite(_:)):
+            return active.gitTargets().count <= 1
         case #selector(gitUntrack(_:)):
             return !trackedTargets().isEmpty
         case #selector(gitBranchFromCommit(_:)), #selector(gitTagCommit(_:)):
@@ -36,6 +35,51 @@ extension MainWindowController {
             return !isOperationRunning
         default: return true
         }
+    }
+
+    /// Whether the chosen files have changes to take away: before the first
+    /// commit there is nothing to go back to.
+    private var hasChangedTargets: Bool {
+        active.gitStatus?.commit != nil && active.gitTargets().contains { target in
+            switch target.state {
+            case .entry(.changed), .entry(.untracked): return true
+            case .folder(let changes): return !changes.isDisjoint(with: [.staged, .unstaged])
+            default: return false
+            }
+        }
+    }
+
+    /// The one file chosen, when git tracks it.
+    private var blameTarget: String? {
+        guard let root = active.gitRoot else { return nil }
+        let targets = trackedTargets()
+        var isDirectory: ObjCBool = false
+        guard active.gitTargets().count == 1, let path = targets.first,
+              FileManager.default.fileExists(atPath: root.appendingPathComponent(path).path, isDirectory: &isDirectory),
+              !isDirectory.boolValue else { return nil }
+        return path
+    }
+
+    /// Who last changed each line of the chosen file, in a window of its
+    /// own. A click on a commit shows what it changed in the file.
+    @objc func gitBlame(_ sender: Any?) {
+        guard let root = active.gitRoot, let path = blameTarget else { return NSSound.beep() }
+        runGit({ try Git.blame(path, in: root) }, completion: { lines in
+            DiffWindowController.blame.show(lines, title: (path as NSString).lastPathComponent) { commit in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    // Whole: the file may have had another name then.
+                    let outcome = Result { try Git.show(commit, in: root) }
+                    DispatchQueue.main.async {
+                        let name = String(commit.prefix(8))
+                        switch outcome {
+                        case .success(let patch):
+                            DiffWindowController.shared.show([DiffSection(title: name, text: patch)], title: name)
+                        case .failure(let error): Prompt.error(error)
+                        }
+                    }
+                }
+            }
+        })
     }
 
     /// Runs git in the background; `completion` gets the result on the main
@@ -294,8 +338,11 @@ struct DiffSection {
 /// The window with the differences of the chosen files, coloured as a
 /// patch: added lines green, removed lines red.
 @MainActor
-final class DiffWindowController: NSWindowController {
-    static let shared = DiffWindowController()
+final class DiffWindowController: NSWindowController, NSTextViewDelegate {
+    static let shared = DiffWindowController(frameName: "DiffWindow")
+    /// The lines of a file with who changed them: apart, so that it stays
+    /// while the other shows one of its commits.
+    static let blame = DiffWindowController(frameName: "BlameWindow")
 
     /// Longer patches are cut: laying out megabytes of coloured text
     /// would freeze the window.
@@ -307,8 +354,10 @@ final class DiffWindowController: NSWindowController {
     }
 
     private let textView = NSTextView()
+    /// What a click on a commit does.
+    private var openCommit: ((String) -> Void)?
 
-    private init() {
+    private init(frameName: String) {
         let window = Window(
             contentRect: NSRect(x: 0, y: 0, width: 860, height: 620),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -326,6 +375,8 @@ final class DiffWindowController: NSWindowController {
         textView.isEditable = false
         textView.isSelectable = true
         textView.isRichText = false
+        textView.delegate = self
+        textView.linkTextAttributes = [.foregroundColor: NSColor.linkColor, .cursor: NSCursor.pointingHand]
         textView.usesFindBar = true
         textView.isIncrementalSearchingEnabled = true
         textView.textContainerInset = NSSize(width: 8, height: 8)
@@ -343,7 +394,7 @@ final class DiffWindowController: NSWindowController {
         window.contentView = scroll
         window.initialFirstResponder = textView
         window.center()
-        window.setFrameAutosaveName("DiffWindow")
+        window.setFrameAutosaveName(frameName)
     }
 
     @available(*, unavailable)
@@ -353,11 +404,77 @@ final class DiffWindowController: NSWindowController {
     var text: String { textView.string }
 
     func show(_ sections: [DiffSection], title: String) {
-        window?.title = L("Differenze — %@", title)
-        textView.textStorage?.setAttributedString(Self.render(sections))
+        present(Self.render(sections), title: L("Differenze — %@", title))
+    }
+
+    /// The lines of a file, each after the commit that last changed it, with
+    /// its date and author; its message is in the tooltip.
+    func show(_ lines: [GitBlameLine], title: String, openCommit: @escaping (String) -> Void) {
+        self.openCommit = openCommit
+        present(Self.render(lines), title: L("Autori delle righe — %@", title))
+    }
+
+    func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        guard let hash = link as? String else { return false }
+        openCommit?(hash)
+        return true
+    }
+
+    #if DEBUG
+    /// For the scripted checks: clicks the commit of a line, from 1.
+    func debugClick(line: Int) {
+        let lines = text.components(separatedBy: "\n")
+        guard lines.indices.contains(line - 1) else { return }
+        let start = lines.prefix(line - 1).reduce(0) { $0 + ($1 as NSString).length + 1 }
+        guard let link = textView.textStorage?.attribute(.link, at: start, effectiveRange: nil) else { return }
+        textView.clicked(onLink: link, at: start)
+    }
+    #endif
+
+    private func present(_ text: NSAttributedString, title: String) {
+        window?.title = title
+        textView.textStorage?.setAttributedString(text)
         textView.scroll(.zero)
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    private static func render(_ lines: [GitBlameLine]) -> NSAttributedString {
+        let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        let result = NSMutableAttributedString()
+        func add(_ text: String, _ color: NSColor, _ more: [NSAttributedString.Key: Any] = [:]) {
+            result.append(NSAttributedString(
+                string: text, attributes: more.merging([.font: font, .foregroundColor: color]) { old, _ in old }))
+        }
+        guard !lines.isEmpty else {
+            add(L("Il file è vuoto."), .secondaryLabelColor)
+            return result
+        }
+        let day = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+        let pending = L("non in un commit")
+        let width = min(20, max(pending.count, lines.lazy.map { $0.commit?.author.count ?? 0 }.max() ?? 0))
+        let digits = String(lines.count).count
+        for (index, line) in lines.enumerated() {
+            guard result.length < limit else {
+                add(L("… il resto è stato tagliato: usa git blame dalla riga di comando."), .secondaryLabelColor)
+                return result
+            }
+            // Dimmed while the commit is the one of the line above.
+            let repeats = index > 0 && lines[index - 1].commit == line.commit
+            let color: NSColor = repeats ? .tertiaryLabelColor : .secondaryLabelColor
+            let author = String((line.commit?.author ?? pending).prefix(width)).padding(toLength: width, withPad: " ", startingAt: 0)
+            if let commit = line.commit {
+                let tip = "\(commit.subject)\n\(commit.author), \(Format.date(commit.date))"
+                add(commit.shortHash, color, [.link: commit.hash, .toolTip: tip])
+                add("  \(commit.date.formatted(day))  \(author)", color, [.toolTip: tip])
+            } else {
+                add(String(repeating: " ", count: 22) + author, color)
+            }
+            let number = String(index + 1)
+            add("  " + String(repeating: " ", count: digits - number.count) + number + "  ", .tertiaryLabelColor)
+            add(line.text + (index + 1 < lines.count ? "\n" : ""), .labelColor)
+        }
+        return result
     }
 
     private static func render(_ sections: [DiffSection]) -> NSAttributedString {

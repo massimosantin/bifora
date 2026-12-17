@@ -1236,6 +1236,173 @@ private let zeros = String(repeating: "0", count: 40)
         #expect(throws: GitError.self) { try Git.applyStash("stash@{0}", keep: false, in: work) }
     }
 
+    @Test func putsAsideOnlyTheChosenFiles() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try configure(box)
+        for name in ["old", "gone", "other"] { try box.file("\(name).txt", "\(name)\n1\n2\n3\n") }
+        try git(box, "add", "-A")
+        try git(box, "commit", "-q", "-m", "two")
+        // Staged elsewhere: not chosen, and must stay so.
+        try box.file("other.txt", "staged\n")
+        try git(box, "add", "other.txt")
+        try git(box, "mv", "old.txt", "renamed.txt")
+        try git(box, "rm", "-q", "gone.txt")
+        try box.file("src/b.txt", "changed")
+        try box.file("src/new [1].txt", "new")
+        try box.file("a.txt", "mine")
+        try git(box, "add", "a.txt")
+        func state() throws -> [String] {
+            try git(box, "status", "--porcelain", "-uall").split(separator: "\n").map(String.init).sorted()
+        }
+        let before = try state()
+
+        // A folder, with a new file inside; a renamed and a deleted one, staged.
+        try Git.stash(["src", "renamed.txt", "gone.txt"], message: " some ", in: box.root)
+        #expect(try state() == ["M  a.txt", "M  other.txt"])
+        #expect(box.read("old.txt")?.hasPrefix("old") == true)
+        #expect(box.exists("gone.txt"))
+        #expect(!box.exists("renamed.txt"))
+        #expect(!box.exists("src/new [1].txt"))
+        #expect(try Git.stashes(in: box.root).map(\.message).first?.hasSuffix("some") == true)
+        let patch = try Git.showStash("stash@{0}", in: box.root)
+        #expect(patch.contains("src/b.txt") && patch.contains("new [1].txt") && patch.contains("gone.txt"))
+        #expect(!patch.contains("other.txt") && !patch.contains("a.txt b/a.txt"))
+
+        // Nothing changed there: an error, and nothing moves.
+        let between = try state()
+        #expect(throws: GitError.self) { try Git.stash(["src"], message: "", in: box.root) }
+        #expect(try state() == between)
+        #expect(try Git.stashes(in: box.root).count == 1)
+
+        // Only the index differs: git has nothing to put aside, and what is staged stays.
+        try box.file("a.txt", "a")
+        #expect(throws: GitError.self) { try Git.stash(["a.txt"], message: "", in: box.root) }
+        #expect(try state() == ["M  other.txt", "MM a.txt"])
+        try box.file("a.txt", "mine")
+
+        // Back: every change is there again, though not all staged as before.
+        try Git.applyStash("stash@{0}", keep: false, in: box.root)
+        #expect(box.read("src/b.txt") == "changed" && box.read("src/new [1].txt") == "new")
+        #expect(box.exists("renamed.txt") && !box.exists("gone.txt") && !box.exists("old.txt"))
+        #expect(try state().count >= before.count)
+    }
+
+    @Test func putsAsideAFileWhileAnotherIsInConflict() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try configure(box)
+        try box.file("a.txt", "aside")
+        try Git.stash(message: "", in: box.root)
+        try box.file("a.txt", "committed")
+        try git(box, "commit", "-q", "-am", "two")
+        #expect(throws: GitError.self) { try Git.applyStash("stash@{0}", keep: true, in: box.root) }
+        try box.file("src/b.txt", "changed")
+        let conflict = box.read("a.txt")
+        #expect(throws: GitError.self) { try Git.stash(["a.txt"], message: "", in: box.root) }
+        try Git.stash(["src/b.txt", "a.txt"], message: "", in: box.root)
+        #expect(box.read("src/b.txt") == "b")
+        #expect(box.read("a.txt") == conflict)
+        #expect(try Git.status(of: box.root).entries.map(\.state) == [.conflicted])
+        #expect(try !Git.showStash("stash@{0}", in: box.root).contains("a.txt"))
+    }
+
+    @Test func saysWhoChangedEachLine() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try configure(box)
+        try box.file("però [x].txt", "one\r\n\r\nthree\r\n")
+        try git(box, "add", "-A")
+        try git(box, "commit", "-q", "-m", "First of these")
+        try box.file("però [x].txt", "one\r\n\tsecond author 1\r\nthree\r\n")
+        try git(box, "commit", "-q", "-am", "Second", "--author=Ada L. <ada@example.com>")
+        try box.file("però [x].txt", "one\r\n\tsecond author 1\r\nthree\r\nnot yet")
+
+        let lines = try Git.blame("però [x].txt", in: box.root)
+        #expect(lines.map(\.text) == ["one", "\tsecond author 1", "three", "not yet"])
+        #expect(lines.map { $0.commit?.subject } == ["First of these", "Second", "First of these", nil])
+        #expect(lines[1].commit?.author == "Ada L.")
+        #expect(lines[1].commit?.hash == (try Git.log(limit: 1, in: box.root).first?.hash))
+        #expect(abs(lines[0].commit?.date.timeIntervalSinceNow ?? 999) < 120)
+
+        try box.file("untracked.txt", "x")
+        #expect(throws: GitError.self) { try Git.blame("untracked.txt", in: box.root) }
+        try Data([0x89, 0x50, 0, 1, 2, 10, 0, 3]).write(to: box.url("picture.png"))
+        try git(box, "add", "picture.png")
+        #expect(throws: GitError.self) { try Git.blame("picture.png", in: box.root) }
+        try box.file("empty.txt", "")
+        try git(box, "add", "empty.txt")
+        #expect(try Git.blame("empty.txt", in: box.root).isEmpty)
+    }
+
+    @Test(arguments: [
+        ("git@github.com:owner/name.git", "https://github.com/owner/name"),
+        ("github.com:owner/name", "https://github.com/owner/name"),
+        ("ssh://git@git.example.com:2222/group/sub/name.git", "https://git.example.com/group/sub/name"),
+        // Never the token that a clone may have left in the address.
+        ("https://user:secret@github.com/owner/name.git/", "https://github.com/owner/name"),
+        ("http://intranet:8080/owner/name", "http://intranet:8080/owner/name"),
+        ("../origin.git", nil), ("/Volumes/x/a:b.git", nil), ("file:///tmp/a.git", nil),
+        ("work:owner/name.git", nil), ("javascript://x.com/%0aalert(1)", nil), ("git@a.com/evil:x", nil), ("git@github.com:", nil),
+    ] as [(String, String?)])
+    func findsTheSiteOfARemote(address: String, site: String?) {
+        #expect(Git.site(of: address)?.url?.absoluteString == site)
+    }
+
+    @Test func writesTheAddressOfAPageAsEachSiteDoes() throws {
+        func pages(_ host: String) throws -> [String] {
+            let site = try #require(Git.site(of: "git@\(host):o/n.git"))
+            return [.files(ref: "main", isBranch: true, path: "a b#?.txt", isFolder: false),
+                    .files(ref: "abc", isBranch: false, path: "", isFolder: true), .commit("abc"), .home]
+                .compactMap { (page: Git.SitePage) in Git.url(page, on: site)?.absoluteString.replacingOccurrences(of: "https://\(host)/o/n", with: "") }
+        }
+        #expect(try pages("github.com") == ["/blob/main/a%20b%23%3F.txt", "/tree/abc", "/commit/abc", ""])
+        #expect(try pages("gitlab.example.com") == ["/-/blob/main/a%20b%23%3F.txt", "/-/tree/abc", "/-/commit/abc", ""])
+        #expect(try pages("bitbucket.org") == ["/src/main/a%20b%23%3F.txt", "/src/abc", "/commits/abc", ""])
+        #expect(try pages("codeberg.org") == ["/src/branch/main/a%20b%23%3F.txt", "/src/commit/abc", "/commit/abc", ""])
+    }
+
+    @Test func opensOnlyWhatTheRemoteHas() throws {
+        let box = try Sandbox()
+        try makeWorkAndOrigin(box)
+        let work = box.url("work")
+        #expect(throws: GitError.self) { try Git.webPage(in: work) } // a folder of the disk is no site
+        // Pushed to a folder, then said to be on a site: nothing goes out.
+        func onSite(_ remote: String = "origin") throws {
+            try Git.setRemoteURL(remote, url: "git@github.com:\(remote)/n.git", in: work)
+        }
+        try onSite()
+        #expect(try Git.webPage(in: work).absoluteString == "https://github.com/origin/n")
+        #expect(throws: GitError.self) { try Git.webPage(path: "a.txt", in: work) }
+        try Git.setRemoteURL("origin", url: "../origin.git", in: work)
+        try box.file("work/src/x.txt", "x")
+        try git(box, "add", "-A", in: "work")
+        try git(box, "commit", "-q", "-m", "x", in: "work")
+        #expect(try Git.push(in: work).succeeded)
+        try onSite()
+        let pushed = try git(box, "rev-parse", "HEAD", in: "work").trimmingCharacters(in: .whitespacesAndNewlines)
+        #expect(try Git.webPage(in: work).absoluteString == "https://github.com/origin/n/tree/main")
+        #expect(try Git.webPage(path: "src/x.txt", in: work).absoluteString == "https://github.com/origin/n/blob/main/src/x.txt")
+        #expect(try Git.webPage(path: "src", in: work).absoluteString == "https://github.com/origin/n/tree/main/src")
+        #expect(try Git.webPage(commit: pushed, in: work).absoluteString == "https://github.com/origin/n/commit/\(pushed)")
+
+        // A branch that follows nothing: the same files, by their commit.
+        try Git.createBranch("topic", in: work)
+        #expect(try Git.webPage(path: "a.txt", in: work).absoluteString == "https://github.com/origin/n/blob/\(pushed)/a.txt")
+        try box.file("work/new.txt", "n")
+        try git(box, "add", "-A", in: "work")
+        try git(box, "commit", "-q", "-m", "n", in: "work")
+        let local = try git(box, "rev-parse", "HEAD", in: "work").trimmingCharacters(in: .whitespacesAndNewlines)
+        #expect(throws: GitError.self) { try Git.webPage(path: "new.txt", in: work) }
+        #expect(throws: GitError.self) { try Git.webPage(commit: local, in: work) }
+        // The remote that has the commit, not the first one.
+        try git(box, "init", "-q", "--bare", "fork.git")
+        try Git.addRemote("fork", url: "../fork.git", in: work)
+        try git(box, "push", "-q", "fork", "topic", in: "work")
+        try onSite("fork")
+        #expect(try Git.webPage(commit: local, in: work).absoluteString == "https://github.com/fork/n/commit/\(local)")
+    }
+
     @Test func showsDifferences() throws {
         let box = try Sandbox()
         try makeRepository(box)

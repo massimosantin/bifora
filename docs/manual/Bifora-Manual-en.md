@@ -130,7 +130,7 @@ The right click (or Control-click) opens a menu of what fits where you click:
 | The path above a panel | Every folder it is in, up to the disk (on a server, up to `/`): choose one to go there; with **Option** held, it opens in the other panel. Then Copy Path of the Folder, Open in the Other Panel, Open Terminal Here, Show the Folder in Finder, Add to Bookmarks |
 | The branch above a panel | Status, Show Changed Files, Commit, Fetch, Pull, Push, Branch |
 | A tab | See Tabs above |
-| A commit of a history | Open the Commit, Show Diff, New Branch from Here, New Tag Here, Cherry-Pick, Revert, Copy Hash, Copy Message |
+| A commit of a history | Open the Commit, Show Diff, Open on the Remote's Website, New Branch from Here, New Tag Here, Cherry-Pick, Revert, Copy Hash, Copy Message |
 | The command line | Besides Cut, Copy and Paste: **History** with the commands run lately, Insert File Name, Path or Current Folder, Run in Terminal, Clear the Line |
 | The output pane | Copy All, Save Output…, Repeat the command, Stop, Clear Output |
 | The viewer | Open in Editor at This Line, Copy Path and Line, Go to Line…, Find… |
@@ -725,6 +725,7 @@ Bifora asks first, and puts the files as they are in the **Trash**: if you chang
 - **Status** (**Ctrl+T**) opens a window with what `git status` says: the branch, how it stands with its remote, and every changed file. Conflicts come first, then staged, unstaged and untracked files; deleted and renamed files are listed too. The window follows the repository while open. **Return** on a file goes to it in a panel; **Show in the Other Panel** hands the whole list to the panel beside the active one.
 - **Show Changed Files** (**Ctrl+G**) makes every changed file of the repository the list of the active panel, to mark, stage and compare them there.
 - **Show Diff** (**Option+F3**) opens a window with the changes since the last commit, coloured as a patch: added lines green, removed lines red, staged and unstaged parts apart. On `..` it covers the whole folder shown. Very long patches are cut; use `git diff` on the command line for the rest.
+- **Show Authors of the Lines (Blame)** opens a window with the lines of a file, each with the commit that last changed it, its date and its author. Rest the pointer on a commit to read its message; click it to see everything it changed, in the Diff window. Lines you have changed since the last commit say "not committed".
 
 ![The Status window listing four changed files](images/en/git-status.png)
 
@@ -788,6 +789,8 @@ A **rebase** stops on conflicts too, for instance in a pull when git is set to r
 
 Each shows a sheet with a Stop button while it runs; git's messages go to the output pane. A branch that tracks no remote branch is pushed to `origin`, or to the only remote there is, and tracks it from then on. Only when there are several remotes and none is called `origin` does Push refuse: push the branch the first time from the command line.
 
+**Open on the Remote's Website** opens in your browser the page of the file or folder under the cursor, on GitHub, GitLab, Bitbucket, or Gitea, Forgejo and Codeberg; on `..` that of the folder shown, and on a commit of a history that of the commit. Only what is already on the remote can be opened: push first. If it is missing there though you pushed it from elsewhere, choose Fetch.
+
 ### Branches, stash and remotes
 
 The **Branch** submenu, also opened by clicking the branch in a panel header, lists local and remote branches to switch to, plus **New Branch…** and **Delete Branch**. Deleting a branch with commits that are in no other branch asks again, with **Delete Anyway**. Deletion is local only.
@@ -797,6 +800,7 @@ The **Branch** submenu, also opened by clicking the branch in a panel header, li
 The **Stash** submenu puts changes aside and takes them back:
 
 - **Stash Changes…** takes every change, new files too, out of the folder and keeps it, with an optional description.
+- **Stash Chosen Files…**, also in the right-click menu, does the same with the marked files only, or the one under the cursor. The other changes stay where they are, staged ones too.
 - **Pop the Latest Stash** brings back the most recent one.
 - Each stash has **Apply and Keep**, **Pop**, **Show Diff** and **Delete…**. A deleted stash is lost.
 
@@ -1387,6 +1391,8 @@ Most problems come from macOS permissions, a missing `git`, or a limit Bifora se
 | Push fails: "push it the first time from the command line" | The branch tracks no remote branch, and there are several remotes, none called `origin` | Run `git push -u <remote> <branch>` once |
 | Push fails after amending a commit: "rejected", "non-fast-forward" | The commit you amended was already on the remote | If nobody else works on that branch, run `git push --force-with-lease` on the command line |
 | Revert or Cherry-Pick fails: "is a merge but no -m option was given" | Git must know which side of a merge to keep | Run `git revert -m 1 <commit>` on the command line |
+| Open on the Remote's Website: the page does not exist | The site is private and you are not signed in, or it runs something Bifora does not recognise by its name | Sign in on the site; otherwise look for the file there |
+| Open on the Remote's Website: "is not on a website that can be opened" | The remote is a folder, or its address uses a name from your ssh configuration | Give the remote its full address: Git → Remotes → Change Address… |
 | A copy stops with an error part-way | The disk is full or a share went away | Free space or reconnect, then copy again; choose Skip All for files already there |
 | The language did not change | It applies at the next launch | Click Restart Now in Settings → Language |
 | Quitting asks about running operations | Background operations are still running | Wait, or choose Stop and Quit; completed work stays |

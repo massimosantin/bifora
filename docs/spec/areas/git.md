@@ -89,7 +89,10 @@ Copying files as context and the questions about secrets are in
 - **GIT-10** The commands of the Git menu must act on the repository of the
   active panel and on its targets. Inside a repository: Stage, Unstage and
   Add to .gitignore need a target (not `..`), Discard Changes… one with
-  changes, Stop Tracking… one that git tracks; Stage All and Stash Changes… need a change; Commit… needs a
+  changes, as Stash Chosen Files… does (GIT-88), Stop Tracking… one that
+  git tracks, Show Authors of the Lines exactly one, a file git tracks;
+  Open on the Remote's Website takes one target or none; Stage All and
+  Stash Changes… need a change; Commit… needs a
   change, a merge to complete (GIT-66) or a commit to amend (GIT-27);
   Continue and Abort need an operation stopped halfway (GIT-67); the
   commands of Commit under the Cursor need a commit of a history (GIT-47); Resolve Conflict… needs the cursor on a file in
@@ -102,8 +105,10 @@ Copying files as context and the questions about secrets are in
   Clone Repository… are. The Git buttons of the toolbar follow the same
   rules.
 - **GIT-12** The right-click menu of a file or folder in a repository must
-  have a Git submenu: Stage, Unstage, Discard Changes…, Show Diff, Show History, Add to
-  .gitignore, Stop Tracking…, Resolve Conflict….
+  have a Git submenu: Stage, Unstage, Discard Changes…, Stash Chosen
+  Files…, Show Diff, Show History, Show Authors of the Lines (Blame), Open
+  on the Remote's Website, Add to .gitignore, Stop Tracking…, Resolve
+  Conflict….
 - **GIT-13** Git commands of a window run one at a time: one asked for
   while another runs is refused with a beep.
 - **GIT-14** Create Repository… must ask first, then make the folder shown
@@ -205,6 +210,14 @@ Copying files as context and the questions about secrets are in
   With nothing changed it says so. Cmd+F searches, Esc closes.
 - **GIT-35** A patch too long to show must be cut, with a line saying to
   use `git diff` on the command line for the rest.
+- **GIT-36** Show Authors of the Lines (Blame) must open a window of its own
+  with the lines of the target as they are on disk, each after the short id
+  of the commit that last changed it, its date, its author and the number of
+  the line; a line changed since the last commit says "not committed". The
+  commit is dimmed on the lines that follow one of the same commit, and its
+  tooltip says its message. A click on the id shows that commit in the
+  differences window, leaving this one open. Cmd+F searches, Esc closes. A
+  file that is not text gives an error; one too long is cut as in GIT-35.
 
 ### History
 
@@ -225,8 +238,8 @@ Copying files as context and the questions about secrets are in
   at its top goes back to the history with the cursor on that commit.
 - **GIT-43** Option+F3 on a commit must show its author, date, message and
   patch; in the history of a file, only that file. The right-click menu of
-  a commit offers Open the Commit, Show Diff, the commands of GIT-47, Copy
-  Hash and Copy Message.
+  a commit offers Open the Commit, Show Diff, Open on the Remote's Website
+  (GIT-75), the commands of GIT-47, Copy Hash and Copy Message.
 - **GIT-44** The rows of a history are commits, not files: copy, move,
   rename, new folder, delete, edit, marking and dragging must do nothing
   there, and their menu items are dimmed.
@@ -335,6 +348,18 @@ Copying files as context and the questions about secrets are in
   only makes the repository forget the remote. Names that git would read
   as options are refused. The list follows every change.
 
+- **GIT-75** Open on the Remote's Website must open in the browser the page
+  of the target, on `..` that of the folder shown, or on a commit of a
+  history that of the commit. A file or folder is shown on the branch
+  followed; when there is none, or it does not have the item, in the commit
+  checked out, if a remote has it. What no remote has, as far as the last
+  fetch or push knows, gives an error saying to push it first, except the
+  root of the repository, which opens its home page. The address is made from
+  that of the remote (`git@host:`, `ssh://` or `https://`), as GitHub,
+  GitLab, Bitbucket, or Gitea, Forgejo and Codeberg write it; a user name, a
+  password or a token in it must never be in the page opened. A remote on a
+  disk, or named by an alias of the configuration of ssh, gives an error.
+
 ### Branches and stashes
 
 - **GIT-80** The Branch submenu must list the local branches, the current
@@ -372,6 +397,14 @@ Copying files as context and the questions about secrets are in
   and date. Each tag has Show History (GIT-48), Push to the Remote, which
   sends it to `origin` or to the only remote (with several and no `origin`,
   an error says why), and Delete…, which asks first and deletes it only here.
+
+- **GIT-88** Stash Chosen Files…, in the Stash submenu and in the right-click
+  menu, must put aside only the changes of the targets, new, deleted and
+  renamed files included, a folder standing for everything inside it, after
+  asking for an optional description. Every other change stays as it is, and
+  stays staged if it was. Files in conflict and submodules are left out. It
+  is dimmed while an operation is stopped halfway. When git fails, the index
+  is put back as it was.
 
 ### Worktrees
 
@@ -430,7 +463,11 @@ Copying files as context and the questions about secrets are in
   A file in conflict with no markers, such as a picture, is staged as it is on disk.
 - Push, fetch, pull and clone cannot ask for credentials (GIT-71).
 - Stash always takes new files too, and bringing a stash back does not
-  restore what was staged.
+  restore what was staged. Of a chosen file whose staged version differs from
+  the one on disk, only the one on disk is put aside.
+- Blame is of the file as it is now, not of an old version of it.
+- A website is told by the name of its host: one that does not say what it
+  runs is taken to be like GitHub, and its pages may not be found.
 - A history lists the 2,000 most recent commits, one line each, without the
   graph of branches and merges. Opening a commit first writes all its files
   to an archive in the caches folder, which takes time in a very large
@@ -454,14 +491,14 @@ Copying files as context and the questions about secrets are in
 - GIT-10 to GIT-16: G-15, G-49 to G-57; the Git submenu of a file: 12t
   RM-01 and MC-01; the toolbar: 9 B-01. GIT-17: G-56, G-69.
 - GIT-20 to GIT-28: G-16 to G-18, G-22 to G-25, G-64 to G-68; GIT-23: Z-03 (12m).
-- GIT-30 to GIT-35: G-19 to G-21, G-58 to G-63; the right click on a row
+- GIT-30 to GIT-36: G-19 to G-21, G-58 to G-63, G-77; the right click on a row
   of Status: 12t RM-10.
 - GIT-40 to GIT-48: G-27 to G-36, G-70 to G-73; the right click on a commit: 12t RM-08;
   the columns of a history: V-09.
 - GIT-50 to GIT-53: 12z CB-01 to CB-05.
 - GIT-60 to GIT-67: MC-01 to MC-12 (12za).
-- GIT-70 to GIT-74: G-37 to G-40, G-48.
-- GIT-80 to GIT-87: G-41 to G-47, G-74 to G-76.
+- GIT-70 to GIT-75: G-37 to G-40, G-48, G-78, G-79.
+- GIT-80 to GIT-88: G-41 to G-47, G-74 to G-76, G-80.
 - GIT-90 to GIT-93: RC-05 to RC-09 (12d).
 - GIT-100 to GIT-102: 12d RC-01 to RC-04.
 - Automated tests: Git, Git compare, Merge conflicts and Recent changes in
@@ -472,7 +509,7 @@ Copying files as context and the questions about secrets are in
 
 ## In Bifora
 
-The core of Git is `Git` (with `GitStatus`, `GitPending`, `GitTag`, `GitWorktree`, `GitIgnore` and
+The core of Git is `Git` (with `GitStatus`, `GitPending`, `GitTag`, `GitBlameLine`, `GitWorktree`, `GitIgnore` and
 `GitCancellation`) in `Git.swift` of BiforaCore; conflicts are read and
 resolved by `ConflictedFile` (`MergeConflicts.swift`) and files changed
 lately by `RecentChanges`. In the app, `GitRepositoryMonitor` keeps the

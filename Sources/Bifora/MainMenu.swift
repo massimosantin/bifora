@@ -275,6 +275,7 @@ enum MainMenu {
         menu.addItem(item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:)), fkey(3), [.option]))
         menu.addItem(item(L("Mostra file modificati"), #selector(MainWindowController.gitShowChanges(_:)), "g", [.control]))
         menu.addItem(item(L("Mostra cronologia"), #selector(MainWindowController.gitHistory(_:)), "l", [.control]))
+        menu.addItem(item(L("Mostra gli autori delle righe (blame)"), #selector(MainWindowController.gitBlame(_:)), "", []))
         // What the right click on a commit offers, for the keyboard.
         menu.addItem(MenuBuilder.submenu(L("Commit sotto il cursore"), MenuBuilder.commitItems()))
         menu.addItem(item(L("Confronta con un branch o un commit…"), #selector(MainWindowController.gitCompareWithRef(_:)), "", []))
@@ -283,6 +284,7 @@ enum MainMenu {
         menu.addItem(item(L("Fetch"), #selector(MainWindowController.gitFetch(_:)), "", []))
         menu.addItem(item(L("Pull"), #selector(MainWindowController.gitPull(_:)), "", []))
         menu.addItem(item(L("Push"), #selector(MainWindowController.gitPush(_:)), "", []))
+        menu.addItem(item(L("Apri sul sito del remote"), #selector(MainWindowController.gitOpenOnSite(_:)), "", []))
         menu.addItem(.separator())
         // Filled when opened, with what the repository has then.
         for (title, list) in [(L("Branch"), GitMenuList.branches), (L("Stash"), .stashes), (L("Tag"), .tags), (L("Remote"), .remotes), (L("Worktree"), .worktrees)] {

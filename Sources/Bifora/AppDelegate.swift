@@ -196,6 +196,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `menu:Git` prints the items of a menu and which are available,
     /// `mark:a.txt|src` marks those rows, `gitDiffText:` prints what the
     /// differences window shows (the window is also saved as `…-diff.png`),
+    /// `gitBlameText:` the same for the authors of the lines (`…-blame.png`)
+    /// and `gitBlameClick:3` clicks the commit of a line there,
     /// `gitCommitDialog:` saves the commit dialog as `…-commit.png`,
     /// `gitMenu:branches` (or `stashes`, `tags`, `remotes`) prints a list of the
     /// Git menu and `gitMenu:branches|name` chooses one of its items,
@@ -572,6 +574,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if action == "gitDiffText:" {
                 // Prints what the differences window shows.
                 FileHandle.standardError.write(Data("diff:\n\(DiffWindowController.shared.text)\n".utf8))
+            } else if action == "gitBlameText:" {
+                FileHandle.standardError.write(Data("blame:\n\(DiffWindowController.blame.text)\n".utf8))
+            } else if action.hasPrefix("gitBlameClick:") {
+                DiffWindowController.blame.debugClick(line: Int(action.dropFirst(14)) ?? 0)
             } else if action.hasPrefix("gitStatus=") {
                 // gitStatus=on / gitStatus=off: the Git page of For Developers.
                 Preferences.shared.showsGit = action.hasSuffix("=on")
@@ -856,12 +862,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let path = (snapshotPath as NSString).deletingPathExtension + "-status.png"
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
-            // The differences window too, when it is open.
-            if let diff = DiffWindowController.shared.window, diff.isVisible,
-               let frame = diff.contentView?.superview,
-               let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+            // The windows of the differences and of the authors too, when open.
+            for (controller, suffix) in [(DiffWindowController.shared, "-diff.png"), (.blame, "-blame.png")] {
+                guard let diff = controller.window, diff.isVisible, let frame = diff.contentView?.superview,
+                      let image = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { continue }
                 frame.cacheDisplay(in: frame.bounds, to: image)
-                let path = (snapshotPath as NSString).deletingPathExtension + "-diff.png"
+                let path = (snapshotPath as NSString).deletingPathExtension + suffix
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
             // The sheet on the main window too, such as the progress of an operation.

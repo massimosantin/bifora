@@ -134,7 +134,7 @@ Il tasto destro (o Ctrl-clic) apre un menu di ciò che serve dove clicchi:
 | Il percorso sopra un pannello | Tutte le cartelle in cui sta, fino al disco (su un server, fino a `/`): scegline una per andarci; tenendo premuto **Opzione** si apre nell'altro pannello. Poi Copia il percorso della cartella, Apri nell'altro pannello, Apri il Terminale qui, Mostra la cartella nel Finder, Aggiungi ai segnalibri |
 | Il branch sopra un pannello | Stato, Mostra file modificati, Commit, Fetch, Pull, Push, Branch |
 | Una scheda | Vedi Schede, sopra |
-| Un commit di una cronologia | Apri il commit, Mostra differenze, Nuovo branch da qui, Nuovo tag qui, cherry-pick, revert, Copia l'hash, Copia il messaggio |
+| Un commit di una cronologia | Apri il commit, Mostra differenze, Apri sul sito del remote, Nuovo branch da qui, Nuovo tag qui, cherry-pick, revert, Copia l'hash, Copia il messaggio |
 | La riga di comando | Oltre a Taglia, Copia e Incolla: **Cronologia** con i comandi eseguiti di recente, Inserisci nome del file, percorso o cartella corrente, Esegui nel Terminale, Svuota la riga |
 | Il pannello dell'output | Copia tutto, Salva l'output…, Ripeti il comando, Interrompi, Cancella output |
 | Il visualizzatore | Apri nell'editor a questa riga, Copia percorso e riga, Vai alla riga…, Cerca… |
@@ -729,6 +729,7 @@ Bifora prima chiede, e mette i file come sono ora nel **Cestino**: se cambi idea
 - **Stato** (**Ctrl+T**) apre una finestra con ciò che dice `git status`: il branch, come sta rispetto al remote e ogni file modificato. Prima i conflitti, poi i file in stage, quelli non in stage e quelli non tracciati; sono elencati anche i file eliminati e rinominati. La finestra segue il repository finché resta aperta. **Vai al file** (o Invio) porta al file in un pannello; **Mostra nel pannello a fianco** passa l'intero elenco al pannello accanto a quello attivo.
 - **Mostra file modificati** (**Ctrl+G**) fa di tutti i file modificati del repository l'elenco del pannello attivo, per selezionarli, aggiungerli allo stage e confrontarli lì.
 - **Mostra differenze** (**Opzione+F3**) apre una finestra con le modifiche dall'ultimo commit, colorate come una patch: righe aggiunte in verde, righe tolte in rosso, parti in stage e non in stage separate. Sulla riga `..` riguarda tutta la cartella mostrata. Le patch molto lunghe vengono tagliate; per il resto usa `git diff` dalla riga di comando.
+- **Mostra gli autori delle righe (blame)** apre una finestra con le righe di un file, ognuna con il commit che l'ha cambiata per ultimo, la data e l'autore. Ferma il puntatore su un commit per leggerne il messaggio; fai clic per vedere tutto ciò che ha cambiato, nella finestra delle differenze. Le righe cambiate dopo l'ultimo commit dicono "non in un commit".
 
 ![La finestra Stato con quattro file modificati](images/it/git-status.png)
 
@@ -792,6 +793,8 @@ Anche un **rebase** si ferma sui conflitti, per esempio in un pull quando git è
 
 Durante l'esecuzione compare un foglio con un pulsante per interrompere; i messaggi di git finiscono nel pannello dell'output. Un branch che non segue un branch remoto viene inviato a `origin`, o all'unico remote che c'è, e da allora lo segue. Push rifiuta solo quando i remote sono più di uno e nessuno si chiama `origin`: in quel caso fai il primo push dalla riga di comando.
 
+**Apri sul sito del remote** apre nel browser la pagina del file o della cartella sotto il cursore, su GitHub, GitLab, Bitbucket, oppure Gitea, Forgejo e Codeberg; su `..` quella della cartella mostrata, e su un commit di una cronologia quella del commit. Si apre solo ciò che è già sul remote: prima fai il push. Se manca pur avendolo inviato da un'altra parte, scegli Fetch.
+
 ### Branch, stash e remote
 
 Il sottomenu **Branch**, che si apre anche facendo clic sul branch nell'intestazione di un pannello, elenca i branch locali e quelli dei remote per passare dall'uno all'altro, più **Nuovo branch…** ed **Elimina branch**. Eliminare un branch con commit che non stanno in nessun altro branch chiede una seconda conferma, con **Elimina comunque**. L'eliminazione è solo locale.
@@ -801,6 +804,7 @@ Il sottomenu **Branch**, che si apre anche facendo clic sul branch nell'intestaz
 Il sottomenu **Stash** mette da parte le modifiche e le riprende:
 
 - **Metti da parte le modifiche…** toglie dalla cartella ogni modifica, file nuovi compresi, e la conserva, con una descrizione facoltativa.
+- **Metti da parte i file scelti…**, anche nel menu col tasto destro, fa lo stesso con i soli file selezionati, o con quello sotto il cursore. Le altre modifiche restano dove sono, anche quelle in stage.
 - **Riprendi le ultime messe da parte** riporta le più recenti.
 - Ogni stash ha **Applica e conserva**, **Riprendi**, **Mostra differenze** ed **Elimina…**. Uno stash eliminato è perso.
 
@@ -1391,6 +1395,8 @@ La maggior parte dei problemi viene dai permessi di macOS, da `git` mancante o d
 | Il push fallisce: "invialo la prima volta dalla riga di comando" | Il branch non segue un branch remoto, e i remote sono più di uno e nessuno si chiama `origin` | Esegui una volta `git push -u <remote> <branch>` |
 | Il push non riesce dopo aver corretto un commit: "rejected", "non-fast-forward" | Il commit corretto era già sul remote | Se nessun altro lavora su quel branch, esegui `git push --force-with-lease` dalla riga di comando |
 | L'annullamento (revert) o il cherry-pick non riesce: "is a merge but no -m option was given" | Git deve sapere quale lato di un merge tenere | Esegui `git revert -m 1 <commit>` dalla riga di comando |
+| Apri sul sito del remote: la pagina non esiste | Il sito è privato e non hai fatto l'accesso, oppure usa un programma che Bifora non riconosce dal nome | Accedi al sito; altrimenti cerca lì il file |
+| Apri sul sito del remote: "non è su un sito che si possa aprire" | Il remote è una cartella, o il suo indirizzo usa un nome della tua configurazione di ssh | Dai al remote l'indirizzo completo: Git → Remote → Cambia indirizzo… |
 | Una copia si ferma con un errore a metà | Il disco è pieno o una condivisione è scomparsa | Libera spazio o ricollegati, poi copia di nuovo; scegli Salta tutti per i file già presenti |
 | La lingua non è cambiata | Vale dal prossimo avvio | Fai clic su Riavvia ora in Impostazioni → Lingua |
 | Uscendo, Bifora chiede delle operazioni in corso | Ci sono ancora operazioni in secondo piano | Aspetta, o scegli Interrompi ed esci; il lavoro già fatto resta |

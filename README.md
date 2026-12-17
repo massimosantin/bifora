@@ -199,8 +199,10 @@ from, and the measure of the two lights.
 - **Remotes, branches, stash.** Fetch, pull and push from the Git menu, with
   what git says in the output pane; a click on the branch in the header of a
   panel, or the Branch menu, switches, creates, merges and deletes branches;
-  changes can be put aside and taken back; tags are made, pushed and deleted;
-  remotes are added, changed and removed.
+  changes, all or those of the chosen files, can be put aside and taken back;
+  tags are made, pushed and deleted; remotes are added, changed and removed. A
+  file, a folder or a commit opens on the website of the remote (GitHub,
+  GitLab, Bitbucket, Gitea).
 - **Compare with a branch or commit.** Git → Compare with Branch or
   Commit… lists, in the active panel, the files of the folder that differ
   from a branch, a tag or a commit (`main`, `v1.0`, `HEAD~3`), new ones
@@ -218,7 +220,8 @@ from, and the measure of the two lights.
   version back, Option+F3 shows what the commit changed. From a commit you can
   make a branch or a tag, apply it to the current branch (cherry-pick) or undo
   it with a new one (revert); the history of another branch opens without
-  switching to it.
+  switching to it. Blame shows who last changed each line of a file, and a
+  click on the commit shows what else it changed.
 - **For developers.** A section of the settings turns on what is meant
   for whoever writes software. Bifora's own viewer, in place of Quick Look
   on F3: source code with colours and line numbers, any file in

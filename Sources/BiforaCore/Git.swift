@@ -239,6 +239,13 @@ public struct GitWorktree: Hashable, Sendable {
     }
 }
 
+/// A line of a file and the commit that last changed it; nil when that
+/// change is not in a commit yet.
+public struct GitBlameLine: Hashable, Sendable {
+    public let commit: GitCommit?
+    public let text: String
+}
+
 /// Changes put aside with `git stash`.
 public struct GitStash: Hashable, Sendable {
     /// How git names it: `stash@{0}` is the latest.
@@ -1101,6 +1108,38 @@ public enum Git {
         _ = try succeed(arguments, in: root)
     }
 
+    /// Puts aside only the changes of `paths` (a folder stands for what is
+    /// inside); what is staged elsewhere stays staged.
+    ///
+    /// Git alone would copy into the stash everything staged, whatever the
+    /// paths, and stop halfway on a staged deletion or rename: the index is
+    /// emptied of changes first, and put back as it was after.
+    public static func stash(_ paths: [String], message: String, in root: URL) throws {
+        let (restored, removed) = discardable(paths, status: try status(of: root), in: root)
+        let tracked = restored.flatMap { [$0.path] + ($0.originalPath.map { [$0] } ?? []) }
+        let chosen = tracked + removed
+        guard !chosen.isEmpty else { throw GitError.failed(L("Non ci sono modifiche da mettere da parte.")) }
+        let place = try succeed(["rev-parse", "--git-path", "index"], in: root).trimmingCharacters(in: .newlines)
+        let index = URL(fileURLWithPath: place, relativeTo: URL(fileURLWithPath: root.path, isDirectory: true))
+        let saved = try Data(contentsOf: index)
+        func latest() throws -> Data { try run(["rev-parse", "-q", "--verify", "refs/stash"], in: root).output }
+        let before = try latest()
+        do {
+            _ = try succeed(["restore", "--staged", "."], in: root)
+            var command = ["stash", "push", "--include-untracked"]
+            let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty { command += ["-m", trimmed] }
+            try withPaths(command, chosen, in: root, timeout: commitTimeout)
+            // Git is content with nothing to do, as when only the index differs.
+            guard try latest() != before else { throw GitError.failed(L("Non ci sono modifiche da mettere da parte.")) }
+        } catch {
+            try saved.write(to: index, options: .atomic)
+            throw error
+        }
+        try saved.write(to: index, options: .atomic)
+        try unstage(tracked, in: root)
+    }
+
     /// Brings the changes of a stash back. With `keep` the stash stays;
     /// otherwise it is dropped, unless bringing it back met a conflict.
     public static func applyStash(_ name: String, keep: Bool, in root: URL) throws {
@@ -1187,6 +1226,168 @@ public enum Git {
     public static func contents(of path: String, at ref: String, in root: URL) throws -> Data? {
         let result = try run(["show", ref + ":" + path], in: root)
         return result.status == 0 ? result.output : nil
+    }
+
+    /// Who last changed each line of a file, as it is on disk now.
+    public static func blame(_ path: String, in root: URL) throws -> [GitBlameLine] {
+        let result = try run(["blame", "--porcelain", "--", path], in: root)
+        guard result.status == 0 else {
+            throw GitError.failed(result.errors.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        guard !TextSniffer.isBinary(result.output.prefix(TextSniffer.sampleSize)) else {
+            throw GitError.failed(L("«%@» non è un file di testo.", (path as NSString).lastPathComponent))
+        }
+        return parseBlame(result.output)
+    }
+
+    /// Reads the output of `git blame --porcelain`: for each line of the file
+    /// the hash, what git knows of the commit the first time it is named, then
+    /// the line after a tab.
+    static func parseBlame(_ data: Data) -> [GitBlameLine] {
+        var lines: [GitBlameLine] = []
+        var commits: [String: GitCommit] = [:]
+        var hash: String?
+        var fields: [String: String] = [:]
+        // Split as bytes: in a String, CR LF is one character.
+        for raw in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
+            guard let current = hash else {
+                hash = String(decoding: raw.prefix { $0 != 0x20 }, as: UTF8.self)
+                continue
+            }
+            guard raw.first == 0x09 else {
+                let field = String(decoding: raw, as: UTF8.self).split(separator: " ", maxSplits: 1)
+                if field.count == 2 { fields[String(field[0])] = String(field[1]) }
+                continue
+            }
+            if commits[current] == nil, current.contains(where: { $0 != "0" }) {
+                commits[current] = GitCommit(
+                    hash: current, shortHash: String(current.prefix(8)), subject: fields["summary"] ?? "",
+                    author: fields["author"] ?? "",
+                    date: Date(timeIntervalSince1970: fields["author-time"].flatMap(TimeInterval.init) ?? 0), refs: [])
+            }
+            let text = raw.last == 0x0D ? raw.dropFirst().dropLast() : raw.dropFirst()
+            lines.append(GitBlameLine(commit: commits[current], text: String(decoding: text, as: UTF8.self)))
+            hash = nil
+            fields = [:]
+        }
+        return lines
+    }
+
+    // MARK: - On the site of the remote
+
+    /// The page of a repository on the site its remote is on, from the
+    /// address git uses: `git@host:owner/name.git`, `ssh://`, `https://`. Nil
+    /// for a folder of a disk and for a host that is only a name in the
+    /// configuration of ssh. A user name or a token in it is left out.
+    static func site(of address: String) -> URLComponents? {
+        var page = URLComponents()
+        page.scheme = "https"
+        var path: String
+        if address.contains("://") {
+            guard let parts = URLComponents(string: address), let scheme = parts.scheme?.lowercased(),
+                  let host = parts.host, !host.isEmpty else { return nil }
+            switch scheme {
+            case "http", "https":
+                page.scheme = scheme
+                page.port = parts.port
+            case "ssh", "git", "git+ssh", "ssh+git": guard host.contains(".") else { return nil }
+            default: return nil
+            }
+            page.host = host
+            path = parts.path
+        } else {
+            // A slash before the colon makes it the path of a folder.
+            guard let colon = address.firstIndex(of: ":"), !address[..<colon].contains("/") else { return nil }
+            let host = address[..<colon].split(separator: "@").last.map(String.init) ?? ""
+            guard host.contains("."), host.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") })
+            else { return nil }
+            page.host = host
+            path = String(address[address.index(after: colon)...])
+        }
+        path = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        if path.hasSuffix(".git") { path.removeLast(4) }
+        guard !path.isEmpty else { return nil }
+        page.path = "/" + path
+        return page
+    }
+
+    /// What a page of the site shows.
+    enum SitePage {
+        case home
+        case commit(String)
+        /// The files of a branch or of a commit; an empty path is the root.
+        case files(ref: String, isBranch: Bool, path: String, isFolder: Bool)
+    }
+
+    /// The address of a page. Sites are told by their name: one that is none
+    /// of these is taken to be like GitHub.
+    static func url(_ page: SitePage, on site: URLComponents) -> URL? {
+        var site = site
+        let host = site.host?.lowercased() ?? ""
+        let isGitLab = host.contains("gitlab")
+        let isBitbucket = host == "bitbucket.org"
+        let isGitea = ["codeberg", "gitea", "forgejo"].contains { host.contains($0) }
+        switch page {
+        case .home: break
+        case .commit(let hash):
+            site.path += (isGitLab ? "/-/commit/" : isBitbucket ? "/commits/" : "/commit/") + hash
+        case .files(let ref, let isBranch, let path, let isFolder):
+            let kind = isFolder ? "tree" : "blob"
+            site.path += isGitLab ? "/-/\(kind)/" : isBitbucket ? "/src/" : isGitea ? (isBranch ? "/src/branch/" : "/src/commit/") : "/\(kind)/"
+            site.path += ref + (path.isEmpty ? "" : "/" + path)
+        }
+        return site.url
+    }
+
+    /// Where a file or folder (empty for the whole repository), or a commit,
+    /// is seen on the site of the remote: on the branch followed, or else in
+    /// the commit checked out. An error when the remote does not have it, as
+    /// far as the last fetch or push knows.
+    public static func webPage(path: String = "", commit: String? = nil, in root: URL) throws -> URL {
+        let sites = try remotes(in: root)
+        guard !sites.isEmpty else { throw GitError.failed(L("Il repository non ha remote.")) }
+        func page(_ page: SitePage, _ remote: GitRemote) throws -> URL {
+            guard let url = site(of: remote.url).flatMap({ url(page, on: $0) }) else {
+                throw GitError.failed(L("Il remote «%@» non è su un sito che si possa aprire.", remote.name))
+            }
+            return url
+        }
+        /// What is at `path` in `ref`: whether it is a folder, nil when nothing is.
+        func isFolder(in ref: String) throws -> Bool? {
+            if path.isEmpty { return try run(["rev-parse", "-q", "--verify", ref + "^{commit}"], in: root).status == 0 ? true : nil }
+            let entry = try run(["--literal-pathspecs", "ls-tree", ref, "--", path], in: root)
+            guard entry.status == 0, !entry.output.isEmpty else { return nil }
+            return !entry.output.starts(with: Data("100".utf8)) && !entry.output.starts(with: Data("120".utf8))
+        }
+
+        // The branch followed: the remote, the branch there, the one here that mirrors it.
+        let head = try run(["symbolic-ref", "-q", "HEAD"], in: root)
+        var followed: [String] = []
+        if head.status == 0 {
+            let branch = String(decoding: head.output, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            followed = try succeed(
+                ["for-each-ref", "--format=%(upstream:remotename)%09%(upstream:remoteref)%09%(upstream)", branch], in: root)
+                .trimmingCharacters(in: .newlines).components(separatedBy: "\t")
+        }
+        if commit == nil, followed.count == 3, followed[1].hasPrefix("refs/heads/"),
+           let remote = sites.first(where: { $0.name == followed[0] }), let folder = try isFolder(in: followed[2]) {
+            return try page(.files(ref: String(followed[1].dropFirst(11)), isBranch: true, path: path, isFolder: folder), remote)
+        }
+
+        let ordered = sites.filter { $0.name == followed.first } + sites.filter { $0.name == "origin" } + sites
+        let hash = try commit ?? String(decoding: run(["rev-parse", "-q", "--verify", "HEAD"], in: root).output, as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !hash.isEmpty, let folder = try commit == nil ? isFolder(in: hash) : true,
+           let remote = try ordered.first(where: {
+               !(try succeed(["for-each-ref", "--count=1", "--contains", hash, "refs/remotes/\($0.name)/"], in: root)).isEmpty
+           }) {
+            return try page(commit == nil ? .files(ref: hash, isBranch: false, path: path, isFolder: folder) : .commit(hash), remote)
+        }
+        guard commit == nil, path.isEmpty else {
+            throw GitError.failed(L("«%@» non è ancora sul remote: prima va inviato con Push.",
+                                    commit.map { String($0.prefix(8)) } ?? (path as NSString).lastPathComponent))
+        }
+        return try page(.home, ordered[0])
     }
 
     /// Reads the output of `git log -z` in `logFormat`.

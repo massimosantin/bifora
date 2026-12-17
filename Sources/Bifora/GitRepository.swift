@@ -190,6 +190,25 @@ extension MainWindowController {
         runWithRemote(title: L("Push in corso")) { try Git.push(in: $0, cancellation: $1) }
     }
 
+    /// The chosen file or folder, the folder shown on "..", or the commit
+    /// under the cursor of a history, in the browser.
+    @objc func gitOpenOnSite(_ sender: Any?) {
+        let targets = active.gitTargets()
+        guard let root = active.gitRoot, targets.count <= 1 else { return NSSound.beep() }
+        let commit = active.cursorCommit?.hash
+        let path = targets.first?.path ?? active.gitDirectoryPath
+        runGit({ try Git.webPage(path: path, commit: commit, in: root) }, completion: { page in
+            #if DEBUG
+            // A scripted check says where it would go, and opens nothing.
+            if ProcessInfo.processInfo.environment["BIFORA_SNAPSHOT"] != nil {
+                FileHandle.standardError.write(Data("page: \(page.absoluteString)\n".utf8))
+                return
+            }
+            #endif
+            NSWorkspace.shared.open(page)
+        })
+    }
+
     // MARK: - What stopped halfway
 
     /// Goes on with the rebase, cherry-pick or revert that stopped. A
@@ -312,6 +331,7 @@ extension MainWindowController {
     private func fillStashes(_ menu: NSMenu, root: URL) {
         let stashes = (try? Git.stashes(in: root)) ?? []
         menu.addItem(entry(L("Metti da parte le modifiche…"), #selector(gitStashPush(_:))))
+        menu.addItem(entry(L("Metti da parte i file scelti…"), #selector(gitStashChosen(_:))))
         // With nothing put aside there is nothing to take back: no action, dimmed.
         menu.addItem(entry(
             L("Riprendi le ultime messe da parte"), stashes.isEmpty ? nil : #selector(gitStashPop(_:)), stashes.first?.name))
@@ -600,6 +620,20 @@ extension MainWindowController {
             message: L("Tutte le modifiche, anche i file nuovi, vengono tolte dalla cartella e conservate: si riprendono dal menu Stash. Descrizione (facoltativa):"),
             defaultValue: "", okTitle: L("Metti da parte")) else { return }
         change(root, { try Git.stash(message: message, in: root) })
+    }
+
+    /// Puts aside the changes of the chosen files only.
+    @objc func gitStashChosen(_ sender: Any?) {
+        guard let root = active.gitRoot else { return }
+        let paths = active.gitTargets().map(\.path)
+        guard let first = paths.first else { return NSSound.beep() }
+        let name = paths.count == 1 ? "«\((first as NSString).lastPathComponent)»" : L("%d elementi", paths.count)
+        guard let message = Prompt.text(
+            title: L("Metti da parte i file scelti"),
+            message: L("Le modifiche di %@ vengono tolte dalla cartella e conservate: si riprendono dal menu Stash. Le altre restano dove sono. Descrizione (facoltativa):", name),
+            defaultValue: "", okTitle: L("Metti da parte")) else { return }
+        let panel = active
+        change(root, { try Git.stash(paths, message: message, in: root) }, then: { panel.clearMarks() })
     }
 
     @objc func gitStashPop(_ sender: Any?) {

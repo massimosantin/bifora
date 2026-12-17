@@ -89,8 +89,11 @@ extension PanelViewController {
                 M.item(L("Aggiungi allo stage"), #selector(MainWindowController.gitStage(_:))),
                 M.item(L("Togli dallo stage"), #selector(MainWindowController.gitUnstage(_:))),
                 M.item(L("Scarta le modifiche…"), #selector(MainWindowController.gitDiscard(_:))),
+                M.item(L("Metti da parte i file scelti…"), #selector(MainWindowController.gitStashChosen(_:))),
                 M.item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:))),
                 M.item(L("Mostra cronologia"), #selector(MainWindowController.gitHistory(_:))),
+                M.item(L("Mostra gli autori delle righe (blame)"), #selector(MainWindowController.gitBlame(_:))),
+                M.item(L("Apri sul sito del remote"), #selector(MainWindowController.gitOpenOnSite(_:))),
                 M.item(L("Aggiungi a .gitignore"), #selector(MainWindowController.gitIgnore(_:))),
                 M.item(L("Smetti di tracciare…"), #selector(MainWindowController.gitUntrack(_:))),
                 M.item(L("Risolvi conflitto…"), #selector(MainWindowController.gitResolveConflict(_:))),
@@ -175,6 +178,7 @@ extension PanelViewController {
         return M.menu([
             M.item(L("Apri il commit"), #selector(MainWindowController.openItem(_:))),
             M.item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:))),
+            M.item(L("Apri sul sito del remote"), #selector(MainWindowController.gitOpenOnSite(_:))),
             nil,
         ] + M.commitItems() + [
             nil,
