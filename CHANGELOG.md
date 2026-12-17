@@ -5,6 +5,18 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.8.1 — 2026-12-17
+
+- **Who wrote this line.** Git → Show Authors of the Lines (Blame) lists a
+  file with the commit, date and author that last changed each line; the
+  tooltip has the message, a click shows everything the commit changed.
+- **Open on the Remote's Website.** From the Git menu or the right click, a
+  file, a folder or a commit of a history opens in the browser, on GitHub,
+  GitLab, Bitbucket, or Gitea, Forgejo and Codeberg.
+- **Stash only some files.** Stash Chosen Files…, in the Stash menu and in the
+  right click, puts aside the changes of the marked files and leaves the
+  others where they are, staged ones too.
+
 ## 0.8.0 — 2026-12-17
 
 - **Change your mind.** Git → Discard Changes… takes the chosen files back to
