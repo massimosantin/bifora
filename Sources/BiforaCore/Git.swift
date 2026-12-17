@@ -108,6 +108,15 @@ public struct GitStateIndex: Sendable {
     }
 }
 
+/// What git stopped halfway, usually on a conflict, and waits to go on
+/// with or to abandon. The raw value is the git command that does both.
+public enum GitPending: String, Sendable {
+    case merge
+    case rebase
+    case cherryPick = "cherry-pick"
+    case revert
+}
+
 /// The state of a repository: where it is and what has changed.
 public struct GitStatus: Equatable, Sendable {
     /// The branch checked out; nil when HEAD points straight at a commit.
@@ -120,8 +129,13 @@ public struct GitStatus: Equatable, Sendable {
     public var ahead = 0
     public var behind = 0
     public var entries: [GitEntry] = []
+    /// What git has begun and not finished.
+    public var pending: GitPending?
     /// A merge has begun and waits for its commit.
-    public var isMerging = false
+    public var isMerging: Bool { pending == .merge }
+    /// Whether the last commit can be made again: there is one, and it is
+    /// not the one something stopped halfway is building on.
+    public var canAmend: Bool { commit != nil && pending == nil }
 
     public init() {}
 
@@ -446,10 +460,21 @@ public enum Git {
         }
         var status = parseStatus(result.output)
         if let gitDirectory = locate(root)?.gitDirectory {
-            status.isMerging = FileManager.default.fileExists(
-                atPath: gitDirectory.appendingPathComponent("MERGE_HEAD").path)
+            status.pending = pending(in: gitDirectory)
         }
         return status
+    }
+
+    /// What is halfway, from the files git leaves in its directory. A
+    /// rebase comes first: it leaves those of the others too.
+    private static func pending(in gitDirectory: URL) -> GitPending? {
+        let marks: [(String, GitPending)] = [
+            ("rebase-merge", .rebase), ("rebase-apply/rebasing", .rebase), ("MERGE_HEAD", .merge),
+            ("CHERRY_PICK_HEAD", .cherryPick), ("REVERT_HEAD", .revert),
+        ]
+        return marks.first {
+            FileManager.default.fileExists(atPath: gitDirectory.appendingPathComponent($0.0).path)
+        }?.1
     }
 
     struct ToolResult {
@@ -539,10 +564,12 @@ public enum Git {
 
     /// Paths handed to git on its standard input: as many as needed, and
     /// taken as they are, with no meaning given to `*` or `[`.
-    private static func withPaths(_ command: [String], _ paths: [String], in root: URL) throws {
+    private static func withPaths(
+        _ command: [String], _ paths: [String], in root: URL, timeout: TimeInterval = Git.timeout
+    ) throws {
         _ = try succeed(
             ["--literal-pathspecs"] + command + ["--pathspec-from-file=-", "--pathspec-file-nul"],
-            in: root, input: Data(paths.map { $0 + "\0" }.joined().utf8))
+            in: root, input: Data(paths.map { $0 + "\0" }.joined().utf8), timeout: timeout)
     }
 
     // MARK: - Changing the index
@@ -596,12 +623,105 @@ public enum Git {
 
     /// Commits what is in the index. Returns the short name of the new
     /// commit. Hooks run as from the command line, and what they print is
-    /// the error when one of them refuses the commit.
+    /// the error when one of them refuses the commit. With `amend` the new
+    /// commit takes the place of the last one.
     @discardableResult
-    public static func commit(message: String, in root: URL) throws -> String {
-        _ = try succeed(["commit", "-q", "-m", message], in: root, timeout: commitTimeout)
+    public static func commit(message: String, amend: Bool = false, in root: URL) throws -> String {
+        _ = try succeed(["commit", "-q"] + (amend ? ["--amend"] : []) + ["-m", message], in: root, timeout: commitTimeout)
         return try succeed(["rev-parse", "--short", "HEAD"], in: root)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The whole message of the last commit, and whether a branch of a
+    /// remote already has it.
+    public static func lastCommit(in root: URL) throws -> (message: String, isOnRemote: Bool) {
+        let message = try succeed(["log", "-1", "--format=%B"], in: root)
+        let remote = try succeed(["for-each-ref", "--count=1", "--contains", "HEAD", "refs/remotes"], in: root)
+        return (message.trimmingCharacters(in: .whitespacesAndNewlines), !remote.isEmpty)
+    }
+
+    // MARK: - Discarding changes
+
+    /// What discarding the changes of `paths` (a folder stands for what is
+    /// inside) does: `restored` go back to the last commit, `removed` are
+    /// untracked and leave the folder. Files in conflict are left out, as
+    /// are folders that take the place of a file, submodules among them.
+    public static func discardable(
+        _ paths: [String], status: GitStatus, in root: URL
+    ) -> (restored: [GitEntry], removed: [String]) {
+        var restored: [GitEntry] = []
+        var removed: Set<String> = []
+        for entry in status.entries {
+            let chosen = paths.contains { entry.path == $0 || entry.path.hasPrefix($0 + "/") }
+            switch entry.state {
+            case .changed where chosen && !isFolder(root.appendingPathComponent(entry.path)): restored.append(entry)
+            case .untracked:
+                if chosen {
+                    removed.insert(entry.path)
+                } else if entry.isDirectory {
+                    // Something inside a folder git does not look into.
+                    removed.formUnion(paths.filter { $0.hasPrefix(entry.path + "/") })
+                }
+            default: break
+            }
+        }
+        // What is inside a folder that goes, goes with it.
+        return (restored, removed.filter { path in !removed.contains { path.hasPrefix($0 + "/") } }.sorted())
+    }
+
+    /// A real folder, not a link to one.
+    private static func isFolder(_ url: URL) -> Bool {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType == .typeDirectory
+    }
+
+    /// Puts an item in the Trash; returns where it is there.
+    public static func moveToTrash(_ url: URL) throws -> URL? {
+        var trashed: NSURL?
+        try FileManager.default.trashItem(at: url, resultingItemURL: &trashed)
+        return trashed as URL?
+    }
+
+    /// Takes `paths` back to the last commit, staged changes included, and
+    /// untracked ones away. The files as they are go to the Trash first
+    /// (`trash`); if git then fails, or one cannot go there, they are put back.
+    public static func discard(
+        _ paths: [String], in root: URL, trash: (URL) throws -> URL? = Git.moveToTrash
+    ) throws {
+        let (restored, removed) = discardable(paths, status: try status(of: root), in: root)
+        let fm = FileManager.default
+        var moved: [(from: URL, to: URL)] = []
+        do {
+            for path in restored.map(\.path) + removed {
+                let url = root.appendingPathComponent(path)
+                // A deleted file has nothing to save.
+                guard (try? fm.attributesOfItem(atPath: url.path)) != nil else { continue }
+                if let place = try trash(url) { moved.append((url, place)) }
+            }
+            if !restored.isEmpty {
+                // A renamed file comes back under its old name.
+                try withPaths(
+                    ["restore", "--source=HEAD", "--staged", "--worktree"],
+                    restored.flatMap { [$0.path] + ($0.originalPath.map { [$0] } ?? []) }, in: root, timeout: commitTimeout)
+            }
+        } catch {
+            for item in moved where !fm.fileExists(atPath: item.from.path) { try? fm.moveItem(at: item.to, to: item.from) }
+            throw error
+        }
+    }
+
+    // MARK: - Going on with what stopped halfway, or abandoning it
+
+    /// Goes on with a rebase, cherry-pick or revert whose conflicts are
+    /// resolved. It may stop again at the next commit.
+    public static func resume(
+        _ pending: GitPending, in root: URL, cancellation: GitCancellation? = nil
+    ) throws -> GitReport {
+        try report([pending.rawValue, "--continue"], in: root, cancellation: cancellation)
+    }
+
+    /// Goes back to how things were before it began.
+    public static func abort(_ pending: GitPending, in root: URL) throws {
+        _ = try succeed([pending.rawValue, "--abort"], in: root, timeout: commitTimeout)
     }
 
     // MARK: - Differences

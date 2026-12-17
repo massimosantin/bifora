@@ -78,6 +78,7 @@ extension PanelViewController {
             entries.append(M.submenu("Git", [
                 M.item(L("Aggiungi allo stage"), #selector(MainWindowController.gitStage(_:))),
                 M.item(L("Togli dallo stage"), #selector(MainWindowController.gitUnstage(_:))),
+                M.item(L("Scarta le modifiche…"), #selector(MainWindowController.gitDiscard(_:))),
                 M.item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:))),
                 M.item(L("Mostra cronologia"), #selector(MainWindowController.gitHistory(_:))),
                 M.item(L("Aggiungi a .gitignore"), #selector(MainWindowController.gitIgnore(_:))),

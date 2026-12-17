@@ -15,7 +15,7 @@ It is a native app written in Swift with AppKit; its only third-party part is Sp
 - Archives (zip, tar, 7z and more) that open like folders, plus packing and unpacking.
 - File search by name, content, size and date.
 - A command line running your own `zsh`, and a terminal one key away.
-- Git built in: status per file, staging, diffs, commits, history, branches, stash, remotes and worktrees, comparison with any branch or commit, and merge conflicts resolved one at a time.
+- Git built in: status per file, staging, diffs, commits, changes discarded, history, branches, stash, remotes and worktrees, comparison with any branch or commit, and merge conflicts resolved one at a time.
 - Folders of servers over SFTP, and the files of Docker and Podman containers, in a panel like any other.
 - Themes of colours, ready-made or your own, light and dark, and the fonts of your choice.
 - Tools for developers: a viewer with syntax colours, file comparison, your editor on F4, search in files, Go to File, multi-rename and checksums.
@@ -137,7 +137,7 @@ The right click (or Control-click) opens a menu of what fits where you click:
 | Compare Files | Open This Side in Editor, the next and previous difference, Swap Sides |
 | Search in Files | Open in Editor, View, Show in Panel, Copy Path, Copy Path and Line |
 | Find Files | Go to File, View, Edit, Show in Finder, Copy Path |
-| The Git Status window | Go to File, Stage, Unstage, Copy Path |
+| The Git Status window | Go to File, Stage, Unstage, Discard Changes, Copy Path |
 | A key of the F-key bar | What the key does alone and with Shift, Option, Control and Command |
 | A column header | The columns to show |
 
@@ -703,6 +703,7 @@ Hover over a mark for its meaning in words. The marks follow the repository as i
 | Stage | Ctrl+S | Adds the changes of the chosen files. A folder stands for everything inside it, deleted files included |
 | Unstage | Ctrl+U | Takes the chosen files back out of the index; the files themselves are not touched |
 | Stage All | – | Stages every change of the repository |
+| Discard Changes… | – | Takes the chosen files back to the last commit |
 | Commit… | Shift+Cmd+K | Commits what is staged |
 
 The Commit dialog names the branch, counts the staged files and those with unstaged changes, and asks for the message. Tick **Include every change, new files too** to stage everything first.
@@ -710,6 +711,14 @@ The Commit dialog names the branch, counts the staged files and those with unsta
 ![The Commit dialog with a message field and the Include every change checkbox](images/en/git-commit.png)
 
 *The Commit dialog.*
+
+Tick **Amend the last commit instead of making a new one** to correct the last commit: its message is there to change, and what is staged, if anything, is added to it. With nothing to commit, Commit… opens ready to amend. If the last commit was already pushed the dialog warns you: git refuses the next push, which has to be forced on the command line (`git push --force-with-lease`).
+
+### Discarding changes
+
+Git → **Discard Changes…** (also in the Git submenu of the right-click menu and in the Status window) takes the marked files, or the one under the cursor, back to the last commit, staged changes included. Deleted files come back, renamed ones return to their old name, and new files leave the folder; on a folder it applies to everything inside.
+
+Bifora asks first, and puts the files as they are in the **Trash**: if you change your mind, take them back from there. Files in conflict are left alone.
 
 ### Seeing what changed
 
@@ -755,6 +764,11 @@ After a merge, pull or stash that stops in conflict, the files concerned are mar
 Then commit as usual to complete the merge, also when the result is the same as your last commit: the Commit dialog says that it completes the merge.
 
 A file that still holds conflict markers cannot be staged, since for git that would mean it is resolved: Stage, Stage All and Commit… say which files they are and leave everything as it was.
+
+A **rebase** stops on conflicts too, for instance in a pull when git is set to rebase. While something is stopped halfway, two items of the Git menu name it:
+
+- **Continue the Rebase** goes on once the conflicts are resolved and staged; it may stop again at the next commit. For a merge, **Continue the Merge…** opens the Commit dialog.
+- **Abort the Rebase…** (or **Merge…**) takes everything back to before it began, after a question: the conflicts resolved so far are lost.
 
 ### Fetch, pull and push
 

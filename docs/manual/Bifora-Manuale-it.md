@@ -15,7 +15,7 @@ Bifora è un file manager "ortodosso" per macOS: due pannelli affiancati, una ri
 - Archivi (zip, tar, 7z e altri) che si aprono come cartelle, con compressione ed estrazione.
 - Ricerca dei file per nome, contenuto, dimensione e data.
 - Una riga di comando che usa il tuo `zsh` e un terminale a un tasto di distanza.
-- Git integrato: stato di ogni file, stage, differenze, commit, cronologia, branch, stash, remote e worktree, il confronto con qualsiasi branch o commit, e i conflitti di merge risolti uno alla volta.
+- Git integrato: stato di ogni file, stage, differenze, commit, modifiche scartate, cronologia, branch, stash, remote e worktree, il confronto con qualsiasi branch o commit, e i conflitti di merge risolti uno alla volta.
 - Cartelle di un server via SFTP, e i file dei contenitori Docker e Podman, in un pannello come tutte le altre.
 - Temi di colori, già pronti o tuoi, chiari e scuri, e i font che preferisci.
 - Strumenti per sviluppatori: un visualizzatore con i colori della sintassi, il confronto dei file, il tuo editor su F4, la ricerca nel testo dei file, Vai al file, la rinomina multipla e i checksum.
@@ -141,7 +141,7 @@ Il tasto destro (o Ctrl-clic) apre un menu di ciò che serve dove clicchi:
 | Confronta file | Apri questo lato nell'editor, differenza successiva e precedente, Scambia i lati |
 | Cerca nel testo | Apri nell'editor, Visualizza, Mostra nel pannello, Copia percorso, Copia percorso e riga |
 | Cerca file | Vai al file, Visualizza, Modifica, Mostra nel Finder, Copia percorso |
-| La finestra Stato di Git | Vai al file, Aggiungi allo stage, Togli dallo stage, Copia percorso |
+| La finestra Stato di Git | Vai al file, Aggiungi allo stage, Togli dallo stage, Scarta le modifiche, Copia percorso |
 | Un tasto della barra dei tasti funzione | Che cosa fa il tasto da solo e con Maiusc, Opzione, Ctrl e Cmd |
 | L'intestazione delle colonne | Le colonne da mostrare |
 
@@ -707,6 +707,7 @@ Passa con il mouse su un segno per leggerne il significato. I segni seguono il r
 | Aggiungi allo stage | Ctrl+S | Aggiunge le modifiche dei file scelti. Una cartella vale per tutto ciò che contiene, file eliminati compresi |
 | Togli dallo stage | Ctrl+U | Toglie dall'indice i file scelti; i file stessi non vengono toccati |
 | Aggiungi tutto allo stage | – | Aggiunge allo stage ogni modifica del repository |
+| Scarta le modifiche… | – | Riporta i file scelti all'ultimo commit |
 | Commit… | Maiusc+Cmd+K | Fa il commit di ciò che è in stage |
 
 La finestra del commit indica il branch, conta i file in stage e quelli con modifiche non in stage, e chiede il messaggio. Spunta **Includi tutte le modifiche, anche i file nuovi** per aggiungere prima tutto allo stage.
@@ -714,6 +715,14 @@ La finestra del commit indica il branch, conta i file in stage e quelli con modi
 ![La finestra del commit con il campo del messaggio e la casella Includi tutte le modifiche](images/it/git-commit.png)
 
 *La finestra del commit (il messaggio è un esempio).*
+
+Spunta **Correggi l'ultimo commit invece di farne uno nuovo** per correggere l'ultimo commit: il suo messaggio è lì da cambiare, e ciò che è in stage, se c'è, vi si aggiunge. Quando non c'è nulla di cui fare il commit, Commit… si apre già pronto per la correzione. Se l'ultimo commit è già stato inviato la finestra avvisa: git rifiuta il push successivo, che va forzato dalla riga di comando (`git push --force-with-lease`).
+
+### Scartare le modifiche
+
+Git → **Scarta le modifiche…** (anche nel sottomenu Git del menu col tasto destro e nella finestra Stato) riporta all'ultimo commit i file selezionati, o quello sotto il cursore, comprese le modifiche in stage. I file eliminati ricompaiono, quelli rinominati riprendono il vecchio nome e quelli nuovi lasciano la cartella; su una cartella vale per tutto ciò che contiene.
+
+Bifora prima chiede, e mette i file come sono ora nel **Cestino**: se cambi idea, riprendili da lì. I file in conflitto non vengono toccati.
 
 ### Vedere che cosa è cambiato
 
@@ -759,6 +768,11 @@ Dopo un merge, un pull o uno stash che si ferma per un conflitto, i file coinvol
 Poi fai il commit come sempre per completare il merge, anche quando il risultato è uguale all'ultimo commit: la finestra del commit dice che completa il merge.
 
 Un file che contiene ancora segni di conflitto non si può aggiungere allo stage, perché per git vorrebbe dire che è risolto: Aggiungi allo stage, Aggiungi tutto allo stage e Commit… dicono quali file sono e lasciano tutto com'era.
+
+Anche un **rebase** si ferma sui conflitti, per esempio in un pull quando git è impostato per il rebase. Finché qualcosa è interrotto a metà, due voci del menu Git ne dicono il nome:
+
+- **Continua il rebase** prosegue quando i conflitti sono risolti e in stage; può fermarsi di nuovo al commit successivo. Per un merge, **Continua il merge…** apre la finestra del commit.
+- **Abbandona il rebase…** (o **merge…**) riporta tutto a prima che iniziasse, dopo una domanda: i conflitti già risolti vanno persi.
 
 ### Fetch, pull e push
 

@@ -3,8 +3,8 @@
 ## Purpose
 
 Inside a Git repository the panels show the state of every file and of the
-branch, and the Git menu stages, commits, compares, browses the history and
-talks to the remotes, with the `git` installed on the Mac and the user's
+branch, and the Git menu stages, commits, discards changes, compares, browses
+the history and talks to the remotes, with the `git` installed on the Mac and the user's
 own configuration (constitution, principle 4). This area also covers the
 window that resolves merge conflicts, worktrees, and the highlighting of
 files changed lately, which helps to see what a build or an agent touched.
@@ -31,6 +31,8 @@ Copying files as context and the questions about secrets are in
 - **Conflict**: a place in a file where a merge, pull or stash stopped,
   between git's markers, with **ours** (the branch checked out) and
   **theirs** (the other side).
+- **Operation stopped halfway**: a merge, rebase, cherry-pick or revert that
+  git began and did not finish, usually because of a conflict.
 - **Targets**: as in [panels.md](panels.md): the marked items, or the item
   under the cursor.
 
@@ -86,8 +88,10 @@ Copying files as context and the questions about secrets are in
 
 - **GIT-10** The commands of the Git menu must act on the repository of the
   active panel and on its targets. Inside a repository: Stage, Unstage and
-  Add to .gitignore need a target (not `..`); Stage All, Commit… and Stash
-  Changes… need a change (Commit… also a merge to complete, GIT-66); Resolve Conflict… needs the cursor on a file in
+  Add to .gitignore need a target (not `..`), Discard Changes… one with
+  changes; Stage All and Stash Changes… need a change; Commit… needs a
+  change, a merge to complete (GIT-66) or a commit to amend (GIT-27);
+  Continue and Abort need an operation stopped halfway (GIT-67); Resolve Conflict… needs the cursor on a file in
   conflict; Create Repository… is dimmed.
 - **GIT-11** In a folder of this Mac outside any repository only Create
   Repository… and Clone Repository… must be available; the Branch, Stash,
@@ -97,7 +101,7 @@ Copying files as context and the questions about secrets are in
   Clone Repository… are. The Git buttons of the toolbar follow the same
   rules.
 - **GIT-12** The right-click menu of a file or folder in a repository must
-  have a Git submenu: Stage, Unstage, Show Diff, Show History, Add to
+  have a Git submenu: Stage, Unstage, Discard Changes…, Show Diff, Show History, Add to
   .gitignore, Resolve Conflict….
 - **GIT-13** Git commands of a window run one at a time: one asked for
   while another runs is refused with a beep.
@@ -146,6 +150,21 @@ Copying files as context and the questions about secrets are in
 - **GIT-26** A commit refused by git or by a hook (or without `user.name`)
   must show git's or the hook's message, and nothing is committed. After a
   commit the header counts one more commit to push.
+- **GIT-27** The commit dialog must offer "Amend the last commit instead of
+  making a new one", unless there is no commit yet or an operation is
+  stopped halfway. Ticked, an empty message becomes that of the last commit,
+  and nothing staged is needed; the new commit takes the place of the last
+  one. With nothing to commit Commit… opens the dialog with the box ticked
+  and fixed, its title saying that it amends. When the last commit is already
+  on a branch of a remote, the dialog says that git will refuse the push.
+- **GIT-28** Discard Changes… must take the targets back to the last commit,
+  staged changes included: changed and deleted files as they were there, a
+  renamed one under its old name, new files away. A folder stands for
+  everything inside it. It asks first, saying how many go back and how many
+  new ones leave the folder. The files as they are on disk must go to the
+  Trash first; when one cannot, or git fails, everything is put back as it
+  was and the error is shown. Files in conflict and submodules are left
+  alone; ignored files are not touched, unless inside a new folder that goes.
 
 ### Seeing what changed
 
@@ -165,7 +184,7 @@ Copying files as context and the questions about secrets are in
   its folder); Show in the Other Panel must fill the panel beside the one
   the command came from with the changed files list (GIT-33) and give it
   the focus. The right-click menu of a row offers Go to File, Stage,
-  Unstage and Copy Path.
+  Unstage, Discard Changes… (GIT-28) and Copy Path.
 - **GIT-33** Show Changed Files (Ctrl+G) must make the active panel list
   every changed file of the repository by its path from the root, in a tab
   named Changes with a header ending in "changed files"; `..` goes back to
@@ -261,6 +280,14 @@ Copying files as context and the questions about secrets are in
   conflict with ours; its dialog says that the commit completes the merge,
   and does not force "Include every change" once no file is in conflict. The
   Status window says that there is a merge to complete.
+- **GIT-67** While an operation is stopped halfway, the Git menu must name it
+  in two items. "Continue the Merge…" opens the dialog of Commit…; "Continue
+  the Rebase" (or Cherry-Pick, Revert) goes on with the messages the commits
+  have, with a Stop button and git's words in the output pane as in GIT-70,
+  and may stop again at the next commit. "Abort the …" asks first, saying
+  that what was resolved or staged since is lost, and takes the files and the
+  branch back to before it began. The Status window names the operation.
+  Otherwise both items are dimmed.
 
 ### Remotes: fetch, pull, push
 
@@ -352,14 +379,15 @@ Copying files as context and the questions about secrets are in
 
 ## Limits
 
-- No commands to discard changes, amend a commit, merge or rebase, or for
-  tags: those are for the command line. Git commands cannot be sent to the
-  background.
+- No commands to merge or rebase, or for tags: those are for the command
+  line. Git commands cannot be sent to the background.
+- Amending reaches only the last commit, and Bifora never forces a push.
+- Discarding keeps in the Trash the file as it is on disk: a staged version
+  that differs from it is lost.
 - Add to .gitignore writes exact paths in the `.gitignore` at the root;
   patterns and `.gitignore` files in subfolders are edited by hand.
-- Resolved conflicts in a rebase (a pull set to rebase included) are carried
-  on from the command line, with `git rebase --continue`. A file in conflict
-  with no markers, such as a picture, is staged as it is on disk.
+- A commit of a rebase cannot be skipped, nor its message changed on the way.
+  A file in conflict with no markers, such as a picture, is staged as it is on disk.
 - Push, fetch, pull and clone cannot ask for credentials (GIT-71).
 - Stash always takes new files too, and bringing a stash back does not
   restore what was staged.
@@ -385,13 +413,13 @@ Copying files as context and the questions about secrets are in
   right click on the branch, 12t RM-05.
 - GIT-10 to GIT-16: G-15, G-49 to G-57; the Git submenu of a file: 12t
   RM-01 and MC-01; the toolbar: 9 B-01.
-- GIT-20 to GIT-26: G-16 to G-18, G-22 to G-25; GIT-23: Z-03 (12m).
+- GIT-20 to GIT-28: G-16 to G-18, G-22 to G-25, G-64 to G-68; GIT-23: Z-03 (12m).
 - GIT-30 to GIT-35: G-19 to G-21, G-58 to G-63; the right click on a row
   of Status: 12t RM-10.
 - GIT-40 to GIT-46: G-27 to G-36; the right click on a commit: 12t RM-08;
   the columns of a history: V-09.
 - GIT-50 to GIT-53: 12z CB-01 to CB-05.
-- GIT-60 to GIT-66: MC-01 to MC-09 (12za).
+- GIT-60 to GIT-67: MC-01 to MC-12 (12za).
 - GIT-70 to GIT-74: G-37 to G-40, G-48.
 - GIT-80 to GIT-85: G-41 to G-47.
 - GIT-90 to GIT-93: RC-05 to RC-09 (12d).
@@ -404,7 +432,7 @@ Copying files as context and the questions about secrets are in
 
 ## In Bifora
 
-The core of Git is `Git` (with `GitStatus`, `GitWorktree`, `GitIgnore` and
+The core of Git is `Git` (with `GitStatus`, `GitPending`, `GitWorktree`, `GitIgnore` and
 `GitCancellation`) in `Git.swift` of BiforaCore; conflicts are read and
 resolved by `ConflictedFile` (`MergeConflicts.swift`) and files changed
 lately by `RecentChanges`. In the app, `GitRepositoryMonitor` keeps the
@@ -412,7 +440,7 @@ state of a repository for its panels and `GitText` writes the marks and the
 header (`GitMonitor.swift`); the Git menu is built in `MainMenu.swift` and
 its commands are in `GitCommands.swift` (with `CommitDialog` and
 `DiffWindowController`) and `GitRepository.swift` (fetch, pull, push,
-branches, stashes, remotes, worktrees, and `GitMenuList` for the
+continue and abort, branches, stashes, remotes, worktrees, and `GitMenuList` for the
 submenus). The Status window is `GitStatusWindowController`; histories and
 commit folders are `GitHistoryRequest` and `GitSnapshots`
 (`GitHistory.swift`) with the panel in `PanelViewController`; Compare with

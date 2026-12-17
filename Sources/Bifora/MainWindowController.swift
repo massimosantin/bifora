@@ -427,6 +427,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(runProjectCommand(_:)): return runningCommand == nil
         case #selector(clearConsole(_:)): return !console.isEmpty
         case #selector(gitStage(_:)), #selector(gitUnstage(_:)), #selector(gitStageAll(_:)),
+             #selector(gitDiscard(_:)), #selector(gitContinue(_:)), #selector(gitAbort(_:)),
              #selector(gitCommit(_:)), #selector(gitDiff(_:)), #selector(gitShowChanges(_:)),
              #selector(gitHistory(_:)), #selector(gitFetch(_:)), #selector(gitPull(_:)),
              #selector(gitPush(_:)), #selector(gitStashPush(_:)), #selector(gitIgnore(_:)),
@@ -474,6 +475,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(toggleConsole(_:)): check(bottomVisible && bottomContent == .output)
         case #selector(toggleTerminal(_:)): check(bottomVisible && bottomContent == .terminal)
         case #selector(toggleTerminalFullWindow(_:)): check(terminalFullWindow)
+        case #selector(gitContinue(_:)): menuItem.title = GitText.continueTitle(active.gitStatus?.pending)
+        case #selector(gitAbort(_:)): menuItem.title = GitText.abortTitle(active.gitStatus?.pending)
         case #selector(toggleRecentMark(_:)):
             // The item says from when changes are highlighted, once a moment is marked.
             let mark = Preferences.shared.highlightsRecentChanges ? Preferences.shared.recentChangesMark : nil
@@ -2440,7 +2443,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         return true
     }
     func debugCommitDialog(to path: String) {
-        if let status = active.gitStatus { CommitDialog.debugSnapshot(status: status, to: path) }
+        if let root = active.gitRoot, let status = active.gitStatus {
+            CommitDialog.debugSnapshot(status: status, last: status.canAmend ? try? Git.lastCommit(in: root) : nil, to: path)
+        }
     }
     func debugMark(_ names: [String]) {
         active.clearMarks()

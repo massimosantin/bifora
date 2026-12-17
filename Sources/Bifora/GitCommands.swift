@@ -13,8 +13,19 @@ extension MainWindowController {
             return !active.gitTargets().isEmpty
         case #selector(gitStageAll(_:)), #selector(gitStashPush(_:)):
             return status.changeCount > 0
+        case #selector(gitDiscard(_:)):
+            // Before the first commit there is nothing to go back to.
+            return status.commit != nil && active.gitTargets().contains { target in
+                switch target.state {
+                case .entry(.changed), .entry(.untracked): return true
+                case .folder(let changes): return !changes.isDisjoint(with: [.staged, .unstaged])
+                default: return false
+                }
+            }
         case #selector(gitCommit(_:)):
-            return status.canCommit
+            return status.canCommit || status.canAmend
+        case #selector(gitContinue(_:)), #selector(gitAbort(_:)):
+            return status.pending != nil && !isOperationRunning
         case #selector(gitFetch(_:)), #selector(gitPull(_:)), #selector(gitPush(_:)):
             return !isOperationRunning
         default: return true
@@ -90,6 +101,39 @@ extension MainWindowController {
         runGit({ try Git.stageAll(in: root) }, completion: {})
     }
 
+    /// Takes the chosen files back to the last commit; as they are now they
+    /// go to the Trash first.
+    @objc func gitDiscard(_ sender: Any?) {
+        guard let root = active.gitRoot, let status = active.gitStatus else { return }
+        let paths = active.gitTargets().map(\.path)
+        guard Self.confirmDiscard(of: paths, status: status, in: root) else { return }
+        let panel = active
+        runGit({ try Git.discard(paths, in: root) }, completion: { [weak self] in
+            panel.clearMarks()
+            self?.refresh(nil)
+        })
+    }
+
+    /// The question before changes are discarded, with what happens to
+    /// how many files. False, with a beep, when there is nothing to discard.
+    static func confirmDiscard(of paths: [String], status: GitStatus, in root: URL) -> Bool {
+        let (restored, removed) = Git.discardable(paths, status: status, in: root)
+        let names = restored.map(\.path) + removed
+        guard status.commit != nil, let first = names.first else {
+            NSSound.beep()
+            return false
+        }
+        var lines: [String] = []
+        if !restored.isEmpty { lines.append(L("Tornano all'ultimo commit, anche con ciò che è in stage: %d", restored.count)) }
+        if !removed.isEmpty { lines.append(L("Nuovi, mai in un commit, tolti dalla cartella: %d", removed.count)) }
+        return Prompt.confirm(
+            title: names.count == 1
+                ? L("Scartare le modifiche di «%@»?", (first as NSString).lastPathComponent)
+                : L("Scartare le modifiche di %d elementi?", names.count),
+            message: lines.joined(separator: "\n") + "\n\n" + L("Come sono ora vanno nel Cestino, da cui si possono riprendere."),
+            okTitle: L("Scarta"))
+    }
+
     /// The files git sees changed or new, looked at for secrets before they
     /// all go into the index. False when the user stops there.
     private func changedFilesHaveNoSecrets(in root: URL) -> Bool {
@@ -100,7 +144,8 @@ extension MainWindowController {
     }
 
     /// Cmd+Shift+K: asks for a message and commits what is in the index,
-    /// or every change when asked to.
+    /// or every change when asked to. The last commit can be made again
+    /// instead; with nothing to commit that is all it does.
     @objc func gitCommit(_ sender: Any?) {
         guard let root = active.gitRoot, let status = active.gitStatus else { return }
         // Said before the message is written, not after.
@@ -109,11 +154,13 @@ extension MainWindowController {
         } catch {
             return Prompt.error(error)
         }
-        guard let answer = CommitDialog.ask(status: status) else { return }
+        let last = status.canAmend ? try? Git.lastCommit(in: root) : nil
+        guard status.canCommit || last != nil else { return NSSound.beep() }
+        guard let answer = CommitDialog.ask(status: status, last: last) else { return }
         if answer.includeAll, !changedFilesHaveNoSecrets(in: root) { return }
         runGit({
             if answer.includeAll { try Git.stageAll(in: root) }
-            return try Git.commit(message: answer.message, in: root)
+            return try Git.commit(message: answer.message, amend: answer.amend, in: root)
         }, completion: { [weak self] _ in
             self?.refresh(nil)
         })
@@ -359,30 +406,48 @@ final class CommitDialog: NSObject, NSTextViewDelegate {
         let message: String
         /// Stage every change of the working tree first.
         let includeAll: Bool
+        /// Make the last commit again instead of a new one.
+        let amend: Bool
     }
 
     private let textView = NSTextView()
     private weak var commitButton: NSButton?
     private let includeAll = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let amend = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let warning = NSTextField(wrappingLabelWithString: "")
     private let alert = NSAlert()
+    private let status: GitStatus
+    /// The commit that can be made again; nil when none can.
+    private let last: (message: String, isOnRemote: Bool)?
+    private var notStaged = 0
 
-    static func ask(status: GitStatus) -> Answer? {
-        let dialog = CommitDialog(status: status)
+    static func ask(status: GitStatus, last: (message: String, isOnRemote: Bool)?) -> Answer? {
+        let dialog = CommitDialog(status: status, last: last)
         #if DEBUG
-        if let scripted = DebugScript.nextAnswer(defaultValue: "") {
-            return scripted.isEmpty ? nil : Answer(message: scripted, includeAll: dialog.includeAll.state == .on)
+        if var scripted = DebugScript.nextAnswer(defaultValue: "") {
+            // "@amend:" in front ticks the box that corrects the last commit.
+            if scripted.hasPrefix("@amend:") {
+                scripted.removeFirst(7)
+                dialog.amend.state = .on
+                dialog.amendChanged(nil)
+            }
+            return scripted.isEmpty ? nil : dialog.answer(scripted)
         }
         #endif
         guard dialog.alert.runModal() == .alertFirstButtonReturn else { return nil }
         let message = dialog.textView.string.trimmingCharacters(in: .whitespacesAndNewlines)
-        return message.isEmpty ? nil : Answer(message: message, includeAll: dialog.includeAll.state == .on)
+        return message.isEmpty ? nil : dialog.answer(message)
+    }
+
+    private func answer(_ message: String) -> Answer {
+        Answer(message: message, includeAll: includeAll.state == .on, amend: amend.state == .on)
     }
 
     #if DEBUG
     /// For the scripted checks: the dialog as it would open, as a PNG.
-    static func debugSnapshot(status: GitStatus, to path: String) {
-        let dialog = CommitDialog(status: status)
-        dialog.textView.string = "Fix the parser\n\nRenames were read as two files."
+    static func debugSnapshot(status: GitStatus, last: (message: String, isOnRemote: Bool)?, to path: String) {
+        let dialog = CommitDialog(status: status, last: last)
+        if dialog.textView.string.isEmpty { dialog.textView.string = "Fix the parser\n\nRenames were read as two files." }
         dialog.textDidChange(Notification(name: NSText.didChangeNotification))
         dialog.alert.layout()
         guard let view = dialog.alert.window.contentView,
@@ -392,20 +457,21 @@ final class CommitDialog: NSObject, NSTextViewDelegate {
     }
     #endif
 
-    private init(status: GitStatus) {
+    private init(status: GitStatus, last: (message: String, isOnRemote: Bool)?) {
+        self.status = status
+        self.last = last
         super.init()
         let staged = status.entries.filter { entry in
             if case .changed(let staged, _) = entry.state { return staged != nil }
             return false
         }.count
-        let notStaged = status.entries.filter { entry in
+        notStaged = status.entries.filter { entry in
             switch entry.state {
             case .changed(_, let unstaged): return unstaged != nil
             case .untracked, .conflicted: return true
             case .ignored: return false
             }
         }.count
-        alert.messageText = L("Commit su %@", status.branch ?? L("nessun branch"))
         alert.informativeText = L("File in stage: %d. Con modifiche non in stage: %d.", staged, notStaged)
             + (status.isMerging ? "\n" + L("Questo commit completa il merge.") : "")
         let commit = alert.addButton(withTitle: L("Commit"))
@@ -433,19 +499,53 @@ final class CommitDialog: NSObject, NSTextViewDelegate {
 
         let all = includeAll
         all.title = L("Includi tutte le modifiche, anche i file nuovi")
-        all.state = status.commitsEverything ? .on : .off
-        all.isEnabled = !status.commitsEverything && notStaged > 0
 
-        let stack = NSStackView(views: [scroll, all])
+        // With nothing to commit, correcting the last one is all there is.
+        amend.title = L("Correggi l'ultimo commit invece di farne uno nuovo")
+        amend.state = last != nil && !status.canCommit ? .on : .off
+        amend.isEnabled = last != nil && status.canCommit
+        amend.target = self
+        amend.action = #selector(amendChanged(_:))
+        warning.stringValue = L("È già su un remote: dopo la correzione git rifiuta il push, che va forzato dalla riga di comando.")
+        warning.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        warning.textColor = .systemRed
+        warning.preferredMaxLayoutWidth = 460
+
+        var views: [NSView] = [scroll, all]
+        if let last { views += last.isOnRemote ? [amend, warning] : [amend] }
+        let stack = NSStackView(views: views)
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
         stack.translatesAutoresizingMaskIntoConstraints = true
-        stack.frame = NSRect(x: 0, y: 0, width: 460, height: 130 + 8 + all.fittingSize.height)
+        stack.frame = NSRect(
+            x: 0, y: 0, width: 460, height: 130 + views.dropFirst().reduce(0) { $0 + 8 + $1.fittingSize.height })
         scroll.widthAnchor.constraint(equalToConstant: 460).isActive = true
         scroll.heightAnchor.constraint(equalToConstant: 130).isActive = true
         alert.accessoryView = stack
         alert.window.initialFirstResponder = dialog.textView
+        amendChanged(nil)
+    }
+
+    /// Correcting the last commit starts from its message, and may take
+    /// nothing else in.
+    @objc private func amendChanged(_ sender: Any?) {
+        let amends = amend.state == .on
+        let branch = status.branch ?? L("nessun branch")
+        alert.messageText = amends ? L("Correggi l'ultimo commit su %@", branch) : L("Commit su %@", branch)
+        if let last {
+            if amends, textView.string.isEmpty {
+                textView.string = last.message
+            } else if !amends, textView.string == last.message {
+                textView.string = ""
+            }
+        }
+        let everything = status.commitsEverything && !amends
+        if status.commitsEverything { includeAll.state = everything ? .on : .off }
+        includeAll.isEnabled = !everything && notStaged > 0
+        // Kept in the layout: the dialog does not change size.
+        warning.alphaValue = amends ? 1 : 0
+        textDidChange(Notification(name: NSText.didChangeNotification))
     }
 
     func textDidChange(_ notification: Notification) {

@@ -262,9 +262,13 @@ enum MainMenu {
         menu.addItem(item(L("Aggiungi allo stage"), #selector(MainWindowController.gitStage(_:)), "s", [.control]))
         menu.addItem(item(L("Togli dallo stage"), #selector(MainWindowController.gitUnstage(_:)), "u", [.control]))
         menu.addItem(item(L("Aggiungi tutto allo stage"), #selector(MainWindowController.gitStageAll(_:)), "", []))
+        menu.addItem(item(L("Scarta le modifiche…"), #selector(MainWindowController.gitDiscard(_:)), "", []))
         menu.addItem(item(L("Aggiungi a .gitignore"), #selector(MainWindowController.gitIgnore(_:)), "", []))
         menu.addItem(.separator())
         menu.addItem(item(L("Commit…"), #selector(MainWindowController.gitCommit(_:)), "k", [.command, .shift]))
+        // Named after what stopped, while something is (`validateMenuItem`).
+        menu.addItem(item(GitText.continueTitle(nil), #selector(MainWindowController.gitContinue(_:)), "", []))
+        menu.addItem(item(GitText.abortTitle(nil), #selector(MainWindowController.gitAbort(_:)), "", []))
         menu.addItem(.separator())
         menu.addItem(item(L("Stato"), #selector(MainWindowController.gitShowStatus(_:)), "t", [.control]))
         menu.addItem(item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:)), fkey(3), [.option]))

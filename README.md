@@ -187,6 +187,10 @@ from, and the measure of the two lights.
   stages and unstages the marked files, shows what changed since the last
   commit as a coloured patch, lists every changed file of the repository in a
   panel, and commits.
+- **Change your mind.** Discard Changes… takes files back to the last commit,
+  and puts them as they were in the Trash first; the commit dialog can amend
+  the last commit, its message or its files. A merge or a rebase that stopped
+  on a conflict goes on, or is aborted, from the Git menu.
 - **A repository from any folder.** Outside a repository the Git menu offers
   what makes one: Create Repository turns the folder shown into one, Clone
   Repository copies one from an address into a new folder. Add to .gitignore

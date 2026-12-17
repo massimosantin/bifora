@@ -255,6 +255,12 @@ commit, stash, fetch, pull, push) keep the meaning Git gives them.
 **Index**, **staged**: The changes the next commit will take. **Stage** adds to
 it and **Unstage** takes out of it, without touching the files.
 
+**Discard**: To take files back to the last commit; as they were they go to the
+Trash.
+
+**Amend**: To make the last commit again, with another message or more changes,
+instead of a new one.
+
 **Untracked**: A file Git does not follow yet, shown with `?`.
 
 **Changed files list**: Every changed file of a repository, shown as the list
@@ -273,6 +279,10 @@ both sides changed it.
 
 **Ours**, **theirs**: The two sides of a conflict: the branch checked out, and
 the other one.
+
+**Stopped halfway**: Said of a merge, rebase, cherry-pick or revert that Git
+began and did not finish; **Continue** goes on with it, **Abort** takes
+everything back to before it began.
 
 **Worktree**: Another folder of the same repository, with its own branch
 checked out.

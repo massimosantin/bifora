@@ -234,6 +234,18 @@ enum GitText {
         return text
     }
 
+    /// The menu items that go on with what git stopped halfway, or
+    /// abandon it; they name it while there is one, with a capital in English.
+    static func continueTitle(_ pending: GitPending?) -> String {
+        guard let pending else { return L("Continua ciò che si è interrotto") }
+        // A merge goes on with the dialog of its commit.
+        return L("Continua il %1$@", pending.rawValue, pending.rawValue.capitalized) + (pending == .merge ? "…" : "")
+    }
+
+    static func abortTitle(_ pending: GitPending?) -> String {
+        pending.map { L("Abbandona il %1$@…", $0.rawValue, $0.rawValue.capitalized) } ?? L("Abbandona ciò che si è interrotto…")
+    }
+
     /// The same in words, for the tooltip of the header.
     static func details(_ status: GitStatus, root: URL) -> String {
         var lines = [L("Repository: %@", (root.path as NSString).abbreviatingWithTildeInPath)]

@@ -160,6 +160,26 @@ extension MainWindowController {
         runWithRemote(title: L("Push in corso")) { try Git.push(in: $0, cancellation: $1) }
     }
 
+    // MARK: - What stopped halfway
+
+    /// Goes on with the rebase, cherry-pick or revert that stopped. A
+    /// merge is completed by its commit.
+    @objc func gitContinue(_ sender: Any?) {
+        guard let pending = active.gitStatus?.pending else { return NSSound.beep() }
+        if pending == .merge { return gitCommit(sender) }
+        runWithRemote(title: GitText.continueTitle(pending)) { try Git.resume(pending, in: $0, cancellation: $1) }
+    }
+
+    @objc func gitAbort(_ sender: Any?) {
+        guard let root = active.gitRoot, let pending = active.gitStatus?.pending else { return NSSound.beep() }
+        guard Prompt.confirm(
+            title: L("Abbandonare il %@?", pending.rawValue),
+            message: L("I file tornano com'erano prima che iniziasse. I conflitti già risolti e ciò che è stato messo in stage da allora vanno persi.")
+                + "\n\n" + L("L'operazione non può essere annullata."),
+            okTitle: L("Abbandona"), destructive: true, scriptable: true) else { return }
+        change(root, { try Git.abort(pending, in: root) })
+    }
+
     /// Runs a quick git command in the background, then reads everything
     /// again. `recover` gets the error first and returns true if it has
     /// dealt with it; otherwise the error is shown.

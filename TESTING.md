@@ -132,7 +132,7 @@ Steps:
 | `rows:` | Prints the header of the active panel, its rows (the cursor marked with `>`) and its status line. |
 | `menu:<title>` | Prints the items of a menu of the menu bar and whether each is available now (`menu:Git`). |
 | `gitDiffText:` | Prints what the differences window shows. While open, the window is also saved as `out-diff.png`. |
-| `gitCommitDialog:` | Saves the commit dialog, as it would open, as `out-commit.png`. The dialog itself is answered from `BIFORA_ANSWERS` (the message; empty cancels). |
+| `gitCommitDialog:` | Saves the commit dialog, as it would open, as `out-commit.png`. The dialog itself is answered from `BIFORA_ANSWERS` (the message; empty cancels; `@amend:` in front ticks the box that amends the last commit). |
 | `format:<key>=<value>` | Changes a format (`format:dateStyle=iso`). |
 | `operations:` | Prints the operations running in the background, one per line. While open, the operations panel is also saved as `out-operations.png`. |
 | `debugSendToBackground:` | Presses "In Background" on the progress sheet of the operation holding the window. A sheet still on the window at the end is saved as `out-sheet.png`. |
@@ -953,6 +953,9 @@ Setup: a repository where `main` and `feature` both changed lines 2 and 18 of `a
 | MC-07 | Open in Editor. | The file opens in the chosen editor with its markers. | never |
 | MC-08 | With the conflict still open: Git → Commit…, then Stage All; Stage on the file. | Each is refused with "There are still conflict markers in: app.swift"; Commit… does not ask for a message; `git status` still shows `UU`. | scripted (Commit… and Stage All), auto (all three, core only) |
 | MC-09 | Resolve every conflict with Use Ours, so that nothing differs; Git → Status, then Commit…. | Status says "Merge to complete with a commit"; Commit… is enabled, its dialog says that it completes the merge and "Include every change" is not ticked; after it `git log` shows a commit with two parents. | scripted (resolved from a terminal) |
+| MC-10 | With the merge stopped: the Git menu; Abort the Merge…, and confirm. | The menu has "Continue the Merge…" and "Abort the Merge…"; after it no file is in conflict and the branch is where it was. | scripted |
+| MC-11 | A rebase stopped in conflict: Git → Status; Continue the Rebase with the conflict open, then after resolving and staging it. | Status says "Stopped: rebase"; the first time git's refusal opens the output pane; the second the rebase ends and the header shows the branch again. | scripted |
+| MC-12 | A rebase stopped in conflict: Abort the Rebase…. With nothing stopped: the Git menu. | The branch and the files are as before the rebase. Otherwise both items are dimmed, "Continue What Stopped" and "Abort What Stopped…". | auto (the rebase, core only); scripted (the menu) |
 
 ### 13. Bookmarks
 
@@ -1084,6 +1087,11 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-61 | With the window open, stage, commit or change files from the panels or a terminal. | The list follows within a couple of seconds, keeping the selection where it can. | never |
 | G-62 | Git → Status in a clean repository; then outside a repository. | "No changes: the working tree is clean" and both buttons dimmed; outside a repository the command is dimmed. | never |
 | G-63 | Press Esc in the window; open it again from another repository. | Esc closes it; opened again it shows the other repository. | never |
+| G-64 | Mark a modified file and a new one: Git → Discard Changes…; also on a folder, on a deleted file (through its folder or the Status window), on a renamed one. | A question says how many go back to the last commit and how many new ones leave the folder. The files are as in the last commit, staged changes included, the new ones are gone, and the versions of before are in the Trash. | scripted (a modified and a new file, with the question made scriptable for the run); auto (the others, core only) |
+| G-65 | Discard on a file in conflict; on a clean or ignored file; on `..`. | The command is dimmed. | never |
+| G-66 | Discard while another git command holds the index (`touch .git/index.lock`). | Git's error; the file is as it was before, not in the Trash. | auto (core only) |
+| G-67 | Git → Commit… with a file staged: tick "Amend the last commit". | The message of the last commit appears if the field was empty; after it `git log` has as many commits as before, the last one with the file added and the new message. | scripted |
+| G-68 | Git → Commit… in a clean repository, with the last commit pushed. | The dialog says "Amend the last commit on main", with its message, the box ticked and fixed, and a warning in red about the push. The header then shows `↑1 ↓1`. | scripted |
 
 ## Known limitations
 

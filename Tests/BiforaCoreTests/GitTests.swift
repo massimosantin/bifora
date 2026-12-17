@@ -514,6 +514,154 @@ private let zeros = String(repeating: "0", count: 40)
         #expect(try git(box, "log", "-1", "--format=%P").split(separator: " ").count == 2)
     }
 
+    @Test func abandonsAMerge() throws {
+        let box = try Sandbox()
+        try makeConflict(box)
+        try Git.abort(.merge, in: box.root)
+        let status = try Git.status(of: box.root)
+        #expect(status.pending == nil && status.changeCount == 0)
+        #expect(box.read("src/b.txt") == "main\n")
+    }
+
+    /// A rebase of `main` on `side` stopped on a conflict in `src/b.txt`.
+    private func makeRebaseConflict(_ box: Sandbox) throws {
+        try makeConflict(box)
+        try git(box, "merge", "--abort")
+        _ = try Git.run(Self.neutral + ["rebase", "-q", "side"], in: box.root)
+    }
+
+    @Test func goesOnWithARebaseOrAbandonsIt() throws {
+        let box = try Sandbox()
+        try makeRebaseConflict(box)
+        var status = try Git.status(of: box.root)
+        #expect(status.pending == .rebase && !status.isMerging && !status.canAmend)
+        // With the conflict open it does not go on.
+        #expect(try !Git.resume(.rebase, in: box.root).succeeded)
+
+        try Git.abort(.rebase, in: box.root)
+        status = try Git.status(of: box.root)
+        #expect(status.pending == nil && status.branch == "main")
+        #expect(box.read("src/b.txt") == "main\n")
+
+        _ = try Git.run(Self.neutral + ["rebase", "-q", "side"], in: box.root)
+        try box.file("src/b.txt", "both\n")
+        try Git.stage(["src/b.txt"], in: box.root)
+        #expect(try Git.resume(.rebase, in: box.root).succeeded)
+        status = try Git.status(of: box.root)
+        #expect(status.pending == nil && status.branch == "main" && status.canAmend)
+        #expect(try git(box, "log", "--format=%s") == "main\nside\none\n")
+    }
+
+    @Test func goesOnWithARebaseThatChangesNothing() throws {
+        let box = try Sandbox()
+        try makeRebaseConflict(box)
+        try box.file("src/b.txt", "side\n")
+        try Git.stage(["src/b.txt"], in: box.root)
+        #expect(try Git.resume(.rebase, in: box.root).succeeded)
+        #expect(try Git.status(of: box.root).pending == nil)
+        #expect(try git(box, "log", "--format=%s") == "side\none\n")
+    }
+
+    @Test func amendsTheLastCommit() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try configure(box)
+        try box.file("a.txt", "changed")
+        try Git.stage(["a.txt"], in: box.root)
+        try Git.commit(message: "tow\n\nbody", in: box.root)
+        #expect(try Git.lastCommit(in: box.root).message == "tow\n\nbody")
+
+        // The message alone, then with a file that was left out.
+        try Git.commit(message: "two", amend: true, in: box.root)
+        try box.file("new.txt", "n")
+        try Git.stage(["new.txt"], in: box.root)
+        try Git.commit(message: "two", amend: true, in: box.root)
+        #expect(try git(box, "log", "--format=%s") == "two\none\n")
+        #expect(try git(box, "show", "--name-only", "--format=", "HEAD") == "a.txt\nnew.txt\n")
+
+        #expect(try !Git.lastCommit(in: box.root).isOnRemote)
+        try git(box, "init", "-q", "--bare", "remote.git")
+        try git(box, "remote", "add", "origin", box.url("remote.git").path)
+        try git(box, "push", "-q", "origin", "main")
+        #expect(try Git.lastCommit(in: box.root).isOnRemote)
+    }
+
+    /// Stands in for the Trash: a folder git does not look at.
+    private func bin(_ box: Sandbox) -> (URL) throws -> URL? {
+        { url in
+            let place = box.url(".git/trash/" + url.lastPathComponent)
+            try FileManager.default.createDirectory(at: box.url(".git/trash"), withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: url, to: place)
+            return place
+        }
+    }
+
+    @Test func discardsChangesKeepingThemInTheTrash() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try configure(box)
+        try box.file("we[i]rd*.txt", "w")
+        try box.file("old.txt", "a file long enough to be seen as renamed\n")
+        try Git.stageAll(in: box.root)
+        try Git.commit(message: "two", in: box.root)
+
+        try box.file("a.txt", "staged")
+        try git(box, "mv", "old.txt", "renamed.txt")
+        try box.file("added.txt", "added")
+        try Git.stageAll(in: box.root)
+        try box.file("a.txt", "on disk")
+        try box.file("we[i]rd*.txt", "changed")
+        try box.file("src/b.txt", "changed")
+        try FileManager.default.removeItem(at: box.url("src/però è così.txt"))
+        try box.file("fresh/one.txt", "1")
+        try box.file("fresh/two.txt", "2")
+
+        // Only what is asked for, and only one file of a new folder.
+        try Git.discard(["a.txt", "fresh/one.txt", "src"], in: box.root, trash: bin(box))
+        #expect(try short(box) == [".M we[i]rd*.txt", "?? fresh", "A. added.txt", "R. renamed.txt"])
+        #expect(box.read("a.txt") == "a" && box.read("src/b.txt") == "b" && box.exists("src/però è così.txt"))
+        #expect(box.read(".git/trash/a.txt") == "on disk" && box.read(".git/trash/b.txt") == "changed")
+        #expect(box.exists("fresh/two.txt") && !box.exists("fresh/one.txt"))
+
+        try Git.discard(["we[i]rd*.txt", "renamed.txt", "added.txt", "fresh"], in: box.root, trash: bin(box))
+        #expect(try short(box) == [])
+        #expect(box.exists("old.txt") && !box.exists("renamed.txt") && !box.exists("added.txt") && !box.exists("fresh"))
+        #expect(box.read(".git/trash/added.txt") == "added" && box.exists(".git/trash/fresh/two.txt"))
+    }
+
+    @Test func aDiscardThatFailsPutsTheFilesBack() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try box.file("a.txt", "mine")
+        try box.file("src/b.txt", "mine too")
+        // Another git command holds the index.
+        try box.file(".git/index.lock", "")
+        #expect(throws: GitError.self) { try Git.discard(["a.txt"], in: box.root, trash: bin(box)) }
+        #expect(box.read("a.txt") == "mine")
+        try FileManager.default.removeItem(at: box.url(".git/index.lock"))
+
+        // The second file cannot go to the Trash: the first comes back.
+        struct NoTrash: Error {}
+        let trash = bin(box)
+        #expect(throws: NoTrash.self) {
+            try Git.discard(["a.txt", "src"], in: box.root, trash: { url in
+                if url.lastPathComponent == "b.txt" { throw NoTrash() }
+                return try trash(url)
+            })
+        }
+        #expect(box.read("a.txt") == "mine" && box.read("src/b.txt") == "mine too")
+    }
+
+    @Test func discardLeavesConflictsAndSubmodulesAlone() throws {
+        let box = try Sandbox()
+        try makeConflict(box)
+        #expect(Git.discardable(["src"], status: try Git.status(of: box.root), in: box.root).restored.isEmpty)
+
+        var status = GitStatus()
+        status.entries = [GitEntry(path: "src", state: .changed(staged: nil, unstaged: .modified))]
+        #expect(Git.discardable(["src"], status: status, in: box.root).restored.isEmpty)
+    }
+
     @Test func seesAMergeInALinkedWorkingTree() throws {
         let box = try Sandbox()
         try makeConflict(box)

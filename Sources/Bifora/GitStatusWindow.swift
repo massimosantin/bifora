@@ -210,7 +210,11 @@ final class GitStatusWindowController: NSWindowController, NSTableViewDataSource
         } else if status.branch != nil {
             parts.append(L("Non segue un branch remoto"))
         }
-        if status.isMerging { parts.append(L("Merge da completare con un commit")) }
+        if status.isMerging {
+            parts.append(L("Merge da completare con un commit"))
+        } else if let pending = status.pending {
+            parts.append(L("Interrotto: %@. Risolti i conflitti, Git → Continua", pending.rawValue))
+        }
         return parts.joined(separator: " — ")
     }
 
@@ -275,6 +279,7 @@ final class GitStatusWindowController: NSWindowController, NSTableViewDataSource
             .separator(),
             add(L("Aggiungi allo stage"), #selector(stageSelected(_:))),
             add(L("Togli dallo stage"), #selector(unstageSelected(_:))),
+            add(L("Scarta le modifiche…"), #selector(discardSelected(_:))),
             .separator(),
             add(L("Copia percorso"), #selector(copySelectedPaths(_:))),
         ]
@@ -304,6 +309,18 @@ final class GitStatusWindowController: NSWindowController, NSTableViewDataSource
         guard let root, !chosenPaths.isEmpty else { return NSSound.beep() }
         do {
             try Git.unstage(chosenPaths, in: root)
+            monitor?.refresh()
+        } catch {
+            Prompt.error(error)
+        }
+    }
+
+    @objc private func discardSelected(_ sender: Any?) {
+        guard let root, let status = monitor?.status, !chosenPaths.isEmpty else { return NSSound.beep() }
+        let paths = chosenPaths
+        guard MainWindowController.confirmDiscard(of: paths, status: status, in: root) else { return }
+        do {
+            try Git.discard(paths, in: root)
             monitor?.refresh()
         } catch {
             Prompt.error(error)
