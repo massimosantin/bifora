@@ -5,6 +5,16 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.7.17 — 2026-12-17
+
+- **Conflict markers stay out of commits.** Stage, Stage All and a commit
+  of every change refuse a file in conflict that still holds git's markers,
+  and say which one it is; Commit… says so before asking for the message.
+- **A merge can always be completed.** Commit… stays available while a merge
+  waits for its commit, also when every conflict was resolved with your own
+  lines and nothing differs; the dialog says that it completes the merge, and
+  the Status window that there is one to complete.
+
 ## 0.7.16 — 2026-12-11
 
 - **The manual on dragging marked files.** The manual, in the app and in
