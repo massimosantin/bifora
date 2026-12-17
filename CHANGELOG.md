@@ -5,6 +5,28 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.8.0 — 2026-12-17
+
+- **Change your mind.** Git → Discard Changes… takes the chosen files back to
+  the last commit, after putting them as they are in the Trash. The commit
+  dialog can amend the last commit, its message or its files, and warns when
+  it was already pushed; in a clean repository Commit… opens to do only that.
+- **What stopped goes on.** A merge, rebase, cherry-pick or revert that
+  stopped on a conflict is continued or aborted from the Git menu, which
+  names it; so does the Status window.
+- **Merge a branch.** Git → Branch → Merge into “main” brings another branch
+  into the one you are on. Show History of opens the history of another
+  branch, in the other panel, without switching to it.
+- **From a commit.** The right click on a commit of a history, or Git → Commit
+  under the Cursor, makes a branch or a tag there, applies the commit to the
+  current branch (cherry-pick) or undoes it with a new one (revert).
+- **Tags.** Git → Tags lists them, makes them, sends them to the remote and
+  deletes them.
+- **Stop Tracking.** Takes files out of the repository and leaves them on
+  disk; Add to .gitignore offers it for files git already tracks.
+- The cursor of a history stays on its commit when a new branch or tag
+  changes the row.
+
 ## 0.7.19 — 2026-12-17
 
 - **Every section of the settings in sight.** The settings window is wider:
