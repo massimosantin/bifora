@@ -110,7 +110,7 @@ final class UpdatesSettingsViewController: SettingsSectionViewController {
         addRow(nil, checkButton)
         addRow(nil, lastLabel)
         addRow(nil, note(L("Bifora legge l'elenco delle versioni dal suo repository su GitHub; ogni versione è firmata, e una che non porta la firma di Bifora non viene installata.")))
-        finishLayout(width: 560)
+        finishLayout()
         reload()
     }
 

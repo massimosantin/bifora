@@ -119,7 +119,7 @@ final class DeveloperViewerSettings: SettingsSectionViewController {
         addRow(nil, numbersBox)
         addRow(nil, wrapBox)
         addRow(nil, note(L("Anche nel confronto dei file; ⌘+ e ⌘− cambiano la dimensione.")))
-        finishLayout(width: 560)
+        finishLayout()
         reload()
         NotificationCenter.default.addObserver(
             self, selector: #selector(preferencesChanged(_:)), name: Preferences.viewerDidChange, object: nil)
@@ -196,7 +196,7 @@ final class DeveloperToolsSettings: SettingsSectionViewController, NSTextFieldDe
         addRow(L("Agenti:"), mcpBox)
         addRow(nil, NSStackView(views: [claudeButton, jsonButton]))
         addRow(nil, note(L("Solo lettura dei pannelli e file mostrati; nessun file cambiato.")))
-        finishLayout(width: 560)
+        finishLayout()
         reloadEditors()
         reloadAgent()
         mcpBox.state = Preferences.shared.acceptsAgents ? .on : .off
@@ -365,7 +365,7 @@ final class DeveloperFilesSettings: SettingsSectionViewController {
         accessRow.spacing = 8
         addRow(L("Accesso ai file:"), accessRow)
         addRow(nil, note(L("Con l'accesso completo al disco macOS chiede il permesso una volta sola, non cartella per cartella.")))
-        finishLayout(width: 560)
+        finishLayout()
         reload()
         NotificationCenter.default.addObserver(
             self, selector: #selector(preferencesChanged(_:)), name: Preferences.recentChangesDidChange, object: nil)

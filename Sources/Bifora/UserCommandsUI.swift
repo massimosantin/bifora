@@ -223,7 +223,8 @@ final class UserCommandsSettingsViewController: NSViewController, NSTableViewDat
     ]
 
     override func loadView() {
-        for (identifier, title, width) in [("key", "", 54.0), ("name", L("Nome"), 190.0), ("command", L("Comando"), 270.0)] {
+        let width = SettingsWindowController.width
+        for (identifier, title, width) in [("key", "", 54.0), ("name", L("Nome"), 270.0), ("command", L("Comando"), 350.0)] {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(identifier))
             column.title = title
             column.width = width
@@ -261,7 +262,7 @@ final class UserCommandsSettingsViewController: NSViewController, NSTableViewDat
         commandField.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         for field in [nameField, commandField] {
             field.delegate = self
-            field.widthAnchor.constraint(equalToConstant: 400).isActive = true
+            field.widthAnchor.constraint(equalToConstant: width - 160).isActive = true
         }
         modePopUp = NSPopUpButton(frame: .zero, pullsDown: false)
         modePopUp.addItems(withTitles: Self.modeTitles.map(\.1))
@@ -273,13 +274,13 @@ final class UserCommandsSettingsViewController: NSViewController, NSTableViewDat
         asksBox.toolTip = L("Mostra il comando completo, con i file al posto dei segnaposto, e chiede conferma.")
         preview.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
         preview.textColor = .secondaryLabelColor
-        preview.preferredMaxLayoutWidth = 400
+        preview.preferredMaxLayoutWidth = width - 160
         // Room for three lines, whatever the command: the page keeps its height.
         preview.maximumNumberOfLines = 3
         preview.lineBreakMode = .byCharWrapping
         preview.cell?.truncatesLastVisibleLine = true
         preview.heightAnchor.constraint(equalToConstant: 3 * 14 + 2).isActive = true
-        preview.widthAnchor.constraint(equalToConstant: 400).isActive = true
+        preview.widthAnchor.constraint(equalToConstant: width - 160).isActive = true
 
         let grid = NSGridView(views: [
             [label(L("Nome:")), nameField],
@@ -298,7 +299,7 @@ final class UserCommandsSettingsViewController: NSViewController, NSTableViewDat
             "Segnaposto: {files} i file segnati (o quello sotto il cursore), {file} quello sotto il cursore, {name}, {base} e {ext} il suo nome, {dir} la cartella del pannello, {other} quella dell'altro, {otherFile} il file sotto il cursore dell'altro, {repo} la radice del repository, {ask:Domanda} un valore chiesto al momento. Vanno scritti senza virgolette: Bifora le mette da sé. I primi nove comandi si eseguono con ⌃⌥1…9, tutti dal menu Comandi → Comandi personali."))
         help.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         help.textColor = .secondaryLabelColor
-        help.preferredMaxLayoutWidth = 520
+        help.preferredMaxLayoutWidth = width - 40
 
         let stack = NSStackView(views: [scroll, buttons, grid, help])
         stack.orientation = .vertical
@@ -308,10 +309,10 @@ final class UserCommandsSettingsViewController: NSViewController, NSTableViewDat
         stack.setCustomSpacing(16, after: buttons)
         stack.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            stack.widthAnchor.constraint(equalToConstant: 560),
-            scroll.widthAnchor.constraint(equalToConstant: 520),
+            stack.widthAnchor.constraint(equalToConstant: width),
+            scroll.widthAnchor.constraint(equalToConstant: width - 40),
             scroll.heightAnchor.constraint(equalToConstant: 150),
-            help.widthAnchor.constraint(equalToConstant: 520),
+            help.widthAnchor.constraint(equalToConstant: width - 40),
         ])
         let root = NSView()
         root.addSubview(stack)

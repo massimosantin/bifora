@@ -113,7 +113,7 @@ final class ContainersSettingsViewController: SettingsSectionViewController, NST
         addRow(nil, kubectlNote)
         addRow(L("Contesti di produzione:"), productionField)
         addRow(nil, note(L("Nomi di contesti, con * e ?, separati da punto e virgola. Su un pod di questi contesti la barra del pannello è rossa e ogni scrittura (copia, spostamento, nuova cartella, rinomina, eliminazione, F4) chiede conferma.")))
-        finishLayout(width: 560)
+        finishLayout()
         findKubectl()
     }
 

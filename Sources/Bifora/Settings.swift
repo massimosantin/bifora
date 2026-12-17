@@ -16,6 +16,10 @@ struct SettingsSection {
 final class SettingsWindowController: NSWindowController {
     static let shared = SettingsWindowController()
 
+    /// Every section is this wide: room in the toolbar for all of them, in
+    /// either language, so that none hides behind the » button.
+    static let width: CGFloat = 720
+
     /// Every section of the window. A new one only needs to be added here:
     /// they are shown in the alphabetical order of their titles, in the
     /// language of the interface.
@@ -151,7 +155,7 @@ class SettingsSectionViewController: NSViewController {
     }
 
     /// Call at the end of `loadView`, after adding the rows.
-    func finishLayout(width: CGFloat) {
+    func finishLayout() {
         let grid = NSGridView(views: rows)
         self.grid = grid
         grid.translatesAutoresizingMaskIntoConstraints = false
@@ -168,7 +172,7 @@ class SettingsSectionViewController: NSViewController {
             grid.centerXAnchor.constraint(equalTo: root.centerXAnchor),
             grid.leadingAnchor.constraint(greaterThanOrEqualTo: root.leadingAnchor, constant: 24),
             grid.trailingAnchor.constraint(lessThanOrEqualTo: root.trailingAnchor, constant: -24),
-            root.widthAnchor.constraint(equalToConstant: width),
+            root.widthAnchor.constraint(equalToConstant: SettingsWindowController.width),
         ])
         view = root
         // The window is as tall as the section needs, no more.
@@ -226,7 +230,7 @@ final class FormatsSettingsViewController: SettingsSectionViewController, NSText
         addRow(L("Numeri:"), numberPopUp)
         addRow(L("Dimensioni dei file:"), sizePopUp)
         addRow(L("Esempio:"), example)
-        finishLayout(width: 560)
+        finishLayout()
         reload()
         NotificationCenter.default.addObserver(
             self, selector: #selector(formatsChanged(_:)), name: Preferences.formatsDidChange, object: nil)
@@ -318,7 +322,7 @@ final class GitSettingsViewController: SettingsSectionViewController {
             gitBox.isEnabled = false
             addRow(nil, note(L("Su questo Mac git non è installato: lo installano Xcode e i Command Line Tools di Apple.")))
         }
-        finishLayout(width: 560)
+        finishLayout()
     }
 
     @objc private func changed(_ sender: Any?) {
@@ -349,7 +353,7 @@ final class LanguageSettingsViewController: SettingsSectionViewController {
         addRow(L("Lingua:"), languagePopUp)
         addRow(nil, note(L("La nuova lingua viene usata dal prossimo avvio di Bifora.")))
         addRow(nil, restartButton)
-        finishLayout(width: 560)
+        finishLayout()
         reload()
     }
 

@@ -89,7 +89,7 @@ final class TerminalSettingsViewController: SettingsSectionViewController {
         commandNote.preferredMaxLayoutWidth = 360
         addRow(L("Comando bifora:"), installButton)
         addRow(nil, commandNote)
-        finishLayout(width: 560)
+        finishLayout()
         reload()
         reloadCommand()
     }

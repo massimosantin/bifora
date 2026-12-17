@@ -267,7 +267,7 @@ final class AppearanceThemePage: AppearancePage {
         cloudBox.target = self
         cloudBox.action = #selector(cloudChanged(_:))
         addRow(L("Cloud:"), cloudBox)
-        finishLayout(width: 620)
+        finishLayout()
         listen()
     }
 
@@ -370,7 +370,7 @@ final class AppearanceColorsPage: AppearancePage {
         addRow(L("Anteprima:"), makePreview(height: 150))
         addRow(L("Colori:"), explained(L("Il colore di ogni parte di Bifora, per l'aspetto chiaro e per quello scuro. ↺ torna al colore di macOS."),
                                        columns(L("Parte"), width: 220), scrolling(colorsStack, height: 260)))
-        finishLayout(width: 620)
+        finishLayout()
         listen()
     }
 
@@ -452,7 +452,7 @@ final class AppearanceNamesPage: AppearancePage {
         addRow(L("Anteprima:"), makePreview(height: 150))
         addRow(L("Regole:"), explained(L("I file il cui nome corrisponde a un modello (come *.zip;*.7z) sono scritti nel suo colore; vale la prima regola che corrisponde."),
                                        columns(L("Modelli"), width: 236), scrolling(rulesStack, height: 180), addRuleButton))
-        finishLayout(width: 620)
+        finishLayout()
         listen()
     }
 
@@ -574,7 +574,7 @@ final class AppearanceFontsPage: AppearancePage {
         addRow(L("Visualizzatore:"), NSStackView(views: [viewerFontPopup, viewerSizePopup]))
         addRow(nil, note(L("Le righe dei pannelli crescono e calano con il loro font. Nel visualizzatore la dimensione si cambia anche con ⌘+ e ⌘−.")))
         addRow(L("Anteprima:"), makePreview(height: 190))
-        finishLayout(width: 620)
+        finishLayout()
         listen()
     }
 

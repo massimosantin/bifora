@@ -94,7 +94,7 @@ final class BookmarksSettingsViewController: NSViewController, NSTableViewDataSo
         let root = NSView()
         for view in [scroll, buttons, tabTitles, note] { root.addSubview(view) }
         NSLayoutConstraint.activate([
-            root.widthAnchor.constraint(equalToConstant: 560),
+            root.widthAnchor.constraint(equalToConstant: SettingsWindowController.width),
             scroll.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
             scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 20),
             scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -20),

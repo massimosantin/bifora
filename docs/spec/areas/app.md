@@ -30,7 +30,8 @@ of the Dock icon is PAN-60 in [panels.md](panels.md).
 
 - **APP-01** Bifora → Settings… (Cmd+,) must open one window with a tab per
   section, in the alphabetical order of their titles in the interface
-  language.
+  language. The window is wide enough to show every tab in either language,
+  and keeps its width from one section to another.
 - **APP-02** The sections and what they configure:
 
   | Section | Configures | Described in |

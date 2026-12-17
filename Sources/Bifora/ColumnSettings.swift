@@ -78,7 +78,7 @@ final class ColumnsSettingsViewController: SettingsSectionViewController, NSTabl
         addRow(nil, sideButtons)
         addRow(L("Permessi:"), permissionsPopUp)
         addRow(L("Proprietario e gruppo:"), ownerPopUp)
-        finishLayout(width: 560)
+        finishLayout()
         placeAtTop(scroll)
 
         let center = NotificationCenter.default
