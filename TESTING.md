@@ -124,7 +124,7 @@ Steps:
 | `git:` | Prints the git state of the active panel: the branch line of the header, then mark, name and description of every row that has one (`git: -` outside a repository). |
 | `gitStatus=on` / `gitStatus=off` | Turns the git state on or off, as the Git page of For Developers does. |
 | `mark:<name>\|<name>` | Marks exactly those rows of the active panel. |
-| `gitMenu:<list>` / `gitMenu:<list>\|<title>\|<title>` | Prints one of the lists of the Git menu (`branches`, `stashes`, `remotes`) as it would open / chooses one of its items by the titles, or their beginnings, that lead to it. Its questions are answered from `BIFORA_ANSWERS`: a text for a name, `yes` to confirm. |
+| `gitMenu:<list>` / `gitMenu:<list>\|<title>\|<title>` | Prints one of the lists of the Git menu (`branches`, `stashes`, `tags`, `remotes`, `worktrees`) as it would open / chooses one of its items by the titles, or their beginnings, that lead to it. Its questions are answered from `BIFORA_ANSWERS`: a text for a name, `yes` to confirm. |
 | `console:` | Prints the output pane. |
 | `gitStatusText:` | Prints what the git status window shows. While open, the window is also saved as `out-status.png`. |
 | `gitStatusFill:` / `gitStatusGo:<path>` | Presses "Show in the Other Panel" / goes to the first file of the status whose path starts so. |
@@ -1079,7 +1079,7 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-53 | Clone into a name that exists already; from an address that does not exist; cancel a long clone. | Git's error in the output pane, which opens; nothing is left behind. | auto (the first two, core only) |
 | G-54 | Clone from a real server (SSH and HTTPS). | It works when `git clone` works in the Terminal without typing anything. | never |
 | G-55 | On an untracked file, then on an untracked folder: Git → Add to .gitignore. | A line with the exact path is added to the `.gitignore` at the root of the repository (`/name`, `/folder/`); the row is dimmed. Asked twice, nothing is added twice. | scripted (a folder) |
-| G-56 | The same on a file git already tracks. | The line is added, and a message says that git goes on tracking the file until it is removed with `git rm --cached`. | scripted |
+| G-56 | The same on a file git already tracks. | The line is added, and a question offers to stop tracking it; accepted, the file stays on disk, dimmed, and `git status` shows `D `. | scripted |
 | G-57 | The same on files named `a[1]*.txt` and `trailing space `. | Only those files are ignored, not others that the name would match as a pattern. | auto (core only) |
 | G-58 | In a repository with changes: Git → Status (Ctrl+T). | A window named after the repository: the branch and how it stands with its remote, the counts of staged, not staged and untracked files, then one row per changed path with its mark and what changed. Conflicts first, then staged, then not staged, then untracked; a renamed file shows where it was, a deleted one is listed. | scripted |
 | G-59 | In that window: Show in the Other Panel. | The panel beside the one the command came from lists the changed files (as Ctrl+G does in the active panel) and takes the focus. Pressed again, it fills the same panel. | scripted (once) |
@@ -1092,6 +1092,14 @@ subfolder, and list a folder and a pattern in `.gitignore`.
 | G-66 | Discard while another git command holds the index (`touch .git/index.lock`). | Git's error; the file is as it was before, not in the Trash. | auto (core only) |
 | G-67 | Git → Commit… with a file staged: tick "Amend the last commit". | The message of the last commit appears if the field was empty; after it `git log` has as many commits as before, the last one with the file added and the new message. | scripted |
 | G-68 | Git → Commit… in a clean repository, with the last commit pushed. | The dialog says "Amend the last commit on main", with its message, the box ticked and fixed, and a warning in red about the push. The header then shows `↑1 ↓1`. | scripted |
+| G-69 | On a tracked file, then on a folder: Git → Stop Tracking…. On an untracked or ignored one. | After a question the files stay on disk as `?` and `git status` shows them deleted (`D `). On the others the command is dimmed. | scripted (a file); auto (a folder, core only) |
+| G-70 | Git → Branch → Show History of → another branch. | The other panel lists the commits of that branch, "— history of" its name; the branch checked out does not change. | scripted |
+| G-71 | On a commit of that history: Apply to the Current Branch (Cherry-Pick)…; then again on the same one. | After a question naming commit and branch, the branch has one more commit with those changes. The second time git says there is nothing to commit, and nothing is left halfway. | scripted (once); auto (twice, core only) |
+| G-72 | On a commit of the history: Undo with a New Commit (Revert)…; a cherry-pick that conflicts, then Abort. | A commit "Revert …" takes the changes out. With a conflict the file shows `U`, Status says "Stopped: cherry-pick", and Abort takes everything back. | scripted |
+| G-73 | On an older commit: New Tag Here…, then New Branch from Here…; the same from Git → Commit under the Cursor. | The tag appears on the row and the cursor stays on that commit; the new branch is checked out, its history ends there. | scripted (commands sent by name) |
+| G-74 | Git → Branch → Merge into “main” → a branch that goes in cleanly; then one that conflicts. | A question names both sides. The first is merged, git's words in the output pane; the second opens the pane with git's message, and the files show `U`. | scripted |
+| G-75 | Git → Tags: New Tag… with a message and without; Show History; Push to the Remote; Delete…. | The list has each tag with its date, newest first; a push sends only that tag to `origin`; Delete asks first. | scripted (from a commit, with a message; push; delete); auto (the others, core only) |
+| G-76 | Push a tag with several remotes, none called `origin`; with no remote. New Tag… with a name already taken, with `--x`. | An error says why; nothing changes. | auto (no remote and the names, core only) |
 
 ## Known limitations
 

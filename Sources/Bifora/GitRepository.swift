@@ -6,11 +6,12 @@ import BiforaCore
 @MainActor
 final class GitMenuList: NSObject, NSMenuDelegate {
     enum Kind {
-        case branches, stashes, remotes, worktrees
+        case branches, stashes, tags, remotes, worktrees
     }
 
     static let branches = GitMenuList(.branches)
     static let stashes = GitMenuList(.stashes)
+    static let tags = GitMenuList(.tags)
     static let remotes = GitMenuList(.remotes)
     static let worktrees = GitMenuList(.worktrees)
 
@@ -31,7 +32,8 @@ final class GitMenuList: NSObject, NSMenuDelegate {
     }
 }
 
-/// Fetch, pull and push, and what the Branch, Stash and Remote submenus do.
+/// Fetch, pull and push, and what the submenus of the Git menu and the
+/// commits of a history do.
 extension MainWindowController {
     // MARK: - Making a repository
 
@@ -94,16 +96,44 @@ extension MainWindowController {
             return (target.path, isDirectory.boolValue)
         }
         // Git goes on following what it already tracks, ignored or not.
-        let tracked = targets.filter { $0.state != .entry(.untracked) }.count
+        let tracked = trackedTargets()
         let panel = active
-        change(root, { try GitIgnore.add(paths, in: root) }, then: {
+        change(root, { try GitIgnore.add(paths, in: root) }, then: { [weak self] in
             panel.clearMarks()
-            if tracked > 0 {
-                Prompt.inform(
-                    title: L("Già seguiti da git: %d", tracked),
-                    message: L("Aggiungerli a .gitignore non basta: git continua a seguirli finché non li togli dal repository con git rm --cached."))
+            if !tracked.isEmpty {
+                self?.untrack(tracked, in: root, title: L("Già seguiti da git: %d. Smettere di tracciarli?", tracked.count))
             }
         })
+    }
+
+    /// The chosen files and folders that git tracks, or may hold files it
+    /// does; those in conflict are for the merge to settle first.
+    func trackedTargets() -> [String] {
+        active.gitTargets().filter { target in
+            switch target.state {
+            case .entry(.untracked), .entry(.ignored), .entry(.conflicted): return false
+            case .folder(let changes): return !changes.contains(.conflicted)
+            default: return true
+            }
+        }.map(\.path)
+    }
+
+    /// Git forgets the chosen files, which stay on disk.
+    @objc func gitUntrack(_ sender: Any?) {
+        let paths = trackedTargets()
+        guard let root = active.gitRoot, let first = paths.first else { return NSSound.beep() }
+        untrack(paths, in: root, title: paths.count == 1
+            ? L("Smettere di tracciare «%@»?", (first as NSString).lastPathComponent)
+            : L("Smettere di tracciare %d elementi?", paths.count))
+    }
+
+    private func untrack(_ paths: [String], in root: URL, title: String) {
+        guard Prompt.confirm(
+            title: title,
+            message: L("Qui i file restano sul disco, ma il prossimo commit li toglie dal repository: chi lo riceve con un pull se li vede eliminare."),
+            okTitle: L("Smetti di tracciare"), scriptable: true) else { return }
+        let panel = active
+        change(root, { try Git.untrack(paths, in: root) }, then: { panel.clearMarks() })
     }
 
     // MARK: - Talking to the remotes
@@ -214,6 +244,7 @@ extension MainWindowController {
         switch kind {
         case .branches: fillBranches(menu, root: root)
         case .stashes: fillStashes(menu, root: root)
+        case .tags: fillTags(menu, root: root)
         case .remotes: fillRemotes(menu, root: root)
         case .worktrees: fillWorktrees(menu, root: root)
         }
@@ -259,6 +290,14 @@ extension MainWindowController {
         menu.addItem(.separator())
         menu.addItem(entry(L("Nuovo branch…"), #selector(gitNewBranch(_:))))
         let others = local.filter { !$0.isCurrent }
+        let elsewhere = others + branches.filter(\.isRemote)
+        if let status = active.gitStatus, let commit = status.commit, !elsewhere.isEmpty {
+            menu.addItem(MenuBuilder.submenu(
+                L("Unisci in «%@»", status.branch ?? String(commit.prefix(7))),
+                elsewhere.map { entry($0.name + "…", #selector(gitMerge(_:)), $0.name) }))
+            menu.addItem(MenuBuilder.submenu(
+                L("Mostra la cronologia di"), elsewhere.map { entry($0.name, #selector(gitHistoryOf(_:)), $0.name) }))
+        }
         if !others.isEmpty {
             let holder = entry(L("Elimina branch"), nil)
             let submenu = NSMenu()
@@ -288,6 +327,23 @@ extension MainWindowController {
             submenu.addItem(entry(L("Elimina…"), #selector(gitStashDrop(_:)), stash.name))
             holder.submenu = submenu
             menu.addItem(holder)
+        }
+    }
+
+    /// The tags, newest first, each with what can be done with it.
+    private func fillTags(_ menu: NSMenu, root: URL) {
+        // A repository with no commits has nothing to name.
+        menu.addItem(entry(L("Nuovo tag…"), active.gitStatus?.commit == nil ? nil : #selector(gitNewTag(_:))))
+        let tags = (try? Git.tags(in: root)) ?? []
+        guard !tags.isEmpty else { return }
+        menu.addItem(.separator())
+        for tag in tags {
+            menu.addItem(MenuBuilder.submenu("\(tag.name) — \(Format.date(tag.date))", [
+                entry(L("Mostra cronologia"), #selector(gitHistoryOf(_:)), tag.name),
+                entry(L("Invia al remote"), #selector(gitPushTag(_:)), tag.name),
+                .separator(),
+                entry(L("Elimina…"), #selector(gitDeleteTag(_:)), tag.name),
+            ]))
         }
     }
 
@@ -419,12 +475,98 @@ extension MainWindowController {
     }
 
     @objc func gitNewBranch(_ sender: Any?) {
-        guard let root = active.gitRoot, let status = active.gitStatus else { return }
-        let from = status.branch ?? String(status.commit?.prefix(7) ?? "")
+        guard let status = active.gitStatus else { return }
+        newBranch(from: status.branch ?? String(status.commit?.prefix(7) ?? ""), commit: nil)
+    }
+
+    private func newBranch(from: String, commit: String?) {
+        guard let root = active.gitRoot else { return }
         guard let name = Prompt.text(
             title: L("Nuovo branch"), message: L("Nome del branch da creare a partire da %@:", from),
             defaultValue: "", okTitle: L("Crea"))?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return }
-        change(root, { try Git.createBranch(name, in: root) })
+        change(root, { try Git.createBranch(name, from: commit, in: root) })
+    }
+
+    /// Merges a branch into the one checked out. On a conflict git's words
+    /// are in the output pane and the files show it.
+    @objc func gitMerge(_ sender: Any?) {
+        guard let status = active.gitStatus, let name = value(of: sender) else { return }
+        let into = status.branch ?? String(status.commit?.prefix(7) ?? "")
+        guard Prompt.confirm(
+            title: L("Unire «%1$@» in «%2$@»?", name, into),
+            message: L("I commit di «%1$@» entrano in «%2$@». Se le due parti hanno cambiato le stesse righe, il merge si ferma sui conflitti da risolvere.", name, into),
+            okTitle: L("Unisci"), scriptable: true) else { return }
+        runWithRemote(title: L("Merge in corso")) { try Git.merge(name, in: $0, cancellation: $1) }
+    }
+
+    /// The history of a branch or tag not checked out, in the other panel.
+    @objc func gitHistoryOf(_ sender: Any?) {
+        guard let root = active.gitRoot, let name = value(of: sender) else { return }
+        other.showHistory(GitHistoryRequest(root: root, paths: [], follow: false, ref: name))
+        switchPanel(nil)
+    }
+
+    // MARK: - From a commit of a history
+
+    @objc func gitBranchFromCommit(_ sender: Any?) {
+        guard let commit = active.cursorCommit else { return NSSound.beep() }
+        newBranch(from: commit.shortHash, commit: commit.hash)
+    }
+
+    @objc func gitTagCommit(_ sender: Any?) {
+        guard let commit = active.cursorCommit else { return NSSound.beep() }
+        newTag(on: commit.shortHash, commit: commit.hash)
+    }
+
+    @objc func gitCherryPick(_ sender: Any?) {
+        replay(.cherryPick, title: { L("Applicare %1$@ a «%2$@»?", $0, $1) },
+               message: L("Un nuovo commit con le stesse modifiche si aggiunge al branch in uso."), okTitle: L("Applica"))
+    }
+
+    @objc func gitRevert(_ sender: Any?) {
+        replay(.revert, title: { L("Annullare %1$@ in «%2$@»?", $0, $1) },
+               message: L("Un nuovo commit toglie le modifiche di quello scelto, che resta nella cronologia."), okTitle: L("Annulla il commit"))
+    }
+
+    private func replay(_ kind: GitPending, title: (String, String) -> String, message: String, okTitle: String) {
+        guard let commit = active.cursorCommit, let status = active.gitStatus else { return NSSound.beep() }
+        let onto = status.branch ?? String(status.commit?.prefix(7) ?? "")
+        guard Prompt.confirm(
+            title: title(commit.shortHash, onto), message: commit.subject + "\n\n" + message,
+            okTitle: okTitle, scriptable: true) else { return }
+        runWithRemote(title: kind.rawValue) { try Git.replay(kind, commit: commit.hash, in: $0, cancellation: $1) }
+    }
+
+    // MARK: - Tags
+
+    @objc func gitNewTag(_ sender: Any?) {
+        guard let commit = active.gitStatus?.commit else { return NSSound.beep() }
+        newTag(on: active.gitStatus?.branch ?? String(commit.prefix(7)), commit: commit)
+    }
+
+    private func newTag(on place: String, commit: String) {
+        guard let root = active.gitRoot else { return }
+        guard let name = Prompt.text(
+            title: L("Nuovo tag"), message: L("Nome del tag da dare a %@:", place),
+            defaultValue: "", okTitle: L("Continua"))?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return }
+        guard let message = Prompt.text(
+            title: L("Nuovo tag"), message: L("Messaggio di «%@» (facoltativo):", name),
+            defaultValue: "", okTitle: L("Crea")) else { return }
+        change(root, { try Git.createTag(name, message: message, at: commit, in: root) })
+    }
+
+    @objc func gitPushTag(_ sender: Any?) {
+        guard let name = value(of: sender) else { return }
+        runWithRemote(title: L("Push in corso")) { try Git.pushTag(name, in: $0, cancellation: $1) }
+    }
+
+    @objc func gitDeleteTag(_ sender: Any?) {
+        guard let root = active.gitRoot, let name = value(of: sender) else { return }
+        guard Prompt.confirm(
+            title: L("Eliminare il tag «%@»?", name),
+            message: L("Viene eliminato solo qui, non sui remote."), okTitle: L("Elimina"), scriptable: true)
+        else { return }
+        change(root, { try Git.deleteTag(name, in: root) })
     }
 
     @objc func gitDeleteBranch(_ sender: Any?) {

@@ -194,11 +194,13 @@ from, and the measure of the two lights.
 - **A repository from any folder.** Outside a repository the Git menu offers
   what makes one: Create Repository turns the folder shown into one, Clone
   Repository copies one from an address into a new folder. Add to .gitignore
-  writes the chosen files and folders into the `.gitignore`, as exact names.
+  writes the chosen files and folders into the `.gitignore`, as exact names,
+  and Stop Tracking takes out of the repository files that stay on disk.
 - **Remotes, branches, stash.** Fetch, pull and push from the Git menu, with
   what git says in the output pane; a click on the branch in the header of a
-  panel, or the Branch menu, switches, creates and deletes branches; changes
-  can be put aside and taken back; remotes are added, changed and removed.
+  panel, or the Branch menu, switches, creates, merges and deletes branches;
+  changes can be put aside and taken back; tags are made, pushed and deleted;
+  remotes are added, changed and removed.
 - **Compare with a branch or commit.** Git → Compare with Branch or
   Commit… lists, in the active panel, the files of the folder that differ
   from a branch, a tag or a commit (`main`, `v1.0`, `HEAD~3`), new ones
@@ -213,7 +215,10 @@ from, and the measure of the two lights.
 - **History beside the files.** The history of the repository, of a folder
   or of a single file opens in the other panel, one row per commit. Return
   on a commit opens its files as they were, like a folder: F5 copies an old
-  version back, Option+F3 shows what the commit changed.
+  version back, Option+F3 shows what the commit changed. From a commit you can
+  make a branch or a tag, apply it to the current branch (cherry-pick) or undo
+  it with a new one (revert); the history of another branch opens without
+  switching to it.
 - **For developers.** A section of the settings turns on what is meant
   for whoever writes software. Bifora's own viewer, in place of Quick Look
   on F3: source code with colours and line numbers, any file in

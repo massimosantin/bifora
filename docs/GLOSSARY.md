@@ -261,7 +261,13 @@ Trash.
 **Amend**: To make the last commit again, with another message or more changes,
 instead of a new one.
 
-**Untracked**: A file Git does not follow yet, shown with `?`.
+**Untracked**: A file Git does not follow yet, shown with `?`. **Stop
+Tracking** makes it so again, leaving the file on disk.
+
+**Tag**: A name given to a commit, such as a version.
+
+**Cherry-pick**, **revert**: A new commit on the branch checked out with the
+changes of another one, or that takes them out.
 
 **Changed files list**: Every changed file of a repository, shown as the list
 of a panel.

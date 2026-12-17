@@ -203,6 +203,13 @@ public struct GitBranch: Hashable, Sendable {
     public let upstream: String?
 }
 
+/// A name given to a commit.
+public struct GitTag: Hashable, Sendable {
+    public let name: String
+    /// When it was made; for a tag with no message, the date of its commit.
+    public let date: Date
+}
+
 /// A working tree of a repository: the main one, or one added with
 /// `git worktree add` that has a branch of its own checked out.
 public struct GitWorktree: Hashable, Sendable {
@@ -621,6 +628,14 @@ public enum Git {
         try withPaths(hasCommits ? ["restore", "--staged"] : ["rm", "--cached", "-r", "-q"], paths, in: root)
     }
 
+    /// Makes git forget `paths` (a folder stands for what is inside) and
+    /// leaves the files on disk: the next commit removes them from the
+    /// repository. Git refuses one whose staged content is nowhere else.
+    public static func untrack(_ paths: [String], in root: URL) throws {
+        guard !paths.isEmpty else { return }
+        try withPaths(["rm", "--cached", "-r", "-q"], paths, in: root)
+    }
+
     /// Commits what is in the index. Returns the short name of the new
     /// commit. Hooks run as from the command line, and what they print is
     /// the error when one of them refuses the commit. With `amend` the new
@@ -722,6 +737,28 @@ public enum Git {
     /// Goes back to how things were before it began.
     public static func abort(_ pending: GitPending, in root: URL) throws {
         _ = try succeed([pending.rawValue, "--abort"], in: root, timeout: commitTimeout)
+    }
+
+    /// Merges a branch into what is checked out. It stops on a conflict.
+    public static func merge(_ branch: String, in root: URL, cancellation: GitCancellation? = nil) throws -> GitReport {
+        try report(["merge", "--no-edit", try checked(branch)], in: root, cancellation: cancellation)
+    }
+
+    /// Makes on the branch checked out a commit with the changes of
+    /// `commit`, or one that undoes them (`.revert`).
+    public static func replay(
+        _ kind: GitPending, commit: String, in root: URL, cancellation: GitCancellation? = nil
+    ) throws -> GitReport {
+        let before = try status(of: root).pending
+        let arguments = [kind.rawValue] + (kind == .revert ? ["--no-edit"] : []) + [commit]
+        let result = try report(arguments, in: root, cancellation: cancellation)
+        // Changes that are already there leave nothing to commit, and git
+        // waiting for an empty commit: what it said is enough.
+        if !result.succeeded, before == nil, try status(of: root).pending == kind,
+           try conflictedPaths(in: root).isEmpty, try run(["diff", "--cached", "--quiet"], in: root).status == 0 {
+            try abort(kind, in: root)
+        }
+        return result
     }
 
     // MARK: - Differences
@@ -869,13 +906,20 @@ public enum Git {
         }
         let branch = try succeed(["symbolic-ref", "--short", "-q", "HEAD"], in: root)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let names = try remotes(in: root).map(\.name)
-        guard let remote = names.contains("origin") ? "origin" : (names.count == 1 ? names.first : nil) else {
-            throw GitError.failed(names.isEmpty
-                ? L("Il repository non ha un remote a cui inviare.")
-                : L("Il branch non segue un branch remoto e i remote sono più di uno: invialo la prima volta dalla riga di comando."))
-        }
+        let remote = try defaultRemote(
+            in: root, several: L("Il branch non segue un branch remoto e i remote sono più di uno: invialo la prima volta dalla riga di comando."))
         return try report(["push", "-u", remote, branch], in: root, cancellation: cancellation)
+    }
+
+    /// Where to send what follows no remote: `origin`, or the only remote
+    /// there is. With `several` and none of that name, that is the error.
+    private static func defaultRemote(in root: URL, several: String) throws -> String {
+        let names = try remotes(in: root).map(\.name)
+        if names.contains("origin") { return "origin" }
+        guard names.count == 1 else {
+            throw GitError.failed(names.isEmpty ? L("Il repository non ha un remote a cui inviare.") : several)
+        }
+        return names[0]
     }
 
     // MARK: - Branches
@@ -909,9 +953,10 @@ public enum Git {
         _ = try succeed(["switch", "--track", try checked(remoteBranch)], in: root)
     }
 
-    /// Makes a branch from the commit checked out and switches to it.
-    public static func createBranch(_ name: String, in root: URL) throws {
-        _ = try succeed(["switch", "-c", try checked(name)], in: root)
+    /// Makes a branch from `commit`, or from the one checked out, and
+    /// switches to it.
+    public static func createBranch(_ name: String, from commit: String? = nil, in root: URL) throws {
+        _ = try succeed(["switch", "-c", try checked(name)] + (commit.map { [$0] } ?? []), in: root)
     }
 
     /// Deletes a local branch. Without `force` git refuses one whose
@@ -924,6 +969,41 @@ public enum Git {
     public static func isUnmerged(_ error: Error) -> Bool {
         if case GitError.failed(let message) = error { return message.contains("not fully merged") }
         return false
+    }
+
+    // MARK: - Tags
+
+    /// The tags, newest first.
+    public static func tags(in root: URL) throws -> [GitTag] {
+        try succeed(
+            ["for-each-ref", "--sort=-creatordate", "--format=%(refname:strip=2)%09%(creatordate:unix)", "refs/tags"], in: root)
+            .split(separator: "\n").map { line in
+                let fields = line.split(separator: "\t")
+                return GitTag(
+                    name: String(fields[0]),
+                    date: Date(timeIntervalSince1970: fields.count > 1 ? TimeInterval(fields[1]) ?? 0 : 0))
+            }
+    }
+
+    /// Gives a name to `commit`, or to the one checked out. With a message
+    /// the tag keeps it, with who made it and when.
+    public static func createTag(_ name: String, message: String, at commit: String? = nil, in root: URL) throws {
+        let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        _ = try succeed(
+            ["tag"] + (trimmed.isEmpty ? [] : ["-a", "-m", trimmed]) + [try checked(name)] + (commit.map { [$0] } ?? []),
+            in: root)
+    }
+
+    /// Deletes a tag of this repository, not those of the remotes.
+    public static func deleteTag(_ name: String, in root: URL) throws {
+        _ = try succeed(["tag", "-d", try checked(name)], in: root)
+    }
+
+    /// Sends a tag to `origin`, or to the only remote there is.
+    public static func pushTag(_ name: String, in root: URL, cancellation: GitCancellation? = nil) throws -> GitReport {
+        let remote = try defaultRemote(
+            in: root, several: L("I remote sono più di uno e nessuno si chiama origin: invia il tag dalla riga di comando."))
+        return try report(["push", remote, "refs/tags/" + (try checked(name))], in: root, cancellation: cancellation)
     }
 
     // MARK: - Working trees
@@ -1046,18 +1126,19 @@ public enum Git {
 
     private static let logFormat = ["%H", "%h", "%an", "%at", "%D", "%s"].joined(separator: "%x1f")
 
-    /// The commits that lead to what is checked out, newest first, `limit`
-    /// at most. With `paths` only those that touched them; `follow` goes
+    /// The commits that lead to `ref`, or to what is checked out, newest
+    /// first, `limit` at most. With `paths` only those that touched them; `follow` goes
     /// on through the renames of a single file.
     public static func log(
-        _ paths: [String] = [], follow: Bool = false, limit: Int, in root: URL
+        _ paths: [String] = [], of ref: String? = nil, follow: Bool = false, limit: Int, in root: URL
     ) throws -> [GitCommit] {
         var arguments = ["--literal-pathspecs", "log", "-z", "--format=" + logFormat, "-n", String(limit)]
         if follow, paths.count == 1 { arguments.append("--follow") }
+        if let ref { arguments.append(try checked(ref)) }
         let result = try run(arguments + ["--"] + paths, in: root)
         guard result.status == 0 else {
             // A repository with no commits has no history: not an error.
-            if try run(["rev-parse", "--verify", "-q", "HEAD"], in: root).status != 0 { return [] }
+            if ref == nil, try run(["rev-parse", "--verify", "-q", "HEAD"], in: root).status != 0 { return [] }
             throw GitError.failed(result.errors.trimmingCharacters(in: .whitespacesAndNewlines))
         }
         return parseLog(result.output)

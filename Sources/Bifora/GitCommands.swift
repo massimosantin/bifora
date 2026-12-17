@@ -22,6 +22,12 @@ extension MainWindowController {
                 default: return false
                 }
             }
+        case #selector(gitUntrack(_:)):
+            return !trackedTargets().isEmpty
+        case #selector(gitBranchFromCommit(_:)), #selector(gitTagCommit(_:)):
+            return active.cursorCommit != nil
+        case #selector(gitCherryPick(_:)), #selector(gitRevert(_:)):
+            return active.cursorCommit != nil && status.pending == nil && !isOperationRunning
         case #selector(gitCommit(_:)):
             return status.canCommit || status.canAmend
         case #selector(gitContinue(_:)), #selector(gitAbort(_:)):

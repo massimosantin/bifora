@@ -2,16 +2,18 @@ import AppKit
 import BiforaCore
 
 /// Which history a panel shows: of a whole repository, or of some of its
-/// files and folders.
+/// files and folders; of what is checked out, or of another branch or tag.
 struct GitHistoryRequest: Equatable {
     let root: URL
     /// Paths from the root; empty for the whole repository.
     let paths: [String]
     /// Go on through the renames of the file (a single file only).
     let follow: Bool
+    /// The branch or tag; nil for what is checked out.
+    var ref: String?
 
     /// What the history is of, for the header of the panel.
-    var subject: String { paths.joined(separator: ", ") }
+    var subject: String { (ref.map { [$0] } ?? paths).joined(separator: ", ") }
 }
 
 /// The files of past commits, kept as tar archives so that a panel can

@@ -89,20 +89,21 @@ Copying files as context and the questions about secrets are in
 - **GIT-10** The commands of the Git menu must act on the repository of the
   active panel and on its targets. Inside a repository: Stage, Unstage and
   Add to .gitignore need a target (not `..`), Discard Changes… one with
-  changes; Stage All and Stash Changes… need a change; Commit… needs a
+  changes, Stop Tracking… one that git tracks; Stage All and Stash Changes… need a change; Commit… needs a
   change, a merge to complete (GIT-66) or a commit to amend (GIT-27);
-  Continue and Abort need an operation stopped halfway (GIT-67); Resolve Conflict… needs the cursor on a file in
+  Continue and Abort need an operation stopped halfway (GIT-67); the
+  commands of Commit under the Cursor need a commit of a history (GIT-47); Resolve Conflict… needs the cursor on a file in
   conflict; Create Repository… is dimmed.
 - **GIT-11** In a folder of this Mac outside any repository only Create
   Repository… and Clone Repository… must be available; the Branch, Stash,
-  Remotes and Worktree submenus hold one dimmed line saying that the active
+  Tags, Remotes and Worktree submenus hold one dimmed line saying that the active
   panel is not in a repository. In an archive or on a remote location
   every Git command is dimmed; in a list of results Create Repository… and
   Clone Repository… are. The Git buttons of the toolbar follow the same
   rules.
 - **GIT-12** The right-click menu of a file or folder in a repository must
   have a Git submenu: Stage, Unstage, Discard Changes…, Show Diff, Show History, Add to
-  .gitignore, Resolve Conflict….
+  .gitignore, Stop Tracking…, Resolve Conflict….
 - **GIT-13** Git commands of a window run one at a time: one asked for
   while another runs is refused with a beep.
 - **GIT-14** Create Repository… must ask first, then make the folder shown
@@ -120,8 +121,13 @@ Copying files as context and the questions about secrets are in
   the root (`/name`, `/folder/`) into the `.gitignore` at the root of the
   repository, escaped so that it matches only that item (`*`, `[`, `\`,
   trailing spaces), never twice; ignored targets are skipped. When some
-  were already tracked, a message says that git goes on tracking them
-  until they are removed with `git rm --cached`.
+  were already tracked, which git goes on tracking, it must offer to stop
+  (GIT-17).
+- **GIT-17** Stop Tracking… must take the targets out of the index and leave
+  them on disk; a folder stands for everything inside it. It asks first,
+  saying that the next commit removes them from the repository and that who
+  pulls it has them deleted. Untracked, ignored and conflicted targets are
+  left out.
 
 ### Staging and committing
 
@@ -219,16 +225,33 @@ Copying files as context and the questions about secrets are in
   at its top goes back to the history with the cursor on that commit.
 - **GIT-43** Option+F3 on a commit must show its author, date, message and
   patch; in the history of a file, only that file. The right-click menu of
-  a commit offers Open the Commit, Show Diff, Copy Hash and Copy Message.
+  a commit offers Open the Commit, Show Diff, the commands of GIT-47, Copy
+  Hash and Copy Message.
 - **GIT-44** The rows of a history are commits, not files: copy, move,
   rename, new folder, delete, edit, marking and dragging must do nothing
   there, and their menu items are dimmed.
 - **GIT-45** A history must follow the repository: after a commit or a
   switch of branch, from Bifora or elsewhere, it is read again within a
-  couple of seconds.
+  couple of seconds. The cursor stays on its commit, also when a new branch
+  or tag changes the row.
 - **GIT-46** A commit folder must be kept for a week after it was last
   made, so that a tab left inside it opens there again at the next launch.
   A tab left on a history reopens on the folder of the repository.
+
+- **GIT-47** On a commit of a history, the right-click menu and Git → Commit
+  under the Cursor must offer: New Branch from Here…, which makes a branch
+  from that commit and switches to it; New Tag Here… (GIT-87); Apply to the
+  Current Branch (Cherry-Pick)…, which adds a commit with the same changes;
+  Undo with a New Commit (Revert)…, which adds one that takes them out. The
+  last two ask first, naming the commit and the branch, run as in GIT-70, are
+  dimmed while an operation is stopped halfway, and stop on a conflict as a
+  merge does (GIT-67). When the changes are already there, or already gone,
+  git's message is shown and nothing is left halfway.
+- **GIT-48** Show History of, in the Branch submenu, must list the other
+  local branches and those of the remotes, and Show History in the submenu of
+  a tag must be there: each shows, in the other panel, the history of the
+  whole repository up to that branch or tag, without switching to it, with
+  its name in the header.
 
 ### Comparing with a branch, tag or commit
 
@@ -317,7 +340,8 @@ Copying files as context and the questions about secrets are in
 - **GIT-80** The Branch submenu must list the local branches, the current
   one ticked (the branch it follows in its tooltip), or a dimmed line with
   the commit when HEAD is detached; a Remote Branches submenu with the
-  branches of the remotes that have no local branch; New Branch…; and a
+  branches of the remotes that have no local branch; New Branch…; the
+  submenus Merge into “branch” (GIT-86) and Show History of (GIT-48); and a
   Delete Branch submenu with the other local branches.
 - **GIT-81** Choosing a local branch must switch to it: the panels show its
   files and its name. Choosing a remote branch must make a local branch that
@@ -337,6 +361,17 @@ Copying files as context and the questions about secrets are in
 - **GIT-85** Each stash must be listed with its description and date, with
   Apply and Keep, Pop, Show Diff (its patch in the differences window) and
   Delete…, which asks first and says it cannot be undone.
+- **GIT-86** Merge into “branch” must list the other local branches and those
+  of the remotes; choosing one asks first, naming both sides, then merges it
+  into the branch checked out, as in GIT-70. The merge commit has the message
+  git gives it. A merge that stops on a conflict shows git's message and
+  leaves the files to resolve (GIT-60, GIT-67).
+- **GIT-87** The Tags submenu must offer New Tag…, for the commit checked
+  out, then list the tags, newest first, with their date. New Tag… asks for a
+  name and for an optional message, with which the tag also keeps its author
+  and date. Each tag has Show History (GIT-48), Push to the Remote, which
+  sends it to `origin` or to the only remote (with several and no `origin`,
+  an error says why), and Delete…, which asks first and deletes it only here.
 
 ### Worktrees
 
@@ -379,8 +414,13 @@ Copying files as context and the questions about secrets are in
 
 ## Limits
 
-- No commands to merge or rebase, or for tags: those are for the command
+- No command begins a rebase, interactive or not: that is for the command
   line. Git commands cannot be sent to the background.
+- Push does not send the tags, and a tag already on a remote is deleted there
+  from the command line. A merge commit cannot be applied or undone: git asks
+  which side to keep, and its message is shown.
+- The history of a branch not checked out is read again after a command of
+  Bifora, not when that branch moves from elsewhere.
 - Amending reaches only the last commit, and Bifora never forces a push.
 - Discarding keeps in the Trash the file as it is on disk: a staged version
   that differs from it is lost.
@@ -412,16 +452,16 @@ Copying files as context and the questions about secrets are in
 - GIT-01 to GIT-08: G-01 to G-14, G-26 (section 17); GIT-07: G-41 and the
   right click on the branch, 12t RM-05.
 - GIT-10 to GIT-16: G-15, G-49 to G-57; the Git submenu of a file: 12t
-  RM-01 and MC-01; the toolbar: 9 B-01.
+  RM-01 and MC-01; the toolbar: 9 B-01. GIT-17: G-56, G-69.
 - GIT-20 to GIT-28: G-16 to G-18, G-22 to G-25, G-64 to G-68; GIT-23: Z-03 (12m).
 - GIT-30 to GIT-35: G-19 to G-21, G-58 to G-63; the right click on a row
   of Status: 12t RM-10.
-- GIT-40 to GIT-46: G-27 to G-36; the right click on a commit: 12t RM-08;
+- GIT-40 to GIT-48: G-27 to G-36, G-70 to G-73; the right click on a commit: 12t RM-08;
   the columns of a history: V-09.
 - GIT-50 to GIT-53: 12z CB-01 to CB-05.
 - GIT-60 to GIT-67: MC-01 to MC-12 (12za).
 - GIT-70 to GIT-74: G-37 to G-40, G-48.
-- GIT-80 to GIT-85: G-41 to G-47.
+- GIT-80 to GIT-87: G-41 to G-47, G-74 to G-76.
 - GIT-90 to GIT-93: RC-05 to RC-09 (12d).
 - GIT-100 to GIT-102: 12d RC-01 to RC-04.
 - Automated tests: Git, Git compare, Merge conflicts and Recent changes in
@@ -432,7 +472,7 @@ Copying files as context and the questions about secrets are in
 
 ## In Bifora
 
-The core of Git is `Git` (with `GitStatus`, `GitPending`, `GitWorktree`, `GitIgnore` and
+The core of Git is `Git` (with `GitStatus`, `GitPending`, `GitTag`, `GitWorktree`, `GitIgnore` and
 `GitCancellation`) in `Git.swift` of BiforaCore; conflicts are read and
 resolved by `ConflictedFile` (`MergeConflicts.swift`) and files changed
 lately by `RecentChanges`. In the app, `GitRepositoryMonitor` keeps the
@@ -440,7 +480,7 @@ state of a repository for its panels and `GitText` writes the marks and the
 header (`GitMonitor.swift`); the Git menu is built in `MainMenu.swift` and
 its commands are in `GitCommands.swift` (with `CommitDialog` and
 `DiffWindowController`) and `GitRepository.swift` (fetch, pull, push,
-continue and abort, branches, stashes, remotes, worktrees, and `GitMenuList` for the
+continue and abort, merge, cherry-pick, revert, tags, branches, stashes, remotes, worktrees, and `GitMenuList` for the
 submenus). The Status window is `GitStatusWindowController`; histories and
 commit folders are `GitHistoryRequest` and `GitSnapshots`
 (`GitHistory.swift`) with the panel in `PanelViewController`; Compare with

@@ -428,6 +428,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(clearConsole(_:)): return !console.isEmpty
         case #selector(gitStage(_:)), #selector(gitUnstage(_:)), #selector(gitStageAll(_:)),
              #selector(gitDiscard(_:)), #selector(gitContinue(_:)), #selector(gitAbort(_:)),
+             #selector(gitUntrack(_:)), #selector(gitBranchFromCommit(_:)), #selector(gitTagCommit(_:)),
+             #selector(gitCherryPick(_:)), #selector(gitRevert(_:)),
              #selector(gitCommit(_:)), #selector(gitDiff(_:)), #selector(gitShowChanges(_:)),
              #selector(gitHistory(_:)), #selector(gitFetch(_:)), #selector(gitPull(_:)),
              #selector(gitPush(_:)), #selector(gitStashPush(_:)), #selector(gitIgnore(_:)),

@@ -264,6 +264,7 @@ enum MainMenu {
         menu.addItem(item(L("Aggiungi tutto allo stage"), #selector(MainWindowController.gitStageAll(_:)), "", []))
         menu.addItem(item(L("Scarta le modifiche…"), #selector(MainWindowController.gitDiscard(_:)), "", []))
         menu.addItem(item(L("Aggiungi a .gitignore"), #selector(MainWindowController.gitIgnore(_:)), "", []))
+        menu.addItem(item(L("Smetti di tracciare…"), #selector(MainWindowController.gitUntrack(_:)), "", []))
         menu.addItem(.separator())
         menu.addItem(item(L("Commit…"), #selector(MainWindowController.gitCommit(_:)), "k", [.command, .shift]))
         // Named after what stopped, while something is (`validateMenuItem`).
@@ -274,6 +275,8 @@ enum MainMenu {
         menu.addItem(item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:)), fkey(3), [.option]))
         menu.addItem(item(L("Mostra file modificati"), #selector(MainWindowController.gitShowChanges(_:)), "g", [.control]))
         menu.addItem(item(L("Mostra cronologia"), #selector(MainWindowController.gitHistory(_:)), "l", [.control]))
+        // What the right click on a commit offers, for the keyboard.
+        menu.addItem(MenuBuilder.submenu(L("Commit sotto il cursore"), MenuBuilder.commitItems()))
         menu.addItem(item(L("Confronta con un branch o un commit…"), #selector(MainWindowController.gitCompareWithRef(_:)), "", []))
         menu.addItem(item(L("Risolvi conflitto…"), #selector(MainWindowController.gitResolveConflict(_:)), "", []))
         menu.addItem(.separator())
@@ -282,7 +285,7 @@ enum MainMenu {
         menu.addItem(item(L("Push"), #selector(MainWindowController.gitPush(_:)), "", []))
         menu.addItem(.separator())
         // Filled when opened, with what the repository has then.
-        for (title, list) in [(L("Branch"), GitMenuList.branches), (L("Stash"), .stashes), (L("Remote"), .remotes), (L("Worktree"), .worktrees)] {
+        for (title, list) in [(L("Branch"), GitMenuList.branches), (L("Stash"), .stashes), (L("Tag"), .tags), (L("Remote"), .remotes), (L("Worktree"), .worktrees)] {
             let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             let submenu = NSMenu(title: title)
             submenu.delegate = list

@@ -197,7 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `mark:a.txt|src` marks those rows, `gitDiffText:` prints what the
     /// differences window shows (the window is also saved as `…-diff.png`),
     /// `gitCommitDialog:` saves the commit dialog as `…-commit.png`,
-    /// `gitMenu:branches` (or `stashes`, `remotes`) prints a list of the
+    /// `gitMenu:branches` (or `stashes`, `tags`, `remotes`) prints a list of the
     /// Git menu and `gitMenu:branches|name` chooses one of its items,
     /// `quit:` quits as the menu does (asking, if operations are running,
     /// for an answer from `BIFORA_ANSWERS`),
@@ -369,7 +369,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // gitMenu:stashes|Riprendi chooses an item by the titles
                 // (or their beginnings) that lead to it.
                 let fields = action.dropFirst(8).split(separator: "|").map(String.init)
-                let kinds: [String: GitMenuList.Kind] = ["branches": .branches, "stashes": .stashes, "remotes": .remotes, "worktrees": .worktrees]
+                let kinds: [String: GitMenuList.Kind] = ["branches": .branches, "stashes": .stashes, "tags": .tags, "remotes": .remotes, "worktrees": .worktrees]
                 if let name = fields.first, let kind = kinds[name], let controller = mainWindowController {
                     if fields.count == 1 {
                         FileHandle.standardError.write(Data("\(name):\n\(controller.debugGitMenu(kind))\n".utf8))

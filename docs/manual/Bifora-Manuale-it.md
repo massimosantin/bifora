@@ -15,7 +15,7 @@ Bifora è un file manager "ortodosso" per macOS: due pannelli affiancati, una ri
 - Archivi (zip, tar, 7z e altri) che si aprono come cartelle, con compressione ed estrazione.
 - Ricerca dei file per nome, contenuto, dimensione e data.
 - Una riga di comando che usa il tuo `zsh` e un terminale a un tasto di distanza.
-- Git integrato: stato di ogni file, stage, differenze, commit, modifiche scartate, cronologia, branch, stash, remote e worktree, il confronto con qualsiasi branch o commit, e i conflitti di merge risolti uno alla volta.
+- Git integrato: stato di ogni file, stage, differenze, commit, modifiche scartate, cronologia, branch, merge, stash, tag, remote e worktree, il confronto con qualsiasi branch o commit, e i conflitti di merge risolti uno alla volta.
 - Cartelle di un server via SFTP, e i file dei contenitori Docker e Podman, in un pannello come tutte le altre.
 - Temi di colori, già pronti o tuoi, chiari e scuri, e i font che preferisci.
 - Strumenti per sviluppatori: un visualizzatore con i colori della sintassi, il confronto dei file, il tuo editor su F4, la ricerca nel testo dei file, Vai al file, la rinomina multipla e i checksum.
@@ -134,7 +134,7 @@ Il tasto destro (o Ctrl-clic) apre un menu di ciò che serve dove clicchi:
 | Il percorso sopra un pannello | Tutte le cartelle in cui sta, fino al disco (su un server, fino a `/`): scegline una per andarci; tenendo premuto **Opzione** si apre nell'altro pannello. Poi Copia il percorso della cartella, Apri nell'altro pannello, Apri il Terminale qui, Mostra la cartella nel Finder, Aggiungi ai segnalibri |
 | Il branch sopra un pannello | Stato, Mostra file modificati, Commit, Fetch, Pull, Push, Branch |
 | Una scheda | Vedi Schede, sopra |
-| Un commit di una cronologia | Apri il commit, Mostra differenze, Copia l'hash, Copia il messaggio |
+| Un commit di una cronologia | Apri il commit, Mostra differenze, Nuovo branch da qui, Nuovo tag qui, cherry-pick, revert, Copia l'hash, Copia il messaggio |
 | La riga di comando | Oltre a Taglia, Copia e Incolla: **Cronologia** con i comandi eseguiti di recente, Inserisci nome del file, percorso o cartella corrente, Esegui nel Terminale, Svuota la riga |
 | Il pannello dell'output | Copia tutto, Salva l'output…, Ripeti il comando, Interrompi, Cancella output |
 | Il visualizzatore | Apri nell'editor a questa riga, Copia percorso e riga, Vai alla riga…, Cerca… |
@@ -746,6 +746,14 @@ Bifora prima chiede, e mette i file come sono ora nel **Cestino**: se cambi idea
 - Sulla riga `..` è la cronologia della cartella mostrata.
 - **Invio** su un commit apre i suoi file com'erano allora, come una cartella. **F5** copia fuori una vecchia versione; **Opzione+F3** mostra che cosa ha cambiato quel commit.
 
+Con il cursore su un commit, il tasto destro e Git → **Commit sotto il cursore** offrono:
+
+- **Nuovo branch da qui…** crea un branch da quel commit e ci passa; **Nuovo tag qui…** dà un nome al commit.
+- **Applica al branch in uso (cherry-pick)…** aggiunge al branch in cui sei un nuovo commit con le stesse modifiche: con aperta la cronologia di un altro branch, è il modo di prenderne un solo commit.
+- **Annulla con un nuovo commit (revert)…** aggiunge un commit che toglie quelle modifiche; l'originale resta nella cronologia.
+
+Per vedere la cronologia di un altro branch senza passarci, scegli Git → Branch → **Mostra la cronologia di**.
+
 I vecchi commit vengono conservati come archivi in cache, quindi una scheda lasciata dentro un commit si riapre all'avvio successivo. La cache si svuota dopo una settimana di inutilizzo.
 
 ### Confrontare con un branch, un tag o un commit
@@ -788,11 +796,18 @@ Durante l'esecuzione compare un foglio con un pulsante per interrompere; i messa
 
 Il sottomenu **Branch**, che si apre anche facendo clic sul branch nell'intestazione di un pannello, elenca i branch locali e quelli dei remote per passare dall'uno all'altro, più **Nuovo branch…** ed **Elimina branch**. Eliminare un branch con commit che non stanno in nessun altro branch chiede una seconda conferma, con **Elimina comunque**. L'eliminazione è solo locale.
 
+**Unisci in «main»** (il nome è quello del branch in cui sei) elenca gli altri branch: scegline uno per portare i suoi commit nel tuo. Bifora prima chiede; se il merge si ferma sui conflitti, risolvili come descritto sopra, oppure abbandonalo. **Mostra la cronologia di** apre la cronologia di un altro branch nell'altro pannello.
+
 Il sottomenu **Stash** mette da parte le modifiche e le riprende:
 
 - **Metti da parte le modifiche…** toglie dalla cartella ogni modifica, file nuovi compresi, e la conserva, con una descrizione facoltativa.
 - **Riprendi le ultime messe da parte** riporta le più recenti.
 - Ogni stash ha **Applica e conserva**, **Riprendi**, **Mostra differenze** ed **Elimina…**. Uno stash eliminato è perso.
+
+Il sottomenu **Tag** dà un nome ai commit, di solito le versioni:
+
+- **Nuovo tag…** dà un nome al commit in cui sei; con un messaggio, il tag conserva anche chi l'ha fatto e quando.
+- Ogni tag ha **Mostra cronologia**, **Invia al remote** ed **Elimina…**. Il push da solo non invia i tag; un tag viene eliminato solo qui, non sul remote.
 
 Il sottomenu **Remote** aggiunge un remote, ne cambia l'indirizzo o lo rimuove. Rimuovere un remote fa solo sì che il repository lo dimentichi.
 
@@ -808,7 +823,8 @@ Un worktree è un'altra cartella dello stesso repository, con un altro branch, c
 
 - **Crea repository…** trasforma in repository la cartella mostrata. I file restano come sono: Bifora aggiunge la cartella nascosta `.git` e, se manca, un `.gitignore` che esclude i file `.DS_Store` del Finder.
 - **Clona repository…** chiede un indirizzo, come `git@github.com:nome/progetto.git`, e lo clona in una nuova cartella dentro quella mostrata.
-- **Aggiungi a .gitignore** scrive i file e le cartelle scelti nel `.gitignore` del repository, come nomi esatti. Bifora avvisa se alcuni sono già tracciati: restano tracciati finché non esegui `git rm --cached` su di essi.
+- **Aggiungi a .gitignore** scrive i file e le cartelle scelti nel `.gitignore` del repository, come nomi esatti. Se alcuni sono già tracciati git continua a tracciarli, e Bifora propone di smettere.
+- **Smetti di tracciare…** toglie dal repository i file scelti e li lascia sul tuo disco. Il prossimo commit li toglie per tutti: chi lo riceve con un pull se li vede eliminare.
 
 ## 9. Riga di comando e terminale
 
@@ -1373,6 +1389,8 @@ La maggior parte dei problemi viene dai permessi di macOS, da `git` mancante o d
 | La cronologia mostra "I 2000 commit più recenti" | La cronologia elenca al massimo 2.000 commit | Per quelli più vecchi usa `git log` dalla riga di comando |
 | Una differenza termina con "il resto è stato tagliato" | Le patch molto lunghe vengono tagliate per mantenere reattiva la finestra | Esegui `git diff` dalla riga di comando |
 | Il push fallisce: "invialo la prima volta dalla riga di comando" | Il branch non segue un branch remoto, e i remote sono più di uno e nessuno si chiama `origin` | Esegui una volta `git push -u <remote> <branch>` |
+| Il push non riesce dopo aver corretto un commit: "rejected", "non-fast-forward" | Il commit corretto era già sul remote | Se nessun altro lavora su quel branch, esegui `git push --force-with-lease` dalla riga di comando |
+| L'annullamento (revert) o il cherry-pick non riesce: "is a merge but no -m option was given" | Git deve sapere quale lato di un merge tenere | Esegui `git revert -m 1 <commit>` dalla riga di comando |
 | Una copia si ferma con un errore a metà | Il disco è pieno o una condivisione è scomparsa | Libera spazio o ricollegati, poi copia di nuovo; scegli Salta tutti per i file già presenti |
 | La lingua non è cambiata | Vale dal prossimo avvio | Fai clic su Riavvia ora in Impostazioni → Lingua |
 | Uscendo, Bifora chiede delle operazioni in corso | Ci sono ancora operazioni in secondo piano | Aspetta, o scegli Interrompi ed esci; il lavoro già fatto resta |

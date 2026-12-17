@@ -20,6 +20,16 @@ enum MenuBuilder {
         return holder
     }
 
+    /// What can be made from a commit of a history.
+    static func commitItems() -> [NSMenuItem] {
+        [
+            item(L("Nuovo branch da qui…"), #selector(MainWindowController.gitBranchFromCommit(_:))),
+            item(L("Nuovo tag qui…"), #selector(MainWindowController.gitTagCommit(_:))),
+            item(L("Applica al branch in uso (cherry-pick)…"), #selector(MainWindowController.gitCherryPick(_:))),
+            item(L("Annulla con un nuovo commit (revert)…"), #selector(MainWindowController.gitRevert(_:))),
+        ]
+    }
+
     /// Items and separators (nil) in order, with no separator at either end
     /// nor two in a row.
     static func menu(_ entries: [NSMenuItem?]) -> NSMenu {
@@ -82,6 +92,7 @@ extension PanelViewController {
                 M.item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:))),
                 M.item(L("Mostra cronologia"), #selector(MainWindowController.gitHistory(_:))),
                 M.item(L("Aggiungi a .gitignore"), #selector(MainWindowController.gitIgnore(_:))),
+                M.item(L("Smetti di tracciare…"), #selector(MainWindowController.gitUntrack(_:))),
                 M.item(L("Risolvi conflitto…"), #selector(MainWindowController.gitResolveConflict(_:))),
             ]))
         }
@@ -164,6 +175,8 @@ extension PanelViewController {
         return M.menu([
             M.item(L("Apri il commit"), #selector(MainWindowController.openItem(_:))),
             M.item(L("Mostra differenze"), #selector(MainWindowController.gitDiff(_:))),
+            nil,
+        ] + M.commitItems() + [
             nil,
             M.item(L("Copia l'hash"), #selector(MainWindowController.copyCommitHash(_:))),
             M.item(L("Copia il messaggio"), #selector(MainWindowController.copyCommitMessage(_:))),

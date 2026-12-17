@@ -562,6 +562,118 @@ private let zeros = String(repeating: "0", count: 40)
         #expect(try git(box, "log", "--format=%s") == "side\none\n")
     }
 
+    @Test func mergesABranch() throws {
+        let box = try Sandbox()
+        try makeConflict(box)
+        try Git.abort(.merge, in: box.root)
+        // One that stops on a conflict, one that does not, one that is not there.
+        #expect(try !Git.merge("side", in: box.root).succeeded)
+        #expect(try Git.status(of: box.root).isMerging)
+        try Git.abort(.merge, in: box.root)
+
+        try git(box, "switch", "-q", "-c", "topic", "HEAD~1")
+        try box.file("topic.txt", "t")
+        try git(box, "add", "-A")
+        try git(box, "commit", "-q", "-m", "topic")
+        try git(box, "switch", "-q", "main")
+        #expect(try Git.merge("topic", in: box.root).succeeded)
+        #expect(box.exists("topic.txt"))
+        #expect(try git(box, "log", "-1", "--format=%s") == "Merge branch 'topic'\n")
+        #expect(try !Git.merge("nowhere", in: box.root).succeeded)
+        #expect(throws: GitError.self) { try Git.merge("--abort", in: box.root) }
+    }
+
+    @Test func appliesAndUndoesACommit() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try configure(box)
+        try git(box, "switch", "-q", "-c", "topic")
+        try box.file("topic.txt", "t")
+        try git(box, "add", "-A")
+        try git(box, "commit", "-q", "-m", "topic")
+        let commit = try #require(try Git.log(limit: 1, in: box.root).first)
+        try git(box, "switch", "-q", "main")
+        try git(box, "commit", "-q", "--allow-empty", "-m", "two")
+
+        // The history of a branch that is not checked out.
+        #expect(try Git.log(of: "topic", limit: 10, in: box.root).map(\.subject) == ["topic", "one"])
+        #expect(try Git.log(limit: 10, in: box.root).map(\.subject) == ["two", "one"])
+        #expect(throws: GitError.self) { try Git.log(of: "nowhere", limit: 10, in: box.root) }
+
+        #expect(try Git.replay(.cherryPick, commit: commit.hash, in: box.root).succeeded)
+        #expect(box.exists("topic.txt"))
+        // Again: there is nothing to add, and nothing is left halfway.
+        try box.file("a.txt", "not committed")
+        #expect(try !Git.replay(.cherryPick, commit: commit.hash, in: box.root).succeeded)
+        #expect(try Git.status(of: box.root).pending == nil)
+        #expect(box.read("a.txt") == "not committed")
+
+        #expect(try Git.replay(.revert, commit: commit.hash, in: box.root).succeeded)
+        #expect(!box.exists("topic.txt"))
+        #expect(try Git.log(limit: 1, in: box.root).first?.subject == "Revert \"topic\"")
+        #expect(try !Git.replay(.revert, commit: commit.hash, in: box.root).succeeded)
+        #expect(try Git.status(of: box.root).pending == nil)
+    }
+
+    @Test func aCherryPickInConflictGoesOnOrIsAbandoned() throws {
+        let box = try Sandbox()
+        try makeConflict(box)
+        try Git.abort(.merge, in: box.root)
+        #expect(try !Git.replay(.cherryPick, commit: "side", in: box.root).succeeded)
+        #expect(try Git.status(of: box.root).pending == .cherryPick)
+        // A second one does not throw the first away.
+        #expect(try !Git.replay(.cherryPick, commit: "side", in: box.root).succeeded)
+        #expect(try Git.status(of: box.root).pending == .cherryPick)
+        try Git.abort(.cherryPick, in: box.root)
+        #expect(try Git.status(of: box.root).pending == nil)
+
+        _ = try Git.replay(.cherryPick, commit: "side", in: box.root)
+        try box.file("src/b.txt", "both\n")
+        try Git.stage(["src/b.txt"], in: box.root)
+        #expect(try Git.resume(.cherryPick, in: box.root).succeeded)
+        #expect(try Git.log(limit: 1, in: box.root).first?.subject == "side")
+    }
+
+    @Test func makesABranchAndTagsFromACommit() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try configure(box)
+        try git(box, "config", "tag.gpgSign", "false")
+        #expect(try Git.tags(in: box.root).isEmpty)
+        try git(box, "commit", "-q", "--allow-empty", "-m", "two")
+        try Git.createTag("plain", message: " ", at: "HEAD~1", in: box.root)
+        try Git.createTag("v1", message: "The first\n\nwith notes", in: box.root)
+        #expect(try Set(Git.tags(in: box.root).map(\.name)) == ["plain", "v1"])
+        #expect(try git(box, "log", "-1", "--format=%s", "plain") == "one\n")
+        #expect(try git(box, "tag", "-l", "--format=%(contents:subject)", "v1") == "The first\n")
+        #expect(throws: GitError.self) { try Git.createTag("v1", message: "", in: box.root) }
+        #expect(throws: GitError.self) { try Git.createTag("--list", message: "", in: box.root) }
+
+        #expect(throws: GitError.self) { try Git.pushTag("v1", in: box.root) }
+        try git(box, "init", "-q", "--bare", "remote.git")
+        try git(box, "remote", "add", "elsewhere", box.url("remote.git").path)
+        #expect(try Git.pushTag("v1", in: box.root).succeeded)
+        #expect(try git(box, "ls-remote", "--tags", "--refs", "elsewhere").hasSuffix("refs/tags/v1\n"))
+        try Git.deleteTag("v1", in: box.root)
+        #expect(try Git.tags(in: box.root).map(\.name) == ["plain"])
+
+        try Git.createBranch("old", from: "HEAD~1", in: box.root)
+        #expect(try Git.status(of: box.root).branch == "old")
+        #expect(try Git.log(limit: 5, in: box.root).map(\.subject) == ["one"])
+    }
+
+    @Test func stopsTrackingFilesThatStayOnDisk() throws {
+        let box = try Sandbox()
+        try makeRepository(box)
+        try Git.untrack(["a.txt", "src"], in: box.root)
+        #expect(box.read("a.txt") == "a" && box.exists("src/b.txt"))
+        #expect(try short(box) == [
+            "?? a.txt", "?? src", "D. a.txt", "D. src/b.txt", "D. src/però è così.txt",
+        ])
+        try box.file("new.txt", "n")
+        #expect(throws: GitError.self) { try Git.untrack(["new.txt"], in: box.root) }
+    }
+
     @Test func amendsTheLastCommit() throws {
         let box = try Sandbox()
         try makeRepository(box)

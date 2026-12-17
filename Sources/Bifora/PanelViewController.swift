@@ -821,7 +821,7 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         let token = historyToken
         let limit = Self.historyLimit
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let outcome = Result { try Git.log(request.paths, follow: request.follow, limit: limit, in: request.root) }
+            let outcome = Result { try Git.log(request.paths, of: request.ref, follow: request.follow, limit: limit, in: request.root) }
             DispatchQueue.main.async {
                 guard let self, self.historyToken == token, self.history == request else { return }
                 switch outcome {
@@ -834,11 +834,15 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
 
     private func list(_ list: [GitCommit], cursorOn row: String?, first: Bool) {
         var rows: [FileItem] = []
+        // The cursor follows its commit: a new tag or branch renames the row.
+        var row = row
+        let kept = row == nil ? cursorCommit?.hash : nil
         commits = [:]
         for commit in list {
             let refs = commit.refs.isEmpty ? "" : "  [" + commit.refs.joined(separator: ", ") + "]"
             let name = "\(commit.shortHash)  \(commit.subject)\(refs)"
             commits[name] = commit
+            if commit.hash == kept { row = name }
             // Not a file: the address is one that no command can act on.
             rows.append(FileItem(
                 url: GitSnapshots.placeholder(for: commit), name: name, isDirectory: false,

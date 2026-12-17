@@ -15,7 +15,7 @@ It is a native app written in Swift with AppKit; its only third-party part is Sp
 - Archives (zip, tar, 7z and more) that open like folders, plus packing and unpacking.
 - File search by name, content, size and date.
 - A command line running your own `zsh`, and a terminal one key away.
-- Git built in: status per file, staging, diffs, commits, changes discarded, history, branches, stash, remotes and worktrees, comparison with any branch or commit, and merge conflicts resolved one at a time.
+- Git built in: status per file, staging, diffs, commits, changes discarded, history, branches, merges, stash, tags, remotes and worktrees, comparison with any branch or commit, and merge conflicts resolved one at a time.
 - Folders of servers over SFTP, and the files of Docker and Podman containers, in a panel like any other.
 - Themes of colours, ready-made or your own, light and dark, and the fonts of your choice.
 - Tools for developers: a viewer with syntax colours, file comparison, your editor on F4, search in files, Go to File, multi-rename and checksums.
@@ -130,7 +130,7 @@ The right click (or Control-click) opens a menu of what fits where you click:
 | The path above a panel | Every folder it is in, up to the disk (on a server, up to `/`): choose one to go there; with **Option** held, it opens in the other panel. Then Copy Path of the Folder, Open in the Other Panel, Open Terminal Here, Show the Folder in Finder, Add to Bookmarks |
 | The branch above a panel | Status, Show Changed Files, Commit, Fetch, Pull, Push, Branch |
 | A tab | See Tabs above |
-| A commit of a history | Open the Commit, Show Diff, Copy Hash, Copy Message |
+| A commit of a history | Open the Commit, Show Diff, New Branch from Here, New Tag Here, Cherry-Pick, Revert, Copy Hash, Copy Message |
 | The command line | Besides Cut, Copy and Paste: **History** with the commands run lately, Insert File Name, Path or Current Folder, Run in Terminal, Clear the Line |
 | The output pane | Copy All, Save Output…, Repeat the command, Stop, Clear Output |
 | The viewer | Open in Editor at This Line, Copy Path and Line, Go to Line…, Find… |
@@ -742,6 +742,14 @@ Bifora asks first, and puts the files as they are in the **Trash**: if you chang
 - On `..`, it is the history of the folder shown.
 - **Return** on a commit opens its files as they were, like a folder. **F5** copies an old version back out; **Option+F3** shows what that commit changed.
 
+With the cursor on a commit, the right click and Git → **Commit under the Cursor** offer:
+
+- **New Branch from Here…** makes a branch from that commit and switches to it; **New Tag Here…** gives the commit a name.
+- **Apply to the Current Branch (Cherry-Pick)…** adds to the branch you are on a new commit with the same changes: with the history of another branch open, it is how you take just one commit from it.
+- **Undo with a New Commit (Revert)…** adds a commit that takes those changes out; the original stays in the history.
+
+To see the history of another branch without switching to it, choose Git → Branch → **Show History of**.
+
 Old commits are kept as cached archives, so a tab left inside a commit reopens at the next launch. The cache is cleared after a week of disuse.
 
 ### Comparing with a branch, tag or commit
@@ -784,11 +792,18 @@ Each shows a sheet with a Stop button while it runs; git's messages go to the ou
 
 The **Branch** submenu, also opened by clicking the branch in a panel header, lists local and remote branches to switch to, plus **New Branch…** and **Delete Branch**. Deleting a branch with commits that are in no other branch asks again, with **Delete Anyway**. Deletion is local only.
 
+**Merge into “main”** (the name is that of the branch you are on) lists the other branches: choose one to bring its commits into yours. Bifora asks first; if the merge stops on conflicts, resolve them as described above, or abort it. **Show History of** opens the history of another branch in the other panel.
+
 The **Stash** submenu puts changes aside and takes them back:
 
 - **Stash Changes…** takes every change, new files too, out of the folder and keeps it, with an optional description.
 - **Pop the Latest Stash** brings back the most recent one.
 - Each stash has **Apply and Keep**, **Pop**, **Show Diff** and **Delete…**. A deleted stash is lost.
+
+The **Tags** submenu gives names to commits, usually versions:
+
+- **New Tag…** names the commit you are on; with a message, the tag also keeps who made it and when.
+- Each tag has **Show History**, **Push to the Remote** and **Delete…**. Push alone does not send the tags; a tag is deleted only here, not on the remote.
 
 The **Remotes** submenu adds a remote, changes its address, or removes it. Removing a remote only makes the repository forget it.
 
@@ -804,7 +819,8 @@ A worktree is another folder of the same repository, checked out on another bran
 
 - **Create Repository…** makes the folder shown a repository. The files stay as they are: Bifora adds the hidden `.git` folder and, if there is none, a `.gitignore` that leaves out Finder's `.DS_Store` files.
 - **Clone Repository…** asks for an address, such as `git@github.com:name/project.git`, and clones it into a new folder inside the one shown.
-- **Add to .gitignore** writes the chosen files and folders into the repository's `.gitignore` as exact names. Bifora warns when some are already tracked: they stay tracked until you run `git rm --cached` on them.
+- **Add to .gitignore** writes the chosen files and folders into the repository's `.gitignore` as exact names. When some are already tracked, git goes on tracking them, and Bifora offers to stop.
+- **Stop Tracking…** takes the chosen files out of the repository and leaves them on your disk. The next commit removes them for everyone: whoever pulls it has them deleted.
 
 ## 9. Command line and terminal
 
@@ -1369,6 +1385,8 @@ Most problems come from macOS permissions, a missing `git`, or a limit Bifora se
 | History shows "The 2000 most recent commits" | History lists at most 2,000 commits | Use `git log` on the command line for older ones |
 | A diff ends with "the rest was cut" | Very long patches are cut to keep the window responsive | Run `git diff` on the command line |
 | Push fails: "push it the first time from the command line" | The branch tracks no remote branch, and there are several remotes, none called `origin` | Run `git push -u <remote> <branch>` once |
+| Push fails after amending a commit: "rejected", "non-fast-forward" | The commit you amended was already on the remote | If nobody else works on that branch, run `git push --force-with-lease` on the command line |
+| Revert or Cherry-Pick fails: "is a merge but no -m option was given" | Git must know which side of a merge to keep | Run `git revert -m 1 <commit>` on the command line |
 | A copy stops with an error part-way | The disk is full or a share went away | Free space or reconnect, then copy again; choose Skip All for files already there |
 | The language did not change | It applies at the next launch | Click Restart Now in Settings → Language |
 | Quitting asks about running operations | Background operations are still running | Wait, or choose Stop and Quit; completed work stays |
