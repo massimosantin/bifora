@@ -460,6 +460,58 @@ public enum Git {
         return repositoryDirectory(url.standardizedFileURL)
     }
 
+    // MARK: - Trust
+
+    /// The settings of the repository's own configuration, and of its
+    /// submodules', that make git run a command of theirs even when it only
+    /// reads the state, as `key=value` lines; empty when there are none. A
+    /// repository that came in a zip or on a stick brings its `.git/config`,
+    /// and `safe.directory` does not stop it: its files are the user's.
+    public static func riskyConfiguration(of root: URL) -> [String] {
+        let own = riskySettings(in: root)
+        // Listing the submodules reads the index: only once the repository passed.
+        guard own.isEmpty else { return own }
+        guard let result = try? run(["-c", "core.fsmonitor=false", "submodule", "foreach", "--quiet", "--recursive", "pwd"], in: root),
+              result.status == 0 else {
+            return ["submodule: " + L("elenco non leggibile")]
+        }
+        return String(decoding: result.output, as: UTF8.self).split(separator: "\n")
+            .flatMap { riskySettings(in: URL(fileURLWithPath: String($0), isDirectory: true)) }
+    }
+
+    /// The same for one repository, its own scopes only: what the user set
+    /// in `~/.gitconfig` (git-lfs, for one) is theirs.
+    static func riskySettings(in directory: URL) -> [String] {
+        guard let result = try? run(["config", "--list", "--show-scope", "-z"], in: directory), result.status == 0 else {
+            return [directory.lastPathComponent + ": " + L("configurazione non leggibile")]
+        }
+        // Records ended by NUL, in pairs: the scope, then "key\nvalue".
+        let fields = String(decoding: result.output, as: UTF8.self).split(separator: "\0", omittingEmptySubsequences: false)
+        return stride(from: 0, to: fields.count - 1, by: 2).compactMap { index -> String? in
+            guard ["local", "worktree"].contains(fields[index]) else { return nil }
+            let entry = fields[index + 1].split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
+            let key = String(entry[0]), value = entry.count > 1 ? String(entry[1]) : ""
+            return runsCommand(key, value) ? key + "=" + value : nil
+        }
+    }
+
+    /// Whether a setting names a command that `status`, `diff`, `blame` or a
+    /// merge would run.
+    static func runsCommand(_ key: String, _ value: String) -> Bool {
+        let parts = key.lowercased().split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count >= 2, !value.isEmpty, let name = parts.last else { return false }
+        let named = parts.count >= 3
+        switch parts[0] {
+        // A boolean asks for the daemon of git itself; anything else is a command.
+        case "core": return parts.count == 2 && name == "fsmonitor"
+            && !["true", "false", "yes", "no", "on", "off"].contains(value.lowercased()) && Int(value) == nil
+        case "filter": return named && ["clean", "smudge", "process"].contains(name)
+        case "diff": return named && name == "textconv"
+        case "merge": return named && name == "driver"
+        default: return false
+        }
+    }
+
     // MARK: - Reading the state
 
     /// The state of the repository whose working tree is at `root`.

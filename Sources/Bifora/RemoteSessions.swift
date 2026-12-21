@@ -176,6 +176,8 @@ final class AskpassBridge: @unchecked Sendable {
     }()
 
     init() throws {
+        // askpass.sh is written there and run by ssh: only in a folder of this user's alone.
+        try SFTPConnection.prepareControlDirectory()
         directory = SFTPConnection.controlDirectory.appendingPathComponent("askpass-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         for pipe in [prompt, answer] where mkfifo(pipe.path, 0o600) != 0 {

@@ -310,14 +310,22 @@ public final class SFTPConnection: @unchecked Sendable {
 
     /// Where the sockets of the master connections are: short, as a socket
     /// path must be, and only for this user.
-    public static let controlDirectory: URL = {
-        let url = URL(fileURLWithPath: "/tmp/bifora-ssh-\(getuid())", isDirectory: true)
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        return url
-    }()
+    public static let controlDirectory = URL(fileURLWithPath: "/tmp/bifora-ssh-\(getuid())", isDirectory: true)
 
+    /// Makes `controlDirectory`, or checks the one there: another account
+    /// that made it first could put its own sockets and askpass.sh in it.
+    public static func prepareControlDirectory() throws {
+        do {
+            try MCPSocket.prepare(folder: controlDirectory.path)
+        } catch MCPSocketError.unsafeFolder(let folder) {
+            throw SFTPError.failed(L("La cartella %@ non è solo tua: Bifora non vi apre connessioni ssh.", folder))
+        }
+    }
+
+    /// Without a safe folder, an ssh in a terminal opens a connection of its own.
     private var controlOptions: [String] {
-        ["-o", "ControlPath=\(Self.controlDirectory.path)/%C"]
+        (try? Self.prepareControlDirectory()) == nil ? ["-o", "ControlPath=none"]
+            : ["-o", "ControlPath=\(Self.controlDirectory.path)/%C"]
     }
 
     /// The options of an ssh started in a terminal.
@@ -456,6 +464,7 @@ public final class SFTPConnection: @unchecked Sendable {
         _ tool: String, _ arguments: [String], input: Data? = nil, feed writer: ((FileHandle) -> Void)? = nil,
         timeout: TimeInterval, onLine: ((String) -> Void)? = nil, onData: ((Data) -> Void)? = nil
     ) throws -> Result {
+        try Self.prepareControlDirectory()
         let process = Process()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = arguments

@@ -161,7 +161,11 @@ public enum MCPSocket {
     /// Makes the folder of `path`, or checks one that is there: a folder,
     /// this user's, that nobody else can open.
     static func prepareFolder(of path: String) throws {
-        let folder = (path as NSString).deletingLastPathComponent
+        try prepare(folder: (path as NSString).deletingLastPathComponent)
+    }
+
+    /// The same for the folder itself.
+    static func prepare(folder: String) throws {
         if mkdir(folder, 0o700) != 0, errno != EEXIST { throw MCPSocketError.failed(String(cString: strerror(errno))) }
         var st = stat()
         guard lstat(folder, &st) == 0, st.st_mode & S_IFMT == S_IFDIR, st.st_uid == getuid() else {

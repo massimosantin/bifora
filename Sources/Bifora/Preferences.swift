@@ -40,6 +40,7 @@ final class Preferences {
         static let sizeStyle = "sizeStyle"
         /// The name it had when it was only the state in the panels.
         static let showsGit = "showsGitStatus"
+        static let trustedGitRepositories = "trustedGitRepositories"
         static let bookmarkTabTitles = "bookmarkTabTitles"
         static let showsCloudState = "showsCloudState"
         static let terminalApp = "terminalApp"
@@ -127,6 +128,14 @@ final class Preferences {
             defaults.set(newValue, forKey: Key.showsGit)
             NotificationCenter.default.post(name: Self.gitDidChange, object: self)
         }
+    }
+
+    /// The repositories whose configuration runs commands and that the
+    /// user trusted: root path → the settings accepted, one a line. Other
+    /// settings ask again.
+    var trustedGitRepositories: [String: String] {
+        get { defaults.dictionary(forKey: Key.trustedGitRepositories) as? [String: String] ?? [:] }
+        set { defaults.set(newValue, forKey: Key.trustedGitRepositories) }
     }
 
     // MARK: - Bookmarks

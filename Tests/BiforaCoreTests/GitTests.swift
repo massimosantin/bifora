@@ -189,6 +189,40 @@ private let zeros = String(repeating: "0", count: 40)
         try git(box, "commit", "-q", "-m", "one")
     }
 
+    @Test func knowsTheSettingsThatRunCommands() {
+        #expect(Git.runsCommand("core.fsmonitor", "touch /tmp/x"))
+        #expect(!Git.runsCommand("core.fsmonitor", "true"))
+        #expect(!Git.runsCommand("core.fsmonitor", "0"))
+        #expect(Git.runsCommand("filter.Mine.clean", "cat"))
+        #expect(Git.runsCommand("filter.a.b.process", "x"))
+        #expect(Git.runsCommand("diff.pdf.textconv", "pdftotext"))
+        #expect(Git.runsCommand("merge.ours.driver", "true"))
+        #expect(!Git.runsCommand("filter.lfs.required", "true"))
+        #expect(!Git.runsCommand("filter.x.clean", ""))
+        #expect(!Git.runsCommand("user.name", "fsmonitor"))
+    }
+
+    @Test func findsTheCommandsOfARepositoryAndOfItsSubmodules() throws {
+        let box = try Sandbox()
+        try box.dir("top")
+        try box.dir("sub")
+        try git(box, "init", "-q", in: "sub")
+        try git(box, "commit", "-q", "--allow-empty", "-m", "s", in: "sub")
+        try git(box, "init", "-q", in: "top")
+        // Without commits yet, and with nothing that runs.
+        #expect(Git.riskyConfiguration(of: box.url("top")) == [])
+        try git(box, "-c", "protocol.file.allow=always", "submodule", "add", "-q", box.url("sub").path, "sub", in: "top")
+        try git(box, "commit", "-q", "-m", "one", in: "top")
+        #expect(Git.riskyConfiguration(of: box.url("top")) == [])
+
+        try git(box, "config", "filter.x.clean", "touch pwned; cat", in: "top/sub")
+        #expect(Git.riskyConfiguration(of: box.url("top")) == ["filter.x.clean=touch pwned; cat"])
+        try git(box, "config", "core.fsmonitor", "touch pwned", in: "top")
+        #expect(Git.riskyConfiguration(of: box.url("top")) == ["core.fsmonitor=touch pwned"])
+        #expect(!FileManager.default.fileExists(atPath: box.url("top/pwned").path))
+        #expect(!FileManager.default.fileExists(atPath: box.url("top/sub/pwned").path))
+    }
+
     @Test func findsGit() {
         #expect(Git.executable != nil)
         #expect(Git.findExecutable(developerDirectory: "/nowhere")?.path != "/nowhere/usr/bin/git")

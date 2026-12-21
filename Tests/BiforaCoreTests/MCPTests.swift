@@ -97,5 +97,8 @@ import Testing
     @Test func refusesAFolderOfSomeoneElse() throws {
         // /tmp itself belongs to root: a socket straight in it is refused.
         #expect(throws: MCPSocketError.unsafeFolder("/tmp")) { try MCPSocket.prepareFolder(of: "/tmp/socket") }
+        #expect(throws: MCPSocketError.unsafeFolder("/tmp")) { try MCPSocket.prepare(folder: "/tmp") }
+        // The folder of the ssh connections passes the same check.
+        try SFTPConnection.prepareControlDirectory()
     }
 }
