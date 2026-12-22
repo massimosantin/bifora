@@ -671,6 +671,8 @@ The git features are off until you turn them on: tick Settings → For Developer
 
 Inside a git repository the panels show the state of every file, and the **Git** menu stages, compares, commits and syncs. The commands apply to the repository of the active panel, and to its marked files or the file under the cursor. Outside a repository only Create Repository… and Clone Repository… are available. Git features need `git` installed (section 16).
 
+A repository can carry settings that make git run commands, some of them even just to read its state. When Bifora finds any, in the repository or in its submodules, it lists them and asks before using git there. Choose **Trust and Use Git** only if you know where the repository comes from. Bifora remembers a yes until those settings change; after a no it does not use git in that repository, and asks again when you restart Bifora or the settings change.
+
 ### What the panels show
 
 The panel header shows the branch next to the path, followed by:
@@ -1378,6 +1380,7 @@ Most problems come from macOS permissions, a missing `git`, or a limit Bifora se
 | A folder shows as empty or cannot be opened | macOS privacy protection denied access | Allow it in System Settings → Privacy & Security → Files and Folders (or Full Disk Access) |
 | There is no Git menu and no Git button | The git features are off | Tick Settings → For Developers → Git → Turn on the git features |
 | The Git commands are dimmed, all but Create Repository… and Clone Repository… | The active panel is not inside a repository | Go into the repository |
+| One repository shows no branch and its Git commands are dimmed | You did not trust the commands in its settings | Restart Bifora, go into the repository and choose Trust and Use Git, if you know where it comes from |
 | No branch or Git column appears | `git` is not installed, or the option is off | Install Xcode or the Command Line Tools (`xcode-select --install`), then check Settings → For Developers → Git |
 | F8 asks to delete permanently | The volume has no Trash, as on most network shares | Confirm only if you mean it; otherwise Cancel and copy the files elsewhere first |
 | "This archive can only be read…" | Nothing can be renamed or made inside an archive, and nothing changed in a `.rar`, `.cpio`, `.tar.zst`, `.jar` or `.tbz2`, in an archive inside another, or in the copy of a server's archive | Unpack, edit, and pack again |

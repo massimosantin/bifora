@@ -675,6 +675,8 @@ Le funzioni git sono spente finché non le attivi: spunta Impostazioni → Per s
 
 Dentro un repository git i pannelli mostrano lo stato di ogni file, e il menu **Git** aggiunge allo stage, confronta, fa commit e sincronizza. I comandi agiscono sul repository del pannello attivo e sui suoi file selezionati, o sul file sotto il cursore. Fuori da un repository sono disponibili solo Crea repository… e Clona repository…. Le funzioni Git richiedono `git` installato (sezione 16).
 
+Un repository può portare con sé impostazioni che fanno eseguire dei comandi a git, alcune anche solo per leggerne lo stato. Quando Bifora ne trova, nel repository o nei suoi submodule, le elenca e chiede prima di usare git in quel punto. Scegli **Fidati e usa git** solo se sai da dove viene il repository. Bifora ricorda il sì finché quelle impostazioni non cambiano; dopo un no non usa git in quel repository, e lo chiede di nuovo quando riavvii Bifora o le impostazioni cambiano.
+
 ### Che cosa mostrano i pannelli
 
 L'intestazione del pannello mostra il branch accanto al percorso, seguito da:
@@ -1380,6 +1382,7 @@ La maggior parte dei problemi viene dai permessi di macOS, da `git` mancante o d
 | --- | --- | --- |
 | macOS chiede di nuovo l'accesso a Scrivania, Documenti o rete locale | L'app è stata ricompilata con una firma ad hoc, che cambia a ogni build | Concedi di nuovo l'accesso, oppure esegui una volta `Scripts/make-signing-identity.sh`: le build tengono poi una sola firma |
 | Una cartella appare vuota o non si apre | La protezione della privacy di macOS ha negato l'accesso | Consentilo in Impostazioni di Sistema → Privacy e sicurezza → File e cartelle (o Accesso completo al disco) |
+| Un repository non mostra il branch e i suoi comandi Git sono attenuati | Non ti sei fidato dei comandi nelle sue impostazioni | Riavvia Bifora, entra nel repository e scegli Fidati e usa git, se sai da dove viene |
 | Non ci sono il menu Git né i pulsanti Git | Le funzioni git sono spente | Spunta Impostazioni → Per sviluppatori → Git → Attiva le funzioni git |
 | I comandi Git sono disattivati, tranne Crea repository… e Clona repository… | Il pannello attivo non è dentro un repository | Entra nel repository |
 | Non compaiono il branch né la colonna Git | `git` non è installato, o l'opzione è disattivata | Installa Xcode o i Command Line Tools (`xcode-select --install`), poi controlla Impostazioni → Per sviluppatori → Git |

@@ -83,6 +83,16 @@ Copying files as context and the questions about secrets are in
 - **GIT-09** The Dock menu must show the state of the repository of the
   active panel ([panels.md](panels.md), PAN-60): branch, number of changes,
   commits to push and to pull; choosing it opens Status (GIT-30).
+- **GIT-110** No git command may run in a repository whose own configuration,
+  or that of a submodule, makes git run a command (`core.fsmonitor`,
+  filters, `textconv`, `core.sshCommand`, `gpg.program` and the like) until
+  the user accepts those settings; what is in `~/.gitconfig` is the user's
+  and does not count. A panel that enters it lists them and asks, with no
+  key that confirms. A yes is kept for exactly those settings, a no until
+  Bifora restarts; other settings ask again. Not accepted: no marks, no Git
+  commands, Go to File and the searches list the files without git, and the
+  cleanup of build folders leaves its folders unticked. Hooks are not in
+  the question: they run for what the user does, never for a reading.
 
 ### The Git menu and making repositories
 
