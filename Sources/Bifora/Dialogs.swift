@@ -211,9 +211,11 @@ enum Prompt {
     }
 
     /// `scriptable` lets the scripted checks answer it ("yes" confirms):
-    /// never for the questions about deleting files.
+    /// never for the questions about deleting files. A `cautious` question
+    /// opens on its own, maybe while the user types: no key confirms it.
     static func confirm(
-        title: String, message: String, okTitle: String, destructive: Bool = false, scriptable: Bool = false
+        title: String, message: String, okTitle: String, destructive: Bool = false, cautious: Bool = false,
+        scriptable: Bool = false
     ) -> Bool {
         #if DEBUG
         if scriptable, let scripted = DebugScript.nextAnswer(defaultValue: "yes") { return scripted == "yes" }
@@ -222,6 +224,12 @@ enum Prompt {
         alert.alertStyle = destructive ? .critical : .warning
         alert.messageText = title
         alert.informativeText = message
+        if cautious {
+            // First, so that it has the focus too.
+            alert.addButton(withTitle: L("Annulla")).keyEquivalent = "\u{1b}"
+            alert.addButton(withTitle: okTitle)
+            return alert.runModal() == .alertSecondButtonReturn
+        }
         alert.addButton(withTitle: okTitle).hasDestructiveAction = destructive
         alert.addButton(withTitle: L("Annulla"))
         return alert.runModal() == .alertFirstButtonReturn

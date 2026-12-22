@@ -39,10 +39,9 @@ final class GitRepositoryMonitor {
     private var stale = false
     private var answered = false
     private var earliestNextRun = Date.distantPast
-    /// Whether the configuration has been checked for commands it would run.
-    private var trusted = false
-    /// The user did not trust it: git is not run for this repository.
-    private var refused = false
+    /// The settings the user did not accept, by root path: not asked again
+    /// until Bifora restarts or they change.
+    private static var refused: [String: String] = [:]
     /// Real paths of the ignored folders, each ending with a slash.
     private var ignoredFolders: [String] = []
     private let realRoot: String
@@ -93,49 +92,42 @@ final class GitRepositoryMonitor {
 
     private func run() {
         scheduled = false
-        guard !refused else { return }
         running = true
         let root = root
-        let checks = !trusted
         let started = Date()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            if checks {
-                let risky = Git.riskyConfiguration(of: root)
-                guard risky.isEmpty else {
-                    DispatchQueue.main.async { self?.decide(risky) }
-                    return
-                }
-            }
-            let status = try? Git.status(of: root)
+            let outcome = Result { try Git.status(of: root) }
             let duration = Date().timeIntervalSince(started)
             DispatchQueue.main.async {
-                self?.finished(status, duration: duration)
+                guard let self else { return }
+                // Still `running` during the question: a second one cannot open.
+                if case .failure(GitError.untrusted(_, let settings)) = outcome, self.asksTrust(in: settings) {
+                    self.stale = true
+                }
+                self.finished(try? outcome.get(), duration: duration)
             }
         }
     }
 
-    /// The configuration runs commands: they run only if the user trusts
-    /// them, once for the same settings.
-    private func decide(_ risky: [String]) {
-        running = false
-        stale = false
+    /// Asks whether to accept the commands of the configuration, once for
+    /// the same settings.
+    private func asksTrust(in risky: [String]) -> Bool {
         let settings = risky.joined(separator: "\n")
+        guard Self.refused[root.path] != settings else { return false }
         let lines = risky.map { $0.count > 200 ? String($0.prefix(200)) + "…" : $0 }.joined(separator: "\n")
-        if Preferences.shared.trustedGitRepositories[root.path] == settings
-            || Prompt.confirm(
-                title: L("Il repository «%@» fa eseguire dei comandi", root.lastPathComponent),
-                message: L("La sua configurazione fa eseguire a git questi comandi anche solo per leggerne lo stato:\n\n%@\n\nSe il repository non viene da una fonte di cui ti fidi, chi l'ha preparato può usarli per eseguire programmi sul tuo Mac. Senza fiducia, Bifora non mostra lo stato git di questo repository.", lines),
-                okTitle: L("Fidati e mostra lo stato"), scriptable: true) {
-            Preferences.shared.trustedGitRepositories[root.path] = settings
-            trusted = true
-            refresh()
-        } else {
-            refused = true
+        guard Prompt.confirm(
+            title: L("Il repository «%@» fa eseguire dei comandi", root.lastPathComponent),
+            message: L("La sua configurazione fa eseguire a git questi comandi, alcuni anche solo per leggerne lo stato:\n\n%@\n\nSe il repository non viene da una fonte di cui ti fidi, chi l'ha preparato può usarli per eseguire programmi sul tuo Mac. Senza fiducia, Bifora non usa git in questo repository.", lines),
+            okTitle: L("Fidati e usa git"), cautious: true, scriptable: true)
+        else {
+            Self.refused[root.path] = settings
+            return false
         }
+        Preferences.shared.trustedGitRepositories[root.path] = settings
+        return true
     }
 
     private func finished(_ new: GitStatus?, duration: TimeInterval) {
-        trusted = true
         running = false
         // A slow repository is read less often, so that git never takes
         // more than a fraction of the time.

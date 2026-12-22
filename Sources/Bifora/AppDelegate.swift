@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Git.trusts = { root, settings in Preferences.acceptsGit(settings, of: root) }
         Updates.shared.start()
         AppTheme.shared.applyMode()
         NSApp.mainMenu = MainMenu.build()

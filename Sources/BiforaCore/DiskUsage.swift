@@ -214,12 +214,18 @@ public enum BuildFolders {
     }
 
     /// True when git keeps files inside `folder`: then it is not only made
-    /// by a tool, and it is left alone.
+    /// by a tool, and it is left alone. So is one of a repository that is
+    /// not trusted, where git cannot be asked.
     public static func holdsTrackedFiles(_ folder: URL) -> Bool {
         guard Git.executable != nil, let root = Git.locate(folder.deletingLastPathComponent())?.root else { return false }
         let relative = ContextExport.relativePath(of: folder, from: root)
-        guard let result = try? Git.run(["--literal-pathspecs", "ls-files", "--cached", "-z", "--", relative], in: root),
-              result.status == 0 else { return false }
-        return !result.output.isEmpty
+        do {
+            let result = try Git.run(["--literal-pathspecs", "ls-files", "--cached", "-z", "--", relative], in: root)
+            return result.status == 0 && !result.output.isEmpty
+        } catch GitError.untrusted {
+            return true
+        } catch {
+            return false
+        }
     }
 }

@@ -200,27 +200,17 @@ private let zeros = String(repeating: "0", count: 40)
         #expect(!Git.runsCommand("filter.lfs.required", "true"))
         #expect(!Git.runsCommand("filter.x.clean", ""))
         #expect(!Git.runsCommand("user.name", "fsmonitor"))
-    }
-
-    @Test func findsTheCommandsOfARepositoryAndOfItsSubmodules() throws {
-        let box = try Sandbox()
-        try box.dir("top")
-        try box.dir("sub")
-        try git(box, "init", "-q", in: "sub")
-        try git(box, "commit", "-q", "--allow-empty", "-m", "s", in: "sub")
-        try git(box, "init", "-q", in: "top")
-        // Without commits yet, and with nothing that runs.
-        #expect(Git.riskyConfiguration(of: box.url("top")) == [])
-        try git(box, "-c", "protocol.file.allow=always", "submodule", "add", "-q", box.url("sub").path, "sub", in: "top")
-        try git(box, "commit", "-q", "-m", "one", in: "top")
-        #expect(Git.riskyConfiguration(of: box.url("top")) == [])
-
-        try git(box, "config", "filter.x.clean", "touch pwned; cat", in: "top/sub")
-        #expect(Git.riskyConfiguration(of: box.url("top")) == ["filter.x.clean=touch pwned; cat"])
-        try git(box, "config", "core.fsmonitor", "touch pwned", in: "top")
-        #expect(Git.riskyConfiguration(of: box.url("top")) == ["core.fsmonitor=touch pwned"])
-        #expect(!FileManager.default.fileExists(atPath: box.url("top/pwned").path))
-        #expect(!FileManager.default.fileExists(atPath: box.url("top/sub/pwned").path))
+        #expect(Git.runsCommand("core.sshCommand", "ssh -i key"))
+        #expect(Git.runsCommand("gpg.program", "x"))
+        #expect(Git.runsCommand("gpg.ssh.program", "x"))
+        #expect(Git.runsCommand("credential.https://a.b.helper", "x"))
+        #expect(Git.runsCommand("diff.external", "x"))
+        #expect(Git.runsCommand("remote.origin.uploadpack", "x"))
+        #expect(!Git.runsCommand("remote.origin.url", "https://a.b/c"))
+        #expect(Git.runsCommand("protocol.ext.allow", "always"))
+        #expect(!Git.runsCommand("protocol.ext.allow", "never"))
+        #expect(!Git.runsCommand("protocol.file.allow", "always"))
+        #expect(!Git.runsCommand("submodule.x.update", "rebase"))
     }
 
     @Test func findsGit() {

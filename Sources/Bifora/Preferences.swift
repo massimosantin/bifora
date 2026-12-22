@@ -138,6 +138,11 @@ final class Preferences {
         set { defaults.set(newValue, forKey: Key.trustedGitRepositories) }
     }
 
+    /// The same question from any thread, as git is run in the background.
+    nonisolated static func acceptsGit(_ settings: String, of root: String) -> Bool {
+        UserDefaults.standard.dictionary(forKey: Key.trustedGitRepositories)?[root] as? String == settings
+    }
+
     // MARK: - Bookmarks
 
     /// Whether a tab on a bookmarked folder shows the name of the bookmark
