@@ -5,6 +5,14 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.8.3 — 2026-12-22
+
+- **The Locations menu and the star stand apart from the tabs.** Each is now
+  on a colour of its own, indigo and yellow with the System theme. Settings →
+  Appearance → Theme → Header chooses among six looks: Plain, as before, Soft
+  colours, Full colours, Separate area, Tabs joined to the path, and Star in
+  the path bar. The two colours are part of the theme, in the Colours page.
+
 ## 0.8.2 — 2026-12-22
 
 - **Security: repositories that run commands.** The settings inside a git
