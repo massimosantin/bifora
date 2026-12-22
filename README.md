@@ -569,7 +569,7 @@ build and how it should behave.
 
 ## Status
 
-This is a young project at version 0.8.1; [CHANGELOG.md](CHANGELOG.md)
+This is a young project at version 0.8.2; [CHANGELOG.md](CHANGELOG.md)
 lists what each release added. It is usable day to day, but see
 the known limitations in [TESTING.md](TESTING.md#known-limitations) before
 trusting it with files that matter.

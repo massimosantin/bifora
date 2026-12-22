@@ -5,6 +5,18 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.8.2 — 2026-12-22
+
+- **Security: repositories that run commands.** The settings inside a git
+  repository, for example one from a zip, can make git run commands, even
+  just to read its state. Bifora now lists them and asks before using git
+  there, and without a yes it does not. Before, entering such a folder with
+  the git features on, or using Go to File, Search in Files, Copy as Context
+  or Clean Up Build Folders on it, was enough to run them.
+- **Security: ssh on a Mac with several accounts.** Bifora checks that the
+  folder of its ssh connections in `/tmp` is yours alone; another account
+  could have made it first and read the passwords passed to ssh.
+
 ## 0.8.1 — 2026-12-17
 
 - **Who wrote this line.** Git → Show Authors of the Lines (Blame) lists a
