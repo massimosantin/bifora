@@ -306,6 +306,7 @@ final class PathHeaderView: NSView {
     private let label = ElasticLabel(labelWithString: "")
     private let gitIcon = NSImageView()
     private let gitLabel = NSTextField(labelWithString: "")
+    private var rowEnd: NSLayoutConstraint?
     var onClick: (() -> Void)?
     /// A click on the branch, after `onClick`.
     var onGitClick: (() -> Void)?
@@ -344,7 +345,17 @@ final class PathHeaderView: NSView {
         label.textColor = color
         gitLabel.textColor = color
         gitIcon.contentTintColor = color
+        rowEnd?.constant = Self.rowEndInset
         needsDisplay = true
+    }
+
+    /// Room at the right end for the star of the pane, when it is there.
+    private static var rowEndInset: CGFloat { AppTheme.shared.headerStyle == .pathStar ? -34 : -8 }
+
+    /// The background, which the tabs joined to the bar share.
+    var fillColor: NSColor {
+        isProduction ? NSColor.systemRed.withAlphaComponent(isActive ? 1 : 0.55)
+            : AppTheme.shared.color(isActive ? .headerActive : .headerInactive)
     }
 
     init() {
@@ -376,9 +387,11 @@ final class PathHeaderView: NSView {
         row.setCustomSpacing(10, after: label)
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
+        let rowEnd = row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: Self.rowEndInset)
+        self.rowEnd = rowEnd
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            rowEnd,
             row.centerYAnchor.constraint(equalTo: centerYAnchor),
             gitLabel.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.5),
             heightAnchor.constraint(equalToConstant: 24),
@@ -391,8 +404,7 @@ final class PathHeaderView: NSView {
     override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
-        let color = isProduction ? NSColor.systemRed.withAlphaComponent(isActive ? 1 : 0.55)
-            : AppTheme.shared.color(isActive ? .headerActive : .headerInactive)
+        let color = fillColor
         var cgColor = NSColor.clear.cgColor
         effectiveAppearance.performAsCurrentDrawingAppearance { cgColor = color.cgColor }
         layer?.backgroundColor = cgColor

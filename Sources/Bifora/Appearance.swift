@@ -13,10 +13,25 @@ final class AppTheme {
         case system, light, dark
     }
 
+    /// How the Locations dropdown and the bookmark star are told from the tabs.
+    enum HeaderStyle: String, CaseIterable {
+        /// The controls of macOS, next to the tabs.
+        case plain
+        /// On a light wash of their colours, or on the colours themselves.
+        case soft, full
+        /// On a background of their own.
+        case zone
+        /// Plain, with the tabs joined to the path bar below.
+        case attached
+        /// The star in the path bar, a line between the dropdown and the tabs.
+        case pathStar
+    }
+
     private enum Key {
         static let theme = "theme"
         static let customThemes = "customThemes"
         static let mode = "appearance"
+        static let headerStyle = "headerStyle"
         static let panelFont = "panelFont"
         static let panelFontSize = "panelFontSize"
         static let consoleFont = "consoleFont"
@@ -108,6 +123,14 @@ final class AppTheme {
 
     // MARK: - Colours
 
+    var headerStyle: HeaderStyle {
+        get { defaults.string(forKey: Key.headerStyle).flatMap(HeaderStyle.init(rawValue:)) ?? .soft }
+        set {
+            defaults.set(newValue.rawValue, forKey: Key.headerStyle)
+            changed()
+        }
+    }
+
     static func color(_ hex: String) -> NSColor? {
         ThemeColor.components(hex).map { NSColor(srgbRed: $0.red, green: $0.green, blue: $0.blue, alpha: $0.alpha) }
     }
@@ -128,6 +151,33 @@ final class AppTheme {
         let made = Self.dynamic(current.color(role), fallback: Self.fallback(role))
         cache[role] = made
         return made
+    }
+
+    /// The colour of a part, nearer to that of the text: to write on a
+    /// light wash of the same colour.
+    func textColor(on role: ThemeRole) -> NSColor {
+        let tint = color(role)
+        return NSColor(name: nil) { appearance in
+            var made = NSColor.labelColor
+            appearance.performAsCurrentDrawingAppearance {
+                guard let text = NSColor.labelColor.usingColorSpace(.sRGB)?.withAlphaComponent(1) else { return }
+                made = tint.usingColorSpace(.sRGB)?.withAlphaComponent(1).blended(withFraction: 0.55, of: text) ?? made
+            }
+            return made
+        }
+    }
+
+    /// Black or white, whichever reads better on the colour of a part.
+    func contrastingColor(on role: ThemeRole) -> NSColor {
+        let fill = color(role)
+        return NSColor(name: nil) { appearance in
+            var luminance = 0.0
+            appearance.performAsCurrentDrawingAppearance {
+                guard let rgb = fill.usingColorSpace(.sRGB) else { return }
+                luminance = 0.299 * rgb.redComponent + 0.587 * rgb.greenComponent + 0.114 * rgb.blueComponent
+            }
+            return luminance > 0.55 ? NSColor.black.withAlphaComponent(0.8) : .white
+        }
     }
 
     /// The colour of a name by its kind, when the theme has one for it.
@@ -155,6 +205,8 @@ final class AppTheme {
         case .headerActive: return .controlAccentColor
         case .headerInactive: return .unemphasizedSelectedContentBackgroundColor
         case .headerText: return .alternateSelectedControlTextColor
+        case .locations: return .systemIndigo
+        case .bookmarks: return .systemYellow
         case .gitStaged: return .systemGreen
         case .gitUnstaged: return .systemOrange
         case .gitConflict: return .systemRed

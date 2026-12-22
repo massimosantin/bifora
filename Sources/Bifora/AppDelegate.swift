@@ -438,6 +438,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 AppTheme.shared.select(String(action.dropFirst(6)))
             } else if action.hasPrefix("mode:") {
                 AppTheme.shared.mode = AppTheme.Mode(rawValue: String(action.dropFirst(5))) ?? .system
+            } else if action.hasPrefix("headerStyle=") {
+                AppTheme.shared.headerStyle = AppTheme.HeaderStyle(rawValue: String(action.dropFirst(12))) ?? .soft
             } else if action.hasPrefix("font:") {
                 let parts = action.dropFirst(5).split(separator: "=", maxSplits: 1).map(String.init)
                 let spec = (parts.count > 1 ? parts[1] : "").split(separator: ":", omittingEmptySubsequences: false).map(String.init)

@@ -126,6 +126,9 @@ final class PanelViewController: NSViewController, NSTableViewDataSource, NSTabl
         didSet { header.isActive = isActive }
     }
 
+    /// The background of the path bar.
+    var headerColor: NSColor { header.fillColor }
+
     init(startURL: URL, sortOrder: FileSortOrder, showHidden: Bool, side: PanelSide) {
         self.currentURL = startURL
         self.sortOrder = sortOrder

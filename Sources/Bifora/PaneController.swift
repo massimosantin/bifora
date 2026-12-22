@@ -68,15 +68,35 @@ final class PaneController: NSViewController, PanelDelegate {
     }
 
     var isActive = false {
-        didSet { current.isActive = isActive }
+        didSet {
+            current.isActive = isActive
+            colorPathBarParts()
+        }
     }
 
     private let volumePopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let bookmarksButton = NSButton()
+    /// What the dropdown and the star are drawn on, so that they do not
+    /// look like tabs.
+    private let volumeBox = NSBox()
+    private let bookmarksBox = NSBox()
+    /// The background of the dropdown and the star, when they have one of
+    /// their own, and the line that divides them from the tabs.
+    private let zoneBox = NSBox()
+    private let zoneLine = NSBox()
+    private var zoneLineX: NSLayoutConstraint?
+    private var zoneLineHeight: NSLayoutConstraint?
+    /// Where the tabs start, from the end of the dropdown.
+    private var tabBarStart: NSLayoutConstraint?
+    /// The star next to the dropdown, or at the end of the path bar.
+    private var starInBar: [NSLayoutConstraint] = []
+    private var starInPath: [NSLayoutConstraint] = []
     private let tabBar = TabBarView()
     private let container = NSView()
     /// What covers the panels of this side (the quick view), if anything.
-    var coveringView: NSView?
+    var coveringView: NSView? {
+        didSet { hideStarIfCovered() }
+    }
     var coverContainer: NSView { container }
     /// Last directory shown on each volume or cloud drive (by its path), so
     /// that picking one returns to where you were on it.
@@ -146,11 +166,44 @@ final class PaneController: NSViewController, PanelDelegate {
 
         container.translatesAutoresizingMaskIntoConstraints = false
 
+        for box in [zoneBox, zoneLine] {
+            box.translatesAutoresizingMaskIntoConstraints = false
+            box.boxType = .custom
+            box.borderWidth = 0
+            bar.addSubview(box)
+        }
+        zoneBox.fillColor = NSColor(name: nil) { appearance in
+            let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return NSColor.black.withAlphaComponent(dark ? 0.35 : 0.08)
+        }
+        zoneLine.fillColor = .separatorColor
+        for box in [volumeBox, bookmarksBox] {
+            box.translatesAutoresizingMaskIntoConstraints = false
+            box.boxType = .custom
+            box.cornerRadius = 5
+            box.borderWidth = 0.5
+            bar.addSubview(box)
+        }
         bar.addSubview(volumePopup)
-        bar.addSubview(bookmarksButton)
         bar.addSubview(tabBar)
         root.addSubview(bar)
         root.addSubview(container)
+        // Above both, for it can be in either.
+        root.addSubview(bookmarksButton)
+        starInBar = [
+            bookmarksButton.leadingAnchor.constraint(equalTo: volumePopup.trailingAnchor, constant: 4),
+            bookmarksButton.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+        ]
+        starInPath = [
+            bookmarksButton.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -6),
+            bookmarksButton.centerYAnchor.constraint(equalTo: container.topAnchor, constant: 12),
+        ]
+        let tabBarStart = tabBar.leadingAnchor.constraint(equalTo: volumePopup.trailingAnchor)
+        let zoneLineX = zoneLine.leadingAnchor.constraint(equalTo: volumePopup.trailingAnchor)
+        let zoneLineHeight = zoneLine.heightAnchor.constraint(equalToConstant: 30)
+        self.tabBarStart = tabBarStart
+        self.zoneLineX = zoneLineX
+        self.zoneLineHeight = zoneLineHeight
         NSLayoutConstraint.activate([
             bar.topAnchor.constraint(equalTo: root.topAnchor),
             bar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
@@ -161,12 +214,28 @@ final class PaneController: NSViewController, PanelDelegate {
             volumePopup.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             volumePopup.widthAnchor.constraint(equalToConstant: 150),
 
-            bookmarksButton.leadingAnchor.constraint(equalTo: volumePopup.trailingAnchor, constant: 4),
-            bookmarksButton.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             bookmarksButton.widthAnchor.constraint(equalToConstant: 22),
             bookmarksButton.heightAnchor.constraint(equalToConstant: 22),
 
-            tabBar.leadingAnchor.constraint(equalTo: bookmarksButton.trailingAnchor, constant: 4),
+            volumeBox.leadingAnchor.constraint(equalTo: volumePopup.leadingAnchor),
+            volumeBox.trailingAnchor.constraint(equalTo: volumePopup.trailingAnchor),
+            volumeBox.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            volumeBox.heightAnchor.constraint(equalToConstant: 22),
+            bookmarksBox.leadingAnchor.constraint(equalTo: bookmarksButton.leadingAnchor),
+            bookmarksBox.trailingAnchor.constraint(equalTo: bookmarksButton.trailingAnchor),
+            bookmarksBox.topAnchor.constraint(equalTo: bookmarksButton.topAnchor),
+            bookmarksBox.bottomAnchor.constraint(equalTo: bookmarksButton.bottomAnchor),
+
+            zoneBox.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
+            zoneBox.trailingAnchor.constraint(equalTo: zoneLine.leadingAnchor),
+            zoneBox.topAnchor.constraint(equalTo: bar.topAnchor),
+            zoneBox.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
+            zoneLineX,
+            zoneLineHeight,
+            zoneLine.widthAnchor.constraint(equalToConstant: 1),
+            zoneLine.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+
+            tabBarStart,
             tabBar.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -4),
             tabBar.topAnchor.constraint(equalTo: bar.topAnchor),
             tabBar.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
@@ -181,6 +250,9 @@ final class PaneController: NSViewController, PanelDelegate {
         install(current)
         reloadTabBar()
         rebuildVolumes()
+        applyTheme()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(applyTheme), name: AppTheme.didChange, object: nil)
 
         // Keep the list fresh: when it is about to open, when disks come and
         // go, and when servers appear on the network.
@@ -363,6 +435,7 @@ final class PaneController: NSViewController, PanelDelegate {
         tabBar.reload(
             tabs: tabs.map { ($0.tabTitle, ($0.currentURL.path as NSString).abbreviatingWithTildeInPath) },
             selected: selectedIndex)
+        colorPathBarParts()
     }
 
     private func tabMenu(for index: Int) -> NSMenu {
@@ -735,6 +808,51 @@ final class PaneController: NSViewController, PanelDelegate {
         updateBookmarksButton()
     }
 
+    /// The dropdown, the star and the tabs in the style chosen, with the
+    /// colours of the theme.
+    @objc private func applyTheme() {
+        let theme = AppTheme.shared
+        let style = theme.headerStyle
+        let colored = style == .soft || style == .full
+        volumePopup.isBordered = !colored
+        for (box, control, role) in [(volumeBox, volumePopup, ThemeRole.locations), (bookmarksBox, bookmarksButton, .bookmarks)] {
+            box.isHidden = !colored
+            box.fillColor = style == .full ? theme.color(role) : theme.color(role).withAlphaComponent(0.25)
+            box.borderColor = theme.color(role).withAlphaComponent(0.5)
+            control.contentTintColor = !colored ? nil
+                : style == .full ? theme.contrastingColor(on: role) : theme.textColor(on: role)
+        }
+        zoneBox.isHidden = style != .zone
+        zoneLine.isHidden = style != .zone && style != .pathStar
+        zoneLineX?.constant = style == .zone ? 32 : 10
+        zoneLineHeight?.constant = style == .zone ? 30 : 18
+        switch style {
+        case .plain: tabBarStart?.constant = 30
+        case .soft, .full: tabBarStart?.constant = 38
+        case .zone, .attached: tabBarStart?.constant = 40
+        case .pathStar: tabBarStart?.constant = 20
+        }
+        NSLayoutConstraint.deactivate(style == .pathStar ? starInBar : starInPath)
+        NSLayoutConstraint.activate(style == .pathStar ? starInPath : starInBar)
+        hideStarIfCovered()
+        colorPathBarParts()
+    }
+
+    /// What has the colours of the path bar: the tabs joined to it, and the
+    /// star when it is there.
+    private func colorPathBarParts() {
+        guard isViewLoaded else { return }
+        let theme = AppTheme.shared
+        let text = theme.color(isActive ? .headerText : .dimmed)
+        tabBar.attachedColors = theme.headerStyle == .attached ? (current.headerColor, text) : nil
+        if theme.headerStyle == .pathStar { bookmarksButton.contentTintColor = text }
+    }
+
+    /// The quick view covers the path bar, and with it the star there.
+    private func hideStarIfCovered() {
+        bookmarksButton.isHidden = coveringView != nil && AppTheme.shared.headerStyle == .pathStar
+    }
+
     /// A full star when the directory shown is one of the bookmarks.
     /// A bookmark was added, removed or renamed: the star and the tab
     /// titles may change.
@@ -1085,7 +1203,23 @@ final class TabBarView: NSView, NSDraggingSource {
     /// index it goes before, and whether it is copied.
     var onDrop: ((TabBarView, Int, Int, Bool) -> Void)?
 
+    /// The colours of the selected tab, background and text, when the tabs
+    /// are joined to the path bar below; nil when they stand alone.
+    var attachedColors: (fill: NSColor, text: NSColor)? {
+        didSet {
+            // The one that goes first, so that they never contradict.
+            let (on, off) = attachedColors == nil ? (stackCenter, stackBottom) : (stackBottom, stackCenter)
+            off?.isActive = false
+            on?.isActive = true
+            stackHeight?.constant = attachedColors == nil ? 22 : 25
+            stack.arrangedSubviews.forEach { ($0 as? TabItemView)?.refresh() }
+        }
+    }
+
     private let stack = NSStackView()
+    private var stackCenter: NSLayoutConstraint?
+    private var stackBottom: NSLayoutConstraint?
+    private var stackHeight: NSLayoutConstraint?
     private let addButton: NSButton
     /// Where a dragged tab would go.
     private let marker = NSBox()
@@ -1101,6 +1235,7 @@ final class TabBarView: NSView, NSDraggingSource {
         stack.orientation = .horizontal
         stack.distribution = .fillEqually
         stack.spacing = 2
+        stack.alignment = .bottom
         stack.translatesAutoresizingMaskIntoConstraints = false
 
         addButton.translatesAutoresizingMaskIntoConstraints = false
@@ -1121,10 +1256,15 @@ final class TabBarView: NSView, NSDraggingSource {
         addSubview(addButton)
         addSubview(marker)
         registerForDraggedTypes([.biforaTab])
+        let stackCenter = stack.centerYAnchor.constraint(equalTo: centerYAnchor)
+        let stackHeight = stack.heightAnchor.constraint(equalToConstant: 22)
+        self.stackCenter = stackCenter
+        self.stackHeight = stackHeight
+        stackBottom = stack.bottomAnchor.constraint(equalTo: bottomAnchor)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
-            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
-            stack.heightAnchor.constraint(equalToConstant: 22),
+            stackCenter,
+            stackHeight,
             addButton.leadingAnchor.constraint(equalTo: stack.trailingAnchor, constant: 4),
             addButton.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
             addButton.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -1271,20 +1411,20 @@ private final class TabItemView: NSView {
     private let isSelected: Bool
     private weak var bar: TabBarView?
     private var closeButton: NSButton?
+    private let label: NSTextField
+    private var height: NSLayoutConstraint?
 
     init(index: Int, title: String, tooltip: String, selected: Bool, closable: Bool, bar: TabBarView) {
         self.index = index
         self.isSelected = selected
         self.bar = bar
+        label = ElasticLabel(labelWithString: title)
         super.init(frame: .zero)
-        wantsLayer = true
-        layer?.cornerRadius = 5
+        clipsToBounds = true
         toolTip = tooltip
 
-        let label = ElasticLabel(labelWithString: title)
         label.translatesAutoresizingMaskIntoConstraints = false
         label.font = .systemFont(ofSize: 11.5, weight: selected ? .semibold : .regular)
-        label.textColor = selected ? .labelColor : .secondaryLabelColor
         label.lineBreakMode = .byTruncatingTail
         label.alignment = .center
         addSubview(label)
@@ -1294,8 +1434,11 @@ private final class TabItemView: NSView {
         // (250) so that many tabs do not move the divider.
         let preferred = widthAnchor.constraint(equalToConstant: Self.preferredWidth)
         preferred.priority = NSLayoutConstraint.Priority(40)
+        let height = heightAnchor.constraint(equalToConstant: 22)
+        self.height = height
         var constraints = [
             preferred,
+            height,
             widthAnchor.constraint(lessThanOrEqualToConstant: Self.preferredWidth),
             label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
             label.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -1307,7 +1450,6 @@ private final class TabItemView: NSView {
             button.isBordered = false
             button.refusesFirstResponder = true
             button.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 8, weight: .bold)
-            button.contentTintColor = .secondaryLabelColor
             button.toolTip = L("Chiudi scheda (⌘W)")
             addSubview(button)
             closeButton = button
@@ -1322,16 +1464,36 @@ private final class TabItemView: NSView {
             constraints.append(label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8))
         }
         NSLayoutConstraint.activate(constraints)
+        refresh()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    override var wantsUpdateLayer: Bool { true }
+    /// Shape and colours, for a tab that stands alone or is joined to the
+    /// path bar.
+    func refresh() {
+        let attached = bar?.attachedColors
+        height?.constant = attached == nil || !isSelected ? 22 : 25
+        label.textColor = isSelected ? attached?.text ?? .labelColor : .secondaryLabelColor
+        closeButton?.contentTintColor = isSelected ? attached?.text ?? .secondaryLabelColor : .secondaryLabelColor
+        needsDisplay = true
+    }
 
-    override func updateLayer() {
-        let color: NSColor = isSelected ? .quaternaryLabelColor : .clear
-        layer?.backgroundColor = color.cgColor
+    override func draw(_ dirtyRect: NSRect) {
+        var shape = bounds
+        let color: NSColor = if let attached = bar?.attachedColors {
+            isSelected ? attached.fill : .labelColor.withAlphaComponent(0.05)
+        } else {
+            isSelected ? .quaternaryLabelColor : .clear
+        }
+        // Joined to the path bar, the lower corners fall outside and are cut.
+        if bar?.attachedColors != nil {
+            shape.origin.y -= 5
+            shape.size.height += 5
+        }
+        color.setFill()
+        NSBezierPath(roundedRect: shape, xRadius: 5, yRadius: 5).fill()
     }
 
     /// The whole tab is one click target, except for its close button.

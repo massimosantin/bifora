@@ -122,6 +122,7 @@ Steps:
 | `searchGo:<row>` / `searchFeed:` | Shows one result in the panel / shows all of them in the panel. |
 | `settingsTab:<id>` | Opens the settings window on `formats`, `developers`, `language`, `bookmarks` or `terminal`. |
 | `git:` | Prints the git state of the active panel: the branch line of the header, then mark, name and description of every row that has one (`git: -` outside a repository). |
+| `headerStyle=<style>` | Chooses the Header of Settings → Appearance: `plain`, `soft`, `full`, `zone`, `attached` or `pathStar`. |
 | `gitStatus=on` / `gitStatus=off` | Turns the git state on or off, as the Git page of For Developers does. |
 | `mark:<name>\|<name>` | Marks exactly those rows of the active panel. |
 | `gitMenu:<list>` / `gitMenu:<list>\|<title>\|<title>` | Prints one of the lists of the Git menu (`branches`, `stashes`, `tags`, `remotes`, `worktrees`) as it would open / chooses one of its items by the titles, or their beginnings, that lead to it. Its questions are answered from `BIFORA_ANSWERS`: a text for a name, `yes` to confirm. |
@@ -720,6 +721,10 @@ Setup: a folder with `notes.txt` changed in a repository, `photos.zip`, `build.s
 | TH-08 | The sizes next to Panels, Command line and Viewer. | Each changes its text at once; the viewer's size is the one Cmd+= and Cmd+− change in the viewer. | never |
 | TH-05 | Export…, then Import… of that file and of a file that is not a theme. | The JSON file; the theme comes back with a free name; the other file is refused. | never |
 | TH-06 | Panels: another family and 16 pt; Command line: Menlo 14; Viewer: another fixed-width family. | The rows grow with the font; the command line and the output use Menlo; a viewer opened after uses the family. | never |
+| TH-10 | Look at the locations dropdown and the star in every theme, light and dark; bookmark the folder shown; Settings → Appearance → Colours: change "Locations menu". | Each stands on a light wash of its own colour (System: indigo and yellow), apart from the tabs, and stays readable; the star fills; the new colour shows at once in the background, the border and the text. | scripted |
+| TH-11 | Theme page, Header: each choice in turn, light and dark, with several tabs, then Plain; reopen Bifora. | The look changes at once in both panels and is kept; Plain is the bar as it was before the choice. | scripted |
+| TH-12 | Header: Tabs joined to the path; Tab to the other panel; another tab; Classic Blue. | The selected tab always has the colour of the path bar below it, active or not, with no line or corner between them. | scripted |
+| TH-13 | Header: Star in the path bar, inside a repository; then Ctrl+Q. | The star is at the end of the path, after the branch; Quick View hides the one of the panel it covers. A click on it and Ctrl+D open the bookmarks under it. | scripted (not the click) |
 
 ### 12l5. Kubernetes pods
 

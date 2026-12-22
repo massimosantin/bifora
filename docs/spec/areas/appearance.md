@@ -53,7 +53,7 @@ once.
   | Group | Parts |
   |---|---|
   | Panels | background, names, folders, hidden and ignored, selected, secrets, broken links, cursor, cursor of the inactive panel, changed lately |
-  | Header | bar of the active panel, bar of the inactive panel, text of the active panel's bar |
+  | Header | bar of the active panel, bar of the inactive panel, text of the active panel's bar, locations menu, bookmarks |
   | Git | staged, not staged, in conflict |
   | Command line | background and text of the command line, background and text of the output, commands in the output |
   | Viewer | background, text |
@@ -62,7 +62,8 @@ once.
 - **LOOK-21** Four themes must come ready:
   - **System**: no colours of its own; the panels look as before themes:
     names in the text colour, hidden and ignored ones grey, selected red,
-    secrets purple, the cursor and the bar in the accent colour of macOS.
+    secrets purple, the cursor and the bar in the accent colour of macOS,
+    the locations dropdown indigo and the star yellow.
   - **Classic Blue**, as on the commanders of DOS: blue background, cyan
     names, white folders, selected yellow, archives magenta, scripts green,
     pictures yellow; the bar of the active panel cyan, of the other dark
@@ -82,6 +83,19 @@ once.
   System.
 - **LOOK-25** A theme made, imported or duplicated must get a name no other
   theme has: "name 2", "name 3"… when the name is taken.
+- **LOOK-26** The Theme page must offer how the locations dropdown and the
+  bookmark star are told from the tabs, for every theme:
+  - **Plain**: the controls of macOS, next to the tabs.
+  - **Soft colours**, unless another is chosen: each on a light wash of its
+    colour, with the border and the text made from it.
+  - **Full colours**: each on its colour, the text black or white, whichever
+    reads better.
+  - **Separate area**: both on a background of their own, closed by a line.
+  - **Tabs joined to the path**: both plain; the selected tab has the colours
+    of the path bar and joins it.
+  - **Star in the path bar**: the star at the end of the path bar, in the
+    colour of its text, and a line between the dropdown and the tabs. The
+    quick view, which covers the path bar, covers the star too.
 
 ### Colours
 
@@ -139,7 +153,7 @@ once.
 
 ## Acceptance
 
-- Manual cases: 12l4 TH-01 to TH-09; 16 (robustness) RB-06 for LOOK-11.
+- Manual cases: 12l4 TH-01 to TH-13; 16 (robustness) RB-06 for LOOK-11.
 - LOOK-04: 4 V-13.
 - Automated tests: Themes in TESTING.md (colours read and written, the
   ready-made themes, the role of each kind of code, the first matching rule

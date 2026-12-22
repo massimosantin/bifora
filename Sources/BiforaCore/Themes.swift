@@ -7,6 +7,8 @@ public enum ThemeRole: String, CaseIterable, Codable, Sendable {
     case cursor, cursorInactive, recent
     // The bar above each list.
     case headerActive, headerInactive, headerText
+    // The Locations dropdown and the star, apart from the tabs.
+    case locations, bookmarks
     // The Git column.
     case gitStaged, gitUnstaged, gitConflict
     // The command line and its output.
@@ -23,7 +25,7 @@ public enum ThemeRole: String, CaseIterable, Codable, Sendable {
         switch self {
         case .panelBackground, .text, .folder, .dimmed, .marked, .secret, .brokenLink, .cursor, .cursorInactive, .recent:
             return .panels
-        case .headerActive, .headerInactive, .headerText: return .header
+        case .headerActive, .headerInactive, .headerText, .locations, .bookmarks: return .header
         case .gitStaged, .gitUnstaged, .gitConflict: return .git
         case .commandBackground, .commandText, .outputBackground, .outputText, .outputCommand: return .commandLine
         case .viewerBackground, .viewerText: return .viewer
@@ -148,6 +150,7 @@ public struct Theme: Codable, Equatable, Sendable, Identifiable {
             .brokenLink: ThemeColor("#FF5555"),
             .cursor: ThemeColor("#00AAAAB3"), .cursorInactive: ThemeColor("#00AAAA4D"), .recent: ThemeColor("#AAAA0040"),
             .headerActive: ThemeColor("#00AAAA"), .headerInactive: ThemeColor("#000060"), .headerText: ThemeColor("#000000"),
+            .locations: ThemeColor("#00AAAA"), .bookmarks: ThemeColor("#AAAA00"),
             .gitStaged: ThemeColor("#55FF55"), .gitUnstaged: ThemeColor("#FFFF55"), .gitConflict: ThemeColor("#FF5555"),
             .commandBackground: ThemeColor("#000000"), .commandText: ThemeColor("#AAAAAA"),
             .outputBackground: ThemeColor("#000000"), .outputText: ThemeColor("#AAAAAA"), .outputCommand: ThemeColor("#FFFF55"),
@@ -174,6 +177,7 @@ public struct Theme: Codable, Equatable, Sendable, Identifiable {
             .brokenLink: ThemeColor(orange),
             .cursor: both("#268BD247", "#268BD259"), .cursorInactive: both("#93A1A133", "#586E7540"), .recent: ThemeColor("#B5890033"),
             .headerActive: ThemeColor(blue), .headerInactive: both("#EEE8D5", "#073642"), .headerText: both("#FDF6E3", "#FDF6E3"),
+            .locations: ThemeColor(violet), .bookmarks: ThemeColor(yellow),
             .gitStaged: ThemeColor(green), .gitUnstaged: ThemeColor(yellow), .gitConflict: ThemeColor(red),
             .commandBackground: both("#EEE8D5", "#073642"), .commandText: both("#586E75", "#93A1A1"),
             .outputBackground: both("#FDF6E3", "#002B36"), .outputText: both("#657B83", "#839496"), .outputCommand: ThemeColor(blue),
@@ -198,6 +202,7 @@ public struct Theme: Codable, Equatable, Sendable, Identifiable {
             .brokenLink: both("#CC5500", "#FFAA00"),
             .cursor: both("#0000FF40", "#FFFF0059"), .cursorInactive: both("#00000026", "#FFFFFF33"), .recent: both("#FFCC0059", "#AA880066"),
             .headerActive: both("#0000CC", "#FFFF00"), .headerInactive: both("#DDDDDD", "#333333"), .headerText: both("#FFFFFF", "#000000"),
+            .locations: both("#8800AA", "#FF77FF"), .bookmarks: both("#AA5500", "#FFAA00"),
             .gitStaged: both("#007700", "#55FF55"), .gitUnstaged: both("#AA5500", "#FFAA00"), .gitConflict: both("#CC0000", "#FF5555"),
             .commandBackground: both("#FFFFFF", "#000000"), .commandText: both("#000000", "#FFFFFF"),
             .outputBackground: both("#FFFFFF", "#000000"), .outputText: both("#000000", "#FFFFFF"), .outputCommand: both("#0000CC", "#FFFF00"),

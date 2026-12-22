@@ -19,6 +19,8 @@ extension ThemeRole {
         case .headerActive: return L("Pannello attivo")
         case .headerInactive: return L("Pannello inattivo")
         case .headerText: return L("Testo del pannello attivo")
+        case .locations: return L("Menu dei luoghi")
+        case .bookmarks: return L("Segnalibri")
         case .gitStaged: return L("Nello stage")
         case .gitUnstaged: return L("Non nello stage")
         case .gitConflict: return L("In conflitto")
@@ -39,6 +41,20 @@ extension ThemeRole {
         case .syntaxHeading: return L("Titoli e sezioni")
         case .syntaxAdded: return L("Righe aggiunte")
         case .syntaxRemoved: return L("Righe tolte")
+        }
+    }
+}
+
+extension AppTheme.HeaderStyle {
+    /// The name shown in the settings.
+    var title: String {
+        switch self {
+        case .plain: return L("Normale")
+        case .soft: return L("Colori tenui")
+        case .full: return L("Colori pieni")
+        case .zone: return L("Zona a parte")
+        case .attached: return L("Schede unite al percorso")
+        case .pathStar: return L("Stella nella barra del percorso")
         }
     }
 }
@@ -233,6 +249,7 @@ final class AppearanceThemePage: AppearancePage {
     private let importButton = NSButton()
     private let exportButton = NSButton()
     private let cloudBox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let headerPopup = NSPopUpButton()
 
     override func loadView() {
         for mode in AppTheme.Mode.allCases {
@@ -262,6 +279,11 @@ final class AppearanceThemePage: AppearancePage {
         addRow(nil, buttons)
         addRow(nil, themeNote)
         addRow(L("Anteprima:"), makePreview(height: 190))
+        for style in AppTheme.HeaderStyle.allCases { headerPopup.addItem(withTitle: style.title) }
+        headerPopup.toolTip = L("Come si distinguono dalle schede il menu dei luoghi e la stella dei segnalibri. I loro colori si scelgono nella pagina Colori.")
+        headerPopup.target = self
+        headerPopup.action = #selector(headerStyleChosen(_:))
+        addRow(L("Intestazione:"), headerPopup)
         cloudBox.title = L("Segna sulle icone i file solo nel cloud e quelli su questo Mac")
         cloudBox.toolTip = L("Nelle cartelle di iCloud Drive, OneDrive e degli altri servizi: una nuvoletta o una spunta.")
         cloudBox.target = self
@@ -271,6 +293,10 @@ final class AppearanceThemePage: AppearancePage {
         listen()
     }
 
+    @objc private func headerStyleChosen(_ sender: NSPopUpButton) {
+        AppTheme.shared.headerStyle = AppTheme.HeaderStyle.allCases[max(0, sender.indexOfSelectedItem)]
+    }
+
     @objc private func cloudChanged(_ sender: Any?) {
         Preferences.shared.showsCloudState = cloudBox.state == .on
     }
@@ -278,6 +304,7 @@ final class AppearanceThemePage: AppearancePage {
     override func refresh(rebuild: Bool) {
         super.refresh(rebuild: rebuild)
         let theme = AppTheme.shared
+        headerPopup.selectItem(at: AppTheme.HeaderStyle.allCases.firstIndex(of: theme.headerStyle) ?? 0)
         cloudBox.state = Preferences.shared.showsCloudState ? .on : .off
         modePopup.selectItem(at: AppTheme.Mode.allCases.firstIndex(of: theme.mode) ?? 0)
         themePopup.removeAllItems()
