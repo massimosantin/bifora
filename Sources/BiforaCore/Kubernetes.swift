@@ -346,6 +346,7 @@ public final class KubernetesConnection: RemoteFileSystem, @unchecked Sendable {
     }
 
     public func makeDirectory(_ path: String) throws {
+        try refuseTaken([path])
         try exec(["mkdir", "--", path])
     }
 

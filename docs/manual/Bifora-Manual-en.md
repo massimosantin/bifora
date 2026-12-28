@@ -1,6 +1,6 @@
 # Bifora User Manual
 
-*Last updated: 22 December 2026*
+*Last updated: 28 December 2026*
 
 ## 1. Introduction
 
@@ -356,7 +356,7 @@ When an item cannot be copied, for example a socket or device file, the error di
 
 With the mouse, press a file or a folder and hold the button still for a moment (less than a second): its name opens in a field over the row, the base name selected. **Return** renames; **Esc**, or a click anywhere else, leaves the name as it was. Moving the mouse while holding drags the item as usual. It works on remote locations too, not in archives or in a history.
 
-**F7** asks for a name. A path such as `a/b/c` creates the intermediate folders too.
+**F7** asks for a name. A path such as `a/b/c` creates the intermediate folders too. A name that exists already is refused.
 
 ### Multi-Rename (Ctrl+M)
 

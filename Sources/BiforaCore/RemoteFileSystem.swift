@@ -67,6 +67,17 @@ extension RemoteFileSystem {
         }
         return found
     }
+
+    /// Throws when something is already at one of `paths`: sftp would
+    /// replace a file without a word, and says only "Failure" for a folder.
+    func refuseTaken(_ paths: [String]) throws {
+        for (folder, places) in Dictionary(grouping: paths, by: { ($0 as NSString).deletingLastPathComponent }) {
+            let present = Set(try list(folder).map(\.name))
+            if let name = places.map({ ($0 as NSString).lastPathComponent }).first(where: present.contains) {
+                throw SFTPError.failed(L("«%@» esiste già.", name))
+            }
+        }
+    }
 }
 
 extension SFTPConnection: RemoteFileSystem {
@@ -77,6 +88,7 @@ extension SFTPConnection: RemoteFileSystem {
     }
 
     public func makeDirectory(_ path: String) throws {
+        try refuseTaken([path])
         if try usesShell() {
             try shell(ShellScript.makeDirectory(path))
             return
@@ -86,6 +98,7 @@ extension SFTPConnection: RemoteFileSystem {
 
     public func rename(_ moves: [(from: String, to: String)]) throws {
         if try usesShell() { return try shellRename(moves) }
+        try refuseTaken(moves.map(\.to))
         if !moves.isEmpty { try run(moves.map { SFTPCommand.rename($0.from, $0.to) }) }
     }
 

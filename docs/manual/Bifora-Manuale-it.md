@@ -1,6 +1,6 @@
 # Bifora – Manuale d'uso
 
-*Ultimo aggiornamento: 22 dicembre 2026*
+*Ultimo aggiornamento: 28 dicembre 2026*
 
 ## 1. Introduzione
 
@@ -360,7 +360,7 @@ Quando un elemento non può essere copiato, per esempio un socket o un dispositi
 
 Con il mouse, premi un file o una cartella e tieni fermo il pulsante per un momento (meno di un secondo): il nome si apre in un campo sopra la riga, con selezionato il nome di base. **Invio** rinomina; **Esc**, o un clic in qualsiasi altro punto, lascia il nome com'era. Se muovi il mouse tenendo premuto, l'elemento si trascina come sempre. Funziona anche sui luoghi remoti, non negli archivi né in una cronologia.
 
-**F7** chiede un nome. Un percorso come `a/b/c` crea anche le cartelle intermedie.
+**F7** chiede un nome. Un percorso come `a/b/c` crea anche le cartelle intermedie. Un nome che esiste già è rifiutato.
 
 ### Rinomina multipla (Ctrl+M)
 

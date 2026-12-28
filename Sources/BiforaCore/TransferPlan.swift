@@ -65,6 +65,15 @@ public enum TransferPlan {
         }
     }
 
+    /// True when moving `source` to `destination` would pour one folder
+    /// into another. The same folder, its name in other capitals, is not.
+    public static func mergesFolders(_ source: URL, into destination: URL) -> Bool {
+        var from = stat(), to = stat()
+        guard lstat(source.path, &from) == 0, lstat(destination.path, &to) == 0 else { return false }
+        return from.st_mode & S_IFMT == S_IFDIR && to.st_mode & S_IFMT == S_IFDIR
+            && !(from.st_dev == to.st_dev && from.st_ino == to.st_ino)
+    }
+
     /// True when one of the folders above `destination` is the folder
     /// `source` itself, even if reached by another spelling: through a
     /// symbolic link, or with other capitals on a case-insensitive volume.

@@ -1998,6 +1998,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             return
         }
         let destination = item.url.deletingLastPathComponent().appendingPathComponent(newName)
+        guard !TransferPlan.mergesFolders(item.url, into: destination) else {
+            Prompt.inform(title: L("«%@» esiste già", newName), message: L("Scegli un altro nome."))
+            return
+        }
         run(.move([TransferPair(source: item.url, destination: destination)]), title: L("Rinomina in corso"), marks: panel) { _, _ in
             guard FileManager.default.fileExists(atPath: destination.path) else { return }
             panel.refresh(cursorOn: panel.noteRenamed(from: item.url, to: destination))
@@ -2019,6 +2023,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let url = absolute ? URL(fileURLWithPath: expanded) : active.currentURL.appendingPathComponent(expanded)
         do {
             try checkWritable([url])
+            guard !FileManager.default.fileExists(atPath: url.path) else {
+                Prompt.inform(title: L("«%@» esiste già", typed), message: L("Scegli un altro nome."))
+                return
+            }
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
             let firstComponent = expanded.split(separator: "/").first.map(String.init)
             active.refresh(cursorOn: absolute ? nil : firstComponent)

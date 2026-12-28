@@ -95,6 +95,7 @@ import Testing
         try box.file("up/it's.sh", "#!/bin/sh\n")
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: box.url("up/it's.sh").path)
         try connection.makeDirectory("/srv/made")
+        #expect(throws: SFTPError.failed(L("«%@» esiste già.", "made"))) { try connection.makeDirectory("/srv/made") }
         try connection.perform(SFTPTransfer.uploadSteps([box.url("up")], into: "/srv/made")) { _, _ in }
         let uploaded = try connection.list("/srv/made/up").first { $0.name == "it's.sh" }
         #expect(uploaded?.permissions == "rwxr-xr-x" && uploaded?.size == 10)

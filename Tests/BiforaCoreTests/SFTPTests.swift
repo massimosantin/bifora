@@ -158,6 +158,15 @@ final class TestServer {
                             SFTPCommand.makeDirectory(remote + "/made")])
         #expect(server.box.exists("remote/renamed.txt"))
         #expect(server.box.exists("remote/made"))
+
+        // A name taken is refused, and what has it stays as it was.
+        try server.box.file("remote/kept.txt", "kept")
+        let taken = SFTPError.failed(L("«%@» esiste già.", "kept.txt"))
+        #expect(throws: taken) { try connection.rename([(remote + "/renamed.txt", remote + "/kept.txt")]) }
+        #expect(server.box.read("remote/kept.txt") == "kept")
+        #expect(server.box.exists("remote/renamed.txt"))
+        #expect(throws: taken) { try connection.makeDirectory(remote + "/kept.txt") }
+        #expect(throws: SFTPError.failed(L("«%@» esiste già.", "made"))) { try connection.makeDirectory(remote + "/made") }
         try connection.remove([(remote + "/sub", true), (remote + "/renamed.txt", false)])
         #expect(!server.box.exists("remote/sub"))
         #expect(!server.box.exists("remote/renamed.txt"))

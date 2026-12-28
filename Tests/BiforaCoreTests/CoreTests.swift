@@ -158,6 +158,18 @@ final class Sandbox {
         }
     }
 
+    @Test func tellsAMergeOfFoldersFromARename() throws {
+        let box = try Sandbox()
+        let dir = try box.dir("one")
+        let file = try box.file("a.txt")
+        #expect(TransferPlan.mergesFolders(dir, into: try box.dir("two")))
+        #expect(!TransferPlan.mergesFolders(dir, into: box.url("free")))
+        #expect(!TransferPlan.mergesFolders(dir, into: file))
+        #expect(!TransferPlan.mergesFolders(file, into: dir))
+        // Only the capitals change: the same folder.
+        #expect(!TransferPlan.mergesFolders(dir, into: box.url("ONE")))
+    }
+
     @Test func rejectsSelfNestingThroughALink() throws {
         let box = try Sandbox()
         let dir = try box.dir("folder/sub")

@@ -119,6 +119,7 @@ import Testing
         #expect(server.box.exists("remote/renamed.txt"))
         try connection.makeDirectory(remote + "/made")
         #expect(server.box.exists("remote/made"))
+        #expect(throws: SFTPError.failed(L("«%@» esiste già.", "made"))) { try connection.makeDirectory(remote + "/made") }
         try connection.remove([(remote + "/sub", true), (remote + "/renamed.txt", false)])
         #expect(!server.box.exists("remote/sub") && !server.box.exists("remote/renamed.txt"))
 

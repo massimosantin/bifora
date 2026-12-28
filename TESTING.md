@@ -323,6 +323,7 @@ Unless stated, the destination is the folder of the other panel.
 | F-05 | F6 on a file. | The file is moved. | scripted |
 | F-06 | Shift+F6 on a file; change only the case of a letter. | The file is renamed; the base name is preselected in the prompt. | scripted |
 | F-07 | F7, type `a/b/c`. | The nested folders are created; the cursor goes to `a`. | scripted |
+| F-07a | F7 with the name of a folder, or of a file, that exists; Shift+F6 on a folder, to the name of another folder. | "… already exists" both times; nothing is made, and the two folders are not merged. | scripted |
 | F-08 | F8 on a file, confirm. | The file goes to the Trash (check in the Finder). | never |
 | F-09 | Shift+F8 on a test file, confirm. | The file is deleted for good, after a warning that it cannot be undone. | never |
 | F-10 | Copy a folder into itself or a file onto itself. | Refused with a clear message; nothing is lost. | auto |
@@ -680,7 +681,7 @@ as in the automated tests: make a host key and a client key with
 | SF-01 | Go → Connect to SFTP Server (Ctrl+Cmd+K), `user@host:/folder`. | The panel shows the folder of the server: names (spaces, quotes, `*`, `[1]` included), sizes, dates; the header shows the `sftp://` address, the dropdown the server, the tab its folder. | scripted |
 | SF-02 | A server seen for the first time; a key with a passphrase; a server that wants a password. | Bifora asks to confirm the key of the server, then the passphrase or the password in its own dialog; "Remember in the Keychain" keeps the password for the next time. Cancel leaves the panel where it was. | scripted (key, passphrase, cancel); password never |
 | SF-03 | Mark a file and a folder on the server, F5 to a local panel where some of the files exist already; F6 a local folder to the server, where a file has the name of one of its subfolders. | Both are copied, folders with what they hold, and the progress names each file. Each file that exists is asked about before the copy starts (Overwrite, Overwrite All, Skip, Skip All, Cancel), with size and date of both. The subfolder that cannot replace a file is named in a message and stays; after the move only what was copied is in the Trash, and the folders it emptied. | scripted |
-| SF-04 | F7, Shift+F6, F8 on the server. | A folder is made; the file is renamed; after a question that says there is no Trash, it is deleted. | scripted |
+| SF-04 | F7, Shift+F6, F8 on the server. | A folder is made; the file is renamed; after a question that says there is no Trash, it is deleted. F7 and Shift+F6 to a name that exists: "… already exists", and the file there is not replaced. | scripted (the refusal: auto, core only) |
 | SF-05 | F3 and Return on a file of the server. | It is copied to this Mac and shown in the viewer, or opened in its application. | scripted (viewer) |
 | SF-06 | F6 between two folders of the same server, one of the folders with a name that exists there; F5 between two servers. | The free name is renamed on the server; the taken one is copied file by file, with the questions, then removed. The copy between servers goes through a folder of this Mac. | scripted |
 | SF-07 | Quit with a tab on the server and open Bifora again. | The tab connects again to the same folder (asking for the password if not kept). | never |
