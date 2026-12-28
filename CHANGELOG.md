@@ -5,6 +5,16 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.8.4 — 2026-12-28
+
+- **A name already taken is said.** New Folder with the name of something
+  that exists did nothing and gave no message; now it says so. On servers,
+  in containers and in pods the same words replace a technical error.
+- **Renaming no longer loses files.** On an SFTP server, renaming to the
+  name of an existing file replaced that file without asking. On this Mac,
+  renaming a folder to the name of another one merged the two. Both are now
+  refused, and nothing is touched.
+
 ## 0.8.3 — 2026-12-22
 
 - **The Locations menu and the star stand apart from the tabs.** Each is now
