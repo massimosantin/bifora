@@ -10,6 +10,7 @@ import Testing
         #expect(TerminalShell.folder(fromReport: "http://example.com/x") == nil)
         #expect(TerminalShell.changeDirectory(to: "/a b/it's") == "\u{15} builtin cd -- '/a b/it'\\''s'\r")
         #expect(TerminalShell.language(for: Locale(identifier: "it_IT")) == "it_IT.UTF-8")
+        #expect(TerminalShell.language(for: Locale(identifier: "en_US@rg=itzzzz")) == "en_US.UTF-8")
     }
 
     @Test func setsTheEnvironment() {

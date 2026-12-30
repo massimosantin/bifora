@@ -88,7 +88,12 @@ public enum TerminalShell {
     /// `it_IT.UTF-8` for the language of this Mac, `en_US.UTF-8` failing it.
     public static func language(for locale: Locale = .current) -> String {
         guard let code = locale.language.languageCode?.identifier, let region = locale.region?.identifier else { return "en_US.UTF-8" }
-        return "\(code)_\(region).UTF-8"
+        let name = "\(code)_\(region).UTF-8"
+        // English in Italy is `en_IT`, which macOS lacks: zsh would fall back
+        // to C and count each byte of a prompt's icon as a column.
+        guard let found = newlocale(LC_CTYPE_MASK, name, nil) else { return "en_US.UTF-8" }
+        freelocale(found)
+        return name
     }
 
     /// The folder of an OSC 7 URL, `file://host/a%20b`; a bare path too.

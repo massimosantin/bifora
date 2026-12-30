@@ -119,8 +119,9 @@ commands, which write into the same output pane, are in
   or Bifora quits.
 - **TRM-32** The shell must know it runs in Bifora: `TERM_PROGRAM` is
   `Bifora`, `TERM` is `xterm-256color` and `COLORTERM` is `truecolor`;
-  `LANG` is set from the language of the Mac when the user's environment has
-  none. Bifora may start the shell on startup files of its own, which read
+  `LANG` is set from the language and region of the Mac when the user's
+  environment has none, or to `en_US.UTF-8` when macOS has no such locale
+  (English in Italy, `en_IT`). Bifora may start the shell on startup files of its own, which read
   the user's and only add the report of the folder of TRM-35; once they are
   read `ZDOTDIR` must be the user's again (or unset, when the user had
   none).
