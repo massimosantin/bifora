@@ -888,7 +888,7 @@ With the built-in terminal chosen, the command line types into a real terminal u
 
 **Detach** moves the shell shown, with what runs in it, to a window of its own, and starts another one under the panels. The detached shell no longer follows the panels (its window is titled with its folder); it goes on until it ends, and closing its window ends it. Several can be detached.
 
-The font is the one of the command line, and the colours those of the output of the theme (Settings → Appearance). A prompt that uses the symbols of a Nerd Font needs that font chosen there.
+The font is the one of the command line, and the colours are those of the theme, the same as the command output: in Settings → Appearance → Colours, **Terminal and output background**, **Terminal and output text** and **Terminal cursor and commands**. A prompt that uses the symbols of a Nerd Font needs that font chosen there.
 
 ### On a server or in a container
 

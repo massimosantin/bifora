@@ -892,7 +892,7 @@ Con il terminale integrato scelto, la riga di comando scrive in un vero terminal
 
 **Stacca** sposta la shell mostrata, con ciò che vi gira, in una finestra sua, e ne avvia un'altra sotto i pannelli. La shell staccata non segue più i pannelli (la sua finestra ha per titolo la sua cartella); continua finché non termina, e chiudere la sua finestra la termina. Se ne possono staccare più d'una.
 
-Il font è quello della riga di comando, e i colori quelli dell'output del tema (Impostazioni → Aspetto). Un prompt che usa i simboli di un Nerd Font ha bisogno di quel font, scelto lì.
+Il font è quello della riga di comando, e i colori sono quelli del tema, gli stessi dell'output dei comandi: in Impostazioni → Aspetto → Colori, **Sfondo del terminale e dell'output**, **Testo del terminale e dell'output** e **Cursore del terminale e comandi**. Un prompt che usa i simboli di un Nerd Font ha bisogno di quel font, scelto lì.
 
 ### Su un server o in un contenitore
 

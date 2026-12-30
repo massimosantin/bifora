@@ -55,7 +55,7 @@ once.
   | Panels | background, names, folders, hidden and ignored, selected, secrets, broken links, cursor, cursor of the inactive panel, changed lately |
   | Header | bar of the active panel, bar of the inactive panel, text of the active panel's bar, locations menu, bookmarks |
   | Git | staged, not staged, in conflict |
-  | Command line | background and text of the command line, background and text of the output, commands in the output |
+  | Command line | background and text of the command line, background and text of the terminal and of the output, cursor of the terminal and commands in the output |
   | Viewer | background, text |
   | Code colours | comments, strings, numbers, keywords, directives, tags and keys, attributes, headings and sections, lines added, lines removed |
 
