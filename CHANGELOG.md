@@ -5,6 +5,16 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.8.5 — 2026-12-30
+
+- **The terminal's cursor stays at the prompt.** On a Mac whose language and
+  region make a pair macOS has no locale for, such as English in Italy, a
+  prompt with icons (Oh My Posh, for example) left the cursor some columns to
+  its right. The terminal now starts in `en_US.UTF-8` there.
+- **The terminal's colours are named.** Settings → Appearance → Colours now
+  says which colours the terminal shares with the command output: background,
+  text and cursor.
+
 ## 0.8.4 — 2026-12-28
 
 - **A name already taken is said.** New Folder with the name of something
