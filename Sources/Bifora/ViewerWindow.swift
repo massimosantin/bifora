@@ -1,9 +1,9 @@
 import AppKit
 import BiforaCore
 
-/// Bifora's own viewer, in the manner of Total Commander's Lister: text
-/// with colours and line numbers, any file in hexadecimal, JSON and
-/// property lists laid out, and a file that grows followed as it grows.
+/// Bifora's own viewer: text with colours and line numbers, any file in
+/// hexadecimal, JSON and property lists laid out, and a file that grows
+/// followed as it grows.
 ///
 /// Texts up to `textLimit` are read whole into a text view. Larger ones
 /// are shown a line at a time from an index of where their lines start,

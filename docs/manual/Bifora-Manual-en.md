@@ -4,7 +4,7 @@
 
 ## 1. Introduction
 
-Bifora is an orthodox file manager for macOS: two file panels side by side, a command line under them, and every operation within reach of the keyboard. It follows Total Commander most closely for keys and behaviour, adapted to Mac conventions, and also borrows from Norton Commander, Midnight Commander and FAR Manager.
+Bifora is an orthodox file manager for macOS: two file panels side by side, a command line under them, and every operation within reach of the keyboard. Its keys and behaviour follow the tradition of orthodox file managers, adapted to Mac conventions.
 
 It is a native app written in Swift with AppKit; its only third-party part is Sparkle, which keeps it up to date. The interface is available in English and Italian.
 
@@ -504,7 +504,7 @@ Archives open like folders: press Return on one to walk around inside it. Bifora
 ### Browsing an archive
 
 - **Return** on an archive enters it; `..` at its top level goes back to the folder that holds it.
-- **Open as Archive** (**Shift+Cmd+Down**, or **Ctrl+Page Down** as in Total Commander) enters any file as an archive, whatever its name: a `.pak`, `.apk`, `.docx` or `.epub` that is a zip, say. File → Open as Archive shows this name when the cursor is on a file. If the file is not an archive Bifora can read, a message says so and the panel stays where it was. It works on servers and in containers too, through a copy.
+- **Open as Archive** (**Shift+Cmd+Down**, or **Ctrl+Page Down**) enters any file as an archive, whatever its name: a `.pak`, `.apk`, `.docx` or `.epub` that is a zip, say. File → Open as Archive shows this name when the cursor is on a file. If the file is not an archive Bifora can read, a message says so and the panel stays where it was. It works on servers and in containers too, through a copy.
 - **F3** previews a file inside the archive from a copy taken out on the side.
 - **Return** on a file inside an archive extracts it to a temporary place and opens it.
 - An archive is read once and remembered until the file changes, so moving between its folders is fast.

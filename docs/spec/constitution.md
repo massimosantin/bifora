@@ -8,11 +8,11 @@ on purpose and here.
 
 Bifora is an orthodox file manager: two panels side by side, one active,
 the other the usual destination of what the active one does. Every common
-action has a key, and the keys follow Total Commander where macOS leaves
-them free (F3 view, F4 edit, F5 copy, F6 move, F7 new folder, F8 delete,
-Tab to the other panel), adapted to the conventions of the Mac where they
-clash (Cmd for the menu commands, the Trash for deleting). The mouse works
-everywhere, but is never required.
+action has a key, and the keys follow the tradition of orthodox file
+managers where macOS leaves them free (F3 view, F4 edit, F5 copy, F6 move,
+F7 new folder, F8 delete, Tab to the other panel), adapted to the
+conventions of the Mac where they clash (Cmd for the menu commands, the
+Trash for deleting). The mouse works everywhere, but is never required.
 
 ## 2. The same keys everywhere
 

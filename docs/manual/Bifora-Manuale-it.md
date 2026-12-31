@@ -4,7 +4,7 @@
 
 ## 1. Introduzione
 
-Bifora è un file manager "ortodosso" per macOS: due pannelli affiancati, una riga di comando sotto di essi e ogni operazione a portata di tastiera. Per tasti e comportamento segue soprattutto Total Commander, adattato alle convenzioni del Mac, e prende spunto anche da Norton Commander, Midnight Commander e FAR Manager.
+Bifora è un file manager "ortodosso" per macOS: due pannelli affiancati, una riga di comando sotto di essi e ogni operazione a portata di tastiera. Tasti e comportamento seguono la tradizione dei file manager ortodossi, adattata alle convenzioni del Mac.
 
 È un'app nativa scritta in Swift con AppKit; l'unica parte di terzi è Sparkle, che la tiene aggiornata. L'interfaccia è disponibile in italiano e in inglese.
 
@@ -508,7 +508,7 @@ Gli archivi si aprono come cartelle: premi Invio su uno di essi per girarci dent
 ### Navigare in un archivio
 
 - **Invio** su un archivio vi entra; `..` al suo livello più alto torna alla cartella che lo contiene.
-- **Apri come archivio** (**Maiusc+Cmd+Freccia giù**, o **Ctrl+Pag↓** come in Total Commander) entra in qualsiasi file come in un archivio, qualunque sia il suo nome: per esempio un `.pak`, `.apk`, `.docx` o `.epub` che è uno zip. File → Apri come archivio mostra questo nome quando il cursore è su un file. Se il file non è un archivio che Bifora sa leggere, un messaggio lo dice e il pannello resta dov'era. Funziona anche sui server e nei contenitori, attraverso una copia.
+- **Apri come archivio** (**Maiusc+Cmd+Freccia giù**, o **Ctrl+Pag↓**) entra in qualsiasi file come in un archivio, qualunque sia il suo nome: per esempio un `.pak`, `.apk`, `.docx` o `.epub` che è uno zip. File → Apri come archivio mostra questo nome quando il cursore è su un file. Se il file non è un archivio che Bifora sa leggere, un messaggio lo dice e il pannello resta dov'era. Funziona anche sui server e nei contenitori, attraverso una copia.
 - **F3** mostra l'anteprima di un file dell'archivio, da una copia estratta a parte.
 - **Invio** su un file dentro un archivio lo estrae in una posizione temporanea e lo apre.
 - Un archivio viene letto una volta e ricordato finché il file non cambia, quindi spostarsi tra le sue cartelle è rapido.

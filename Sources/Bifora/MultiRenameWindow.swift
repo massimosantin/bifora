@@ -2,8 +2,8 @@ import AppKit
 import BiforaCore
 
 /// File → Multi-Rename (Ctrl+M): many files renamed at once, with a
-/// preview of every new name before anything is touched, as Total
-/// Commander's Multi-Rename Tool. A sheet on the main window.
+/// preview of every new name before anything is touched. A sheet on the
+/// main window.
 @MainActor
 final class MultiRenameController: NSWindowController, NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate,
     NSTextFieldDelegate {

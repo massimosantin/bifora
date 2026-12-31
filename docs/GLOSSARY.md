@@ -32,8 +32,7 @@ Specification: [panels.md](spec/areas/panels.md), [app.md](spec/areas/app.md).
 two by a small column: one frame, two openings, like the main window.
 
 **Orthodox file manager**: A file manager with two panels side by side and a
-command line, driven mostly from the keyboard, in the tradition of Norton
-Commander and Total Commander.
+command line, driven mostly from the keyboard.
 
 **Panel**: One of the two halves of the main window. It shows one *tab* at a
 time.

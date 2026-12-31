@@ -78,9 +78,8 @@ public struct RenameOutcome: Equatable, Sendable {
     public let error: String?
 }
 
-/// Renaming many files at once, as Total Commander's Multi-Rename Tool:
-/// masks for the name and the extension, search and replace (also with
-/// regular expressions), capitals, a counter.
+/// Renaming many files at once: masks for the name and the extension,
+/// search and replace (also with regular expressions), capitals, a counter.
 public enum MultiRename {
     /// The new names of `entries`, in their order, and what stands in the
     /// way of each. `regexError` says why a regular expression is not one;
