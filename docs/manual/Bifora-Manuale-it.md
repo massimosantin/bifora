@@ -570,9 +570,11 @@ Il visualizzatore mostra:
 
 - **Testo**, con i colori della sintassi e i numeri di riga per il codice (Swift, C, C++, Objective-C, C#, Java, Kotlin, JavaScript, TypeScript, Go, Rust, Python, Ruby, PHP, script di shell, SQL, JSON, YAML, TOML, XML, HTML, CSS, Markdown, Makefile e Dockerfile), e la codifica scelta da sé o dal menu.
 - **Esadecimale**, qualsiasi file come byte in esadecimale e come testo.
-- **Formattato**, JSON e property list (anche binarie) impaginati con i rientri, e il Markdown come si legge: titoli, grassetto e corsivo, elenchi, citazioni, codice, tabelle e link che si aprono nel browser. Testo mostra lo stesso Markdown come sorgente, con i suoi segni colorati. Un JSON oltre 16 MB non viene impaginato: Formattato resta disattivato.
+- **Formattato**, JSON e property list (anche binarie) impaginati con i rientri, e il Markdown come si legge: titoli, grassetto e corsivo, elenchi, citazioni, codice, tabelle, immagini e link. Testo mostra lo stesso Markdown come sorgente, con i suoi segni colorati. Un JSON oltre 16 MB non viene impaginato: Formattato resta disattivato.
 
 Un file che si può impaginare si apre in Formattato, con un margine attorno che lo rende più leggibile; Testo ed Esadecimale sono a un clic o a un tasto di distanza. Un file binario si apre in Esadecimale, tutto il resto in Testo.
+
+In un documento Markdown le immagini tenute in file accanto al documento sono disegnate al loro posto; quelle in rete non vengono scaricate, e mostrano la loro descrizione come link. Un clic su un link lo segue: a un titolo dello stesso documento, a un altro file (in un viewer suo, così chiudendolo si torna indietro), a una cartella (nel pannello attivo), o al browser per un indirizzo web.
 
 I testi fino a 16 MB sono letti per intero; quelli più grandi, come i log lunghi, si aprono subito e si mostrano una riga alla volta. **Segui** continua a mostrare ciò che si aggiunge in fondo al file mentre cresce, come fa `tail -f`, e rilegge il file quando un log viene ruotato. Segui è disattivato in Formattato, e scegliere Formattato lo spegne.
 
@@ -594,7 +596,7 @@ In Esadecimale, e in un file grande mostrato una riga alla volta, **Cmd+F** chie
 
 Vista → **Anteprima nell'altro pannello** (**Ctrl+Q**, anche nel menu col tasto destro di un file) trasforma l'altro pannello in un'anteprima del file sotto il cursore, che segue il cursore mentre ti sposti: testo e codice sorgente, il primo megabyte, con i numeri di riga e con i colori fino a 512 KB; tutto il resto (immagini, PDF, documenti, audio e video, cartelle) con Quick Look. Sotto, l'altro pannello conserva la sua cartella: di nuovo Ctrl+Q, o Tab per andarci, lo fa riapparire.
 
-JSON e property list sono impaginati, Markdown si legge come un documento, i testi RTF e le immagini SVG sono disegnati. **Testo** e **Formattato**, in alto nell'anteprima di questi file, scelgono tra questa forma e il file così com'è scritto; la scelta resta per i file successivi. Un JSON, una property list o un Markdown oltre 1 MB, e un JSON non valido, si vedono come testo.
+JSON e property list sono impaginati, Markdown si legge come un documento con le sue immagini e i suoi link, i testi RTF e le immagini SVG sono disegnati. **Testo** e **Formattato**, in alto nell'anteprima di questi file, scelgono tra questa forma e il file così com'è scritto; la scelta resta per i file successivi. Un JSON, una property list o un Markdown oltre 1 MB, e un JSON non valido, si vedono come testo.
 
 ### Confrontare i file (Maiusc+F3)
 

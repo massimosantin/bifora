@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 /// viewer, with colours and line numbers; JSON, property lists and Markdown
 /// laid out; everything else, folders included, through Quick Look.
 @MainActor
-final class QuickViewView: NSView {
+final class QuickViewView: NSView, NSTextViewDelegate {
     /// Texts are read up to this size; larger ones show their beginning.
     nonisolated static let textLimit = 1 << 20
     /// Texts up to this size are coloured.
@@ -54,6 +54,7 @@ final class QuickViewView: NSView {
         textScroll.autohidesScrollers = true
         textScroll.borderType = .noBorder
         textScroll.documentView = textView
+        textView.delegate = self
         textView.frame = NSRect(origin: .zero, size: textScroll.contentSize)
         SourceStyle.setWraps(Preferences.shared.viewerWraps, textView, in: textScroll)
 
@@ -270,8 +271,16 @@ final class QuickViewView: NSView {
         textView.scroll(.zero)
     }
 
+    /// The links of a Markdown document, as in the viewer.
+    func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        guard let link = link as? URL, let shownURL else { return false }
+        return MarkdownStyle.follow(link, from: shownURL, in: textView)
+    }
+
     private func showMarkdown(_ blocks: [MarkdownBlock]) {
-        textView.textStorage?.setAttributedString(MarkdownStyle.render(blocks, size: Preferences.shared.viewerFontSize))
+        textView.textStorage?.setAttributedString(MarkdownStyle.render(
+            blocks, size: Preferences.shared.viewerFontSize, document: shownURL,
+            pageWidth: MarkdownStyle.pageWidth(of: textView, in: textScroll)))
         gutter.refresh()
         setMode(.markdown)
         textView.scroll(.zero)

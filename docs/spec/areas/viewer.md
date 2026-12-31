@@ -109,11 +109,25 @@ as described in `git.md`.
   one shows its bytes. In Formatted the content must keep a margin from the
   edges of the window, wider than in Text.
 - **VIEW-32** Formatted Markdown must read as a document: headings, bold,
-  italic, inline code, struck text, links that open in the browser,
+  italic, inline code, struck text, links (VIEW-34), pictures (VIEW-33),
   numbered and nested lists, quotes, code blocks, rules and tables with
   their header, in the colours of the theme. A line break inside a
   paragraph reads as a space, and paragraphs wrap whatever Wrap says;
   Colours, Line numbers and Wrap are dimmed there.
+- **VIEW-33** A picture of a Markdown document that is a file on this Mac
+  (written as Markdown or as an HTML `img`, its path from the folder of the
+  document) must be drawn in its place: no wider than the view when the
+  document was laid out, nor than the `width` the HTML asks for. A picture
+  that is not there, or that is on the network, shows its description as a
+  link to it: nothing is fetched from the network.
+- **VIEW-34** A click on a link of a Markdown document must follow it. To a
+  heading of the document (`#its-name`: the heading in lower case, hyphens
+  for its spaces, no punctuation): the view moves there. To another file:
+  a viewer of its own, on the heading the link names; a picture or a
+  document that reads better in its application opens there. To a folder:
+  the active panel shows it. Any other link (web, mail) is the system's
+  to open. A link to a file that is not there only beeps. The quick view
+  follows links in the same way.
 
 ### Finding and moving
 
@@ -254,7 +268,7 @@ as described in `git.md`.
 - Manual cases of section 12c of TESTING.md: VW-01 to VW-15; of 12f: E-00
   to E-06; of 12w: QV-01 to QV-10; the right-click menus of the viewer and
   the comparison: RM-09 (12t).
-  - VIEW-02: VW-01; VIEW-31: VW-02, VW-03; VIEW-32: VW-04; VIEW-30: VW-05;
+  - VIEW-02: VW-01; VIEW-31: VW-02, VW-03; VIEW-32 to VIEW-34: VW-04; VIEW-30: VW-05;
     VIEW-20, VIEW-41, VIEW-42: VW-06; VIEW-13, VIEW-14, VIEW-11: VW-07;
     VIEW-50: VW-08; VIEW-05: VW-09; VIEW-04 inside an archive: VW-10.
   - VIEW-70 to VIEW-74: VW-11 to VW-15; VIEW-75: E-05, RM-09.

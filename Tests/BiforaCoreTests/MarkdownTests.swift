@@ -62,6 +62,24 @@ import Testing
         #expect(paragraph.text.contains("text, with a link."))
     }
 
+    @Test func findsPicturesAndAnchors() {
+        let blocks = MarkdownDocument.blocks(from: """
+            <p align="center">
+              <img src="art/icon.svg" width="240" alt="An icon">
+            </p>
+
+            Seen ![a window](images/main%20window.png) and <b>bold</b>.
+            """)
+        #expect(blocks[0].spans.map(\.image) == [URL(string: "art/icon.svg")])
+        #expect(blocks[0].text == "An icon" && blocks[0].spans[0].imageWidth == 240)
+        let picture = blocks[1].spans.first { $0.image != nil }
+        #expect(picture?.text == "a window" && picture?.image?.path == "images/main window.png")
+        // Other HTML stays as it is written.
+        #expect(blocks[1].text.contains("<b>bold</b>"))
+        #expect(MarkdownDocument.anchor(of: "Part Two: what's new?") == "part-two-whats-new")
+        #expect(MarkdownDocument.anchor(of: "Così è_stato 2") == "così-è_stato-2")
+    }
+
     @Test func plainTextStaysAParagraph() {
         #expect(MarkdownDocument.blocks(from: "just words") == [MarkdownBlock(.paragraph, [MarkdownSpan("just words")])])
         #expect(MarkdownDocument.blocks(from: "").isEmpty)

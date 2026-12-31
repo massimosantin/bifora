@@ -30,11 +30,13 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     /// an archive is read from a copy).
     /// With `line`, the viewer opens on that line, selected.
     /// With `formatted`, it opens laid out (Markdown as it reads).
+    /// With `anchor`, a Markdown document opens on the heading of that name.
     /// With `follow`, it follows the end of the file as it grows, and
     /// `onClose` runs when its window closes (a log written meanwhile).
     static func show(_ url: URL, displayPath: String? = nil, line: Int? = nil, formatted: Bool = false,
-                     follow: Bool = false, onClose: (() -> Void)? = nil) {
+                     anchor: String? = nil, follow: Bool = false, onClose: (() -> Void)? = nil) {
         if let viewer = open.first(where: { $0.url == url }) {
+            viewer.pendingAnchor = anchor
             viewer.reload()
             if formatted { viewer.setMode(.formatted) }
             if let onClose {
@@ -50,6 +52,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         // A line to show, or an end to follow, belongs to the text as it is.
         if line != nil || follow, viewer.mode == .formatted { viewer.setMode(.text) }
         viewer.onClose = onClose
+        viewer.pendingAnchor = anchor
         if follow {
             viewer.followBox.state = .on
             viewer.setFollowing(true)
@@ -70,6 +73,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     /// The viewer chose Formatted itself: if the file cannot be laid out
     /// after all, it shows the text without a complaint.
     private var formattedByDefault = false
+    /// The heading to show once the Markdown is laid out.
+    private var pendingAnchor: String?
     private var chosenEncoding: TextEncoding?
     private var detectedEncoding: TextEncoding = .utf8
     private var encoding: TextEncoding { chosenEncoding ?? detectedEncoding }
@@ -412,10 +417,16 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
                 self.ruler.showsNumbers = false
                 // Paragraphs to be read wrap, whatever Wrap says for text.
                 SourceStyle.setWraps(true, self.textView, in: self.textScroll)
-                self.textView.textStorage?.setAttributedString(MarkdownStyle.render(blocks, size: size))
+                self.textView.textStorage?.setAttributedString(MarkdownStyle.render(
+                    blocks, size: size, document: self.url, pageWidth: MarkdownStyle.pageWidth(of: self.textView, in: self.textScroll)))
                 self.textView.setSelectedRange(NSRange(location: 0, length: 0))
-                self.textView.scroll(.zero)
                 self.ruler.refresh()
+                // The numbers are gone and the scroller is there: the text is as wide as what shows it.
+                self.window?.layoutIfNeeded()
+                self.textView.setFrameSize(NSSize(width: self.textScroll.contentSize.width, height: self.textView.frame.height))
+                self.textView.scroll(.zero)
+                if let anchor = self.pendingAnchor { MarkdownStyle.scroll(self.textView, toAnchor: anchor) }
+                self.pendingAnchor = nil
                 self.updateControls()
                 self.updateStatus()
             }
@@ -802,6 +813,13 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     /// not lines of the file.
     /// The right click on the text: the click becomes the place the
     /// items work from, unless it falls inside what is selected.
+    /// The links of a Markdown document lead to its headings and to the
+    /// files beside it.
+    func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        guard let link = link as? URL else { return false }
+        return MarkdownStyle.follow(link, from: url, in: textView)
+    }
+
     func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
         let selection = view.selectedRange()
         if charIndex != NSNotFound, !NSLocationInRange(charIndex, selection) || selection.length == 0 {
@@ -1057,6 +1075,13 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
 
     /// `viewerLine:30` selects that line, as Go to Line does.
     func debugSelectLine(_ number: Int) { reveal(line: number) }
+
+    /// `viewerLink:notes.md#part` follows that link, as a click on it does.
+    func debugFollowLink(_ link: String) {
+        let followed = URL(string: link).map { textView(textView, clickedOnLink: $0, at: 0) } ?? false
+        let pictures = textView.textStorage?.string.filter { $0 == "\u{FFFC}" }.count ?? 0
+        FileHandle.standardError.write(Data("link \(link): \(followed ? "followed" : "left to the system"), at \(Int(textScroll.contentView.bounds.minX)),\(Int(textScroll.contentView.bounds.minY)), wider by \(Int(textView.frame.width - textScroll.contentSize.width)), pictures \(pictures)\n".utf8))
+    }
 
     var debugStatus: String {
         var status = statusLabel.stringValue

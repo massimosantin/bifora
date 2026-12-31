@@ -8,6 +8,10 @@ public struct MarkdownSpan: Equatable, Sendable {
     public var code = false
     public var strikethrough = false
     public var link: URL?
+    /// A picture stands here: `text` is what it is said to show.
+    public var image: URL?
+    /// How wide the picture is asked to be, in points.
+    public var imageWidth: Double?
 
     public init(_ text: String, bold: Bool = false, italic: Bool = false, code: Bool = false,
                 strikethrough: Bool = false, link: URL? = nil) {
@@ -102,6 +106,30 @@ public enum MarkdownDocument {
         }
     }
 
+    /// The name a heading is linked by (`#its-name`), as the sites that
+    /// host Markdown write it.
+    public static func anchor(of heading: String) -> String {
+        String(heading.lowercased().compactMap { character -> Character? in
+            if character == " " { return "-" }
+            return character.isLetter || character.isNumber || character == "-" || character == "_" ? character : nil
+        })
+    }
+
+    /// The pictures written as HTML (`<img src="…" alt="…">`) in a piece of it.
+    private static func pictures(inHTML html: String) -> [MarkdownSpan] {
+        html.matches(of: #/<img\b[^>]*>/#.ignoresCase()).compactMap { tag in
+            func value(_ name: String) -> String? {
+                guard let found = try? Regex("\\b\(name)\\s*=\\s*[\"']([^\"']*)[\"']").ignoresCase().firstMatch(in: tag.output) else { return nil }
+                return found.output[1].substring.map(String.init)
+            }
+            guard let source = value("src"), let url = URL(string: source) else { return nil }
+            var span = MarkdownSpan(value("alt") ?? "")
+            span.image = url
+            span.imageWidth = value("width").flatMap(Double.init)
+            return span
+        }
+    }
+
     private static func kind(of components: [PresentationIntent.IntentType]) -> MarkdownBlock.Kind {
         for component in components {
             switch component.kind {
@@ -130,6 +158,15 @@ public enum MarkdownDocument {
             piece.code = inline.contains(.code)
             piece.strikethrough = inline.contains(.strikethrough)
             piece.link = run.link
+            piece.image = run.imageURL
+            // HTML stays as it is written, but for the pictures in it.
+            if inline.contains(.inlineHTML) || inline.contains(.blockHTML) {
+                let pictures = Self.pictures(inHTML: piece.text)
+                if !pictures.isEmpty {
+                    spans += pictures
+                    continue
+                }
+            }
             if inline.contains(.softBreak) || inline.contains(.lineBreak) {
                 piece.text = inline.contains(.lineBreak) ? "\n" : " "
             }

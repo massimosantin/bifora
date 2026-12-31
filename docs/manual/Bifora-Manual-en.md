@@ -566,9 +566,11 @@ The viewer shows:
 
 - **Text**, with syntax colours and line numbers for source code (Swift, C, C++, Objective-C, C#, Java, Kotlin, JavaScript, TypeScript, Go, Rust, Python, Ruby, PHP, shell scripts, SQL, JSON, YAML, TOML, XML, HTML, CSS, Markdown, Makefiles and Dockerfiles), and the encoding chosen by itself or from the menu.
 - **Hex**, any file as bytes in hexadecimal and as text.
-- **Formatted**, JSON and property lists (binary ones too) laid out with indentation, and Markdown shown as it reads: headings, bold and italic, lists, quotes, code, tables and links that open in the browser. Text shows the same Markdown as source, with its marks coloured. JSON over 16 MB is not laid out: Formatted stays dimmed.
+- **Formatted**, JSON and property lists (binary ones too) laid out with indentation, and Markdown shown as it reads: headings, bold and italic, lists, quotes, code, tables, pictures and links. Text shows the same Markdown as source, with its marks coloured. JSON over 16 MB is not laid out: Formatted stays dimmed.
 
 A file that can be laid out opens in Formatted, with a margin around it that makes it easier to read; Text and Hex are one click or keystroke away. A binary file opens in Hex, anything else in Text.
+
+In a Markdown document the pictures kept in files beside it are drawn in their place; those on the network are not fetched, and show their description as a link. A click on a link follows it: to a heading of the same document, to another file (in a viewer of its own, so that closing it brings you back), to a folder (in the active panel), or to the browser for a web address.
 
 Texts up to 16 MB are read whole; larger ones, such as long logs, open at once and are shown a line at a time. **Follow** keeps showing what is added at the end of the file as it grows, as `tail -f` does, and reads the file again when a log is rotated. Follow is dimmed in Formatted, and choosing Formatted turns it off.
 
@@ -590,7 +592,7 @@ In Hex, and in a large file shown a line at a time, **Cmd+F** asks for the text 
 
 View → **Quick View in the Other Panel** (**Ctrl+Q**, also in the right-click menu of a file) turns the other panel into a preview of the file under the cursor, which follows the cursor as you move: text and source code, its first megabyte, with line numbers and with colours up to 512 KB; anything else (pictures, PDFs, documents, media, folders) through Quick Look. The other panel keeps its folder underneath: Ctrl+Q again, or Tab to it, brings it back.
 
-JSON and property lists are laid out, Markdown reads as a document, RTF texts and SVG pictures are drawn. **Text** and **Formatted**, at the top of the preview of such a file, choose between this and the file as it is written; the choice stays for the next files. A JSON, a property list or a Markdown file over 1 MB, and a JSON that is not valid, show as text.
+JSON and property lists are laid out, Markdown reads as a document with its pictures and links, RTF texts and SVG pictures are drawn. **Text** and **Formatted**, at the top of the preview of such a file, choose between this and the file as it is written; the choice stays for the next files. A JSON, a property list or a Markdown file over 1 MB, and a JSON that is not valid, show as text.
 
 ### Comparing files (Shift+F3)
 

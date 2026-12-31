@@ -213,7 +213,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// comparison of files (saved as `…-viewer.png` and `…-compare.png`),
     /// `viewerMode:1` changes the mode of the viewer, `viewerFollow:`
     /// follows its file, `viewerFind:` searches it, `viewerLine:30` selects a
-    /// line and `viewerEdit:` opens the editor there as F4 does, `viewer:` and
+    /// line, `viewerLink:notes.md#part` follows a link of a Markdown document
+    /// and `viewerEdit:` opens the editor there as F4 does, `viewer:` and
     /// `compare:` print their status lines, `builtInViewer=on` sets what
     /// F3 opens, `footer:` prints the status line of the active panel,
     /// `pasteboard:` the text copied, `editor=<bundle id>` the editor of F4,
@@ -649,6 +650,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MultiRenameController.debugCurrent?.debugUndo()
             } else if action == "viewerEdit:" {
                 ViewerWindowController.debugFrontmost?.debugEdit()
+            } else if action.hasPrefix("viewerLink:") {
+                ViewerWindowController.debugFrontmost?.debugFollowLink(String(action.dropFirst(11)))
             } else if action.hasPrefix("viewerLine:") {
                 ViewerWindowController.debugFrontmost?.debugSelectLine(Int(action.dropFirst(11)) ?? 1)
             } else if action == "viewerFind:" {
