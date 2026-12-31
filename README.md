@@ -226,7 +226,8 @@ from, and the measure of the two lights.
   for whoever writes software. Bifora's own viewer, in place of Quick Look
   on F3: source code with colours and line numbers, any file in
   hexadecimal, JSON and property lists (binary ones too) laid out,
-  Markdown shown as it reads (headings, lists, code, tables, links), logs of
+  Markdown shown as it reads (headings, lists, code, tables, pictures, and
+  links that are followed), logs of
   any size opened at once and followed as they grow, as with `tail -f`.
   Compare Files (Shift+F3) shows two files side by side, the lines that
   changed lined up and the changed words marked. Files changed lately, and
@@ -569,7 +570,7 @@ build and how it should behave.
 
 ## Status
 
-This is a young project at version 0.8.6; [CHANGELOG.md](CHANGELOG.md)
+This is a young project at version 0.8.7; [CHANGELOG.md](CHANGELOG.md)
 lists what each release added. It is usable day to day, but see
 the known limitations in [TESTING.md](TESTING.md#known-limitations) before
 trusting it with files that matter.

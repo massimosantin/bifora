@@ -5,6 +5,20 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.8.7 — 2026-12-31
+
+- **Pictures in Markdown.** Formatted, in the viewer and in the quick view,
+  draws the pictures a Markdown file names, written as Markdown or as an HTML
+  `<img>`, when they are files on this Mac. They are no wider than the window.
+  Pictures on the network are not fetched: their description stands in their
+  place, as a link.
+- **Links in Markdown are followed.** A link to a heading scrolls to it; one
+  to another file opens it in a viewer of its own, on the heading it names; a
+  folder is shown in the active panel; pictures and PDFs open in their
+  application.
+- **The margin of what is laid out is whole.** Markdown opened scrolled a
+  little down and to the right, which hid part of the margin added in 0.8.6.
+
 ## 0.8.6 — 2026-12-31
 
 - **The viewer opens laid out.** A file that can be laid out (Markdown, JSON,
