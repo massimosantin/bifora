@@ -5,6 +5,15 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.8.6 — 2026-12-31
+
+- **The viewer opens laid out.** A file that can be laid out (Markdown, JSON,
+  a property list) now opens in Formatted; Text and Hex are a click or a
+  keystroke away. A file opened on a line, or to follow its end, still opens
+  in Text.
+- **Room around what is laid out.** In Formatted the content keeps a wider
+  margin from the edges of the window.
+
 ## 0.8.5 — 2026-12-30
 
 - **The terminal's cursor stays at the prompt.** On a Mac whose language and
