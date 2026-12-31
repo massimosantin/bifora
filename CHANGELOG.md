@@ -5,6 +5,12 @@ are on [GitHub](https://github.com/massimosantin/bifora/releases), with the
 app, the manual in English and Italian, and fuller notes; the source of
 every version stays under its tag.
 
+## 0.8.8 — 2026-12-31
+
+- **The manual, reworded.** The introduction and Open as Archive describe
+  Bifora's keys on their own terms, in English and in Italian. The app works
+  as in 0.8.7.
+
 ## 0.8.7 — 2026-12-31
 
 - **Pictures in Markdown.** Formatted, in the viewer and in the quick view,
