@@ -522,9 +522,9 @@ Left panel on `/tmp/mc-view/L`, right panel on `/tmp/mc-view/R`.
 | ID | Steps | Expected | Checked |
 |---|---|---|---|
 | VW-01 | Settings → For Developers: tick "F3 opens files in Bifora's viewer". F3 on `code.swift`; then F3 on a picture. | The viewer opens with colours and line numbers; the status line says lines, size, UTF-8, LF, Swift. The picture opens in Quick Look as before. With the box unticked F3 is Quick Look for every file. | scripted |
-| VW-02 | File → View in Bifora on `data.json`, then Cmd+3 (Formatted). | The JSON is laid out one value per line, keys in their order, `{}` kept. Cmd+1 goes back to the text as it is. | scripted |
+| VW-02 | File → View in Bifora on `data.json`. | It opens in Formatted, with a margin around the content: the JSON is laid out one value per line, keys in their order, `{}` kept. Cmd+1 goes back to the text as it is. | scripted |
 | VW-03 | View `bin.plist`. | It opens laid out as XML; Text shows the binary bytes. | scripted |
-| VW-04 | View a `.md` file, then Cmd+3 (Formatted). | Headings in large bold, bold, italic, inline code, struck words, a link that opens in the browser, numbered and nested lists, a quote with its bar, a code block, a rule and a table with its header; Colours, Line Numbers and Wrap are dimmed. Cmd+1 shows the source again, coloured. | scripted |
+| VW-04 | View a `.md` file. | It opens in Formatted, with a margin around the content: headings in large bold, bold, italic, inline code, struck words, a link that opens in the browser, numbered and nested lists, a quote with its bar, a code block, a rule and a table with its header; Colours, Line Numbers and Wrap are dimmed. Cmd+1 shows the source again, coloured. | scripted |
 | VW-05 | View `random.bin`. | It opens in hexadecimal: offset, 16 bytes with a gap after 8, characters with dots. | scripted |
 | VW-06 | View `big.log` (more than 16 MB). | It opens at once, "large file: shown a line at a time"; scrolling is smooth to the end; Cmd+F finds a text and selects its line, Cmd+G finds the next; Cmd+L goes to a line. | scripted (find); scrolling never |
 | VW-07 | In the viewer: untick and tick Colours, Line numbers, Wrap; Cmd+= and Cmd+−; change the encoding to Mac Roman. | Each change shows at once and is kept for the next viewer and in the settings. | never |

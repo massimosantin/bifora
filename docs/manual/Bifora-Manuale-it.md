@@ -572,6 +572,8 @@ Il visualizzatore mostra:
 - **Esadecimale**, qualsiasi file come byte in esadecimale e come testo.
 - **Formattato**, JSON e property list (anche binarie) impaginati con i rientri, e il Markdown come si legge: titoli, grassetto e corsivo, elenchi, citazioni, codice, tabelle e link che si aprono nel browser. Testo mostra lo stesso Markdown come sorgente, con i suoi segni colorati. Un JSON oltre 16 MB non viene impaginato: Formattato resta disattivato.
 
+Un file che si può impaginare si apre in Formattato, con un margine attorno che lo rende più leggibile; Testo ed Esadecimale sono a un clic o a un tasto di distanza. Un file binario si apre in Esadecimale, tutto il resto in Testo.
+
 I testi fino a 16 MB sono letti per intero; quelli più grandi, come i log lunghi, si aprono subito e si mostrano una riga alla volta. **Segui** continua a mostrare ciò che si aggiunge in fondo al file mentre cresce, come fa `tail -f`, e rilegge il file quando un log viene ruotato. Segui è disattivato in Formattato, e scegliere Formattato lo spegne.
 
 | Tasto | Nel visualizzatore |

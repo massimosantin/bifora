@@ -568,6 +568,8 @@ The viewer shows:
 - **Hex**, any file as bytes in hexadecimal and as text.
 - **Formatted**, JSON and property lists (binary ones too) laid out with indentation, and Markdown shown as it reads: headings, bold and italic, lists, quotes, code, tables and links that open in the browser. Text shows the same Markdown as source, with its marks coloured. JSON over 16 MB is not laid out: Formatted stays dimmed.
 
+A file that can be laid out opens in Formatted, with a margin around it that makes it easier to read; Text and Hex are one click or keystroke away. A binary file opens in Hex, anything else in Text.
+
 Texts up to 16 MB are read whole; larger ones, such as long logs, open at once and are shown a line at a time. **Follow** keeps showing what is added at the end of the file as it grows, as `tail -f` does, and reads the file again when a log is rotated. Follow is dimmed in Formatted, and choosing Formatted turns it off.
 
 | Key | In the viewer |

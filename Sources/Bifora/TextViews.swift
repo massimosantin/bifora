@@ -33,6 +33,9 @@ enum SourceStyle {
         storage.endEditing()
     }
 
+    /// The room between the text as it is and the edges of its view.
+    static let textInset = NSSize(width: 4, height: 6)
+
     /// A text view that shows text as it is: not editable, no smart
     /// quotes or links, laid out only where it is seen so that long files
     /// open at once.
@@ -52,7 +55,7 @@ enum SourceStyle {
         textView.usesFindBar = true
         textView.isIncrementalSearchingEnabled = true
         textView.isAutomaticLinkDetectionEnabled = false
-        textView.textContainerInset = NSSize(width: 4, height: 6)
+        textView.textContainerInset = textInset
         textView.backgroundColor = AppTheme.shared.color(.viewerBackground)
         textView.layoutManager?.allowsNonContiguousLayout = true
         textView.minSize = .zero

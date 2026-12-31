@@ -47,6 +47,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         }
         let viewer = ViewerWindowController(url: url, displayPath: displayPath ?? url.path)
         if formatted { viewer.setMode(.formatted) }
+        // A line to show, or an end to follow, belongs to the text as it is.
+        if line != nil || follow, viewer.mode == .formatted { viewer.setMode(.text) }
         viewer.onClose = onClose
         if follow {
             viewer.followBox.state = .on
@@ -65,6 +67,9 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     let url: URL
     private let displayPath: String
     private var mode: Mode = .text
+    /// The viewer chose Formatted itself: if the file cannot be laid out
+    /// after all, it shows the text without a complaint.
+    private var formattedByDefault = false
     private var chosenEncoding: TextEncoding?
     private var detectedEncoding: TextEncoding = .utf8
     private var encoding: TextEncoding { chosenEncoding ?? detectedEncoding }
@@ -303,8 +308,10 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
         if fileSize > Self.textLimit, formatKind == .json { formatKind = nil }
         if firstLoad {
             firstLoad = false
-            if PrettyFormat.isBinaryPropertyList(sample) {
+            // What can be laid out opens laid out; Text and Hex are a choice.
+            if formatKind != nil {
                 mode = .formatted
+                formattedByDefault = true
             } else if isBinary {
                 mode = .hex
             }
@@ -315,6 +322,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
     }
 
     private func display() {
+        // Laid out, the content stands clear of the edges of the window.
+        textView.textContainerInset = mode == .formatted ? NSSize(width: 24, height: 18) : SourceStyle.textInset
         switch mode {
         case .hex:
             showRows(.hex)
@@ -377,7 +386,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
                 } else {
                     self.mode = .text
                     self.display()
-                    self.message = kind == .json ? L("Il file non è JSON valido.") : L("Il file non è una property list.")
+                    let complaint = kind == .json ? L("Il file non è JSON valido.") : L("Il file non è una property list.")
+                    self.message = self.formattedByDefault ? nil : complaint
                 }
                 self.updateControls()
                 self.updateStatus()
@@ -725,6 +735,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSTabl
             return
         }
         mode = new
+        formattedByDefault = false
         message = nil
         if new == .formatted, followBox.state == .on {
             followBox.state = .off

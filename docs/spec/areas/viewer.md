@@ -48,8 +48,12 @@ as described in `git.md`.
   the next one.
 - **VIEW-05** Esc must close the find bar when it is open, otherwise the
   viewer; F3 and Cmd+W must close the viewer.
-- **VIEW-06** The viewer must open on a binary file in Hex, on a binary
-  property list in Formatted, and on anything else in Text.
+- **VIEW-06** The viewer must open in Formatted on a file that can be laid
+  out (VIEW-31), in Hex on any other binary file, and in Text on anything
+  else; Text and Hex remain a choice. Opened on a line or to follow the end
+  of a file, it must open in Text. A file opened in Formatted by the viewer
+  itself that cannot be laid out after all must show in Text, without a
+  message.
 
 ### Text
 
@@ -99,9 +103,11 @@ as described in `git.md`.
   text starting with `{` or `[`), property lists (XML or binary) and
   Markdown, and be dimmed for other files. JSON must be laid out one value
   per line with indentation, keys in their order and empty containers
-  kept; a text that is not valid JSON goes back to Text with a message.
-  JSON over 16 MB is not laid out. A property list, binary ones too, must
-  be shown as XML; in Text, a binary one shows its bytes.
+  kept; a text that is not valid JSON goes back to Text, with a message
+  when Formatted was chosen by hand. JSON over 16 MB is not laid out. A
+  property list, binary ones too, must be shown as XML; in Text, a binary
+  one shows its bytes. In Formatted the content must keep a margin from the
+  edges of the window, wider than in Text.
 - **VIEW-32** Formatted Markdown must read as a document: headings, bold,
   italic, inline code, struck text, links that open in the browser,
   numbered and nested lists, quotes, code blocks, rules and tables with
